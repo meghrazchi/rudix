@@ -5,14 +5,15 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
 import { useFieldArray, useForm } from "react-hook-form";
 
-import {
-  Field,
-  FormActions,
-  INPUT,
-  Overlay,
-  QueryView,
-  SECONDARY_BUTTON,
-} from "@/components/protect/ui";
+import { FormDrawer } from "@/components/admin/kit/FormDrawer";
+import { Disclosure } from "@/components/admin/kit/Section";
+import { useChangeError, useFieldError } from "@/components/protect/parts";
+import { Button } from "@/components/ui/Button";
+import { Checkbox } from "@/components/ui/Checkbox";
+import { Field } from "@/components/ui/Field";
+import { Input, Select } from "@/components/ui/Input";
+import { Drawer } from "@/components/ui/Overlay";
+import { SectionState } from "@/components/ui/SectionState";
 import {
   createScopeLabel,
   getScopeLabel,
@@ -37,6 +38,8 @@ function LabelForm({
 }) {
   const t = useTranslations("protect");
   const common = useTranslations("common");
+  const changeError = useChangeError();
+  const fieldError = useFieldError();
   const queryClient = useQueryClient();
   const fields = useQuery({
     queryKey: protectKeys.metadataFields,
@@ -81,59 +84,46 @@ function LabelForm({
   }));
 
   return (
-    <form
-      className="space-y-4"
-      noValidate
-      onSubmit={form.handleSubmit((values) => save.mutate(values))}
+    <FormDrawer
+      title={t(label ? "scopes.edit" : "scopes.create")}
+      submitLabel={common("save")}
+      canSubmit
+      pending={save.isPending}
+      error={changeError(save.error)}
+      onSubmit={() => void form.handleSubmit((values) => save.mutate(values))()}
+      onClose={onClose}
     >
       <Field
         label={t("scopes.displayName")}
-        error={errors.display_name?.message}
+        error={fieldError(errors.display_name?.message)}
       >
-        {(control) => (
-          <input
-            {...control}
-            {...form.register("display_name")}
-            className={INPUT}
-          />
-        )}
+        <Input {...form.register("display_name")} />
       </Field>
       <div className="grid gap-4 sm:grid-cols-2">
         <Field
           label={t("scopes.type")}
           hint={t("scopes.typeHint")}
-          error={errors.scope_type?.message}
+          error={fieldError(errors.scope_type?.message)}
         >
-          {(control) => (
-            <>
-              <input
-                {...control}
-                {...form.register("scope_type")}
-                list="scope-types"
-                disabled={label !== null}
-                className={INPUT}
-              />
-              <datalist id="scope-types">
-                {COMMON_TYPES.map((type) => (
-                  <option key={type} value={type} />
-                ))}
-              </datalist>
-            </>
-          )}
+          <>
+            <Input
+              {...form.register("scope_type")}
+              list="scope-types"
+              disabled={label !== null}
+            />
+            <datalist id="scope-types">
+              {COMMON_TYPES.map((type) => (
+                <option key={type} value={type} />
+              ))}
+            </datalist>
+          </>
         </Field>
         <Field
           label={t("scopes.value")}
           hint={t("scopes.valueHint")}
-          error={errors.scope_value?.message}
+          error={fieldError(errors.scope_value?.message)}
         >
-          {(control) => (
-            <input
-              {...control}
-              {...form.register("scope_value")}
-              disabled={label !== null}
-              className={INPUT}
-            />
-          )}
+          <Input {...form.register("scope_value")} disabled={label !== null} />
         </Field>
       </div>
       {label ? (
@@ -144,23 +134,25 @@ function LabelForm({
           })}
         </p>
       ) : null}
-      <fieldset className="space-y-2">
-        <legend className="text-sm font-semibold">{t("scopes.rules")}</legend>
-        <p className="text-app-ink-muted text-xs">
-          {fields.error ? t("scopes.fieldsUnavailable") : t("scopes.rulesHint")}
-        </p>
-        {rules.fields.map((rule, index) => (
-          <div key={rule.id} className="flex flex-wrap items-end gap-2">
-            <Field
-              label={t("scopes.field")}
-              error={errors.metadata_rules?.[index]?.field_id?.message}
-            >
-              {(control) => (
-                <select
-                  {...control}
-                  {...form.register(`metadata_rules.${index}.field_id`)}
-                  className={INPUT}
-                >
+      <Disclosure
+        label={t("scopes.rules")}
+        defaultOpen={rules.fields.length > 0}
+      >
+        <div className="space-y-3">
+          <p className="text-app-ink-subtle text-sm">
+            {fields.error
+              ? t("scopes.fieldsUnavailable")
+              : t("scopes.rulesHint")}
+          </p>
+          {rules.fields.map((rule, index) => (
+            <div key={rule.id} className="flex flex-wrap items-end gap-2">
+              <Field
+                label={t("scopes.field")}
+                error={fieldError(
+                  errors.metadata_rules?.[index]?.field_id?.message,
+                )}
+              >
+                <Select {...form.register(`metadata_rules.${index}.field_id`)}>
                   <option value="">{t("scopes.chooseField")}</option>
                   {options.map((option) => (
                     <option key={option.id} value={option.id}>
@@ -171,51 +163,35 @@ function LabelForm({
                   !options.some((option) => option.id === rule.field_id) ? (
                     <option value={rule.field_id}>{t("common.unknown")}</option>
                   ) : null}
-                </select>
-              )}
-            </Field>
-            <Field
-              label={t("scopes.matchValue")}
-              error={errors.metadata_rules?.[index]?.match_value?.message}
-            >
-              {(control) => (
-                <input
-                  {...control}
+                </Select>
+              </Field>
+              <Field
+                label={t("scopes.matchValue")}
+                error={fieldError(
+                  errors.metadata_rules?.[index]?.match_value?.message,
+                )}
+              >
+                <Input
                   {...form.register(`metadata_rules.${index}.match_value`)}
-                  className={INPUT}
                 />
-              )}
-            </Field>
-            <button
-              type="button"
-              className={SECONDARY_BUTTON}
-              onClick={() => rules.remove(index)}
-            >
-              {common("remove")}
-            </button>
-          </div>
-        ))}
-        <button
-          type="button"
-          className={SECONDARY_BUTTON}
-          disabled={options.length === 0}
-          onClick={() => rules.append({ field_id: "", match_value: "" })}
-        >
-          {t("scopes.addRule")}
-        </button>
-      </fieldset>
+              </Field>
+              <Button onClick={() => rules.remove(index)}>
+                {common("remove")}
+              </Button>
+            </div>
+          ))}
+          <Button
+            disabled={options.length === 0}
+            onClick={() => rules.append({ field_id: "", match_value: "" })}
+          >
+            {t("scopes.addRule")}
+          </Button>
+        </div>
+      </Disclosure>
       {label ? (
-        <label className="flex items-center gap-2 text-sm font-semibold">
-          <input type="checkbox" {...form.register("is_active")} />
-          {t("scopes.active")}
-        </label>
+        <Checkbox label={t("scopes.active")} {...form.register("is_active")} />
       ) : null}
-      <FormActions
-        pending={save.isPending}
-        error={save.error}
-        onCancel={onClose}
-      />
-    </form>
+    </FormDrawer>
   );
 }
 
@@ -232,15 +208,17 @@ export function ScopeLabelDialog({
     queryFn: () => getScopeLabel(labelId as string),
     enabled: labelId !== null,
   });
+  if (!labelId) return <LabelForm label={null} onClose={onClose} />;
+  if (query.data) return <LabelForm label={query.data} onClose={onClose} />;
   return (
-    <Overlay title={labelId ? t("edit") : t("create")} onClose={onClose}>
-      {labelId ? (
-        <QueryView query={query}>
-          {(label) => <LabelForm label={label} onClose={onClose} />}
-        </QueryView>
-      ) : (
-        <LabelForm label={null} onClose={onClose} />
-      )}
-    </Overlay>
+    <Drawer open title={t("edit")} onClose={onClose}>
+      <SectionState
+        isLoading={!query.error}
+        error={query.error}
+        onRetry={() => void query.refetch()}
+      >
+        {null}
+      </SectionState>
+    </Drawer>
   );
 }

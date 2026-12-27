@@ -4,11 +4,9 @@ import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
 
-import {
-  MutationError,
-  QueryView,
-  SECONDARY_BUTTON,
-} from "@/components/protect/ui";
+import { MutationError, QueryView } from "@/components/protect/parts";
+import { Button } from "@/components/ui/Button";
+import { Checkbox } from "@/components/ui/Checkbox";
 import { LoadMoreFooter } from "@/components/pagination/LoadMoreFooter";
 import {
   getCollectionScopeLabels,
@@ -65,20 +63,18 @@ function LabelPicker({
         {() => (
           <>
             {labels.map((label) => (
-              <label key={label.id} className="flex items-center gap-2 text-sm">
-                <input
-                  type="checkbox"
-                  checked={chosen.includes(label.id)}
-                  onChange={(event) =>
-                    setChosen(
-                      event.target.checked
-                        ? [...chosen, label.id]
-                        : chosen.filter((id) => id !== label.id),
-                    )
-                  }
-                />
-                {label.display_name} ({label.scope_type})
-              </label>
+              <Checkbox
+                key={label.id}
+                label={`${label.display_name} (${label.scope_type})`}
+                checked={chosen.includes(label.id)}
+                onChange={(event) =>
+                  setChosen(
+                    event.target.checked
+                      ? [...chosen, label.id]
+                      : chosen.filter((id) => id !== label.id),
+                  )
+                }
+              />
             ))}
             {labels.length === 0 ? (
               <p className="text-sm">{t("emptyTitle")}</p>
@@ -95,17 +91,16 @@ function LabelPicker({
       </QueryView>
       <MutationError error={save.error} />
       <div className="flex gap-2">
-        <button
-          type="button"
-          className={SECONDARY_BUTTON}
-          disabled={save.isPending}
+        <Button
+          size="sm"
+          loading={save.isPending}
           onClick={() => save.mutate(chosen)}
         >
           {common("save")}
-        </button>
-        <button type="button" className={SECONDARY_BUTTON} onClick={onDone}>
+        </Button>
+        <Button size="sm" onClick={onDone}>
           {common("cancel")}
-        </button>
+        </Button>
       </div>
     </div>
   );
@@ -128,10 +123,8 @@ export default function CollectionScopeLabels({
   });
   return (
     <section className="space-y-2">
-      <h5 className="text-app-ink-subtle text-[11px] font-semibold tracking-wider uppercase">
-        {t("title")}
-      </h5>
-      <p className="text-app-ink-subtle text-xs">{t("collectionHint")}</p>
+      <h5 className="text-app-ink text-sm font-medium">{t("title")}</h5>
+      <p className="text-app-ink-subtle text-sm">{t("collectionHint")}</p>
       <QueryView query={query}>
         {({ labels }) =>
           editing ? (
@@ -148,13 +141,9 @@ export default function CollectionScopeLabels({
                   : t("none")}
               </span>
               {canManage ? (
-                <button
-                  type="button"
-                  className={SECONDARY_BUTTON}
-                  onClick={() => setEditing(true)}
-                >
+                <Button size="sm" onClick={() => setEditing(true)}>
                   {common("edit")}
-                </button>
+                </Button>
               ) : null}
             </div>
           )

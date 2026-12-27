@@ -4,6 +4,7 @@ import { useSyncExternalStore } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
 
+import { Button } from "@/components/ui/Button";
 import { getMonitoringNotice } from "@/lib/api/ai-security";
 import { protectKeys } from "@/lib/api/protect-keys";
 
@@ -54,9 +55,8 @@ export default function MonitoringNotice({
           ? null
           : t("kept", { count: data.event_retention_days })}
       </p>
-      <button
-        type="button"
-        className="border-app-border-control text-app-ink rounded-lg border px-3 py-1.5 font-semibold"
+      <Button
+        size="sm"
         onClick={() => {
           try {
             window.localStorage.setItem(STORAGE_KEY, version);
@@ -67,7 +67,7 @@ export default function MonitoringNotice({
         }}
       >
         {t("understood")}
-      </button>
+      </Button>
     </div>
   );
 }

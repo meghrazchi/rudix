@@ -11230,7 +11230,6 @@
     }
   },
   "protect": {
-    "title": "AI Protect",
     "description": "See what the assistant and agents do with your data, and decide what they may not do.",
     "access": {
       "title": "No access to AI Protect",
@@ -11251,12 +11250,11 @@
       "settings": "Settings"
     },
     "common": {
-      "all": "All",
       "unknown": "Unknown",
       "name": "Name",
       "on": "On",
       "off": "Off",
-      "editNamed": "Edit {name}"
+      "more": "More settings"
     },
     "severity": {
       "low": "Low",
@@ -11324,7 +11322,6 @@
       "assistant": "Assistant only"
     },
     "insights": {
-      "period": "Period",
       "lastDays": "Last {count, plural, one {day} other {# days}}",
       "monitoringOff": "AI activity monitoring is off, so no new issues are found. A platform administrator can turn it on under feature flags.",
       "issuesTitle": "Issues per day",
@@ -11354,11 +11351,9 @@
       "actor": "Person",
       "firstSeen": "First seen",
       "lastSeen": "Last seen",
-      "events": "Events: {count}",
       "eventsLabel": "Events",
       "emptyTitle": "No issues found",
       "emptyDescription": "Nothing matched your policies and these filters.",
-      "clearFilters": "Clear filters",
       "resources": "Documents",
       "outOfScope": "Out of scope",
       "outOfScopeTag": "Out of scope",
@@ -11441,7 +11436,8 @@
       "range": "From {min} to {max}",
       "scopeTypesHint": "One type per line, for example customer. Empty means every type.",
       "topicsHint": "Choose none to include every topic.",
-      "noTopics": "There are no topic detectors yet."
+      "noTopics": "There are no topic detectors yet.",
+      "unavailable": "What this policy watches for is not available on this server now."
     },
     "threshold": {
       "window_minutes": "Period in minutes",
@@ -11496,13 +11492,14 @@
       "byCollection": "Affected documents by collection",
       "openFindings": "Open findings",
       "noFindings": "Nothing found",
-      "overSharedCount": "Shared widely: {count}"
+      "overSharedCount": "Shared widely: {count}",
+      "pageTitle": "Sensitive content",
+      "description": "Where your documents hold sensitive content, and how much of it is shared widely."
     },
     "findings": {
       "description": "Documents with sensitive content. Only counts and places are kept, never the text itself.",
       "detector": "Detector",
       "confidence": "Confidence",
-      "onlyOverShared": "Only widely shared",
       "emptyTitle": "No findings",
       "emptyDescription": "Nothing matches these filters, or no scan policy is on.",
       "hiddenDocument": "A document you may not open",
@@ -11513,7 +11510,11 @@
       "overShared": "Shared widely",
       "restricted": "Kept from the AI",
       "accept": "Accept",
-      "reopen": "Reopen"
+      "reopen": "Reopen",
+      "document": "Document",
+      "found": "Found",
+      "review": "Review",
+      "sharing": "Sharing"
     },
     "findingStatus": {
       "open": "Open",

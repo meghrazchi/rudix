@@ -11357,7 +11357,6 @@
     }
   },
   "protect": {
-    "title": "AI Protect",
     "description": "Voyez ce que l’assistant et les agents font de vos données et décidez de ce qu’ils ne peuvent pas faire.",
     "access": {
       "title": "Pas d’accès à AI Protect",
@@ -11378,12 +11377,11 @@
       "settings": "Paramètres"
     },
     "common": {
-      "all": "Tous",
       "unknown": "Inconnu",
       "name": "Nom",
       "on": "Activé",
       "off": "Désactivé",
-      "editNamed": "Modifier {name}"
+      "more": "Autres réglages"
     },
     "severity": {
       "low": "Faible",
@@ -11451,7 +11449,6 @@
       "assistant": "Assistant uniquement"
     },
     "insights": {
-      "period": "Période",
       "lastDays": "{count, plural, one {Dernier jour} other {# derniers jours}}",
       "monitoringOff": "La surveillance de l’activité IA est désactivée : aucun nouvel incident n’est détecté. Un administrateur peut l’activer dans les indicateurs de fonctionnalités.",
       "issuesTitle": "Incidents par jour",
@@ -11481,11 +11478,9 @@
       "actor": "Personne",
       "firstSeen": "Première détection",
       "lastSeen": "Dernière détection",
-      "events": "Événements : {count}",
       "eventsLabel": "Événements",
       "emptyTitle": "Aucun incident trouvé",
       "emptyDescription": "Rien ne correspond à vos règles et à ces filtres.",
-      "clearFilters": "Effacer les filtres",
       "resources": "Documents",
       "outOfScope": "Hors périmètre",
       "outOfScopeTag": "Hors périmètre",
@@ -11568,7 +11563,8 @@
       "range": "De {min} à {max}",
       "scopeTypesHint": "Un type par ligne, par exemple customer. Vide signifie tous.",
       "topicsHint": "Sans sélection, tous les sujets sont inclus.",
-      "noTopics": "Il n’y a pas encore de détecteur de sujet."
+      "noTopics": "Il n’y a pas encore de détecteur de sujet.",
+      "unavailable": "Ce que cette règle surveille n’est pas disponible sur ce serveur."
     },
     "threshold": {
       "window_minutes": "Période en minutes",
@@ -11623,13 +11619,14 @@
       "byCollection": "Documents concernés par collection",
       "openFindings": "Voir les résultats",
       "noFindings": "Rien trouvé",
-      "overSharedCount": "Largement partagés : {count}"
+      "overSharedCount": "Largement partagés : {count}",
+      "pageTitle": "Contenu sensible",
+      "description": "Où vos documents contiennent du contenu sensible, et quelle part est largement partagée."
     },
     "findings": {
       "description": "Documents avec du contenu sensible. Seuls les nombres et les emplacements sont conservés, jamais le texte.",
       "detector": "Détecteur",
       "confidence": "Confiance",
-      "onlyOverShared": "Largement partagés seulement",
       "emptyTitle": "Aucun résultat",
       "emptyDescription": "Rien ne correspond à ces filtres, ou aucune règle d’analyse n’est active.",
       "hiddenDocument": "Un document que vous ne pouvez pas ouvrir",
@@ -11640,7 +11637,11 @@
       "overShared": "Largement partagé",
       "restricted": "Exclu de l’IA",
       "accept": "Accepter",
-      "reopen": "Rouvrir"
+      "reopen": "Rouvrir",
+      "document": "Document",
+      "found": "Trouvé",
+      "review": "Examen",
+      "sharing": "Partage"
     },
     "findingStatus": {
       "open": "Ouvert",

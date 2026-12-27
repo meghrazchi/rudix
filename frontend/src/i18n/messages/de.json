@@ -11357,7 +11357,6 @@
     }
   },
   "protect": {
-    "title": "AI Protect",
     "description": "Sehen Sie, was der Assistent und die Agenten mit Ihren Daten tun, und legen Sie fest, was sie nicht dürfen.",
     "access": {
       "title": "Kein Zugriff auf AI Protect",
@@ -11378,12 +11377,11 @@
       "settings": "Einstellungen"
     },
     "common": {
-      "all": "Alle",
       "unknown": "Unbekannt",
       "name": "Name",
       "on": "Ein",
       "off": "Aus",
-      "editNamed": "{name} bearbeiten"
+      "more": "Weitere Einstellungen"
     },
     "severity": {
       "low": "Niedrig",
@@ -11451,7 +11449,6 @@
       "assistant": "Nur Assistent"
     },
     "insights": {
-      "period": "Zeitraum",
       "lastDays": "{count, plural, one {Letzter Tag} other {Letzte # Tage}}",
       "monitoringOff": "Die Überwachung der KI-Aktivität ist aus, daher werden keine neuen Vorfälle erkannt. Ein Plattformadministrator kann sie bei den Feature-Flags einschalten.",
       "issuesTitle": "Vorfälle pro Tag",
@@ -11481,11 +11478,9 @@
       "actor": "Person",
       "firstSeen": "Zuerst gesehen",
       "lastSeen": "Zuletzt gesehen",
-      "events": "Ereignisse: {count}",
       "eventsLabel": "Ereignisse",
       "emptyTitle": "Keine Vorfälle gefunden",
       "emptyDescription": "Nichts entspricht Ihren Richtlinien und diesen Filtern.",
-      "clearFilters": "Filter löschen",
       "resources": "Dokumente",
       "outOfScope": "Außerhalb des Bereichs",
       "outOfScopeTag": "Außerhalb des Bereichs",
@@ -11568,7 +11563,8 @@
       "range": "Von {min} bis {max}",
       "scopeTypesHint": "Ein Typ pro Zeile, zum Beispiel customer. Leer heißt: alle Typen.",
       "topicsHint": "Ohne Auswahl gelten alle Themen.",
-      "noTopics": "Es gibt noch keine Themendetektoren."
+      "noTopics": "Es gibt noch keine Themendetektoren.",
+      "unavailable": "Was diese Richtlinie beobachtet, ist auf diesem Server derzeit nicht verfügbar."
     },
     "threshold": {
       "window_minutes": "Zeitraum in Minuten",
@@ -11623,13 +11619,14 @@
       "byCollection": "Betroffene Dokumente nach Sammlung",
       "openFindings": "Funde öffnen",
       "noFindings": "Nichts gefunden",
-      "overSharedCount": "Breit geteilt: {count}"
+      "overSharedCount": "Breit geteilt: {count}",
+      "pageTitle": "Sensible Inhalte",
+      "description": "Wo Ihre Dokumente sensible Inhalte enthalten und wie viel davon breit geteilt ist."
     },
     "findings": {
       "description": "Dokumente mit sensiblen Inhalten. Gespeichert werden nur Anzahl und Stelle, nie der Text selbst.",
       "detector": "Detektor",
       "confidence": "Sicherheit",
-      "onlyOverShared": "Nur breit geteilte",
       "emptyTitle": "Keine Funde",
       "emptyDescription": "Nichts entspricht diesen Filtern, oder keine Scan-Richtlinie ist aktiv.",
       "hiddenDocument": "Ein Dokument, das Sie nicht öffnen dürfen",
@@ -11640,7 +11637,11 @@
       "overShared": "Breit geteilt",
       "restricted": "Für KI gesperrt",
       "accept": "Akzeptieren",
-      "reopen": "Wieder öffnen"
+      "reopen": "Wieder öffnen",
+      "document": "Dokument",
+      "found": "Gefunden",
+      "review": "Prüfung",
+      "sharing": "Freigabe"
     },
     "findingStatus": {
       "open": "Offen",

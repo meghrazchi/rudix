@@ -6,12 +6,9 @@ import { useFormatter, useTranslations } from "next-intl";
 
 import { IssueTimeline } from "@/components/protect/IssueTimeline";
 import { IssueTriage } from "@/components/protect/IssueTriage";
-import {
-  Badge,
-  Overlay,
-  QueryView,
-  SECONDARY_BUTTON,
-} from "@/components/protect/ui";
+import { Facts as FactGrid } from "@/components/admin/kit/Section";
+import { QueryView, SeverityBadge } from "@/components/protect/parts";
+import { Badge, Button, Drawer } from "@/components/ui";
 import { getAiIssue } from "@/lib/api/ai-security";
 import { protectKeys } from "@/lib/api/protect-keys";
 import type { AiIssueDetail } from "@/lib/schemas/ai-security";
@@ -26,24 +23,25 @@ function Facts({ issue }: { issue: AiIssueDetail }) {
       dateStyle: "medium",
       timeStyle: "short",
     });
-  const facts: [string, string][] = [
-    [t("actor"), issue.actor?.display_name ?? root("common.unknown")],
-    [t("source"), root(`source.${issue.source}`)],
-    [t("firstSeen"), when(issue.first_seen_at)],
-    [t("lastSeen"), when(issue.last_seen_at)],
-    [t("eventsLabel"), format.number(issue.event_count)],
-    [t("resources"), format.number(issue.resource_count)],
-    [t("outOfScope"), format.number(issue.out_of_scope_resource_count)],
-  ];
   return (
-    <dl className="grid grid-cols-2 gap-x-6 gap-y-3 text-sm sm:grid-cols-3">
-      {facts.map(([label, value]) => (
-        <div key={label}>
-          <dt className="text-app-ink-muted text-xs">{label}</dt>
-          <dd className="font-semibold break-words">{value}</dd>
-        </div>
-      ))}
-    </dl>
+    <FactGrid
+      columns={3}
+      items={[
+        {
+          label: t("actor"),
+          value: issue.actor?.display_name ?? root("common.unknown"),
+        },
+        { label: t("source"), value: root(`source.${issue.source}`) },
+        { label: t("firstSeen"), value: when(issue.first_seen_at) },
+        { label: t("lastSeen"), value: when(issue.last_seen_at) },
+        { label: t("eventsLabel"), value: format.number(issue.event_count) },
+        { label: t("resources"), value: format.number(issue.resource_count) },
+        {
+          label: t("outOfScope"),
+          value: format.number(issue.out_of_scope_resource_count),
+        },
+      ]}
+    />
   );
 }
 
@@ -51,18 +49,18 @@ function Resources({ issue }: { issue: AiIssueDetail }) {
   const t = useTranslations("protect.issues");
   return (
     <section>
-      <h3 className="mb-2 font-bold">{t("resources")}</h3>
+      <h3 className="mb-2 font-semibold">{t("resources")}</h3>
       <ul className="space-y-1 text-sm">
         {issue.resources.map((item) => (
           <li key={item.document_id} className="flex flex-wrap gap-2">
             <Link
               href={`/documents/${item.document_id}`}
-              className="text-app-accent underline"
+              className="app-focus text-app-accent rounded hover:underline"
             >
               {item.title}
             </Link>
             {item.out_of_scope ? (
-              <Badge tone="high">{t("outOfScopeTag")}</Badge>
+              <Badge tone="danger">{t("outOfScopeTag")}</Badge>
             ) : null}
           </li>
         ))}
@@ -100,36 +98,25 @@ export function IssueDrawer({
   });
 
   return (
-    <Overlay
-      drawer
+    <Drawer
+      open
+      size="lg"
       title={query.data?.title ?? t("issues.issue")}
       onClose={onClose}
     >
       <div className="mb-4 flex gap-2">
-        <button
-          type="button"
-          disabled={!onPrevious}
-          onClick={onPrevious}
-          className={SECONDARY_BUTTON}
-        >
+        <Button size="sm" disabled={!onPrevious} onClick={onPrevious}>
           {common("previous")}
-        </button>
-        <button
-          type="button"
-          disabled={!onNext}
-          onClick={onNext}
-          className={SECONDARY_BUTTON}
-        >
+        </Button>
+        <Button size="sm" disabled={!onNext} onClick={onNext}>
           {common("next")}
-        </button>
+        </Button>
       </div>
       <QueryView query={query}>
         {(issue) => (
           <div className="space-y-6">
             <div className="flex flex-wrap items-center gap-2 text-sm">
-              <Badge tone={issue.severity}>
-                {t(`severity.${issue.severity}`)}
-              </Badge>
+              <SeverityBadge severity={issue.severity} />
               <Badge>{t(`status.${issue.status}`)}</Badge>
               <span>{t(`threatHelp.${issue.threat_type}`)}</span>
             </div>
@@ -146,6 +133,6 @@ export function IssueDrawer({
           </div>
         )}
       </QueryView>
-    </Overlay>
+    </Drawer>
   );
 }

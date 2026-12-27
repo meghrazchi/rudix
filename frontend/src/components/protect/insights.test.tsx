@@ -1,15 +1,15 @@
 import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { ReactNode } from "react";
-import { describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { AgentInsightsPage } from "@/components/protect/AgentInsightsPage";
 import { protectErrorKey } from "@/components/protect/errors";
-import { Field, FormActions, Overlay } from "@/components/protect/ui";
+import { useFieldError } from "@/components/protect/parts";
+import { setAddress } from "@/test/live-navigation";
 import {
   answer,
   apiError,
-  findDialog,
   renderProtect,
   sent,
   setUpProtectBackend,
@@ -51,7 +51,10 @@ vi.mock("recharts", () => {
   };
 });
 
+vi.mock("next/navigation", () => import("@/test/live-navigation"));
+
 setUpProtectBackend();
+beforeEach(() => setAddress("/protect"));
 
 const period = {
   first_day: "2026-12-01",
@@ -150,12 +153,12 @@ describe("AgentInsightsPage", () => {
     expect(screen.getByText("Deleted policy")).toBeInTheDocument();
     expect(await screen.findByText("Mergers")).toBeInTheDocument();
     expect(screen.getByText("Deleted topic")).toBeInTheDocument();
-    expect(screen.queryByRole("note")).not.toBeInTheDocument();
+    expect(screen.queryByText(/monitoring is off/)).not.toBeInTheDocument();
 
-    await userEvent.click(screen.getByRole("button", { name: "Last 7 days" }));
+    await userEvent.selectOptions(screen.getByLabelText("Period"), "90d");
     await waitFor(() =>
       expect(sent("GET /ai-security/insights/trends").at(-1)?.query).toEqual({
-        days: 7,
+        days: 90,
       }),
     );
   });
@@ -169,9 +172,7 @@ describe("AgentInsightsPage", () => {
     expect(
       await screen.findByRole("link", { name: "Define topics" }),
     ).toHaveAttribute("href", "/protect/detectors");
-    expect(await screen.findByRole("note")).toHaveTextContent(
-      "monitoring is off",
-    );
+    expect(await screen.findByText(/monitoring is off/)).toBeInTheDocument();
     expect(
       screen.queryByText(/Days without monitoring/),
     ).not.toBeInTheDocument();
@@ -186,37 +187,15 @@ describe("shared pieces", () => {
     expect(protectErrorKey(apiError(409, "note_limit"))).toBe("limit");
   });
 
-  it("cannot be saved twice at once", () => {
-    renderProtect(<FormActions pending error={null} onCancel={vi.fn()} />);
-    expect(screen.getByRole("button", { name: /Loading/ })).toBeDisabled();
-  });
-
   it("does not show a validation text it does not know", () => {
-    renderProtect(
-      <Field label="Name" hint="Hint" error="Raw library text">
-        {(control) => <input {...control} />}
-      </Field>,
-    );
-    expect(screen.getByLabelText("Name")).toHaveAccessibleDescription(
-      "Hint Not valid",
-    );
-  });
-
-  it("keeps the focus in a dialog when the page renders again", async () => {
-    const closed: string[] = [];
-    const view = (name: string) => (
-      <Overlay title="Title" onClose={() => closed.push(name)}>
-        <input aria-label="Text" />
-      </Overlay>
-    );
-    const user = userEvent.setup();
-    const { rerender } = renderProtect(view("first"));
-    await findDialog();
-    await user.type(screen.getByLabelText("Text"), "ab");
-    rerender(view("second"));
-    await new Promise((done) => requestAnimationFrame(done));
-    expect(screen.getByLabelText("Text")).toHaveFocus();
-    await user.keyboard("{Escape}");
-    expect(closed).toEqual(["second"]);
+    function Shown({ error }: { error?: string }) {
+      return <p>{useFieldError()(error) ?? "No error"}</p>;
+    }
+    const { rerender } = renderProtect(<Shown error="Raw library text" />);
+    expect(screen.getByText("Not valid")).toBeInTheDocument();
+    rerender(<Shown error="required" />);
+    expect(screen.getByText("Required")).toBeInTheDocument();
+    rerender(<Shown />);
+    expect(screen.getByText("No error")).toBeInTheDocument();
   });
 });
