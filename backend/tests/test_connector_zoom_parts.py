@@ -83,12 +83,14 @@ async def test_api_errors(answer: Any, error: type[Exception]) -> None:
         ("17", 17, 17),
         ("", 60, 60),
         ("T-odd", 60, 60),
-        ((datetime.now(UTC) + timedelta(hours=1)).strftime("%Y-%m-%dT%H:%M:%SZ"), 3400, 3600),
-        ((datetime.now(UTC) + timedelta(hours=1)).strftime("%Y-%m-%dT%H:%M:%S"), 3400, 3600),
+        ("%Y-%m-%dT%H:%M:%SZ", 3400, 3600),
+        ("%Y-%m-%dT%H:%M:%S", 3400, 3600),
         ("2020-05-31T00:00:00Z", 1, 1),
     ],
 )
 async def test_waits_as_long_as_zoom_asks(header: str, low: int, high: int) -> None:
+    # A form of time stands for "in an hour", counted now and not when the tests were loaded.
+    header = (datetime.now(UTC) + timedelta(hours=1)).strftime(header) if "%" in header else header
     async with client(httpx.Response(429, headers={"Retry-After": header})) as zoom:
         with pytest.raises(ConnectorRateLimitError) as caught:
             await zoom.me()
