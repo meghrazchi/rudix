@@ -1,6 +1,6 @@
 """Hyperlinks of an extracted file, stored for the references builder (R14-05).
 
-Best effort and only with the enterprise graph and ``GRAPH_REFERENCES_ENABLED`` on: a
+Best effort and only with document relations and ``GRAPH_REFERENCES_ENABLED`` on: a
 failure here never fails the document. Logs carry the exception class and a count, never
 a link (a link can carry a secret).
 """
@@ -14,6 +14,7 @@ from sqlalchemy import update
 
 from app.core.config import settings
 from app.core.logging import get_logger
+from app.core.settings.graph import document_relations_on
 from app.domains.documents.extraction.reference_extractor import extract_document_links
 from app.models.document import Document
 from app.workers.ingestion.context import StageContext
@@ -25,7 +26,7 @@ _LINK_TYPES = frozenset({"pdf", "docx"})
 
 async def store_reference_links(ctx: StageContext, document: Any, path: Path) -> int | None:
     """Write the file's hyperlinks on the document; the count, or ``None`` if skipped."""
-    if not (settings.enterprise_graph_enabled and settings.graph_references_enabled):
+    if not (document_relations_on(settings) and settings.graph_references_enabled):
         return None
     if document.file_type not in _LINK_TYPES:
         return None

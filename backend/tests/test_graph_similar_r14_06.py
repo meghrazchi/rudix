@@ -480,7 +480,9 @@ async def test_qdrant_failure_propagates_so_the_sync_keeps_existing_edges(
         await build(world, a)
 
 
-def test_similar_builder_is_registered() -> None:
+def test_similar_builder_is_registered(monkeypatch: pytest.MonkeyPatch) -> None:
+    assert "similar" not in [b.name for b in relation_builders.metadata_relation_builders()]
+    monkeypatch.setattr(settings, "enterprise_graph_enabled", True)
     names = [b.name for b in relation_builders.metadata_relation_builders()]
     assert "similar" in names and "shares_entity" in names
 

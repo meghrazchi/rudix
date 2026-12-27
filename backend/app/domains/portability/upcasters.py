@@ -177,3 +177,4 @@ no_change("20261227_0003", "external_items", "one nullable column and one with a
 no_change("20261227_0003", "connector_sync_jobs", "one nullable column added")
 no_change("20261227_0004", "external_items", "one index added")
 no_change("20261228_0001", "document_chunks", "one nullable column added")
+no_change("20261228_0002", "document_references", "one nullable column added")
