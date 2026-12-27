@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import base64
+import json
 from collections.abc import Callable
 from typing import Any
 from urllib.parse import parse_qs
@@ -221,7 +222,9 @@ async def test_revoke_is_best_effort(monkeypatch: pytest.MonkeyPatch) -> None:
 
     seen = _patch_transport(monkeypatch, lambda r: httpx.Response(200))
     await client.revoke(provider_key="notion", token="t", token_type_hint="access_token")
-    assert seen == []  # notion has no revoke endpoint
+    assert str(seen[0].url) == "https://api.notion.com/v1/oauth/revoke"
+    assert seen[0].headers["authorization"].startswith("Basic ")
+    assert json.loads(seen[0].content) == {"token": "t"}
 
 
 def test_default_registry_and_timeout_fallbacks() -> None:

@@ -231,15 +231,15 @@ def _revoke_request(
     if style in ("bearer_post", "bearer_delete"):
         method = "POST" if style == "bearer_post" else "DELETE"
         return client.build_request(method, endpoint, headers={"Authorization": f"Bearer {token}"})
-    if style == "client_delete":
+    if style in ("client_delete", "client_post"):
         return client.build_request(
-            "DELETE",
+            "DELETE" if style == "client_delete" else "POST",
             endpoint.replace("{client_id}", quote(client_id, safe="")),
             headers={
                 "Authorization": f"Basic {_basic_auth_header(client_config)}",
                 "Accept": "application/json",
             },
-            json={"access_token": token},
+            json={"access_token" if style == "client_delete" else "token": token},
         )
     return client.build_request(
         "POST",

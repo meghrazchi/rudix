@@ -393,7 +393,9 @@ def _notion_provider() -> ProviderRegistration:
         oauth=ProviderOAuthConfig(
             authorization_endpoint="https://api.notion.com/v1/oauth/authorize",
             token_endpoint="https://api.notion.com/v1/oauth/token",
-            revoke_endpoint=None,
+            revoke_endpoint="https://api.notion.com/v1/oauth/revoke",
+            revoke_style="client_post",
+            token_metadata_fields={"workspace_id": "workspace_id"},
             # Notion requires HTTP Basic Auth (client_id:secret) for token exchange.
             token_endpoint_auth_method="client_secret_basic",
             default_scopes=(),

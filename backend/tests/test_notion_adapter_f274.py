@@ -276,7 +276,7 @@ def _patch_notion_client(
     def _factory(*_: object, **__: object) -> _FakeNotionClient:
         return client
 
-    import app.domains.connectors.providers.notion.adapter as module
+    import app.domains.connectors.providers.notion.http as module
 
     monkeypatch.setattr(module.httpx, "AsyncClient", _factory)
     return client
@@ -661,7 +661,8 @@ class TestListItemsFullScan:
         )
         assert len(page.items) == 1
         assert page.items[0].provider_item_id == _SAMPLE_PAGE_ID
-        assert page.has_more is False
+        # One more, empty page follows: its cursor is where the next delta starts.
+        assert page.has_more and set(page.next_cursor or {}) == {"since", "scope"}
 
     @pytest.mark.asyncio
     async def test_includes_databases_as_folder_items(
@@ -718,7 +719,7 @@ class TestListItemsFullScan:
             page_size=1,
         )
         assert page.has_more is True
-        assert page.next_cursor == {"start_cursor": "cursor-abc"}
+        assert (page.next_cursor or {})["start_cursor"] == "cursor-abc"
 
     @pytest.mark.asyncio
     async def test_include_comments_fetches_comments(self, monkeypatch: pytest.MonkeyPatch) -> None:
@@ -830,6 +831,9 @@ class TestListItemsScoped:
         assert len(page.items) == 0
 
 
+_POSITION = {"since": "2024-01-01T00:00:00+00:00", "scope": "pages  databases "}
+
+
 class TestDeltaSync:
     @pytest.mark.asyncio
     async def test_live_page_emitted_as_not_deleted(self, monkeypatch: pytest.MonkeyPatch) -> None:
@@ -842,7 +846,7 @@ class TestDeltaSync:
             external_source_id=None,
             provider_source_id=None,
             decrypted_credential=_BASE_CRED,
-            cursor={"since": "2024-01-01T00:00:00+00:00"},
+            cursor=_POSITION,
             page_size=10,
         )
         assert len(delta.items) == 1
@@ -864,7 +868,7 @@ class TestDeltaSync:
             external_source_id=None,
             provider_source_id=None,
             decrypted_credential=_BASE_CRED,
-            cursor={},
+            cursor=_POSITION,
             page_size=10,
         )
         assert len(delta.items) == 1
@@ -884,12 +888,26 @@ class TestDeltaSync:
             external_source_id=None,
             provider_source_id=None,
             decrypted_credential=_BASE_CRED,
-            cursor={},
+            cursor=_POSITION,
             page_size=10,
         )
         assert delta.next_cursor is not None
-        assert "since" in delta.next_cursor
-        assert delta.next_cursor["start_cursor"] is None
+        # The trash is a list of its own, read after the live pages.
+        assert delta.has_more and delta.next_cursor["trash"] is True
+        trash = _json_response(_SEARCH_RESPONSE_SINGLE, url="https://api.notion.com/v1/search")
+        _patch_notion_client(monkeypatch, [trash])
+        last = await adapter.delta_sync(
+            organization_id=_ORG_ID,
+            connection_id=_CONN_ID,
+            external_source_id=None,
+            provider_source_id=None,
+            decrypted_credential=_BASE_CRED,
+            cursor=delta.next_cursor,
+            page_size=10,
+        )
+        assert not last.has_more
+        assert set(last.next_cursor or {}) == {"since", "scope"}
+        assert (last.next_cursor or {})["since"] > _POSITION["since"]
 
     @pytest.mark.asyncio
     async def test_has_more_preserves_since_from_cursor(
@@ -897,7 +915,6 @@ class TestDeltaSync:
     ) -> None:
         resp = _json_response(_SEARCH_RESPONSE_PAGE_1, url="https://api.notion.com/v1/search")
         _patch_notion_client(monkeypatch, [resp])
-        original_since = "2024-01-01T00:00:00+00:00"
         adapter = NotionConnectorAdapter()
         delta = await adapter.delta_sync(
             organization_id=_ORG_ID,
@@ -905,11 +922,11 @@ class TestDeltaSync:
             external_source_id=None,
             provider_source_id=None,
             decrypted_credential=_BASE_CRED,
-            cursor={"since": original_since},
+            cursor=_POSITION,
             page_size=1,
         )
         assert delta.has_more is True
-        assert delta.next_cursor["since"] == original_since
+        assert delta.next_cursor["since"] == _POSITION["since"]
         assert delta.next_cursor["start_cursor"] == "cursor-abc"
 
 

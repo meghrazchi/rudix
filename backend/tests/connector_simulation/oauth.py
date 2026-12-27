@@ -27,6 +27,8 @@ class Revoke:
     url: str
     # Where the token is: the RFC 7009 form, the bearer header, or JSON with basic auth.
     style: Literal["form", "bearer", "basic_json"]
+    # Name of the token in the JSON body.
+    json_field: str = "access_token"
     # Tokens given back on disconnect: "access", "refresh".
     gives_back: tuple[str, ...] = ("refresh", "access")
 
@@ -225,7 +227,7 @@ class SignInServer:
             token = bearer.removeprefix("Bearer ")
         elif spec.style == "basic_json":
             check(bearer == _BASIC, "client login is missing")
-            token = (call.json or {}).get("access_token", "")
+            token = (call.json or {}).get(spec.json_field, "")
         else:
             token = call.form.get("token", "")
         known = {self.access: "access", self.refresh: "refresh"}

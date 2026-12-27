@@ -77,8 +77,10 @@ class ProviderOAuthConfig(BaseModel):
     refresh_sends_scope: bool = True
     # How a token is given back on disconnect. ``form``: RFC 7009. ``bearer``: the token signs
     # its own revocation (Dropbox: POST, Zendesk: DELETE). ``client``: DELETE with the client's
-    # basic auth and the token as JSON (GitHub; ``{client_id}`` in the endpoint is filled in).
-    revoke_style: Literal["form", "bearer_post", "bearer_delete", "client_delete"] = "form"
+    # basic auth and the token as JSON (GitHub; ``{client_id}`` in the endpoint is filled in), or POST (Notion).
+    revoke_style: Literal[
+        "form", "bearer_post", "bearer_delete", "client_delete", "client_post"
+    ] = "form"
     # Providers with one host per customer: endpoints contain ``{name}`` and the value comes
     # from the connection's config. Maps each name to the pattern its value must fully match;
     # keep the pattern to a single host label, so nobody can point the sign-in elsewhere.
