@@ -2686,7 +2686,7 @@
       "copied": "Kopiert",
       "back": "Zurück zu Dokumenten",
       "askInChat": "Im Chat fragen",
-      "viewPipeline": "Pipeline anzeigen",
+      "viewPipeline": "Verarbeitungsschritte",
       "moreActions": "Weitere Aktionen",
       "reindex": "Neu indizieren",
       "reindexQueueing": "Wird eingereiht...",
@@ -2800,7 +2800,7 @@
       },
       "rec": {
         "retryIndexing": "Indizierung nach Überprüfung der Anbieterverfügbarkeit und Warteschlangengesundheit erneut versuchen.",
-        "openPipeline": "Pipeline-Explorer öffnen, um die zugehörigen Protokolle für den fehlerhaften Lebenszyklus-Schritt zu prüfen.",
+        "openPipeline": "Öffnen Sie die Verarbeitungsschritte, um zu sehen, wo und warum es stoppte.",
         "smallerChunks": "Für sehr große Dokumente die Neu-Indizierung mit kleinerer Blockgröße verwenden, um die Abrufqualität zu verbessern.",
         "noErrors": "Keine aktiven blockierenden Fehler erkannt. Der aktuelle Index ist abrufbereit."
       },
@@ -5434,84 +5434,6 @@
         "step4Title": "App auf dem Server eintragen",
         "step4Instruction": "kopieren Sie Client-ID und Client-Secret der App in diese Einstellung des Backends und starten Sie es neu:",
         "readOnlyNote": "Rudix ändert in {provider} nie etwas."
-      }
-    }
-  },
-  "pipeline": {
-    "title": "RAG-Pipeline",
-    "description": "Ihre Abruf-Pipeline konfigurieren und überwachen",
-    "loading": "Wird geladen…",
-    "loadRun": "Lauf laden",
-    "refresh": "Aktualisieren",
-    "run": "Lauf",
-    "type": "Typ",
-    "status": "Status",
-    "filters": {
-      "runId": "Pipeline-Lauf-ID",
-      "document": "Dokumentfilter"
-    },
-    "messages": {
-      "sampleGraph": "Beispielgraph wird angezeigt. Geben Sie eine Lauf-ID ein, um Backenddaten zu laden.",
-      "resolving": "Pipeline-Lauf aus verknüpfter Ressource wird ermittelt…"
-    },
-    "deepLink": {
-      "document": "Dokument: {id}",
-      "chatMessage": "Chatnachricht: {id}",
-      "evaluationRun": "Evaluierungslauf: {id}"
-    },
-    "errors": {
-      "runForbidden": "Sie dürfen diesen Pipeline-Lauf nicht anzeigen. Prüfen Sie Rolle oder Organisationsumfang.",
-      "graphFallback": "Backend-Laufgraph konnte nicht geladen werden. Beispieldaten werden angezeigt.",
-      "nodeForbidden": "Sie dürfen diese Knotendetails nicht prüfen.",
-      "nodeFallback": "Knotendetails sind für diesen Lauf nicht verfügbar. Eine Vorschau wird angezeigt.",
-      "runNotFound": "Für diese Ressource wurde noch kein Pipeline-Lauf gefunden. Versuchen Sie es nach der Verarbeitung erneut.",
-      "resolveFailed": "Pipeline-Lauf konnte über diesen Link nicht ermittelt werden. Geben Sie eine Lauf-ID ein.",
-      "actionBlocked": "Aktion blockiert"
-    },
-    "empty": {
-      "filteredTitle": "Lauftyp ist ausgefiltert",
-      "filteredDescription": "Der aktuelle Lauftyp ({type}) ist ausgefiltert. Ändern Sie den Filter.",
-      "noNodes": "Keine Knoten entsprechen dem Dokumentfilter."
-    },
-    "node": {
-      "selected": "Knoten ausgewählt",
-      "duration": "Dauer",
-      "started": "Gestartet",
-      "completed": "Abgeschlossen",
-      "inputs": "Eingaben",
-      "outputs": "Ausgaben",
-      "config": "Konfiguration",
-      "metrics": "Metriken",
-      "logs": "Protokolle",
-      "loading": "Knotendetails werden geladen…",
-      "noLogs": "Keine Protokolle verfügbar.",
-      "error": "Fehler",
-      "noData": "Keine Daten.",
-      "fallbackDescription": "Knotenspezifische Ausführungsdaten und Metriken werden angezeigt, sobald Laufereignisse verfügbar sind.",
-      "executionNode": "Ausführungsknoten"
-    },
-    "sections": {
-      "ingestion": "Aufnahme",
-      "query": "Abfrage",
-      "evaluation": "Evaluierung"
-    },
-    "statuses": {
-      "completed": "Erfolgreich",
-      "running": "Verarbeitung",
-      "failed": "Fehlgeschlagen",
-      "skipped": "Übersprungen",
-      "pending": "In Warteschlange"
-    },
-    "runTypes": {
-      "all": "Alle Lauftypen",
-      "document": {
-        "process": "Dokumentverarbeitung (document.process)"
-      },
-      "chat": {
-        "answer": "Chatantwort (chat.answer)"
-      },
-      "evaluation": {
-        "run": "Evaluierungslauf (evaluation.run)"
       }
     }
   },
@@ -11880,6 +11802,99 @@
       "invalid": "Etwas im Formular wurde nicht akzeptiert. Prüfen Sie die Eingaben.",
       "rateLimited": "Zu viele Anfragen. Warten Sie kurz und versuchen Sie es erneut.",
       "generic": "Es wurde nicht gespeichert. Versuchen Sie es erneut."
+    }
+  },
+  "pipeline": {
+    "back": "Alle Dokumente und Fragen",
+    "columns": {
+      "step": "Schritt",
+      "status": "Status",
+      "duration": "Dauer"
+    },
+    "kinds": {
+      "document": {
+        "process": "Dokument"
+      },
+      "chat": {
+        "answer": "Frage"
+      },
+      "evaluation": {
+        "run": "Qualitätstest"
+      }
+    },
+    "start": {
+      "description": "Wählen Sie ein Dokument oder eine Frage, um jeden Schritt von Rudix zu sehen und wo einer fehlschlug.",
+      "documents": "Dokumente",
+      "document": "Dokument",
+      "status": "Status",
+      "changed": "Geändert",
+      "searchDocuments": "Dokumente suchen",
+      "noDocuments": "Noch keine Dokumente",
+      "openDocuments": "Zu den Dokumenten",
+      "questions": "Ihre Fragen",
+      "question": "Frage",
+      "asked": "Gestellt",
+      "noQuestions": "Keine Fragen in Ihren letzten Chats",
+      "openChat": "Zum Chat"
+    },
+    "run": {
+      "title": "Verarbeitungsschritte",
+      "description": "Öffnen Sie einen Schritt, um Einzelheiten zu sehen.",
+      "steps": "Schritte",
+      "openDocument": "Dokument öffnen",
+      "kind": "Art",
+      "started": "Begonnen",
+      "total": "Gesamtdauer",
+      "stoppedAt": "Beim Schritt \"{step}\" abgebrochen.",
+      "why": "Grund ansehen",
+      "missing": "Es wurden keine Schritte erfasst",
+      "missingHint": "Der Vorgang wartet vielleicht noch, oder er ist älter als die aufbewahrten Aufzeichnungen.",
+      "noSteps": "Noch kein Schritt hat begonnen"
+    },
+    "step": {
+      "started": "Begonnen",
+      "completed": "Beendet",
+      "duration": "Dauer",
+      "metrics": "Messwerte",
+      "inputs": "Eingaben",
+      "outputs": "Ergebnis",
+      "config": "Verwendete Einstellungen",
+      "logs": "Protokoll",
+      "noMore": "Zu diesem Schritt wurde nichts weiter erfasst."
+    },
+    "statuses": {
+      "completed": "Fertig",
+      "running": "Läuft",
+      "failed": "Fehlgeschlagen",
+      "skipped": "Übersprungen",
+      "pending": "Wartet",
+      "queued": "Wartet"
+    },
+    "steps": {
+      "resolve_document": "Dokument finden",
+      "extract": "Text auslesen",
+      "detect_ocr": "Auf Scans prüfen",
+      "ocr": "Scans auslesen",
+      "clean": "Text bereinigen",
+      "index_cleanup": "Alte Version aus der Suche entfernen",
+      "chunk": "In Abschnitte teilen",
+      "embed": "Für die Suche nach Bedeutung vorbereiten",
+      "index": "Zur Suche hinzufügen",
+      "retrieve": "Quellen durchsuchen",
+      "rerank": "Beste Abschnitte wählen",
+      "build_prompt": "Frage für das Modell vorbereiten",
+      "llm": "Antwort schreiben",
+      "validate_citations": "Quellen der Antwort prüfen",
+      "persist_response": "Antwort speichern",
+      "extract_entities": "Personen, Orte und Themen finden",
+      "delete_index": "Aus der Suche entfernen",
+      "delete_storage": "Datei löschen",
+      "delete_metadata": "Angaben löschen",
+      "load_set": "Testfragen laden",
+      "run_question": "Testfragen beantworten",
+      "score_metrics": "Antworten bewerten",
+      "aggregate_summary": "Ergebnisse zusammenfassen",
+      "persist_results": "Ergebnisse speichern"
     }
   }
 }

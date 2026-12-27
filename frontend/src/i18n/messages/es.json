@@ -2686,7 +2686,7 @@
       "copied": "Copied",
       "back": "Volver a documentos",
       "askInChat": "Preguntar en Chat",
-      "viewPipeline": "Ver canalización",
+      "viewPipeline": "Pasos del proceso",
       "moreActions": "Más acciones",
       "reindex": "Reindexar",
       "reindexQueueing": "Poniendo en cola...",
@@ -2800,7 +2800,7 @@
       },
       "rec": {
         "retryIndexing": "Reintenta la indexación después de validar la disponibilidad del proveedor y el estado de la cola.",
-        "openPipeline": "Abre el Explorador de canalización para inspeccionar los registros de ejecución relacionados con el paso del ciclo de vida que falla.",
+        "openPipeline": "Abre los pasos del proceso para ver dónde se detuvo y por qué.",
         "smallerChunks": "Usa reindexación con un tamaño de fragmento menor para documentos muy grandes y mejorar la calidad de recuperación.",
         "noErrors": "No se detectaron errores bloqueantes activos. El índice actual está en buen estado para la recuperación."
       },
@@ -5434,84 +5434,6 @@
         "step4Title": "Añadir la aplicación al servidor",
         "step4Instruction": "copia el ID y el secreto de cliente de la aplicación en este ajuste del backend y reinícialo:",
         "readOnlyNote": "Rudix nunca cambia nada en {provider}."
-      }
-    }
-  },
-  "pipeline": {
-    "title": "Canalización RAG",
-    "description": "Configure y monitorear tu recuperación canalización",
-    "loading": "Cargando…",
-    "loadRun": "Cargar ejecución",
-    "refresh": "Actualizar",
-    "run": "Ejecución",
-    "type": "Tipo",
-    "status": "Estado",
-    "filters": {
-      "runId": "ID de ejecución",
-      "document": "Filtro de documentos"
-    },
-    "messages": {
-      "sampleGraph": "Se muestra un grafo de ejemplo. Introduzca un ID de ejecución para cargar datos.",
-      "resolving": "Resolviendo la ejecución desde el recurso vinculado…"
-    },
-    "deepLink": {
-      "document": "Documento: {id}",
-      "chatMessage": "Mensaje de chat: {id}",
-      "evaluationRun": "Ejecución de evaluación: {id}"
-    },
-    "errors": {
-      "runForbidden": "No tiene permiso para ver esta ejecución. Compruebe su rol o el ámbito de la organización.",
-      "graphFallback": "No se pudo cargar el grafo del backend. Se muestran datos de ejemplo.",
-      "nodeForbidden": "No tiene permiso para inspeccionar este nodo.",
-      "nodeFallback": "El detalle del nodo no está disponible. Se muestra una vista previa.",
-      "runNotFound": "Aún no se encontró una ejecución para este recurso. Reintente al finalizar el procesamiento.",
-      "resolveFailed": "No se pudo resolver la ejecución desde este enlace. Introduzca un ID.",
-      "actionBlocked": "Acción bloqueada"
-    },
-    "empty": {
-      "filteredTitle": "El tipo de ejecución está filtrado",
-      "filteredDescription": "El tipo actual ({type}) está filtrado. Actualice el filtro para ver el grafo.",
-      "noNodes": "Ningún nodo coincide con el filtro de documentos."
-    },
-    "node": {
-      "selected": "Nodo seleccionado",
-      "duration": "Duración",
-      "started": "Iniciado",
-      "completed": "Completado",
-      "inputs": "Entradas",
-      "outputs": "Salidas",
-      "config": "Configuración",
-      "metrics": "Métricas",
-      "logs": "Registros",
-      "loading": "Cargando detalle del nodo…",
-      "noLogs": "No hay registros disponibles.",
-      "error": "Error",
-      "noData": "Sin datos.",
-      "fallbackDescription": "Los datos y métricas específicos del nodo aparecen cuando hay eventos de ejecución disponibles.",
-      "executionNode": "Nodo de ejecución"
-    },
-    "sections": {
-      "ingestion": "Ingesta",
-      "query": "Consulta",
-      "evaluation": "Evaluación"
-    },
-    "statuses": {
-      "completed": "Correcto",
-      "running": "Procesando",
-      "failed": "Fallido",
-      "skipped": "Omitido",
-      "pending": "En cola"
-    },
-    "runTypes": {
-      "all": "Todos los tipos",
-      "document": {
-        "process": "Procesamiento de documentos (document.process)"
-      },
-      "chat": {
-        "answer": "Respuesta de chat (chat.answer)"
-      },
-      "evaluation": {
-        "run": "Ejecución de evaluación (evaluation.run)"
       }
     }
   },
@@ -11880,6 +11802,99 @@
       "invalid": "Algo del formulario no se aceptó. Revise los datos.",
       "rateLimited": "Demasiadas solicitudes. Espere un momento e inténtelo de nuevo.",
       "generic": "No se guardó. Inténtelo de nuevo."
+    }
+  },
+  "pipeline": {
+    "back": "Todos los documentos y preguntas",
+    "columns": {
+      "step": "Paso",
+      "status": "Estado",
+      "duration": "Duración"
+    },
+    "kinds": {
+      "document": {
+        "process": "Documento"
+      },
+      "chat": {
+        "answer": "Pregunta"
+      },
+      "evaluation": {
+        "run": "Prueba de calidad"
+      }
+    },
+    "start": {
+      "description": "Elige un documento o una pregunta para ver cada paso de Rudix y dónde falló alguno.",
+      "documents": "Documentos",
+      "document": "Documento",
+      "status": "Estado",
+      "changed": "Modificado",
+      "searchDocuments": "Buscar documentos",
+      "noDocuments": "Aún no hay documentos",
+      "openDocuments": "Ir a los documentos",
+      "questions": "Tus preguntas",
+      "question": "Pregunta",
+      "asked": "Realizada",
+      "noQuestions": "No hay preguntas en tus chats recientes",
+      "openChat": "Ir al chat"
+    },
+    "run": {
+      "title": "Pasos del proceso",
+      "description": "Abre un paso para ver sus detalles.",
+      "steps": "Pasos",
+      "openDocument": "Abrir documento",
+      "kind": "Tipo",
+      "started": "Inicio",
+      "total": "Tiempo total",
+      "stoppedAt": "Se detuvo en el paso \"{step}\".",
+      "why": "Ver por qué",
+      "missing": "No se registraron pasos",
+      "missingHint": "Puede que siga en espera o que sea más antiguo que los registros guardados.",
+      "noSteps": "Aún no ha empezado ningún paso"
+    },
+    "step": {
+      "started": "Inicio",
+      "completed": "Fin",
+      "duration": "Duración",
+      "metrics": "Mediciones",
+      "inputs": "Entrada",
+      "outputs": "Resultado",
+      "config": "Ajustes usados",
+      "logs": "Registro",
+      "noMore": "No se registró nada más de este paso."
+    },
+    "statuses": {
+      "completed": "Terminado",
+      "running": "En curso",
+      "failed": "Fallido",
+      "skipped": "Omitido",
+      "pending": "En espera",
+      "queued": "En espera"
+    },
+    "steps": {
+      "resolve_document": "Buscar el documento",
+      "extract": "Leer el texto",
+      "detect_ocr": "Buscar páginas escaneadas",
+      "ocr": "Leer páginas escaneadas",
+      "clean": "Limpiar el texto",
+      "index_cleanup": "Quitar la versión anterior de la búsqueda",
+      "chunk": "Dividir en fragmentos",
+      "embed": "Preparar la búsqueda por significado",
+      "index": "Añadir a la búsqueda",
+      "retrieve": "Buscar en las fuentes",
+      "rerank": "Elegir los mejores fragmentos",
+      "build_prompt": "Preparar la pregunta para el modelo",
+      "llm": "Escribir la respuesta",
+      "validate_citations": "Comprobar las fuentes de la respuesta",
+      "persist_response": "Guardar la respuesta",
+      "extract_entities": "Buscar personas, lugares y temas",
+      "delete_index": "Quitar de la búsqueda",
+      "delete_storage": "Eliminar el archivo",
+      "delete_metadata": "Eliminar los datos",
+      "load_set": "Cargar las preguntas de prueba",
+      "run_question": "Responder las preguntas de prueba",
+      "score_metrics": "Evaluar las respuestas",
+      "aggregate_summary": "Resumir los resultados",
+      "persist_results": "Guardar los resultados"
     }
   }
 }

@@ -325,7 +325,9 @@ describe("DocumentDetailPage", () => {
       "/chat?document_id=doc-1",
     );
     await userEvent.click(screen.getByRole("button", { name: "More actions" }));
-    expect(screen.getByRole("link", { name: "View Pipeline" })).toHaveAttribute(
+    expect(
+      screen.getByRole("link", { name: "Processing steps" }),
+    ).toHaveAttribute(
       "href",
       "/rag-pipeline?run_type=document.process&document_id=doc-1",
     );

@@ -7,7 +7,6 @@ Next.js frontend for Rudix. The current implementation includes an authenticated
 - Next.js App Router
 - React + TypeScript
 - Tailwind CSS v4
-- React Flow (`@xyflow/react`)
 - TanStack Query
 - React Hook Form + Zod
 - Vitest + Testing Library
@@ -215,10 +214,9 @@ Next.js frontend for Rudix. The current implementation includes an authenticated
   - MCP endpoint status panel showing configured transport, auth, and rate-limit posture
   - typed API client integration with `/admin/governance` and explicit loading/empty/error/forbidden states
 - Pipeline Explorer remains fully functional within the shared shell:
-  - run loading from backend API
-  - run type and document filters
-  - node status visualization
-  - node detail side panel
+  - starts from a document or one of the person's recent questions
+  - list of steps with status and duration, refreshed while running
+  - details of a step in a drawer
   - loading/error and permission-aware states
 - Public marketing foundation:
   - reusable marketing header, mobile navigation, footer, and CTA components
@@ -486,8 +484,7 @@ CI fails when a route's first-load JavaScript grows past its budget.
   for the ordinary ones (9 KB above) and 344.1 KB for `/chat` (the largest).
 - Lazy modules (same module path and export name; the module is a `next/dynamic`
   wrapper over a `*Content.tsx` or `*Charts.tsx` sibling): `DocumentPreviewModal`,
-  `TrustPanelModal`, the recharts blocks of the seven report and admin dashboards, the
-  `@xyflow/react` canvas of the pipeline explorer (`PipelineFlowCanvas.tsx`), and the
+  `TrustPanelModal`, the recharts blocks of the seven report and admin dashboards, and the
   Organization, Security and Billing settings tabs.
 - `React.lazy` modules (no `next/dynamic` loader on these routes): the Web Vitals collector
   (`WebVitalsReporter`, mounted only with the flag and analytics consent), and on
@@ -520,7 +517,7 @@ CI fails when a route's first-load JavaScript grows past its budget.
 
 - `experimental.optimizePackageImports`: nothing added. `lucide-react` and `recharts` are
   already optimised by default; a build with `zod`, `@tanstack/react-query`,
-  `react-hook-form`, `@xyflow/react`, `next-intl`, `clsx` and `tailwind-merge` added
+  `react-hook-form`, `next-intl`, `clsx` and `tailwind-merge` added
   produced identical sizes on every route.
 - Removed unused dependencies `zustand`, `motion`, `@tanstack/react-table` and
   `class-variance-authority` (no imports in `src`) and five unreferenced default SVGs from

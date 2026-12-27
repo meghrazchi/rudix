@@ -2559,7 +2559,7 @@
       "copied": "Copied",
       "back": "Back to documents",
       "askInChat": "Ask in Chat",
-      "viewPipeline": "View Pipeline",
+      "viewPipeline": "Processing steps",
       "moreActions": "More actions",
       "reindex": "Re-index",
       "reindexQueueing": "Queueing...",
@@ -2673,7 +2673,7 @@
       },
       "rec": {
         "retryIndexing": "Retry indexing after validating provider availability and queue health.",
-        "openPipeline": "Open Pipeline Explorer to inspect the related run logs for the failing lifecycle step.",
+        "openPipeline": "Open the processing steps to see where it stopped and why.",
         "smallerChunks": "Use re-indexing with smaller chunk size for very large documents to improve retrieval quality.",
         "noErrors": "No active blocking errors were detected. The current index is healthy for retrieval."
       },
@@ -5307,84 +5307,6 @@
         "step4Title": "Add the app to the server",
         "step4Instruction": "copy the client ID and client secret of the app into this setting of the backend, then restart it:",
         "readOnlyNote": "Rudix never changes anything in {provider}."
-      }
-    }
-  },
-  "pipeline": {
-    "title": "RAG Pipeline",
-    "description": "Configure and monitor your retrieval pipeline",
-    "loading": "Loading…",
-    "loadRun": "Load Run",
-    "refresh": "Refresh",
-    "run": "Run",
-    "type": "Type",
-    "status": "Status",
-    "filters": {
-      "runId": "Pipeline run ID",
-      "document": "Document filter"
-    },
-    "messages": {
-      "sampleGraph": "Showing sample graph. Enter a run ID to load backend data.",
-      "resolving": "Resolving pipeline run from linked resource…"
-    },
-    "deepLink": {
-      "document": "Document: {id}",
-      "chatMessage": "Chat message: {id}",
-      "evaluationRun": "Evaluation run: {id}"
-    },
-    "errors": {
-      "runForbidden": "You do not have permission to view this pipeline run. Check your role or organization scope.",
-      "graphFallback": "Could not load backend run graph. Fallback sample data is displayed.",
-      "nodeForbidden": "You do not have permission to inspect this node detail.",
-      "nodeFallback": "Node detail is unavailable for this run. Showing a best-effort preview.",
-      "runNotFound": "No pipeline run was found yet for this resource. Retry after processing completes.",
-      "resolveFailed": "Could not resolve the pipeline run from this link. Enter a run ID to inspect the graph.",
-      "actionBlocked": "Action blocked"
-    },
-    "empty": {
-      "filteredTitle": "Run type is filtered out",
-      "filteredDescription": "Current run type ({type}) is filtered out. Update the run type filter to view this graph.",
-      "noNodes": "No nodes match the current document filter."
-    },
-    "node": {
-      "selected": "Node selected",
-      "duration": "Duration",
-      "started": "Started",
-      "completed": "Completed",
-      "inputs": "Inputs",
-      "outputs": "Outputs",
-      "config": "Config",
-      "metrics": "Metrics",
-      "logs": "Logs",
-      "loading": "Loading node detail…",
-      "noLogs": "No logs available.",
-      "error": "Error",
-      "noData": "No data.",
-      "fallbackDescription": "Node-specific execution data and metrics are shown here when run events are available.",
-      "executionNode": "Execution node"
-    },
-    "sections": {
-      "ingestion": "Ingestion",
-      "query": "Query",
-      "evaluation": "Evaluation"
-    },
-    "statuses": {
-      "completed": "Success",
-      "running": "Processing",
-      "failed": "Failed",
-      "skipped": "Skipped",
-      "pending": "Queued"
-    },
-    "runTypes": {
-      "all": "All run types",
-      "document": {
-        "process": "Document processing (document.process)"
-      },
-      "chat": {
-        "answer": "Chat answer (chat.answer)"
-      },
-      "evaluation": {
-        "run": "Evaluation run (evaluation.run)"
       }
     }
   },
@@ -11753,6 +11675,99 @@
       "invalid": "Something in the form was not accepted. Check the entries.",
       "rateLimited": "Too many requests. Wait a moment, then try again.",
       "generic": "It was not saved. Try again."
+    }
+  },
+  "pipeline": {
+    "back": "All documents and questions",
+    "columns": {
+      "step": "Step",
+      "status": "Status",
+      "duration": "Duration"
+    },
+    "kinds": {
+      "document": {
+        "process": "Document"
+      },
+      "chat": {
+        "answer": "Question"
+      },
+      "evaluation": {
+        "run": "Quality test"
+      }
+    },
+    "start": {
+      "description": "Choose a document or a question to see each step Rudix took, and where one failed.",
+      "documents": "Documents",
+      "document": "Document",
+      "status": "Status",
+      "changed": "Changed",
+      "searchDocuments": "Search documents",
+      "noDocuments": "No documents yet",
+      "openDocuments": "Go to documents",
+      "questions": "Your questions",
+      "question": "Question",
+      "asked": "Asked",
+      "noQuestions": "No questions in your recent chats",
+      "openChat": "Go to chat"
+    },
+    "run": {
+      "title": "Processing steps",
+      "description": "Open a step to see its details.",
+      "steps": "Steps",
+      "openDocument": "Open document",
+      "kind": "Kind",
+      "started": "Started",
+      "total": "Total time",
+      "stoppedAt": "Stopped at the step \"{step}\".",
+      "why": "See why",
+      "missing": "No steps were recorded",
+      "missingHint": "It may still be waiting, or it is older than the records that are kept.",
+      "noSteps": "No step has started yet"
+    },
+    "step": {
+      "started": "Started",
+      "completed": "Finished",
+      "duration": "Duration",
+      "metrics": "Measurements",
+      "inputs": "What went in",
+      "outputs": "What came out",
+      "config": "Settings used",
+      "logs": "Log",
+      "noMore": "Nothing more was recorded for this step."
+    },
+    "statuses": {
+      "completed": "Done",
+      "running": "Running",
+      "failed": "Failed",
+      "skipped": "Skipped",
+      "pending": "Waiting",
+      "queued": "Waiting"
+    },
+    "steps": {
+      "resolve_document": "Find the document",
+      "extract": "Read the text",
+      "detect_ocr": "Check for scanned pages",
+      "ocr": "Read scanned pages",
+      "clean": "Clean the text",
+      "index_cleanup": "Remove the old version from search",
+      "chunk": "Split into passages",
+      "embed": "Prepare for search by meaning",
+      "index": "Add to search",
+      "retrieve": "Search the sources",
+      "rerank": "Choose the best passages",
+      "build_prompt": "Prepare the question for the model",
+      "llm": "Write the answer",
+      "validate_citations": "Check the sources of the answer",
+      "persist_response": "Save the answer",
+      "extract_entities": "Find people, places and topics",
+      "delete_index": "Remove from search",
+      "delete_storage": "Delete the file",
+      "delete_metadata": "Delete the details",
+      "load_set": "Load the test questions",
+      "run_question": "Answer the test questions",
+      "score_metrics": "Rate the answers",
+      "aggregate_summary": "Summarize the results",
+      "persist_results": "Save the results"
     }
   }
 }
