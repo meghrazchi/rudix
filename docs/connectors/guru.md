@@ -63,8 +63,12 @@ user can read collection access, folder permissions, and group members.
   when absent).
 - Card lists hold at most 50 cards, group member lists 100. The paging token is taken from the
   `Link` header, only when the link stays on `api.getguru.com`.
-- A chosen collection that the user no longer sees ends the run without removing anything. If it
-  was deleted in Guru, remove it from the selection.
+- A chosen collection that was deleted, or that the user no longer sees, is left out and the others
+  go on. Its cards are removed when Guru says for each one that it is gone or closed to the user;
+  many at once wait for a second full pass. When none of the chosen collections is visible, the
+  run ends without removing anything.
+- An answer 4xx about one card says nothing about the others: without readable folders or sharing
+  the card is synced with fewer readers or none, and it is not removed unless it is gone.
 - At most 50,000 cards per connection.
 
 ## Terms of use (check before offering this connector)
