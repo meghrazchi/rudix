@@ -13,6 +13,7 @@ const PROVIDER_NAMES: Readonly<Record<string, string>> = {
   gitlab: "GitLab",
   google_drive: "Google Drive",
   hubspot: "HubSpot",
+  intercom: "Intercom",
   jira: "Jira",
   linear: "Linear",
   "microsoft-sharepoint-onedrive": "SharePoint / OneDrive",
