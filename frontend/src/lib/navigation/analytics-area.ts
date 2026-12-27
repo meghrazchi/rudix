@@ -7,6 +7,7 @@ export function analyticsAreaOf(item: NavItem): AnalyticsFeatureArea {
   if (item.area === "admin" || item.group === "account") return "settings";
   switch (item.group) {
     case "chat":
+    case "automations":
     case "agentTasks":
       return "chat";
     case "library":

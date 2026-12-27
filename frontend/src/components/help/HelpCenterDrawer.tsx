@@ -12,6 +12,7 @@ import { Drawer } from "@/components/ui/Overlay";
 import { isExternalHref, resolveHelpMenuItems } from "@/lib/top-bar";
 import type { HelpTopic } from "@/lib/help-center-context";
 import type { AuthenticatedSession } from "@/lib/auth-session";
+import { useFeatureFlags } from "@/lib/use-feature-flags";
 
 type Article = {
   id: string;
@@ -53,6 +54,8 @@ export function HelpCenterDrawer({
   const t = useTranslations("help");
   const externalHelpItems = useMemo(() => resolveHelpMenuItems(), []);
 
+  const { flags } = useFeatureFlags();
+  const automations = flags.automations === true;
   const articles: Article[] = useMemo(
     () => [
       {
@@ -118,6 +121,17 @@ export function HelpCenterDrawer({
         description: t("articles.agents.description"),
         href: "/workspace/agent",
       },
+      ...(automations
+        ? [
+            {
+              id: "automations",
+              topic: "automations" as const,
+              title: t("articles.automations.title"),
+              description: t("articles.automations.description"),
+              href: "/automations",
+            },
+          ]
+        : []),
       {
         id: "users",
         topic: "manage-users",
@@ -126,7 +140,7 @@ export function HelpCenterDrawer({
         href: "/admin",
       },
     ],
-    [t],
+    [automations, t],
   );
 
   const filtered = useMemo(() => {

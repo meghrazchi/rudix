@@ -149,6 +149,23 @@ describe("listed pages", () => {
     ).not.toContain("graph");
   });
 
+  it("lists a page that starts off only once its flag is known to be on", () => {
+    const list = (automations?: boolean) =>
+      keys({
+        session: session("admin"),
+        flags: automations === undefined ? {} : { automations },
+      });
+    expect(list()).not.toContain("automations");
+    expect(list(false)).not.toContain("automations");
+    expect(list(true)).toEqual(
+      expect.arrayContaining(["automations", "automationSettings"]),
+    );
+    // Like the server: a reviewer may not have automations.
+    expect(
+      keys({ session: session("reviewer"), flags: { automations: true } }),
+    ).not.toContain("automations");
+  });
+
   it("groups by area in sidebar order without empty groups", () => {
     const items = visibleNavItems({ session: session("developer") });
     expect(groupNavItems(items, "user").map((entry) => entry.group)).toEqual([

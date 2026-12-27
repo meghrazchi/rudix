@@ -19,6 +19,7 @@ export type NavGroup =
   | "connectors"
   | "library"
   | "savedAnswers"
+  | "automations"
   | "agentTasks"
   | "insights"
   | "quality"
@@ -58,7 +59,9 @@ type NavItemShape = {
   /** Roles that see the entry; others may still open a link to it. */
   shownTo?: readonly AppRole[];
   /** Hidden from navigation while the organization has this flag off. */
-  flag?: FeatureFlagName | "evaluation_schedules";
+  flag?: FeatureFlagName | "evaluation_schedules" | "automations";
+  /** Listed only once the flag is known to be on: a feature that starts off. */
+  optIn?: true;
   /** Never listed (redirect pages, fallback guard). */
   hidden?: true;
   /** Opens without an organization. */
@@ -144,6 +147,20 @@ export const NAV_ITEMS = [
     href: "/knowledge",
     icon: "savedAnswers",
     access: { roles: WORKSPACE },
+  },
+  {
+    // Who may use chat may have automations (OWNER_ROLES of the backend).
+    key: "automations",
+    area: "user",
+    group: "automations",
+    href: "/automations",
+    icon: "automations",
+    access: {
+      roles: ["owner", "admin", "member", "viewer"],
+      permission: "chat:use",
+    },
+    flag: "automations",
+    optIn: true,
   },
   {
     key: "agentTasks",
@@ -364,6 +381,16 @@ export const NAV_ITEMS = [
     href: "/admin/ai/agents",
     icon: "ai",
     access: { roles: ADMINS },
+  },
+  {
+    key: "automationSettings",
+    area: "admin",
+    group: "ai",
+    href: "/admin/ai/automations",
+    icon: "ai",
+    access: { roles: ADMINS },
+    flag: "automations",
+    optIn: true,
   },
   {
     key: "bots",
@@ -618,6 +645,7 @@ export const USER_GROUPS = [
   "connectors",
   "library",
   "savedAnswers",
+  "automations",
   "agentTasks",
   "insights",
   "quality",
