@@ -61,7 +61,7 @@ describe("repeat this question", () => {
 
   it("says why it did not work, and opens nothing without a draft", async () => {
     api.reply({ "POST /automations/draft": refusal("automations_disabled") });
-    show();
+    const { queryClient } = show();
     await press();
     expect(
       await screen.findByText(texts.errors.automations_disabled),
@@ -73,7 +73,13 @@ describe("repeat this question", () => {
     await waitFor(() =>
       expect(api.callsTo("/automations/draft", "POST")).toHaveLength(2),
     );
-    await waitFor(() => expect(screen.getByRole("button")).toBeEnabled());
+    // The button is enabled before the click has taken effect, so wait for the answer itself.
+    await waitFor(() =>
+      expect(queryClient.getMutationCache().getAll().at(-1)?.state.status).toBe(
+        "success",
+      ),
+    );
+    expect(screen.getByRole("button")).toBeEnabled();
     expect(screen.queryByRole("alert")).toBeNull();
     expect(screen.queryByRole("dialog")).toBeNull();
   });
