@@ -274,6 +274,8 @@ class ChatDebugResponse(BaseModel):
     request_id: str | None = None
     trace_request_id: str | None = None
     retrieval_candidate_count: int = 0
+    # Different files among those chunks; null for answers from before it was recorded.
+    retrieved_document_count: int | None = None
     retrieval_count: int
     selected_count: int
     top_k: int = 0

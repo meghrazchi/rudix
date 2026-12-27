@@ -7,6 +7,8 @@ from dataclasses import dataclass
 from app.domains.documents.services.text_extraction import ExtractedSection
 
 _HORIZONTAL_WHITESPACE_RE = re.compile(r"[ \t\f\v]+")
+# Glyph variants that PDF text layers contain: Latin ligatures and Arabic letter shapes.
+_PRESENTATION_FORMS_RE = re.compile("[\ufb00-\ufb06\ufb50-\ufdff\ufe70-\ufefc]+")
 
 
 @dataclass
@@ -31,6 +33,12 @@ class TextCleaningStats:
             "cleaning_chars_before": self.chars_before,
             "cleaning_chars_after": self.chars_after,
         }
+
+
+def expand_presentation_forms(text: str) -> str:
+    """Plain letters for ligatures and positional Arabic letters, so that a search for the
+    typed word finds them; everything else stays as it is."""
+    return _PRESENTATION_FORMS_RE.sub(lambda m: unicodedata.normalize("NFKC", m[0]), text)
 
 
 def _strip_invalid_characters(text: str) -> tuple[str, int]:

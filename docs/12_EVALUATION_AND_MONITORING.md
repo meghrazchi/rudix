@@ -991,6 +991,38 @@ after `finalize` on its own queue.
   and run ID; `ingestion.page_slots_unavailable`, `ingestion.stale_copies_removed` (counts).
   Page workers log nothing themselves and their standard error is discarded.
 
+### OCR accuracy
+
+`backend/scripts/ocr_accuracy_benchmark.py` measures character and word error rate (CER, WER),
+table cell F1 (a value counts only in its row and column), and the share of chart labels found,
+on 71 generated documents in three sets. `main` was used for tuning. `held-out` was written
+after that; five of its cases failed on the first run and led to repairs. `final-check` was
+written after those repairs; its first run gave WER 0.032, F1 0.80, and label recall 0.82, and
+led to a repair for noisy low-resolution scans.
+
+Means, develop before this change against the new default:
+
+| Set | Text WER | Table cell F1 | Chart label recall |
+|---|---|---|---|
+| main (33) | 0.47 -> 0.00 | 0.18 -> 1.00 | 0.62 -> 1.00 |
+| held-out (20) | 0.54 -> 0.03 | 0.14 -> 1.00 | 0.84 -> 1.00 |
+| final-check (18) | 0.46 -> 0.00 | 0.00 -> 0.99 | 0.61 -> 0.94 |
+
+WER per condition, before and after: 3 degrees skew 0.05, 0.00; turned by 90 degrees 1.00, 0.00;
+noise 0.37, 0.00; two columns 0.77, 0.00; German, language not set 0.23, 0.00; Arabic and Persian,
+language not set 1.00, 0.00; broken text layer 1.00, 0.00; blurred at 100 dpi 0.25, 0.17 (the weakest
+case left).
+
+CPU time per recognized page on a laptop (median): 0.26 s before, 0.5 to 0.6 s for a clean page
+now, 1 to 2.5 s (4.4 s at worst) for turned, foreign-language, or noisy pages that are read more
+than once. Pages with a text layer stay at about 0.01 s. Peak memory of the page process: 171 MB
+for a clean page (243 MB before), 293 MB for a noisy 300 dpi page, plus up to 100 MB for Tesseract.
+
+The pages are generated, so they are cleaner and more regular than paper from a real scanner,
+and there are few of them. The numbers show that a condition works, not the error rate on
+customer documents. Handwriting, stamps over text, photographed pages, and tables with many
+nested headers are not measured.
+
 ### Vector writes, embedding reuse, and Qdrant clients (R06-02, R06-06, R06-07)
 
 | Metric | Labels | Meaning |

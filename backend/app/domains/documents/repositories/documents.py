@@ -1,4 +1,5 @@
-from collections.abc import Sequence
+from collections.abc import Collection, Sequence
+from dataclasses import dataclass
 from datetime import date, datetime
 from typing import Any, cast
 from uuid import UUID, uuid4
@@ -6,12 +7,60 @@ from uuid import UUID, uuid4
 from sqlalchemy import delete, func, or_, select
 from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.sql.elements import ColumnElement
 
 from app.application.graph.relation_events import request_relation_sync
 from app.domains.documents.services.fts_config import fts_vector_expression
 from app.models.document import Document, DocumentChunk, DocumentPage
 from app.models.enums import DocumentStatus
 from app.shared.pagination import CursorValue, apply_keyset
+
+
+@dataclass(frozen=True)
+class DocumentAccessRow:
+    """What the resource-context builder reads of a document, and its status."""
+
+    id: UUID
+    uploaded_by_user_id: UUID | None
+    connector_external_item_id: UUID | None
+    status: str
+
+
+ACCESS_COLUMNS = (
+    Document.id,
+    Document.uploaded_by_user_id,
+    Document.connector_external_item_id,
+    Document.status,
+)
+
+
+def _list_conditions(
+    *,
+    organization_id: UUID,
+    status: str | None,
+    review_status: str | None,
+    quality_state: str | None,
+    file_type: str | None,
+    filename_query: str | None,
+    language: str | None,
+    exclude_statuses: Sequence[str] | None,
+) -> list[ColumnElement[bool]]:
+    """The filters of the document list, its total, and its access check."""
+    conditions = [Document.organization_id == organization_id]
+    for column, value in (
+        (Document.status, status),
+        (Document.review_status, review_status),
+        (Document.quality_state, quality_state),
+        (Document.file_type, file_type),
+        (Document.language, language),
+    ):
+        if value is not None:
+            conditions.append(column == value)
+    if exclude_statuses:
+        conditions.append(Document.status.not_in(list(exclude_statuses)))
+    if name := (filename_query or "").strip():
+        conditions.append(Document.filename.ilike(f"%{name}%"))
+    return conditions
 
 
 class DocumentRepository:
@@ -124,34 +173,32 @@ class DocumentRepository:
         filename_query: str | None = None,
         language: str | None = None,
         exclude_statuses: Sequence[str] | None = None,
+        only_ids: Collection[UUID] | None = None,
         limit: int = 20,
         offset: int = 0,
         sort_by: str = "created_at",
         sort_order: str = "desc",
         keyset: Sequence[CursorValue] | None = None,
     ) -> list[Document]:
-        """List the organisation's documents.
+        """List the organisation's documents (only those of ``only_ids``, when given).
 
         ``keyset`` (``created_at``, ``id``) of the previous page's last row selects the rows
         after it; it is only valid with ``sort_by="created_at"``.
         """
-        statement = select(Document).where(Document.organization_id == organization_id)
-        if status is not None:
-            statement = statement.where(Document.status == status)
-        if exclude_statuses:
-            statement = statement.where(Document.status.not_in(list(exclude_statuses)))
-        if review_status is not None:
-            statement = statement.where(Document.review_status == review_status)
-        if quality_state is not None:
-            statement = statement.where(Document.quality_state == quality_state)
-        if file_type is not None:
-            statement = statement.where(Document.file_type == file_type)
-        if filename_query is not None:
-            normalized_query = filename_query.strip()
-            if normalized_query:
-                statement = statement.where(Document.filename.ilike(f"%{normalized_query}%"))
-        if language is not None:
-            statement = statement.where(Document.language == language)
+        statement = select(Document).where(
+            *_list_conditions(
+                organization_id=organization_id,
+                status=status,
+                review_status=review_status,
+                quality_state=quality_state,
+                file_type=file_type,
+                filename_query=filename_query,
+                language=language,
+                exclude_statuses=exclude_statuses,
+            )
+        )
+        if only_ids is not None:
+            statement = statement.where(Document.id.in_(list(only_ids)))
 
         sort_columns = {
             "created_at": Document.created_at,
@@ -189,26 +236,52 @@ class DocumentRepository:
         exclude_statuses: Sequence[str] | None = None,
     ) -> int:
         statement = select(func.count(Document.id)).where(
-            Document.organization_id == organization_id
+            *_list_conditions(
+                organization_id=organization_id,
+                status=status,
+                review_status=review_status,
+                quality_state=quality_state,
+                file_type=file_type,
+                filename_query=filename_query,
+                language=language,
+                exclude_statuses=exclude_statuses,
+            )
         )
-        if status is not None:
-            statement = statement.where(Document.status == status)
-        if exclude_statuses:
-            statement = statement.where(Document.status.not_in(list(exclude_statuses)))
-        if review_status is not None:
-            statement = statement.where(Document.review_status == review_status)
-        if quality_state is not None:
-            statement = statement.where(Document.quality_state == quality_state)
-        if file_type is not None:
-            statement = statement.where(Document.file_type == file_type)
-        if filename_query is not None:
-            normalized_query = filename_query.strip()
-            if normalized_query:
-                statement = statement.where(Document.filename.ilike(f"%{normalized_query}%"))
-        if language is not None:
-            statement = statement.where(Document.language == language)
         result = await session.execute(statement)
         return int(result.scalar_one())
+
+    async def list_access_rows(
+        self,
+        session: AsyncSession,
+        *,
+        organization_id: UUID,
+        limit: int,
+        status: str | None = None,
+        review_status: str | None = None,
+        quality_state: str | None = None,
+        file_type: str | None = None,
+        filename_query: str | None = None,
+        language: str | None = None,
+        exclude_statuses: Sequence[str] | None = None,
+    ) -> list[DocumentAccessRow]:
+        """The documents ``count_documents`` counts, with what an access check reads."""
+        statement = (
+            select(*ACCESS_COLUMNS)
+            .where(
+                *_list_conditions(
+                    organization_id=organization_id,
+                    status=status,
+                    review_status=review_status,
+                    quality_state=quality_state,
+                    file_type=file_type,
+                    filename_query=filename_query,
+                    language=language,
+                    exclude_statuses=exclude_statuses,
+                )
+            )
+            .limit(limit)
+        )
+        return [DocumentAccessRow(*row) for row in (await session.execute(statement)).all()]
 
     async def update_document_dlp_result(
         self,

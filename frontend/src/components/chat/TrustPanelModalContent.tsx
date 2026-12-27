@@ -134,9 +134,12 @@ export function TrustPanelModalContent({
               showInterpretationDetails={showDebugDetails}
               hideHeader
               onOpenCitation={(citation) => {
-                const previewCitation = citation as ChatCitationResponse;
-                const siblings = openTrustPanelTurn.response.citations.filter(
-                  (item) => item.document_id === citation.document_id,
+                const { citations } = openTrustPanelTurn.response;
+                // The panel lists copies from the trust metadata, not the same objects.
+                const index = citations.findIndex(
+                  (item) =>
+                    item.document_id === citation.document_id &&
+                    item.chunk_id === citation.chunk_id,
                 );
                 setSelectedResponseMessageId(
                   openTrustPanelTurn.response.message_id,
@@ -144,8 +147,9 @@ export function TrustPanelModalContent({
                 setOpenTrustPanelMessageId(null);
                 setIsKnowledgeHubOpen(false);
                 setPreviewCitationSet({
-                  citations: siblings.length > 0 ? siblings : [previewCitation],
-                  initialIndex: Math.max(0, siblings.indexOf(previewCitation)),
+                  citations:
+                    index >= 0 ? citations : [citation as ChatCitationResponse],
+                  initialIndex: Math.max(0, index),
                 });
               }}
               onReportIssue={

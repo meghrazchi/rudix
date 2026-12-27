@@ -311,12 +311,9 @@ export function SharedAnswerPage({ token }: Props) {
   if (!data) return null;
 
   const openPreview = (citation: SharedAnswerCitationResponse) => {
-    const siblings = data.citations.filter(
-      (item) => item.document_id === citation.document_id,
-    );
     setPreviewCitationSet({
-      citations: siblings,
-      initialIndex: siblings.indexOf(citation),
+      citations: data.citations,
+      initialIndex: data.citations.indexOf(citation),
     });
   };
 

@@ -241,19 +241,14 @@ describe("CitationPreviewDrawer metadata fallbacks", () => {
     });
   });
 
-  it("limits the preview to twelve citations and clamps the start index", () => {
+  it("opens any citation of a long list and clamps the start index", () => {
     pendingDocument();
     const many = Array.from({ length: 13 }, (_, index) =>
       cite({ chunk_id: `chunk-${index}` }),
     );
     renderDrawer(many, 20);
 
-    expect(screen.getByText("Citation 12 of 12")).toBeInTheDocument();
-    expect(
-      screen.getByText(
-        "Showing the first 12 citations to keep the preview responsive.",
-      ),
-    ).toBeInTheDocument();
+    expect(screen.getByText("Citation 13 of 13")).toBeInTheDocument();
   });
 
   it("moves with Home, End and the arrow keys and stops at the edges", () => {

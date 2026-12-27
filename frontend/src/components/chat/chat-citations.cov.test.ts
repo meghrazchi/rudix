@@ -2,17 +2,15 @@ import { describe, expect, it } from "vitest";
 
 import {
   buildCitationDocumentHref,
-  buildCitationExcerptParts,
   citationCopyText,
   citationDisplayTitle,
   citationFreshnessLabel,
   citationOrdinal,
   citationProviderLabel,
+  citedFileCount,
   getCitationScore,
   getCitationSourceHref,
   isExternalHref,
-  splitMeaningfulCitationPhrase,
-  splitSentences,
   toAbsoluteBrowserHref,
 } from "@/components/chat/chat-citations";
 
@@ -99,72 +97,31 @@ describe("citation links", () => {
   });
 });
 
-describe("excerpt splitting", () => {
-  it("splits sentences and falls back to the whole trimmed value", () => {
-    expect(splitSentences("One. Two! Three? Tail")).toEqual([
-      "One.",
-      "Two!",
-      "Three?",
-      "Tail",
-    ]);
-    expect(splitSentences("  ")).toEqual([""]);
-  });
-
-  it("highlights the whole phrase when it contains a date, number or quote", () => {
-    for (const phrase of [
-      "Signed in March 2021 by all parties",
-      "Revenue grew in 2020 considerably over time",
-      "Growth was 12.5% across regions this year",
-      'The clause says "no refunds" in plain text',
-      "The clause says 'no refunds' in plain text",
-    ]) {
-      expect(splitMeaningfulCitationPhrase(phrase)).toEqual({
-        before: "",
-        highlighted: phrase,
-        after: "",
-      });
-    }
-  });
-
-  it("highlights short phrases entirely and the middle of long ones", () => {
-    expect(splitMeaningfulCitationPhrase("  few   words here ")).toEqual({
-      before: "",
-      highlighted: "few words here",
-      after: "",
-    });
+describe("places of a citation", () => {
+  it("counts files, not citations", () => {
+    expect(citedFileCount([])).toBe(0);
     expect(
-      splitMeaningfulCitationPhrase("alpha beta gamma delta epsilon zeta"),
-    ).toEqual({
-      before: "alpha",
-      highlighted: "beta gamma delta",
-      after: "epsilon zeta",
-    });
-    const long = Array.from({ length: 40 }, (_, i) => `w${i}`).join(" ");
-    const parts = splitMeaningfulCitationPhrase(long);
-    expect(parts.highlighted.split(" ")).toHaveLength(6);
-    expect(`${parts.before} ${parts.highlighted} ${parts.after}`).toBe(long);
+      citedFileCount([
+        cit({ document_id: "a" }),
+        cit({ document_id: "b" }),
+        cit({ document_id: "a" }),
+      ]),
+    ).toBe(2);
   });
 
-  it("builds excerpt parts for single and multi-sentence text", () => {
+  it("links to the exact offsets, only when both are known", () => {
     expect(
-      buildCitationExcerptParts("alpha beta gamma delta epsilon zeta"),
-    ).toEqual({
-      before: "",
-      highlightedPrefix: "alpha",
-      highlighted: "beta gamma delta",
-      highlightedSuffix: "epsilon zeta",
-      after: "",
-    });
-    const multi = buildCitationExcerptParts(
-      "First one. Second one here. Third has 5 items. Fourth one. Fifth one.",
+      buildCitationDocumentHref(cit({ start_offset: 0, end_offset: 9 })),
+    ).toContain("start=0&end=9");
+    expect(buildCitationDocumentHref(cit({ start_offset: 4 }))).not.toContain(
+      "start=",
     );
-    expect(multi.before).toBe("Second one here.");
-    expect(multi.highlighted).toBe("Third has 5 items.");
-    expect(multi.after).toBe("Fourth one.");
-    const edge = buildCitationExcerptParts("Aa. Bb.", true);
-    expect(edge.before).toBe("Aa.");
-    expect(edge.highlighted).toBe("Bb.");
-    expect(edge.after).toBe("");
+  });
+
+  it("copies the section of a file without pages", () => {
+    expect(
+      citationCopyText(cit({ source_section: "Leave" }), "CIT-01", "Policy"),
+    ).toBe("CIT-01: Policy\nSection: Leave");
   });
 });
 

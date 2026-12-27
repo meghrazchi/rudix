@@ -120,6 +120,10 @@ The Python implementation is the reference. The synthetic, licence-clean corpus 
   ([roadmap/V1_5_0_OCR_PARITY.md](./roadmap/V1_5_0_OCR_PARITY.md),
   [roadmap/V1_5_0_PDF_PARITY.md](./roadmap/V1_5_0_PDF_PARITY.md)). Low-confidence tables are
   routed back to the Python path.
+- The reference is the Python path with `OCR_RECOGNIZER=pymupdf`, `OCR_READ_PICTURES=false`,
+  and `PDF_EXTRACTION_ALIGNED_TABLES=false`. The service does not have the layout, table,
+  chart, and line place features of the default Python path yet
+  ([03_RAG_WORKFLOW.md](./03_RAG_WORKFLOW.md), "OCR, tables, and charts").
 - The baseline and the local after-state are in
   [roadmap/V1_5_0_INGEST_BASELINE.md](./roadmap/V1_5_0_INGEST_BASELINE.md). Staging soak
   results and PDFium timings are procedures that have not been run; no number stands in for

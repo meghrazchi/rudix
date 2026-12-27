@@ -15,6 +15,7 @@ from uuid import UUID
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.application.chat.citation_places import load_sections, stored_page
 from app.domains.chat.repositories.chat import ChatRepository, CitationInsert
 from app.domains.chat.schemas.chat import ChatCitationResponse
 from app.domains.connectors.services.source_provenance import SourceProvenanceService
@@ -41,7 +42,7 @@ def citation_to_response(citation: Citation, filename: str | None) -> ChatCitati
         document_id=str(citation.document_id),
         chunk_id=str(citation.chunk_id),
         filename=filename,
-        page_number=citation.page_number,
+        page_number=stored_page(citation.page_number, filename),
         score=citation.rerank_score
         if citation.rerank_score is not None
         else citation.similarity_score,
@@ -90,11 +91,22 @@ async def load_message_citations(
             )
         )
 
+    sections = await load_sections(
+        db_session,
+        [
+            citation.chunk_id
+            for rows in rows_by_message.values()
+            for citation, filename in rows
+            if stored_page(citation.page_number, filename) is None
+        ],
+    )
+
     result: dict[UUID, list[ChatCitationResponse]] = {}
     for message_id, rows in rows_by_message.items():
         responses: list[ChatCitationResponse] = []
         for citation, filename in rows:
             response = citation_to_response(citation, filename)
+            response.source_section = sections.get(citation.chunk_id)
             if decorate is not None:
                 response = decorate(response, provenance_by_document_id.get(citation.document_id))
             responses.append(response)

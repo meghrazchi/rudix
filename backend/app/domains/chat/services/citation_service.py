@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 import re
-from collections.abc import Iterable
+from collections.abc import Iterable, Sequence
 from dataclasses import dataclass
 from difflib import SequenceMatcher
 from uuid import UUID
@@ -9,8 +9,11 @@ from uuid import UUID
 from app.domains.chat.schemas.chat import ChatCitationResponse
 from app.domains.chat.services.llm_service import ParsedCitation
 from app.domains.chat.services.page_label import real_page
+from app.domains.chat.services.quote_finder import best_passage
+from app.domains.documents.services.text_anchor import find_passage, fold
 
-_WHITESPACE_RE = re.compile(r"\s+")
+_MARKER_RE = re.compile(r"(\s?)\[(\d{1,3}(?:\s*,\s*\d{1,3})*)\]")
+Span = tuple[int, int]
 _QUOTE_RE = re.compile(r"[\"“”'`]{1}([^\"“”'`]{8,400})[\"“”'`]{1}")
 
 
@@ -38,6 +41,29 @@ class CitationBuildResult:
     invalid_chunk_id_count: int
     metadata_mismatch_count: int
     snippet_mismatch_count: int
+    # For each citation the model listed: its number after validation, None when it was dropped.
+    marker_numbers: tuple[int | None, ...] = ()
+
+
+def renumber_markers(answer: str, marker_numbers: Sequence[int | None]) -> str:
+    """``answer`` with its ``[2]`` markers pointing at the validated citation list.
+
+    Markers count the citations the model listed. Dropping an unknown or repeated one moves
+    the rest, and the text would then point at another source. Markers of dropped citations
+    are removed; brackets with other numbers are text and stay.
+    """
+    if list(marker_numbers) == list(range(1, len(marker_numbers) + 1)):
+        return answer
+
+    def replace(match: re.Match[str]) -> str:
+        numbers = [int(part) for part in match.group(2).split(",")]
+        if any(not 1 <= number <= len(marker_numbers) for number in numbers):
+            return match.group()
+        kept = [marker_numbers[number - 1] for number in numbers]
+        shown = list(dict.fromkeys(str(number) for number in kept if number is not None))
+        return f"{match.group(1)}[{', '.join(shown)}]" if shown else ""
+
+    return _MARKER_RE.sub(replace, answer)
 
 
 class CitationService:
@@ -52,53 +78,49 @@ class CitationService:
         self.max_text_snippet_chars = max_text_snippet_chars
         self.fuzzy_match_threshold = fuzzy_match_threshold
 
-    @staticmethod
-    def _normalize_text(value: str) -> str:
-        return _WHITESPACE_RE.sub(" ", value).strip().lower()
-
-    def _snippet_matches_chunk(self, *, snippet: str, chunk_text: str) -> bool:
-        normalized_snippet = self._normalize_text(snippet)
-        normalized_chunk = self._normalize_text(chunk_text)
-        if not normalized_snippet or not normalized_chunk:
-            return False
-        if normalized_snippet in normalized_chunk:
-            return True
-        matcher = SequenceMatcher(a=normalized_snippet, b=normalized_chunk)
-        longest_match = matcher.find_longest_match(
-            0, len(normalized_snippet), 0, len(normalized_chunk)
-        ).size
-        return (longest_match / len(normalized_snippet)) >= self.fuzzy_match_threshold
+    def _quote_span(self, quote: str, chunk_text: str) -> tuple[int, int] | None:
+        """Where ``quote`` stands in the chunk. A nearly verbatim quote counts as the sentence
+        it was taken from, so the citation always shows words of the source."""
+        exact = find_passage(chunk_text, quote)
+        if exact is not None:
+            return exact
+        needle, haystack = fold(quote).text, fold(chunk_text).text
+        if not needle:
+            return None
+        matcher = SequenceMatcher(None, needle, haystack, autojunk=False)
+        size = matcher.find_longest_match(0, len(needle), 0, len(haystack)).size
+        if size / len(needle) < self.fuzzy_match_threshold:
+            return None
+        return best_passage(chunk_text, quote, max_chars=self.max_text_snippet_chars)
 
     def _extract_answer_quotes(self, answer: str) -> list[str]:
         return [
             match.group(1).strip() for match in _QUOTE_RE.finditer(answer) if match.group(1).strip()
         ]
 
-    def _default_snippet(self, chunk: CitationContextChunk) -> str:
-        return chunk.text[: self.max_text_snippet_chars].strip()
-
-    def _find_snippet_offsets(self, *, snippet: str, chunk_text: str) -> tuple[int, int] | None:
-        lower_chunk = chunk_text.lower()
-        lower_snippet = snippet.lower()
-        idx = lower_chunk.find(lower_snippet)
-        if idx != -1:
-            return (idx, idx + len(snippet))
-        # Fuzzy: find the longest matching block and use its position as the highlight centre.
-        matcher = SequenceMatcher(None, lower_snippet, lower_chunk, autojunk=False)
-        match = matcher.find_longest_match(0, len(lower_snippet), 0, len(lower_chunk))
-        if match.size >= max(8, int(len(lower_snippet) * 0.6)):
-            return (match.b, match.b + match.size)
-        return None
+    def _supporting_span(self, chunk_text: str, answer: str, question: str) -> Span | None:
+        """The passage of the chunk the answer rests on. A short answer ("20 days") only says
+        enough together with its question."""
+        limit = self.max_text_snippet_chars
+        return best_passage(chunk_text, answer, max_chars=limit) or (
+            best_passage(chunk_text, f"{question.rstrip(' ?.')} {answer}", max_chars=limit)
+            if question
+            else None
+        )
 
     def _build_response(
-        self, *, chunk: CitationContextChunk, text_snippet: str
+        self, *, chunk: CitationContextChunk, span: Span | None
     ) -> ChatCitationResponse:
+        """``span`` is the quoted passage. Without one the start of the chunk is shown and no
+        offsets are set, so nothing is marked as the evidence."""
         score = chunk.rerank_score if chunk.rerank_score is not None else chunk.similarity_score
-        clamped_snippet = text_snippet[
-            : self.max_text_snippet_chars
-        ].strip() or self._default_snippet(chunk)
-        offsets = self._find_snippet_offsets(snippet=clamped_snippet, chunk_text=chunk.text)
-        start_offset, end_offset = offsets if offsets else (None, None)
+        if span is not None:
+            start, end = span[0], min(span[1], span[0] + self.max_text_snippet_chars)
+            snippet = chunk.text[start:end].rstrip()
+            span = start, start + len(snippet)
+        else:
+            snippet = chunk.text[: self.max_text_snippet_chars].strip()
+        start_offset, end_offset = span if span is not None else (None, None)
         return ChatCitationResponse(
             document_id=str(chunk.document_id),
             chunk_id=str(chunk.chunk_id),
@@ -110,7 +132,7 @@ class CitationService:
             rerank_score=chunk.rerank_score,
             rerank_rank=chunk.rerank_rank,
             final_rank=chunk.final_rank,
-            text_snippet=clamped_snippet,
+            text_snippet=snippet,
             start_offset=start_offset,
             end_offset=end_offset,
         )
@@ -155,6 +177,7 @@ class CitationService:
         answer: str,
         retrieved_chunks: list[CitationContextChunk],
         model_citations: Iterable[ParsedCitation],
+        question: str = "",
     ) -> CitationBuildResult:
         if not_found or not retrieved_chunks:
             return CitationBuildResult(
@@ -174,22 +197,28 @@ class CitationService:
         answer_quotes = self._extract_answer_quotes(answer)
 
         built_citations: list[ChatCitationResponse] = []
-        seen_chunk_ids: set[str] = set()
+        # Number of each accepted chunk's citation, and of each citation the model listed.
+        number_by_chunk_id: dict[str, int] = {}
+        marker_numbers: list[int | None] = []
         accepted_model_citation_count = 0
         invalid_chunk_id_count = 0
         metadata_mismatch_count = 0
         snippet_mismatch_count = 0
         snippet_checks_count = 0
-        snippet_valid_count = 0
 
         for model_citation in citation_candidates:
             chunk = allowed_by_chunk_id.get(model_citation.chunk_id)
             if chunk is None:
                 invalid_chunk_id_count += 1
+                marker_numbers.append(None)
                 continue
-            if model_citation.chunk_id in seen_chunk_ids:
+            known = number_by_chunk_id.get(model_citation.chunk_id)
+            if known is not None:
+                marker_numbers.append(known)
                 continue
-            seen_chunk_ids.add(model_citation.chunk_id)
+            number = len(number_by_chunk_id) + 1
+            number_by_chunk_id[model_citation.chunk_id] = number
+            marker_numbers.append(number)
             accepted_model_citation_count += 1
 
             if model_citation.filename and model_citation.filename != chunk.filename:
@@ -203,36 +232,36 @@ class CitationService:
             ):
                 metadata_mismatch_count += 1
 
-            snippet_candidate = (model_citation.text_snippet or "").strip()
-            if not snippet_candidate:
-                for quote in answer_quotes:
-                    if self._snippet_matches_chunk(snippet=quote, chunk_text=chunk.text):
-                        snippet_candidate = quote
-                        break
-
-            if snippet_candidate:
+            quoted = (model_citation.text_snippet or "").strip()
+            span = self._quote_span(quoted, chunk.text) if quoted else None
+            if quoted:
                 snippet_checks_count += 1
-                if self._snippet_matches_chunk(snippet=snippet_candidate, chunk_text=chunk.text):
-                    snippet_valid_count += 1
-                else:
+                if span is None:
                     snippet_mismatch_count += 1
-                    snippet_candidate = self._default_snippet(chunk)
             else:
-                snippet_candidate = self._default_snippet(chunk)
-
-            built_citations.append(
-                self._build_response(
-                    chunk=chunk,
-                    text_snippet=snippet_candidate,
-                )
-            )
+                for quote in answer_quotes:
+                    span = self._quote_span(quote, chunk.text)
+                    if span is not None:
+                        snippet_checks_count += 1
+                        break
+            if span is None:
+                span = self._supporting_span(chunk.text, answer, question)
+            built_citations.append(self._build_response(chunk=chunk, span=span))
+        snippet_valid_count = snippet_checks_count - snippet_mismatch_count
 
         used_fallback = False
         if not built_citations:
+            # The model named no usable chunk. Cite the chunks that do support the answer; a
+            # chunk that was only retrieved is not a source of it. When none can be told apart,
+            # all are listed, without a marked passage.
             used_fallback = True
-            built_citations = [
-                self._build_response(chunk=chunk, text_snippet=self._default_snippet(chunk))
+            spans = [
+                (chunk, self._supporting_span(chunk.text, answer, question))
                 for chunk in retrieved_chunks
+            ]
+            supported = [item for item in spans if item[1] is not None]
+            built_citations = [
+                self._build_response(chunk=chunk, span=span) for chunk, span in supported or spans
             ]
 
         validation_score = self._compute_validation_score(
@@ -253,4 +282,5 @@ class CitationService:
             invalid_chunk_id_count=invalid_chunk_id_count,
             metadata_mismatch_count=metadata_mismatch_count,
             snippet_mismatch_count=snippet_mismatch_count,
+            marker_numbers=() if used_fallback else tuple(marker_numbers),
         )

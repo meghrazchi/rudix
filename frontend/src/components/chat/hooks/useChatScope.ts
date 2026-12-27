@@ -73,7 +73,7 @@ export function useChatScope({
     collections,
     connectorConnectionsQuery,
     connectorConnections,
-    connectorDocumentCount,
+    hasConnectorSources,
     composerCollections,
     composerConnectorConnections,
     composerIndexedDocuments,
@@ -221,9 +221,10 @@ export function useChatScope({
     tc,
   ]);
 
-  const totalDocumentsInAllScope =
-    totalIndexedDocuments + connectorDocumentCount;
-  const hasAvailableDocuments = totalDocumentsInAllScope > 0;
+  // Synced files are documents too, so the total already counts them.
+  const totalDocumentsInAllScope = totalIndexedDocuments;
+  const hasAvailableDocuments =
+    totalIndexedDocuments > 0 || hasConnectorSources;
   const contextScopeItemCount =
     scopeMode === "collection"
       ? selectedCollectionIds.length

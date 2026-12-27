@@ -192,7 +192,7 @@ describe("ChatCitationChips", () => {
     { document_id: "d2", chunk_id: "c3", filename: "report.pdf" },
   ];
 
-  it("falls back to generic labels and opens the preview with siblings of the same document", async () => {
+  it("falls back to generic labels and opens the preview at the chosen citation", async () => {
     const handlers = handlersMock();
     render(
       <ChatCitationChips turn={turnWith({ citations })} handlers={handlers} />,
@@ -203,10 +203,14 @@ describe("ChatCitationChips", () => {
     await userEvent.click(rows[1]);
     expect(handlers.previewCitations).toHaveBeenCalledWith(
       "answer-1",
-      expect.objectContaining({ initialIndex: 1 }),
+      expect.objectContaining({ initialIndex: 2 }),
     );
     const call = vi.mocked(handlers.previewCitations).mock.calls[0];
-    expect(call[1].citations.map((c) => c.chunk_id)).toEqual(["c2", "c3"]);
+    expect(call[1].citations.map((c) => c.chunk_id)).toEqual([
+      "c1",
+      "c2",
+      "c3",
+    ]);
   });
 
   it("names a source without a filename by its fallback", () => {
@@ -221,6 +225,27 @@ describe("ChatCitationChips", () => {
     expect(
       screen.getByRole("button", { name: /Document/ }),
     ).toBeInTheDocument();
+  });
+
+  it("shows the section of a source without pages", () => {
+    render(
+      <ChatCitationChips
+        turn={turnWith({
+          citations: [
+            {
+              document_id: "d1",
+              chunk_id: "c1",
+              filename: "rules.docx",
+              page_number: null,
+              source_section: "Travel > Hotels",
+            },
+          ],
+        })}
+        handlers={handlersMock()}
+      />,
+    );
+    expect(screen.getByText("Travel > Hotels")).toBeInTheDocument();
+    expect(screen.queryByText(/Page/)).toBeNull();
   });
 
   it("names only the problems of a source", () => {

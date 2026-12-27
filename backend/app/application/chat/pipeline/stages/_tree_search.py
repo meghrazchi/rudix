@@ -6,6 +6,7 @@ against the retrieved chunks before it is scored; a rejected selection becomes n
 
 from decimal import Decimal
 
+from app.application.chat.citation_places import with_places
 from app.application.chat.pipeline.context import NOT_FOUND_ANSWER, ChatContext
 from app.application.chat.pipeline.stage_gates import gate_for
 from app.application.chat.pipeline.stages._ledger import record_llm_results
@@ -20,7 +21,11 @@ from app.domains.chat.services.citation_enrichment import (
     _with_freshness,
     _with_ocr_quality,
 )
-from app.domains.chat.services.citation_service import CitationBuildResult, CitationContextChunk
+from app.domains.chat.services.citation_service import (
+    CitationBuildResult,
+    CitationContextChunk,
+    renumber_markers,
+)
 from app.domains.chat.services.confidence_calibration import (
     _compute_conflict_multiplier,
     _compute_freshness_multiplier,
@@ -166,6 +171,7 @@ async def _select_and_apply(
             answer=candidate.llm_result.answer,
             retrieved_chunks=tree_chunks,
             model_citations=candidate.llm_result.citations,
+            question=ctx.question,
         )
         candidate_citations: list[ChatCitationResponse] = [
             _with_conflict_status(
@@ -210,9 +216,12 @@ async def _select_and_apply(
         _, citation_result, citations, llm_result = selected
         gen.llm_result = llm_result
         apply_llm_result(ctx, llm_result, stage="generate")
-        gen.answer = llm_result.answer
+        gen.answer = renumber_markers(llm_result.answer, citation_result.marker_numbers)
         gen.citation_result = citation_result
-        gen.citations = citations
+        async with ctx.sessions.short() as db_session:
+            gen.citations = await with_places(
+                db_session, organization_id=ctx.request.organization_id, citations=citations
+            )
         ctx.verification.citation_validation_failed = citation_result.invalid_chunk_id_count > 0
         log_citation_validation(ctx, citation_result)
         return llm_result

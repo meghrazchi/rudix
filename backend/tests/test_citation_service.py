@@ -167,11 +167,11 @@ def test_citation_offsets_none_when_snippet_not_found_in_chunk() -> None:
         ],
     )
 
-    # Mismatch causes snippet to be replaced by the default (full chunk); offsets should exist.
+    # The quote is not in the source: the source text is shown, and nothing is marked.
     citation = result.citations[0]
     assert citation.text_snippet is not None
-    # When the default snippet is used it should match at offset 0.
-    assert citation.start_offset == 0
+    assert citation.text_snippet == "Completely unrelated chunk content here."
+    assert (citation.start_offset, citation.end_offset) == (None, None)
 
 
 def test_build_citations_returns_no_citations_for_not_found() -> None:
