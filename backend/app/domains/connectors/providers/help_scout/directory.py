@@ -11,10 +11,11 @@ from app.domains.connectors.providers.help_scout.access import (
     people,
 )
 from app.domains.connectors.providers.help_scout.client import (
+    CLOSED,
     MAX_LIST_PAGES,
     HelpScoutClient,
-    HelpScoutNotFoundError,
 )
+from app.domains.connectors.providers.help_scout.conversations import conversation_page
 from app.domains.connectors.schemas.access import GroupMembers
 from app.domains.connectors.sdk.memory import ScopedMemory
 from app.domains.connectors.services.provider_adapter import (
@@ -88,7 +89,10 @@ async def account_ids(
     return ids
 
 
-async def group_members(client: HelpScoutClient, group_ids: Sequence[str]) -> list[GroupMembers]:
+async def group_members(
+    client: HelpScoutClient, group_ids: Sequence[str], since: str
+) -> list[GroupMembers]:
+    """An inbox that is gone, or whose conversations may not be read, gives nobody anything."""
     result: list[GroupMembers] = []
     for group_id in group_ids:
         params: dict[str, str | int] = {}
@@ -97,14 +101,15 @@ async def group_members(client: HelpScoutClient, group_ids: Sequence[str]) -> li
                 number = group_id.removeprefix(INBOX_GROUP_PREFIX)
                 if number == group_id or not (number.isascii() and number.isdigit()):
                     continue
-                # An inbox that is gone gives nobody anything.
-                await client.inbox(f"/v2/mailboxes/{int(number)}")
+                try:
+                    await client.inbox(f"/v2/mailboxes/{int(number)}")
+                    await conversation_page(client, int(number), since, None)
+                except CLOSED:
+                    result.append(GroupMembers(group_id=group_id))
+                    continue
                 params = {"mailbox": int(number)}
             rows = await every(client, "/v2/users", "users", params)
-        except HelpScoutNotFoundError:
-            result.append(GroupMembers(group_id=group_id))
         except (ConnectorContentError, ConnectorPermissionError):
             continue  # cannot be read: the stored members stay, for a while
-        else:
-            result.append(GroupMembers(group_id=group_id, members=people(rows)))
+        result.append(GroupMembers(group_id=group_id, members=people(rows)))
     return result

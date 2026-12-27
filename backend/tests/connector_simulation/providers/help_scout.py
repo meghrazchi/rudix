@@ -176,6 +176,8 @@ class HelpScout(Service):
         self.articles: dict[str, dict[str, Any]] = {}
         self.conversations: dict[int, dict[str, Any]] = {}
         self.broken: set[str] = set()
+        # Collections and inboxes that Help Scout does not give to this key and app any more.
+        self.refused: set[str | int] = set()
         self.first = self._article("c1", self.own("Opening hours"), self.own("Nine to five"))
         self.second = self._article("c1", self.own("Shipping"), self.own("Three days"))
         self.limited = self._article(
@@ -339,6 +341,22 @@ class HelpScout(Service):
             if want.readers == before:
                 self._expect(item_id, readers=self._members(11))
 
+    def refuse(self, *containers: str | int) -> list[str]:
+        """The key loses collections, the app loses inboxes; what Rudix must drop."""
+        self.refused |= set(containers)
+        lost = [f"article:{n}" for n, a in self.articles.items() if a["collection"] in containers]
+        lost += [
+            f"conversation:{n}"
+            for n, talk in self.conversations.items()
+            if talk["mailboxId"] in containers
+        ]
+        for item_id in lost:
+            self.expected.pop(item_id, None)
+        return lost
+
+    def _forbidden(self) -> Answer:
+        return Answer(403, json={"error": "Access denied"})
+
     def restricts(self) -> str:
         return self.first
 
@@ -471,6 +489,8 @@ class HelpScout(Service):
 
     @route("GET", "/v1/collections/{number}/articles", optional=_LISTED, host=_DOCS_HOST)
     def _articles(self, call: Call, number: str) -> Answer:
+        if number in self.refused:
+            return self._forbidden()
         rows = self._article_refs(call, lambda article: article["collection"] == number)
         return self._page(number, "articles", rows, call, main=number == "c1")
 
@@ -486,6 +506,8 @@ class HelpScout(Service):
         if number not in self.articles:
             return Answer(404, json={"code": 404, "error": "Resource not found"})
         article = self.articles[number]
+        if article["collection"] in self.refused:
+            return self._forbidden()
         body = {**self._article_ref(number), "text": article["text"]}
         return Answer(200, json={"article": {**body, "categories": article["categories"]}})
 
@@ -538,6 +560,8 @@ class HelpScout(Service):
     def _mailbox(self, call: Call, number: str) -> Answer:
         if int(number) not in self.inboxes:
             return Answer(404)
+        if int(number) in self.refused:
+            return self._forbidden()
         return Answer(200, json=self._inbox_row(int(number)))
 
     def _conversation_row(self, number: int) -> dict[str, Any]:
@@ -566,6 +590,8 @@ class HelpScout(Service):
     @route("GET", "/v3/conversations", optional=_FILTERS, host=_BOX_HOST)
     def _talks(self, call: Call) -> Answer:
         inbox = int(call.query["inboxId"])
+        if inbox in self.refused:
+            return self._forbidden()
         asked = set(call.query.get("status", "active").split(","))
         check(asked <= {"active", "all", "closed", "open", "pending", "spam"}, "status")
         check(call.query.get("sortField", "createdAt") == "createdAt", "sortField")
@@ -588,6 +614,8 @@ class HelpScout(Service):
     def _talk_by_id(self, call: Call, number: str) -> Answer:
         if int(number) not in self.conversations:
             return Answer(404)
+        if self.conversations[int(number)]["mailboxId"] in self.refused:
+            return self._forbidden()
         return Answer(200, json=self._conversation_row(int(number)))
 
     @route("GET", "/v3/conversations/{number}/threads", optional=("page",), host=_BOX_HOST)

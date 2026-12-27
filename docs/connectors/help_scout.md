@@ -62,6 +62,19 @@ who may read private content.
 - A change of access reaches Rudix with the next sync: every run lists everything, and group
   members are read again. Access of an article is also read again with its text.
 
+## A collection or inbox that Help Scout refuses
+
+When the list of a chosen collection or inbox answers 403 or 404 and the rest of the run works,
+its items must not keep their readers. A sync of changes removes them in that run (as
+`permission_revoked`). A full pass removes each after asking for it and its list by id. The group
+of a refused inbox is also emptied, so nobody keeps access through it. When Help Scout gives the
+list again, the items come back with the next sync. A limit (429), a server error, or a timeout
+removes and closes nothing, and neither does another unclear answer (400, 422).
+
+One case is slower: when a **full pass** misses a large share of all items at once, the shared
+delete guard holds the removal until a second full pass misses them too. Until then refused
+**articles** keep their readers (conversations are already closed by their empty group).
+
 ## Syncing and limits
 
 - Neither API names every change, so every run lists all chosen articles and conversations. Text
