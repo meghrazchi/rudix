@@ -49,8 +49,8 @@ REGISTRATION = ProviderRegistration(
         notes=(
             "Reads messages, documents, to-dos with comments, and uploaded files of the chosen "
             "projects of one account. Pings and chats are not read. Basecamp has no read-only "
-            "sign-in; Rudix only reads. Requests name the app as Rudix-Connector with a "
-            "placeholder contact address, which the operator should know."
+            "sign-in; Rudix only reads. Requests name the app as Rudix-Connector with the "
+            "web address of this installation."
         ),
     ),
     reports_access=True,

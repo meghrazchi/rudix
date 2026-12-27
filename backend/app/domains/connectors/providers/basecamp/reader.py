@@ -1,7 +1,9 @@
 """Reads projects, items, and comments of Basecamp.
 
 Reading a project that the account could join, but has not joined, joins it. So nothing inside a
-project is ever read unless the project list, which names only joined projects, has it.
+project is ever read unless the project list, which names only joined projects, has it. Items are
+read under the address of that project, never by their number alone: the number of an item that sits
+in another project by now would lead there.
 """
 
 from __future__ import annotations
@@ -55,17 +57,17 @@ def lacks_text(row: Mapping[str, Any], kind: Kind) -> bool:
 
 
 async def read_item(
-    client: BasecampClient, account: str, kind: Kind, recording: str
+    client: BasecampClient, account: str, project: str, kind: Kind, recording: str
 ) -> dict[str, Any]:
-    return await client.one(account, f"/{kind.path}/{recording}.json")
+    return await client.one(account, f"/buckets/{project}/{kind.path}/{recording}.json")
 
 
 async def read_comments(
-    client: BasecampClient, settings: Settings, row: Mapping[str, Any]
+    client: BasecampClient, settings: Settings, project: str, row: Mapping[str, Any]
 ) -> list[dict[str, Any]]:
     """The oldest ones when there are more than the pages read."""
     if not settings.include_comments or row.get("comments_count") == 0:
         return []
-    path = f"/recordings/{int(row['id'])}/comments.json"
+    path = f"/buckets/{project}/recordings/{int(row['id'])}/comments.json"
     comments, _ = await client.all_rows(settings.account, path, MAX_COMMENT_PAGES)
     return comments

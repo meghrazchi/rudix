@@ -91,7 +91,16 @@ def project_of(row: Mapping[str, Any]) -> Project | None:
 
 
 def text_of(value: object) -> str:
-    return value if isinstance(value, str) else ""
+    """JSON allows halves of a character, which cannot be stored or hashed."""
+    return value.encode("utf-8", "replace").decode("utf-8") if isinstance(value, str) else ""
+
+
+def _unescape(text: str) -> str:
+    """Characters written as ``&...;``. Python refuses a number of thousands of digits."""
+    try:
+        return html.unescape(text)
+    except ValueError:
+        return text
 
 
 def _mapping(value: object) -> Mapping[str, Any]:
@@ -111,7 +120,7 @@ def html_text(value: object) -> str:
         if words and words[0].lower() in _BREAKS:
             out.append("\n")
         out.append(rest)
-    lines = (line.strip() for line in html.unescape("".join(out)).split("\n"))
+    lines = (line.strip() for line in _unescape("".join(out)).split("\n"))
     return "\n".join(line for line in lines if line)
 
 
@@ -225,6 +234,6 @@ def record(
         updated_at=moment(row.get("updated_at")),
         sync_version=1,
         mime_type=mime_type,
-        metadata={"project_id": project},
+        metadata={"project_id": project, "hash": digest},
         access=access,
     )

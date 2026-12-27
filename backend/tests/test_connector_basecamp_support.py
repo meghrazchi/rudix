@@ -96,6 +96,8 @@ class Fake:
         path = request.url.path.removeprefix(f"/{ACCOUNT}")
         if request.url.path.endswith("projects/recordings.json"):
             path = f"/list/{request.url.params['type']}"
+        elif "/download/" not in path:
+            path = path.removeprefix(f"/buckets/{PROJECT}")
         if path in self.answers:
             answer = self.answers[path]
             if isinstance(answer, httpx.Response):

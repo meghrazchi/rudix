@@ -245,7 +245,8 @@ class Basecamp(Service):
     def check_call(self, call: Call) -> None:
         super().check_call(call)
         agent = call.headers.get("user-agent", "")
-        check("(" in agent and "@" in agent, "the User-Agent names the app and a contact")
+        contact = "(http" in agent or "@" in agent
+        check(contact, "the User-Agent names the app and a link or an address")
 
     def _ours(self, account: str) -> None:
         check(account == str(self.account), "another account")
@@ -319,32 +320,40 @@ class Basecamp(Service):
         ]
         return self._list(call, f"recordings {kind}", rows, main=True)
 
-    def _item(self, account: str, kind: str, number: str) -> Answer:
+    def _item(self, account: str, project: str, kind: str, number: str) -> Answer:
+        """The project-scoped form. By number alone, reading could join another project."""
         self._ours(account)
+        check(project == str(_PROJECT), "a project that is not joined")
         row = self.items.get(int(number))
         if row is None or row["type"] != kind:
             return Answer(404, json={})
         return Answer(200, json=row)
 
-    @route("GET", "/{account}/messages/{number}.json", host=_API)
-    def _message(self, call: Call, account: str, number: str) -> Answer:
-        return self._item(account, "Message", number)
+    @route("GET", "/{account}/buckets/{project}/messages/{number}.json", host=_API)
+    def _message(self, call: Call, account: str, project: str, number: str) -> Answer:
+        return self._item(account, project, "Message", number)
 
-    @route("GET", "/{account}/documents/{number}.json", host=_API)
-    def _document(self, call: Call, account: str, number: str) -> Answer:
-        return self._item(account, "Document", number)
+    @route("GET", "/{account}/buckets/{project}/documents/{number}.json", host=_API)
+    def _document(self, call: Call, account: str, project: str, number: str) -> Answer:
+        return self._item(account, project, "Document", number)
 
-    @route("GET", "/{account}/todos/{number}.json", host=_API)
-    def _todo(self, call: Call, account: str, number: str) -> Answer:
-        return self._item(account, "Todo", number)
+    @route("GET", "/{account}/buckets/{project}/todos/{number}.json", host=_API)
+    def _todo(self, call: Call, account: str, project: str, number: str) -> Answer:
+        return self._item(account, project, "Todo", number)
 
-    @route("GET", "/{account}/uploads/{number}.json", host=_API)
-    def _upload(self, call: Call, account: str, number: str) -> Answer:
-        return self._item(account, "Upload", number)
+    @route("GET", "/{account}/buckets/{project}/uploads/{number}.json", host=_API)
+    def _upload(self, call: Call, account: str, project: str, number: str) -> Answer:
+        return self._item(account, project, "Upload", number)
 
-    @route("GET", "/{account}/recordings/{number}/comments.json", optional=("page",), host=_API)
-    def _said(self, call: Call, account: str, number: str) -> Answer:
+    @route(
+        "GET",
+        "/{account}/buckets/{project}/recordings/{number}/comments.json",
+        optional=("page",),
+        host=_API,
+    )
+    def _said(self, call: Call, account: str, project: str, number: str) -> Answer:
         self._ours(account)
+        check(project == str(_PROJECT), "a project that is not joined")
         return self._list(call, f"comments {number}", self.comments.get(int(number), []))
 
     @route("GET", "/{account}/my/profile.json", host=_API)

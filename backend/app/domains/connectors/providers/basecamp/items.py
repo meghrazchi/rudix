@@ -8,6 +8,7 @@ from dataclasses import dataclass
 from app.domains.connectors.providers.basecamp.access import item_access
 from app.domains.connectors.providers.basecamp.client import (
     BasecampClient,
+    BasecampClosedError,
     BasecampNotFoundError,
 )
 from app.domains.connectors.providers.basecamp.config import Settings
@@ -62,7 +63,7 @@ async def read_content(
     client: BasecampClient, settings: Settings, ref: Ref, project: Project
 ) -> Download | None:
     """The text or bytes of an item with its readers at this moment."""
-    row = await read_item(client, ref.account, ref.kind, ref.recording)
+    row = await read_item(client, ref.account, project.id, ref.kind, ref.recording)
     if ref.kind.tool not in (project.tools or ()) or not is_live(row, ref.kind, project.id):
         raise ConnectorContentError("The Basecamp item is not available any more.")
     if ref.kind is UPLOAD:
@@ -76,7 +77,7 @@ async def read_content(
             return None
         access = item_access(ref.account, project.id, row, ())
         return Download(content, wanted[0], wanted[1], access)
-    comments = await read_comments(client, settings, row)
+    comments = await read_comments(client, settings, project.id, row)
     text = document_text(row, ref.kind, project.name, comments)
     access = item_access(ref.account, project.id, row, comments)
     return Download(text.encode("utf-8"), file_name(title_of(row)), "text/plain", access)
@@ -87,12 +88,13 @@ def file_name(title: str) -> str:
 
 
 async def is_gone(client: BasecampClient, settings: Settings, ref: Ref, project: Project) -> bool:
-    """Read by id: deleted, trashed, archived, moved, or left out now. Unclear keeps it."""
+    """Read by id: deleted, trashed, archived, moved, closed to the signed-in account, or left
+    out now. Unclear keeps it."""
     if ref.kind.tool not in (project.tools or ()):
         return True
     try:
-        row = await read_item(client, ref.account, ref.kind, ref.recording)
-    except BasecampNotFoundError:
+        row = await read_item(client, ref.account, project.id, ref.kind, ref.recording)
+    except (BasecampNotFoundError, BasecampClosedError):
         return True
     except ConnectorContentError:
         return False
