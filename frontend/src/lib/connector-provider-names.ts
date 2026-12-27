@@ -35,6 +35,7 @@ const PROVIDER_NAMES: Readonly<Record<string, string>> = {
   monday: "monday.com",
   notion: "Notion",
   pipedrive: "Pipedrive",
+  productboard: "Productboard",
   salesforce: "Salesforce",
   servicenow: "ServiceNow",
   slack: "Slack",

@@ -89,6 +89,7 @@ CONNECTOR_CLIENTS = {
         "amazon_s3",
         "bitbucket",
         "pipedrive",
+        "productboard",
         "box",
         "canva",
         "clickup",
