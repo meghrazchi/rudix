@@ -485,6 +485,14 @@ flowchart TD
     O --> P[Return Response to Next.js]
 ```
 
+### Automations use the same pipeline
+
+The transport `automation` (`app/application/chat/transports/automation.py`) runs the chat stages
+for an automation: same permission filters, policies, injection checks, citation validation, and
+AI Protect surface `automation`. It writes no chat session or message, does not read or write the
+answer cache, and counts the quota `automation_runs` and not `questions`. A recipe may hand over
+the passages; they are checked for access again and nothing else is searched.
+
 ## Retrieval configuration
 
 Default:

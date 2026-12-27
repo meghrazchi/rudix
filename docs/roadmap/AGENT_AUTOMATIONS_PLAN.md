@@ -1,7 +1,7 @@
 # Automations Plan
 
 - Owner: product and platform
-- Status: **Planned, not implemented.** Nothing in this document exists unless it is listed under "Exists today".
+- Status: **Backend of the first release built** (AU-00 to AU-09, AU-11, AU-12), behind the flag `automations`, off by default. There are no pages yet (AU-10). Everything else is planned.
 - Last Updated: 2026-12-27
 - Code facts read on: `develop` at `807f968f`
 - Related docs: [ADR 0001](../adr/0001-chat-first-white-app-ui.md), [APP_UI_REDESIGN_PLAN.md](./APP_UI_REDESIGN_PLAN.md), [TOKEN_EFFICIENCY_PLAN.md](./TOKEN_EFFICIENCY_PLAN.md), [V1_X_ROADMAP_OVERVIEW.md](./V1_X_ROADMAP_OVERVIEW.md), [agentic architecture](../13_AGENTIC_ARCHITECTURE_AND_CAPABILITY_MODEL.md)
@@ -9,7 +9,7 @@
 Contents: [1 Summary](#1-summary) · [2 Who needs what](#2-who-needs-what) · [3 What exists today](#3-what-exists-today) · [4 Catalogue](#4-catalogue-of-ready-made-automations) · [5 User experience](#5-user-experience) · [6 How it works](#6-how-it-works) · [7 Safety](#7-safety-and-permissions) · [8 Cost](#8-cost-control) · [9 Quality](#9-quality-and-success) · [10 Delivery](#10-delivery-plan) · [11 Decisions](#11-owner-decisions) · [12 Sources](#12-sources)
 
 The tables, API, and worker design are in the second file:
-[AGENT_AUTOMATIONS_TECHNICAL_DESIGN.md](./AGENT_AUTOMATIONS_TECHNICAL_DESIGN.md) (T1 to T9).
+[AGENT_AUTOMATIONS_TECHNICAL_DESIGN.md](./AGENT_AUTOMATIONS_TECHNICAL_DESIGN.md) (T1 to T11).
 
 ## 1. Summary
 
@@ -798,6 +798,8 @@ cost. Pages can start with recorded API answers as soon as T7 is agreed.
 
 **If time is short**, ship A1, A4, and A5 with AU-00, AU-02 to AU-06, AU-08, the card part of AU-09,
 AU-10, and the pause part of AU-12. This needs neither AU-01 nor the change list and is already useful.
+
+Built: all except AU-10 and AU-13. Differences to the design are in T11 of the technical design.
 
 ### 10.2 Second release (R2)
 

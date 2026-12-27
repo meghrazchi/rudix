@@ -3176,6 +3176,7 @@ only with `NEXT_PUBLIC_REALTIME_ENABLED=true` and keeps polling otherwise.
 | `connector.sync` | `connection_id`, `run_id`, `status` | owners, admins, the connection's creator |
 | `agent.run` | `run_id`, `status` | the run's user, owners, admins |
 | `incident` | `incident_id`, `status` | every member |
+| `automation.result` | `automation_id`, `run_id`, `result_id`, `status` | the owner of the automation only |
 | `ai_security.issue` | `issue_id`, `status` | owners, admins, and security admins |
 
 `document.status` is also sent when `graph_extraction_status` changes (the payload carries
@@ -3457,6 +3458,31 @@ Notes:
   clients no longer resubmit with `request.approval_ids`. Inline mode keeps the 0.5.0
   behaviour (the run is marked `running`; resubmit with `approval_ids`). A rejection fails
   the run in both modes.
+
+## Automations
+
+Flag `automations`, off by default. For signed-in people with a chat role; API keys and service
+accounts get `403` `sign_in_required`, because a run acts as a person. Everything belongs to the
+caller; an automation, run, or result of somebody else is `404`, also for admins.
+
+| Method and path | Purpose |
+|---|---|
+| `GET /automations/gallery` | Ready-made automations the caller can use |
+| `POST /automations/draft` | A sentence to filled settings; saves nothing |
+| `POST /automations/preview` | A real result without turning it on; `202` with a run |
+| `GET /automations/runs/{id}` | State of a run |
+| `GET`, `POST /automations` | List; save and turn on (`Idempotency-Key` required) |
+| `GET`, `PATCH`, `DELETE /automations/{id}` | `PATCH` needs `revision` |
+| `POST /automations/{id}/run`, `/pause`, `/resume` | |
+| `GET /automations/results`, `/{id}` | Inbox; a part is returned only while the reader may cite all of its documents |
+| `PUT /automations/results/{id}/read`, `/rating` | |
+| `POST /automations/results/{id}/follow-up` | A new chat with the visible parts |
+| `GET /admin/automations` | Names, owners, state, and cost; never settings or results |
+| `GET`, `PUT /admin/automations/settings` | Switch, e-mail, monthly budget |
+| `POST /admin/automations/{id}/pause`, `/take-over` | Take over only when the owner is gone |
+
+Codes, result parts, and the order of calls:
+[T10 of the technical design](./roadmap/AGENT_AUTOMATIONS_TECHNICAL_DESIGN.md#t10-api-for-the-pages).
 
 ## Admin endpoints
 

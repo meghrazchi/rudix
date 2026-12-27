@@ -1,7 +1,7 @@
 # Automations Technical Design
 
 - Owner: platform
-- Status: **Planned, not implemented.** Names of tables, routes, and settings are proposals.
+- Status: **Backend of the first release built** (AU-00 to AU-09, AU-11, AU-12), flag `automations` off. Pages (AU-10), pilot (AU-13), and later releases are not. T1 to T9 are the design; where the code differs, T10 and T11 are right.
 - Last Updated: 2026-12-27
 - Code facts read on: `develop` at `807f968f`
 - Related docs: [AGENT_AUTOMATIONS_PLAN.md](./AGENT_AUTOMATIONS_PLAN.md) (read first), [07_API_DESIGN.md](../07_API_DESIGN.md), [11_SECURITY_AND_PRODUCTION_CHECKLIST.md](../11_SECURITY_AND_PRODUCTION_CHECKLIST.md)
@@ -10,7 +10,7 @@ Scope: how the engine, data, and API of automations are built. Assumption: Postg
 beat, Redis, and the outbox as they run today. No new service, container, queue technology, or
 library.
 
-Contents: [T1 Modules](#t1-modules) · [T2 Time](#t2-time-rules) · [T3 Run flow](#t3-run-flow) · [T4 Change list](#t4-change-list) · [T5 Recipes](#t5-recipes-and-the-chat-transport) · [T6 Data model](#t6-data-model) · [T7 API](#t7-api) · [T8 Settings](#t8-settings-and-operation) · [T9 Failures](#t9-failure-modes)
+Contents: [T1 Modules](#t1-modules) · [T2 Time](#t2-time-rules) · [T3 Run flow](#t3-run-flow) · [T4 Change list](#t4-change-list) · [T5 Recipes](#t5-recipes-and-the-chat-transport) · [T6 Data model](#t6-data-model) · [T7 API](#t7-api) · [T8 Settings](#t8-settings-and-operation) · [T9 Failures](#t9-failure-modes) · [T10 API for the pages](#t10-api-for-the-pages) · [T11 Built differently](#t11-built-differently)
 
 ## T1 Modules
 
@@ -414,3 +414,92 @@ for five minutes. Logs: run, automation, and organization ID, step, code, durati
 Open technical questions, to be answered in the named package: time of the permission filter on
 large organizations (AU-07, measure on PostgreSQL); whether A3 needs the small model at all once
 search scores are measured (AU-13); storage needed for earlier versions (AU-15).
+
+## T10 API for the pages
+
+Built. Exact types: `frontend/openapi.json` and `frontend/src/lib/api/generated/schema.d.ts`,
+tags `automations` and `admin`. The API returns codes; the pages have the sentences in six
+languages. While the flag is off every route returns 403.
+
+**Order of calls**
+
+1. Show the gallery: `GET /automations/gallery`. `required` names the settings without a default.
+   `cost` is `none` or `low`.
+2. Fill the card: `POST /automations/draft` with `text` and `timezone` of the browser. For
+   **Repeat this** below an answer send the question with `repeat_question: true`; no model is
+   asked. `matched: false`: treat the text as a normal question.
+3. Preview: `POST /automations/preview` returns 202 with a run. Read `GET /automations/runs/{id}`
+   until `status` is not `queued` or `running` (or wait for the event), then read `result_id`.
+4. Turn on: `POST /automations` with the header `Idempotency-Key` (8 to 80 characters, one per
+   card) and `preview_run_id`. If the settings are those of the preview, it becomes the first
+   result and nothing is told twice.
+5. Edit: `PATCH` with the `revision` that was read; 409 `revision_conflict` means read again. Other
+   settings clear the memory: the next result looks back seven days. A new name, time, or option
+   does not.
+
+**Lists**
+
+- `GET /automations` returns all own automations, `limits`, and `switch`: `on`,
+  `disabled_by_admin`, `paused_by_operator`, or `feature_disabled`. `unused: true` means that none
+  of the last eight results with news was opened: ask "Is this still useful?".
+- `GET /automations/results` has `next_cursor` and `unread`. It holds counts only. `kind` is `news` or
+  `nothing_new`; only news counts as unread. The page marks a result as read with
+  `PUT .../read` when it is opened; reading it by `GET` does not.
+- `GET /admin/automations` never holds settings or results. `needs_attention=true` filters.
+- Event `automation.result` (stream `/events/stream`) goes to the owner only: `automation_id`,
+  `run_id`, `result_id` (may be null), `status`. Read the lists again.
+
+**Parts of a result.** `parts` are in the order to show. Read `type` and `content`:
+
+| `type` | `content` |
+|---|---|
+| `text` | `role` `answer` or `summary`: `text` with marks such as [1], and `citations` (`index`, `document_id`, `chunk_id`, `filename`, `page`, `snippet`) |
+| `text` | `role` `notice`: `code` `not_found`, `summary_no_budget`, `summary_failed`, or `removed_not_counted` |
+| `list` | One row. `group` `new`, `changed`, `gained` (now visible to you): `document_id`, `title`, `source` (null: uploaded), `at` |
+| `list` | One row. `group` `match` or `maybe` ("May also be about this"): `document_id`, `title`, `at`, `quote`, `page`, `chunk_id` (the last three may be null: only the name fits) |
+| `table` | One row. `group` `dates`: `document_id`, `title`, `kind` (`expiry`, `review`, or `field` with `label`), `date`, `days_left` (negative: passed), `owner`, `is_new` |
+| `table` | One row. `group` `source_problems`: `connection_id`, `name`, `problem`, `since`, `is_new` |
+| `figures` | `name` `more`, `removed`, `without_date`, or `not_looked_at`, and `value` |
+| `hidden` | Empty. "Part of this result is hidden because you can no longer open its source." At most one, at the end |
+
+`problem` is `sign_in_needed`, `connection_error`, `too_many_requests`, or `sync_failed`. Titles,
+text, and quotes come from documents: show them as text, never as HTML.
+
+**Codes**
+
+| Where | Codes |
+|---|---|
+| `status` of an automation | `active`, `paused` |
+| `pause_reason` | `paused_by_user`, `paused_by_admin`, `ended`, `failing`, `source_removed`, `place_not_readable`, `recipe_not_allowed`, `settings_invalid`, `owner_left`, `owner_not_allowed`, `taken_over`, `imported` |
+| `status` of a run | `queued`, `running`, `finished`, `skipped`, `failed`, `cancelled` |
+| `outcome` of a run, `last_outcome` | `news`, `nothing_new`, `budget_reached`, `quota_reached`, `missed`, `previous_active`, `failed`, and a reason above |
+| `outcome` of a failed run | `timeout`, `internal_error`, `worker_lost`, `edited`, or a code of the chat pipeline: show one sentence, "It did not work today" |
+| `notes` of a draft | `place_not_found`, `time_not_understood`, `not_understood` |
+| Errors | T7, and 403 `sign_in_required` and `paused_by_admin`; 404 `run_not_found`, `result_not_found`; 409 `automation_paused` (turn it on first), `idempotency_conflict`, `result_hidden`, `result_empty` (nothing to ask about), `owner_active`, `already_yours` |
+
+`settings_invalid`, `scope_empty`, and `interval_too_short` have `details.field`, such as
+`settings.topic`. Wrong types and unknown fields are the usual 422 of the API.
+
+**What the pages must add**: the event type and the notice types `automation_result` and
+`automation_paused` in the client; links `/automations?result=`, `/automations?automation=`,
+`/automations?tab=mine`, and `/admin/ai/automations`, which notices and emails use already; the
+usage area `automation`; the e-mail preference `automation_result`.
+
+## T11 Built differently
+
+| Design | Built | Reason |
+|---|---|---|
+| `cron` with `calendar_rule` | A typed schedule (`daily`, `weekdays`, `weekly`, `monthly` on day 1 to 28, `monthly_first`, `on_change`, `manual`); cron is made from it | No wrong combination can be stored. "Last day of the month" is not offered |
+| Run timeout 600 s with renewed lease | 240 s, lease 300 s, no renewal | A run is short; a setting check keeps the lease longer |
+| `gather`, `think`, `check` | One `run` function per recipe that returns an outcome | The engine alone saves and sends; a test checks the imports |
+| Steps in `step_log` | Counts, tokens, cost, and outcome per run | Enough for "why"; steps can follow in AU-13 |
+| Preview without an automation | A `draft` row, deleted after a day | Memory and first result carry over |
+| Budget from the sum of runs | An amount on the settings row of the organization | Deleting an automation gives nothing back |
+| A3 with one generated sentence | The passage itself | No model text without need, and nothing to invent |
+| Same mail at once | One e-mail per 15 minutes and person | Fewer e-mails; it can be 16 minutes late |
+| A3 beyond 50 changed documents | The rest is looked at in the next run (`not_looked_at`) | Bounded cost |
+| Admin can always take over | Only when the owner is gone | Settings are private while the person is here |
+| Answer cache allowed | Not used | A result must show the present state |
+
+Not measured yet: the permission filter on large organizations, the similarity limit of A3
+(`AUTOMATION_TOPIC_MIN_SIMILARITY`), and the quality sets of plan 9.1 with a real model (AU-13).
