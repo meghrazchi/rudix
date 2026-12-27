@@ -54,6 +54,9 @@ from app.domains.connectors.services.provider_adapter import ConnectorContentErr
 # Repeated at the start of a delta: clocks differ, and lists lag behind writes.
 OVERLAP = timedelta(minutes=10)
 MAX_THREADS_PER_PAGE = 30  # each one costs at least one more call
+# Steps without a result are joined into one page up to this number of calls: the engine ends a
+# run after many pages without items, and a quiet project has several steps.
+MAX_CALLS_BEFORE_STEP = 10
 MAX_SAME_TIME_PAGES = 1000
 # A larger wiki does not fit in the cursor; its deleted pages wait for the next full pass.
 MAX_KNOWN_WIKI_PAGES = 500
@@ -104,28 +107,38 @@ class Walker:
             raise FullPassNeeded
         synced: dict[str, Any] = dict(cursor.get("projects") or {})
         run: dict[str, Any] = dict(cursor.get("run") or {"index": 0})
-        key = self.settings.projects[run["index"]]
-        known = synced.get(key)
-        if "project" not in run:
-            run = await self._open(key, known, run["index"])
         page = Changes()
-        if run["steps"] and await self._step(Project(**run["project"]), run, page, known):
-            run["steps"], run["at"] = run["steps"][1:], {}
-        if not run["steps"]:
-            synced[key] = {
-                "modes": run["project"]["modes"],
-                "members_readable": run["project"]["members_readable"],
-                "commit": run["commit"],
-                "history": run["history"],
-                "since": run["started"],
-                "wiki": run["wiki"],
-            }
-            run = {"index": run["index"] + 1}
+        while run["index"] < len(self.settings.projects):
+            run = await self._advance(run, synced, page)
+            if page.items or self.client.calls >= MAX_CALLS_BEFORE_STEP:
+                break
         page.cursor = {"config": fingerprint, "projects": synced}
         page.finished = run["index"] == len(self.settings.projects)
         if not page.finished:
             page.cursor["run"] = run
         return page
+
+    async def _advance(
+        self, run: dict[str, Any], synced: dict[str, Any], page: Changes
+    ) -> dict[str, Any]:
+        """One step of the project in work; a project that is done is noted in ``synced``."""
+        key = self.settings.projects[run["index"]]
+        known = synced.get(key)
+        if "project" not in run:
+            run = await self._open(key, known, run["index"])
+        if run["steps"] and await self._step(Project(**run["project"]), run, page, known):
+            run["steps"], run["at"] = run["steps"][1:], {}
+        if run["steps"]:
+            return run
+        synced[key] = {
+            "modes": run["project"]["modes"],
+            "members_readable": run["project"]["members_readable"],
+            "commit": run["commit"],
+            "history": run["history"],
+            "since": run["started"],
+            "wiki": run["wiki"],
+        }
+        return {"index": run["index"] + 1}
 
     async def _open(self, key: str, known: dict[str, Any] | None, index: int) -> dict[str, Any]:
         """Fix the commit and the times this run works with, so that its pages fit together."""

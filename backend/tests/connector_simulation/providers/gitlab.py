@@ -56,7 +56,7 @@ class GitLab(Service):
         answer=lambda: {"created_at": 1607635748},
     )
     api_hosts = frozenset({"gitlab.com"})
-    pages = 8
+    pages = 7
     main_route = "tree"
     narrows = True
     arrives = {

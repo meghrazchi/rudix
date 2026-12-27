@@ -44,6 +44,9 @@ OVERLAP = timedelta(minutes=10)
 # Every issue costs up to three more calls.
 MAX_ISSUES_PER_PAGE = 30
 MAX_SAME_TIME_PAGES = 1000
+# Steps without a result are joined into one page up to this number of calls: the engine ends a
+# run after many pages without items, and a quiet repository has several steps.
+MAX_CALLS_BEFORE_STEP = 10
 
 
 class FullPassNeeded(Exception):
@@ -101,11 +104,25 @@ class Walker:
             raise FullPassNeeded
         synced: dict[str, Any] = dict(cursor.get("repos") or {})
         run: dict[str, Any] = dict(cursor.get("run") or {"index": 0})
+        page = Changes()
+        while run["index"] < len(self.settings.repositories):
+            run = await self._advance(run, synced, page)
+            if page.items or self.client.calls >= MAX_CALLS_BEFORE_STEP:
+                break
+        page.cursor = {"config": fingerprint, "repos": synced}
+        page.finished = run["index"] == len(self.settings.repositories)
+        if not page.finished:
+            page.cursor["run"] = run
+        return page
+
+    async def _advance(
+        self, run: dict[str, Any], synced: dict[str, Any], page: Changes
+    ) -> dict[str, Any]:
+        """One step of the repository in work; one that is done is noted in ``synced``."""
         key = self.settings.repositories[run["index"]]
         if "repo" not in run:
             run = await self._open(key, synced.get(key), run["index"])
         repository = Repository(**run["repo"])
-        page = Changes()
         if run["phase"] == "files":
             done = await self._files_page(repository, run, page)
             if done and self.settings.includes_threads:
@@ -113,20 +130,16 @@ class Walker:
                 done = False
         else:
             done = await self._issues_page(repository, run, page)
-        if done:
-            synced[key] = {
-                "id": repository.id,
-                "access": repository.access,
-                "commit": run["commit"],
-                "history": run["history"],
-                "since": run["started"],
-            }
-            run = {"index": run["index"] + 1}
-        page.cursor = {"config": fingerprint, "repos": synced}
-        page.finished = run["index"] == len(self.settings.repositories)
-        if not page.finished:
-            page.cursor["run"] = run
-        return page
+        if not done:
+            return run
+        synced[key] = {
+            "id": repository.id,
+            "access": repository.access,
+            "commit": run["commit"],
+            "history": run["history"],
+            "since": run["started"],
+        }
+        return {"index": run["index"] + 1}
 
     async def _open(self, key: str, known: dict[str, Any] | None, index: int) -> dict[str, Any]:
         """Fix the commit and the times this run works with, so that its pages fit together."""

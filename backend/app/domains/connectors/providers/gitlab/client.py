@@ -126,6 +126,7 @@ class GitLabClient:
     def __init__(self, token: str, *, transport: httpx.AsyncBaseTransport | None = None) -> None:
         if not token:
             raise ConnectorAuthError("GitLab connection has no access token")
+        self.calls = 0
         self._http = httpx.AsyncClient(
             transport=transport,
             timeout=_TIMEOUT,
@@ -147,6 +148,7 @@ class GitLabClient:
     async def get_raw(
         self, path: str, params: Params | None = None, *, max_bytes: int
     ) -> tuple[bytes, httpx.Headers]:
+        self.calls += 1
         body = bytearray()
         try:
             async with self._http.stream(
