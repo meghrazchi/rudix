@@ -5,6 +5,7 @@ const PROVIDER_NAMES: Readonly<Record<string, string>> = {
   azure_blob_storage: "Azure Blob Storage",
   azure_devops: "Azure DevOps",
   amazon_s3: "Amazon S3",
+  basecamp: "Basecamp",
   bitbucket: "Bitbucket",
   box: "Box",
   canva: "Canva",

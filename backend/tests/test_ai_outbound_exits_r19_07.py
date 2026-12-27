@@ -87,6 +87,7 @@ CONNECTOR_CLIENTS = {
         "azure_blob_storage",
         "azure_devops",
         "amazon_s3",
+        "basecamp",
         "bitbucket",
         "pipedrive",
         "box",
