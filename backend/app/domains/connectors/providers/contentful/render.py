@@ -36,6 +36,10 @@ class Linked:
     entries: Mapping[str, dict[str, Any]] = field(default_factory=dict)
     assets: Mapping[str, dict[str, Any]] = field(default_factory=dict)
     depth: int = 0
+    # The content types the admin chose; other linked entries give their title only.
+    chosen: frozenset[str] = frozenset()
+    # Off while assets are not synced: a linked asset then gives its title, not its file name.
+    file_names: bool = False
 
 
 def type_of(entry: Mapping[str, Any]) -> str:
@@ -63,21 +67,29 @@ def values(entry: Mapping[str, Any], source: Source) -> Iterator[tuple[str, str 
             yield name, code if len(value) > 1 else None, value[code]
 
 
-def title_of(entry: Mapping[str, Any], source: Source) -> str:
+def display_title(entry: Mapping[str, Any], source: Source) -> str:
+    """The value of the display field; empty without one or when the type is not known."""
     fields = entry.get("fields")
     kind = source.schema.types.get(type_of(entry))
     value = fields.get(kind.display_field) if kind and isinstance(fields, dict) else None
     if source.locale == ALL_LOCALES and isinstance(value, dict):
         order = [*source.schema.locales, *sorted(value)]
         value = next((value[code] for code in order if one_line(value.get(code))), None)
-    return one_line(value) or f"{kind.name if kind else 'Entry'} {ident(entry)}".strip()
+    return one_line(value)
 
 
-def asset_title(asset: Mapping[str, Any]) -> str:
+def title_of(entry: Mapping[str, Any], source: Source) -> str:
+    if title := display_title(entry, source):
+        return title
+    kind = source.schema.types.get(type_of(entry))
+    return f"{kind.name if kind else 'Entry'} {ident(entry)}".strip()
+
+
+def asset_title(asset: Mapping[str, Any], *, file_name: bool = True) -> str:
     fields = asset.get("fields")
     fields = fields if isinstance(fields, dict) else {}
     file = fields.get("file")
-    name = file.get("fileName") if isinstance(file, dict) else None
+    name = file.get("fileName") if file_name and isinstance(file, dict) else None
     return one_line(fields.get("title")) or one_line(name)
 
 
@@ -166,11 +178,13 @@ class Writer:
     def _link(self, kind: str, key: str, level: int) -> str:
         if kind == "Asset":
             asset = self.linked.assets.get(key)
-            name = asset_title(asset) if asset else ""
+            name = asset_title(asset, file_name=self.linked.file_names) if asset else ""
             return f"[File: {name}]" if name else ""
         entry = self.linked.entries.get(key) if kind == "Entry" else None
         if entry is None:
             return ""
+        if type_of(entry) not in self.linked.chosen:
+            return display_title(entry, self.source)
         title = title_of(entry, self.source)
         if key in self._written or level >= self.linked.depth or self._size > MAX_TEXT_CHARS:
             return title

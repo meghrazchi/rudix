@@ -13,12 +13,13 @@ from app.domains.connectors.providers.contentful.client import (
     ContentfulClient,
     ContentfulRefusedError,
 )
-from app.domains.connectors.providers.contentful.config import ID_PATTERN
+from app.domains.connectors.providers.contentful.config import ID_PATTERN, Settings
 from app.domains.connectors.providers.contentful.render import (
     ALL_LOCALES,
     Linked,
     Source,
     links_of,
+    type_of,
 )
 from app.domains.connectors.providers.contentful.schema import dicts, ident
 
@@ -51,9 +52,14 @@ async def by_ids(
 
 
 async def read_linked(
-    client: ContentfulClient, roots: Sequence[dict[str, Any]], source: Source, depth: int
+    client: ContentfulClient,
+    roots: Sequence[dict[str, Any]],
+    source: Source,
+    settings: Settings,
 ) -> list[Linked]:
-    """For every root, what may be written into it."""
+    """For every root, what may be written into it. The links of an entry whose content type
+    was not chosen are not followed."""
+    depth, chosen = settings.link_depth, settings.linked_types
     wanted: list[dict[str, list[str]]] = [{"Entry": [], "Asset": []} for _ in roots]
     frontier = [[root] for root in roots]
     entries: dict[str, dict[str, Any]] = {}
@@ -85,7 +91,10 @@ async def read_linked(
             chunk = ids[start : start + _CHUNK]
             query = locale_query(source.locale)
             entries.update(await by_ids(client, "entries", chunk, query))
-        frontier = [[entries[key] for key in new if key in entries] for new in found]
+        frontier = [
+            [entries[key] for key in new if key in entries and type_of(entries[key]) in chosen]
+            for new in found
+        ]
     files = list(dict.fromkeys(key for row in wanted for key in row["Asset"]))
     for start in range(0, len(files), _CHUNK):
         query = locale_query(source.locale, asset=True)
@@ -95,6 +104,8 @@ async def read_linked(
             entries={key: entries[key] for key in row["Entry"] if key in entries},
             assets={key: assets[key] for key in row["Asset"] if key in assets},
             depth=depth,
+            chosen=chosen,
+            file_names=settings.include_assets,
         )
         for row in wanted
     ]

@@ -42,5 +42,5 @@ async def read_content(
     if settings.content_types and type_of(found) not in settings.content_types:
         raise ConnectorContentError(_GONE)
     source = Source(schema, settings.locale)
-    (linked,) = await read_linked(client, [found], source, settings.link_depth)
+    (linked,) = await read_linked(client, [found], source, settings)
     return Writer(source, linked).document(found).encode(), f"{key}.txt", "text/plain"

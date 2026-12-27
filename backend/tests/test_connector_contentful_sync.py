@@ -114,6 +114,23 @@ async def test_full_pass_and_texts_match() -> None:
     assert {item.access for item in opened} == {ItemAccess.public()}
 
 
+async def test_a_change_of_the_chosen_types_changes_the_documents() -> None:
+    space = Space()
+    entries = space.service.entries
+    entries["author1"]["fields"]["bio"] = "private note"
+    every = ["faq", "page", "author"]
+    before, cursor = await space.full(content_type_ids=every)
+    text, _, _ = await space.text("entry:page1", content_type_ids=every)
+    assert "private note" in text.decode()
+    changed, page = await space.delta(cursor, content_type_ids=["faq", "page"])
+    assert page.full_pass_needed
+    old = {item.provider_item_id: item.content_hash for item in before}
+    new = {item.item.provider_item_id: item.item.content_hash for item in changed}
+    assert new["entry:page1"] != old["entry:page1"] and new["entry:faq2"] == old["entry:faq2"]
+    text, _, _ = await space.text("entry:page1", content_type_ids=["faq", "page"])
+    assert "private note" not in text.decode() and "Ada alpha" in text.decode()
+
+
 async def test_changes() -> None:
     space = Space()
     _, cursor = await space.full()

@@ -80,8 +80,8 @@ REGISTRATION = ProviderRegistration(
                 "maximum": MAX_LINK_DEPTH,
                 "default": DEFAULT_LINK_DEPTH,
                 "title": "Depth of linked entries",
-                "description": "How many levels of linked entries are written into an entry, "
-                "also entries of content types you did not choose.",
+                "description": "How many levels of linked entries are written into an entry. "
+                "Of content types you did not choose, only the title is written.",
             },
             "include_assets": {
                 "type": "boolean",

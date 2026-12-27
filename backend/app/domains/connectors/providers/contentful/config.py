@@ -62,6 +62,9 @@ class Account:
 @dataclass(frozen=True)
 class Settings:
     content_types: tuple[str, ...]
+    # Linked entries of these types are written out; of any other type only the title. It is the
+    # whole choice, also when one run lists a single type, so that a download writes the same.
+    linked_types: frozenset[str]
     locale: str
     include_assets: bool
     file_types: frozenset[str]
@@ -83,6 +86,7 @@ class Settings:
                 account.environment,
                 account.region,
                 self.content_types,
+                sorted(self.linked_types),
                 self.locale,
                 self.include_assets,
                 sorted(self.file_types),
@@ -133,8 +137,12 @@ def parse_settings(credential: Mapping[str, Any], *, source_id: str | None = Non
     depth = DEFAULT_LINK_DEPTH if depth is None else depth
     if not isinstance(depth, int) or not 0 <= depth <= MAX_LINK_DEPTH:
         raise ConnectorPermissionError("The depth of linked Contentful entries is not valid.")
+    every = credential.get("content_type_ids")
     return Settings(
         content_types=tuple(sorted({str(value) for value in chosen})),
+        linked_types=frozenset(str(value) for value in every if value)
+        if isinstance(every, list)
+        else frozenset(),
         locale=locale,
         include_assets=credential.get("include_assets") is True,
         file_types=frozenset(str(name).lower() for name in types),
