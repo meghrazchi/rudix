@@ -38,7 +38,10 @@ registers an app for it, so the connector uses a token.
   membership, or one whose state is not said, gives nothing.
 - A space is open to everyone only when a **published site with visibility `public`** shows it,
   through a site space that is no draft, not hidden, and has no condition, and the site has no
-  adaptive content. Unlisted, share-link, and visitor-authenticated sites open nothing.
+  adaptive content. Every section group and section above it (read from the site's navigation
+  structure) has to be live and without a condition; a section also not hidden. Otherwise, or
+  when the structure cannot be read, the space is not public through that path. Unlisted,
+  share-link, and visitor-authenticated sites open nothing.
 - A page with a visitor condition, on itself or above it, is never public.
 - When the readers of a space cannot be read, they are `unknown`. When the sites cannot be read,
   nothing is public.
@@ -54,9 +57,15 @@ so an unchanged space costs one request. A page is downloaded again when its `up
 or path changed (a page without `updatedAt`: with every new revision of its space).
 
 A page that is no longer in its space is removed. Twenty or more and at least half missing at
-once are checked by a full pass first. A space that cannot be read keeps its pages. A space that
-left the selection is removed; one missing from the list is asked for by id and removed only when
-GitBook says it is gone or deleted.
+once are checked by a full pass first. A space that left the selection is removed the same way.
+
+A chosen space (or one in a chosen collection) that answers 403 or 404 for its pages, or that
+left the list and answers 403, 404, or as deleted or moved to another organization, is lost: its
+pages are removed from Rudix in that sync, however many there are, and come back when access
+does. A space that left the list but can still be read is synced as before. The page list is asked for only after a change of
+the space or its readers; while both read as before, the stored pages stay with those readers. A 429, a server
+error, or a timeout removes and closes nothing. An answer that is too large or malformed keeps
+the space's pages. A list without a single space removes nothing and fails the run.
 
 ## Limits
 
@@ -81,14 +90,23 @@ against GitBook itself. Not stated on an official page, or not checked:
 - That `updatedAt` of a page changes with every edit. A change of a reusable block that several
   pages show may not change it, so those pages keep their old text until they are edited.
 - That a published site shows the live revision of its spaces at once.
-- That a condition on a site section has no effect while adaptive content is off.
+- That the navigation structure names every condition that limits who sees a space.
 - That the spaces list holds exactly the spaces the token can open, and that
   `permissions/aggregate` can be read by every account that can open a space.
 - The status GitBook answers for a space or page the token may not see (403 or 404).
 - The form of a token. The reference documents no error answers for most operations.
 
-A space the token loses access to, but that GitBook still knows, keeps its stored pages and
-readers. Remove it from the selection to remove them.
+## Where stored readers can outlive the source
+
+The shared sync base has no way to close a stored item without listing it again.
+
+- A full pass (not a delta) that misses at least the delete guard's share of all items holds the
+  deletions back until a second full pass confirms them, also for lost spaces.
+- A space whose page list is too large or malformed keeps its pages with their old readers.
+- When the organization lists no space at all (for example the only space was deleted), the run
+  fails and nothing is removed.
+
+Removing the connection, or the space from the selection, ends these.
 
 ## Sources
 
@@ -104,4 +122,4 @@ readers. Remove it from the selection to remove them.
 - [Page list](https://gitbook.com/docs/developers/gitbook-api/api-reference/spaces/space-content/list-all-pages-in-a-space-with-their-hierarchy-and-metadata),
   [page](https://gitbook.com/docs/developers/gitbook-api/api-reference/spaces/space-content/get-a-single-page-from-a-space-by-its-id)
 - [Sites](https://gitbook.com/docs/developers/gitbook-api/api-reference/docs-sites/list-all-documentation-sites-in-an-organization),
-  [site spaces](https://gitbook.com/docs/developers/gitbook-api/api-reference/docs-sites/site-spaces/list-all-spaces-linked-to-a-site-as-content-sources)
+  [navigation structure](https://gitbook.com/docs/developers/gitbook-api/api-reference/docs-sites/site-structure/get-the-full-navigation-structure-of-a-site)

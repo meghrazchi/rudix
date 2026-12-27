@@ -69,6 +69,7 @@ class Fake:
         }
         self.sites: list[dict[str, Any]] = []
         self.site_spaces: dict[str, list[dict[str, Any]]] = {}
+        self.structures: dict[str, dict[str, Any]] = {}
         # path without /v1 -> status, or an answer
         self.fail: dict[str, int | httpx.Response] = {}
         self.asked: list[str] = []
@@ -97,7 +98,11 @@ class Fake:
                 return self.listed(self.members)
             if len(parts) == 3:
                 return self.listed(self.sites)
-            return self.listed(self.site_spaces.get(parts[3], []))
+            structure = self.structures.get(parts[3])
+            if structure is None:
+                entries = self.site_spaces.get(parts[3], [])
+                structure = {"type": "siteSpaces", "structure": entries}
+            return httpx.Response(200, json=structure)
         space_id = parts[1]
         if len(parts) == 2:
             record = self.spaces.get(space_id)
@@ -172,7 +177,7 @@ async def delta(
     for _ in range(100):
         found = await one_delta(fake, cursor, cred, size=size, adapter=adapter)
         for change in found.items:
-            if change.is_deleted:
+            if change.is_deleted or change.permission_revoked:
                 gone.add(change.provider_item_id)
             else:
                 assert change.item is not None

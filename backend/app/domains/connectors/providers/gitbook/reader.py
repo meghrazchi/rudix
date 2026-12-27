@@ -10,12 +10,13 @@ from app.domains.connectors.providers.gitbook.access import (
     Members,
     active_members,
     is_public_site,
-    open_space,
+    open_spaces,
     space_readers,
     valid_id,
 )
 from app.domains.connectors.providers.gitbook.client import (
     GitBookClient,
+    GitBookDeniedError,
     GitBookNotFoundError,
 )
 from app.domains.connectors.providers.gitbook.config import Settings
@@ -28,6 +29,9 @@ from app.domains.connectors.services.provider_adapter import (
 
 # One record that cannot be read: refused, deleted, malformed, or too large.
 UNREADABLE = (ConnectorContentError, ConnectorPermissionError)
+
+# GitBook says this token may not have it (any more).
+LOST = (GitBookNotFoundError, GitBookDeniedError)
 
 Rows = list[dict[str, Any]]
 
@@ -118,7 +122,9 @@ async def catalog(client: GitBookClient, settings: Settings) -> Catalog:
     if settings.collections:
         rows = await list_collections(client, organization)
         parents = {key: valid_id(row.get("parent")) for key, row in rows.items()}
-    if not (settings.spaces & spaces.keys() or settings.collections & parents.keys()):
+    # A list without any space tells nothing: nothing may be removed because of it. When other
+    # spaces are listed, a chosen one that is missing is asked for by id.
+    if not spaces and not settings.collections & parents.keys():
         raise ConnectorPermissionError(
             "None of the chosen GitBook spaces or collections can be read. Nothing was removed."
         )
@@ -141,10 +147,11 @@ async def _public_spaces(client: GitBookClient, organization: str) -> frozenset[
         if site_id is None or not is_public_site(site):
             continue
         try:
-            entries = await client.rows(f"{path}/{site_id}/site-spaces")
+            # One answer with the sections and their conditions.
+            structure = await client.record(f"{path}/{site_id}/structure")
         except UNREADABLE:
             continue
-        found |= {space for entry in entries if (space := open_space(entry))}
+        found |= open_spaces(structure)
     return frozenset(found)
 
 
@@ -171,18 +178,23 @@ async def page_tree(client: GitBookClient, space_id: str) -> list[Any]:
     return pages
 
 
-async def is_space_gone(
+async def probe_space(
     client: GitBookClient, settings: Settings, known: Catalog, space_id: str
-) -> bool:
-    """For a space that is not selected. An unclear answer keeps it."""
+) -> tuple[str, dict[str, Any] | None]:
+    """For a space that is not among the chosen ones of the list: ``unchosen``, ``lost``
+    (GitBook says it is gone or closed to this token), ``live`` (chosen and readable after all),
+    or ``unclear``. A temporary error is raised.
+    """
     if space_id in known.spaces:
-        return True
+        return "unchosen", None
     try:
         space = await client.record(f"/spaces/{space_id}")
-    except GitBookNotFoundError:
-        return True
+    except LOST:
+        return "lost", None
     except UNREADABLE:
-        return False
+        return "unclear", None
     if space.get("deletedAt") or space.get("organization") != known.organization:
-        return True
-    return not is_chosen(space_id, space, settings, known.parents)
+        return "lost", None
+    if not is_chosen(space_id, space, settings, known.parents):
+        return "unchosen", None
+    return "live", space

@@ -15,6 +15,8 @@ from app.domains.connectors.sdk.testing import run_adapter_contract_suite
 from app.domains.connectors.services.provider_adapter import (
     ConnectorContentError,
     ConnectorPermissionError,
+    ConnectorProviderUnavailableError,
+    ConnectorRateLimitError,
     Download,
     MissingItem,
 )
@@ -158,7 +160,8 @@ async def test_a_space_that_left_the_selection_is_removed() -> None:
     ("answer", "removed"),
     [
         (404, True),
-        (403, False),
+        (403, True),
+        (400, False),
         (httpx.Response(200, json=space("s2", deletedAt="2026-01-01")), True),
         (httpx.Response(200, json=space("s2", organization="other")), True),
         (httpx.Response(200, json=space("s2")), False),
@@ -191,6 +194,98 @@ async def test_many_pages_missing_at_once_ask_for_a_full_pass() -> None:
     assert last.full_pass_needed and not gone
 
 
+@pytest.mark.parametrize("status", [403, 404])
+async def test_lost_access_to_a_listed_space_removes_its_pages_at_once(status: int) -> None:
+    fake = Fake()
+    fake.spaces["s2"] = space("s2")
+    fake.trees["s2"] = [page(f"p{number}") for number in range(30)]
+    both = credential(sources=["space:s1", "space:s2"])
+    _, cursor = await full(fake, both)
+    fake.fail["/spaces/s2/permissions/aggregate"] = status
+    fake.fail["/spaces/s2/content/pages"] = status
+    items, gone, last = await delta(fake, cursor, both)
+    assert len(gone) == 30 and not items and not last.full_pass_needed
+    assert list(last.next_cursor["spaces"]) == ["s1"]
+    after, _ = await full(fake, both)
+    assert sorted(after) == ["s1:p1", "s1:p2"]
+    found = await fake.adapter().find_gone(
+        items=missing("s2:p1"), provider_source_id=None, decrypted_credential=both
+    )
+    assert found == {"s2:p1"}
+
+
+async def test_the_only_chosen_space_lost_is_removed_while_others_are_listed() -> None:
+    fake = Fake()
+    fake.spaces["s2"] = space("s2")
+    _, cursor = await full(fake)
+    del fake.spaces["s1"]
+    _, gone, _ = await delta(fake, cursor)
+    assert gone == {"s1:p1", "s1:p2"}
+
+
+async def test_an_unlisted_space_moved_out_of_the_chosen_collection_is_removed() -> None:
+    fake = Fake()
+    fake.collections = [{"id": "c1"}]
+    fake.spaces = {"s1": space("s1", parent="c1"), "s2": space("s2", parent="c1")}
+    fake.trees["s2"] = [page("p9")]
+    chosen = credential(sources=["collection:c1"])
+    _, cursor = await full(fake, chosen)
+    del fake.spaces["s2"]
+    fake.fail["/spaces/s2"] = httpx.Response(200, json=space("s2"))
+    _, gone, _ = await delta(fake, cursor, chosen)
+    assert gone == {"s2:p9"}
+
+
+async def test_an_unreadable_space_does_not_hold_back_a_lost_one() -> None:
+    fake = Fake()
+    fake.spaces["s2"] = space("s2")
+    fake.trees["s2"] = [page("p9")]
+    both = credential(sources=["space:s1", "space:s2"])
+    _, cursor = await full(fake, both)
+    fake.spaces["s2"]["revision"] = "r2"
+    fake.fail["/spaces/s2/content/pages"] = 400
+    del fake.spaces["s1"]
+    _, gone, _ = await delta(fake, cursor, both)
+    assert gone == {"s1:p1", "s1:p2"}
+
+
+async def test_a_list_without_any_space_removes_nothing() -> None:
+    fake = Fake()
+    _, cursor = await full(fake)
+    fake.spaces.clear()
+    with pytest.raises(ConnectorPermissionError, match="Nothing was removed"):
+        await one_delta(fake, cursor)
+
+
+@pytest.mark.parametrize(
+    "path", ["/spaces/s2", "/spaces/s2/permissions/aggregate", "/spaces/s2/content/pages"]
+)
+@pytest.mark.parametrize(
+    ("status", "error"),
+    [(429, ConnectorRateLimitError), (503, ConnectorProviderUnavailableError)],
+)
+async def test_a_temporary_error_closes_and_removes_nothing(
+    path: str, status: int, error: type[Exception]
+) -> None:
+    fake = Fake()
+    fake.spaces["s2"] = space("s2")
+    fake.trees["s2"] = [page("p9")]
+    both = credential(sources=["space:s1", "space:s2"])
+    _, cursor = await full(fake, both)
+    if path == "/spaces/s2":
+        del fake.spaces["s2"]
+    else:
+        fake.spaces["s2"]["revision"] = "r2"
+    fake.fail[path] = status
+    with pytest.raises(error):
+        await delta(fake, cursor, both)
+    if path != "/spaces/s2/permissions/aggregate":
+        with pytest.raises(error):
+            await fake.adapter().find_gone(
+                items=missing("s2:p9"), provider_source_id=None, decrypted_credential=both
+            )
+
+
 async def test_a_space_that_cannot_be_read_keeps_its_pages() -> None:
     fake = Fake()
     fake.spaces["s2"] = space("s2")
@@ -198,7 +293,7 @@ async def test_a_space_that_cannot_be_read_keeps_its_pages() -> None:
     both = credential(sources=["space:s1", "space:s2"])
     _, cursor = await full(fake, both)
     fake.spaces["s2"]["revision"] = "r2"
-    fake.fail["/spaces/s2/content/pages"] = 403
+    fake.fail["/spaces/s2/content/pages"] = 400
     _, gone, last = await delta(fake, cursor, both)
     assert not gone and last.next_cursor["spaces"]["s2"] == cursor["spaces"]["s2"]
     items, _ = await full(fake, both)
@@ -234,8 +329,9 @@ async def test_nothing_readable_ends_the_run() -> None:
         await full(fake)
 
 
-async def test_nothing_chosen_that_exists_ends_the_run() -> None:
+async def test_nothing_chosen_in_an_empty_list_ends_the_run() -> None:
     fake = Fake()
+    fake.spaces.clear()
     with pytest.raises(ConnectorPermissionError, match="Nothing was removed"):
         await full(fake, credential(sources=["space:zz"]))
 

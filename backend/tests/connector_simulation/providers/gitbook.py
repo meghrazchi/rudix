@@ -64,7 +64,7 @@ class GitBook(Service):
         f"{_REF}/spaces/space-content/list-all-pages-in-a-space-with-their-hierarchy-and-metadata",
         f"{_REF}/spaces/space-content/get-a-single-page-from-a-space-by-its-id",
         f"{_REF}/docs-sites/list-all-documentation-sites-in-an-organization",
-        f"{_REF}/docs-sites/site-spaces/list-all-spaces-linked-to-a-site-as-content-sources",
+        f"{_REF}/docs-sites/site-structure/get-the-full-navigation-structure-of-a-site",
     )
     api_hosts = frozenset({_HOST})
     settings = {"sources": ["space:sp-help", "collection:col-team", "space:sp-web"]}
@@ -120,7 +120,9 @@ class GitBook(Service):
             {"id": "site-web", "visibility": "public", "published": True},
             {"id": "site-link", "visibility": "share-link", "published": True},
         ]
-        self.site_spaces = {"site-web": ["sp-web"], "site-link": ["sp-team"]}
+        # The help space is on the public site too, in a section only some visitors see.
+        self.site_spaces = {"site-web": ["sp-web", "sp-help"], "site-link": ["sp-team"]}
+        self.conditions = {"sp-help": "visitor.claims.staff"}
         self._space("sp-help", "Help", ["vera", "olga", "dora"])
         self._space("sp-team", "Team handbook", ["vera", "gino"], parent="col-team")
         self._space("sp-web", "Public docs", ["vera"])
@@ -337,16 +339,26 @@ class GitBook(Service):
         check(org == self.org, "an unknown organization")
         return self._list(call, [{"object": "site", **site} for site in self.sites])
 
-    @route("GET", "/v1/orgs/{org}/sites/{site}/site-spaces", optional=_LIST)
-    def _site_spaces(self, call: Call, org: str, site: str) -> Answer:
+    def _site_space(self, space: str) -> dict[str, Any]:
+        return {"object": "site-space", "draft": False, "space": self.spaces[space]}
+
+    def _section(self, space: str, condition: str = "") -> dict[str, Any]:
+        row = {"object": "site-section", "id": f"sec-{space}", "title": "S", "draft": False}
+        if condition:
+            row["condition"] = condition
+        return {**row, "siteSpaces": [self._site_space(space)]}
+
+    @route("GET", "/v1/orgs/{org}/sites/{site}/structure")
+    def _structure(self, call: Call, org: str, site: str) -> Answer:
         check(org == self.org, "an unknown organization")
         if site not in self.site_spaces:
             return self._missing()
-        rows = [
-            {"object": "site-space", "draft": False, "space": self.spaces[space]}
-            for space in self.site_spaces[site]
+        nodes = [
+            self._section(s, self.conditions.get(s, ""))
+            for s in self.site_spaces[site]
+            if s in self.spaces
         ]
-        return self._list(call, rows)
+        return Answer(200, json={"type": "sections", "structure": nodes})
 
     @route("GET", "/v1/spaces/{space}")
     def _one_space(self, call: Call, space: str) -> Answer:

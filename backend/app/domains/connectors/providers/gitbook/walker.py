@@ -1,11 +1,12 @@
 """One call of a run: space after space, in slices of pages.
 
 A space whose revision, name, and readers are the ones of the last run costs one request (its
-readers). Cursors:
+readers). A chosen space GitBook answers 403 or 404 for is reported at once as lost; pages that
+left a space wait for the end of the run, where too many of them ask for a full pass. Cursors:
 
 ``{"phase": "done", "org", "spaces": {id: {"key", "ids"}}}`` between runs, and
 ``{"phase": "run", "org", "run", "queue", "after", "key", "old", "spaces", "gone", "before",
-"read"}`` within one. No name or address of a person is kept in them.
+"read", "unread"}`` within one. No name or address of a person is kept in them.
 """
 
 from __future__ import annotations
@@ -24,11 +25,12 @@ from app.domains.connectors.providers.gitbook.normalizer import (
     title_of,
 )
 from app.domains.connectors.providers.gitbook.reader import (
+    LOST,
     UNREADABLE,
     Audience,
     Catalog,
-    is_space_gone,
     page_tree,
+    probe_space,
     space_access,
 )
 from app.domains.connectors.schemas.connectors import NormalizedExternalItem
@@ -44,14 +46,14 @@ MAX_IDS = 50_000
 Cursor = dict[str, Any]
 
 
-def start(catalog: Catalog, previous: Mapping[str, Any]) -> Cursor:
+def start(catalog: Catalog, settings: Settings, previous: Mapping[str, Any]) -> Cursor:
     """A new run. ``previous`` is what the last one kept, empty for a full pass."""
     old = dict(previous)
     return {
         "phase": "run",
         "org": catalog.organization,
         "run": uuid.uuid4().hex,
-        "queue": sorted(catalog.selected | old.keys()),
+        "queue": sorted(catalog.selected | settings.spaces | old.keys()),
         "after": "",
         "key": "",
         "old": old,
@@ -59,6 +61,7 @@ def start(catalog: Catalog, previous: Mapping[str, Any]) -> Cursor:
         "gone": [],
         "before": sum(len(entry["ids"]) for entry in old.values()),
         "read": 0,
+        "unread": 0,
     }
 
 
@@ -80,6 +83,18 @@ def _finish(state: Cursor, space_id: str, entry: Cursor | None) -> None:
         )
 
 
+def _lose(state: Cursor, space_id: str, lost: list[str]) -> None:
+    """The stored pages of a space this token may not read any more."""
+    old = state["old"].get(space_id)
+    if old is not None:
+        lost += [item_id(space_id, page) for page in old["ids"]]
+        # Reported now, so not part of what is compared at the end.
+        state["before"] -= len(old["ids"])
+    # A clear answer: another space that cannot be read must not hold this back.
+    state["read"] += 1
+    _finish(state, space_id, None)
+
+
 async def walk(
     client: GitBookClient,
     scope: Scope,
@@ -88,36 +103,43 @@ async def walk(
     who: Audience,
     state: Cursor,
     page_size: int,
-) -> tuple[list[NormalizedExternalItem], Cursor]:
+) -> tuple[list[NormalizedExternalItem], list[str], Cursor]:
+    """The items of one call, the ids of lost items, and the cursor after them."""
     state = {**state, "old": dict(state["old"]), "spaces": dict(state["spaces"])}
     items: list[NormalizedExternalItem] = []
+    lost: list[str] = []
     first = client.requests
     while state["queue"] and not items and client.requests - first < MAX_REQUESTS:
         space_id = state["queue"][0]
         old = state["old"].get(space_id)
-        if space_id not in catalog.selected:
-            if old is None:  # chosen when the run began, and not any more
-                _finish(state, space_id, None)
-            elif await is_space_gone(client, settings, catalog, space_id):
+        space = catalog.spaces.get(space_id) if space_id in catalog.selected else None
+        if space is None:
+            verdict, space = await probe_space(client, settings, catalog, space_id)
+            if verdict == "lost":
+                _lose(state, space_id, lost)
+                continue
+            if verdict == "unchosen" and old is not None:
                 state["gone"] = state["gone"] + [item_id(space_id, p) for p in old["ids"]]
-                _finish(state, space_id, None)
-            else:
-                _finish(state, space_id, old)
-            continue
-        items = await _space(client, scope, catalog, who, state, space_id, page_size)
-    return items, state
+            if space is None:
+                _finish(state, space_id, old if verdict == "unclear" else None)
+                continue
+        items = await _space(
+            client, scope, catalog.organization, space, who, state, page_size, lost
+        )
+    return items, lost, state
 
 
 async def _space(
     client: GitBookClient,
     scope: Scope,
-    catalog: Catalog,
+    organization: str,
+    space: Mapping[str, Any],
     who: Audience,
     state: Cursor,
-    space_id: str,
     page_size: int,
+    lost: list[str],
 ) -> list[NormalizedExternalItem]:
-    space = catalog.spaces[space_id]
+    space_id = state["queue"][0]
     old = state["old"].get(space_id)
     access = await space_access(client, space_id, who)
     title = title_of(space, "Untitled space")
@@ -136,8 +158,12 @@ async def _space(
         return []
     try:
         pages = document_pages(await page_tree(client, space_id), title)
+    except LOST:
+        _lose(state, space_id, lost)
+        return []
     except UNREADABLE:
-        # What is stored of it stays; the next run asks again.
+        # Too large or malformed. What is stored of it stays; the next run asks again.
+        state["unread"] += 1
         _finish(state, space_id, old)
         return []
     state["read"] += 1
@@ -148,7 +174,7 @@ async def _space(
     items = [
         page_item(
             scope,
-            catalog.organization,
+            organization,
             space,
             page,
             access.conditional if page.conditional else access.pages,
@@ -166,8 +192,8 @@ async def _space(
     return items
 
 
-def check_something_was_read(state: Cursor, catalog: Catalog) -> None:
-    if catalog.selected and not state["read"]:
+def check_something_was_read(state: Cursor) -> None:
+    if state["unread"] and not state["read"]:
         raise ConnectorPermissionError(
             "GitBook did not give the pages of any chosen space. Nothing was removed."
         )

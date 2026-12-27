@@ -30,16 +30,17 @@ from app.domains.connectors.providers.gitbook.normalizer import (
     title_of,
 )
 from app.domains.connectors.providers.gitbook.reader import (
+    LOST,
     UNREADABLE,
     Audience,
     Catalog,
     audience,
     catalog,
-    is_space_gone,
     list_collections,
     list_spaces,
     organization_id,
     page_tree,
+    probe_space,
     space_access,
 )
 from app.domains.connectors.sdk.deletions import is_too_much_missing
@@ -98,11 +99,13 @@ class GitBookConnectorAdapter(ConnectorProviderAdapter):
             state = cursor
             if cursor.get("phase") != "run" or cursor.get("org") != run.catalog.organization:
                 state = self._begin(decrypted_credential, settings, run, {})
-            items, state = await walker.walk(
+            items, _, state = await walker.walk(
                 client, scope, settings, run.catalog, run.who, state, page_size
             )
+        # A full pass has nothing to say about lost items: it does not list them, and
+        # ``find_gone`` confirms them.
         if not state["queue"]:
-            walker.check_something_was_read(state, run.catalog)
+            walker.check_something_was_read(state)
             state = walker.done(state)
         return ItemPage(items=items, next_cursor=state, has_more=True)
 
@@ -129,13 +132,14 @@ class GitBookConnectorAdapter(ConnectorProviderAdapter):
             state = cursor
             if cursor["phase"] == "done":
                 state = self._begin(decrypted_credential, settings, run, cursor["spaces"])
-            items, state = await walker.walk(
+            items, lost, state = await walker.walk(
                 client, scope, settings, run.catalog, run.who, state, page_size
             )
         changes = [DeltaItem(item.provider_item_id, item=item) for item in items]
+        changes += [DeltaItem(stored, permission_revoked=True) for stored in lost]
         if state["queue"]:
             return DeltaPage(items=changes, next_cursor=state, has_more=True)
-        walker.check_something_was_read(state, run.catalog)
+        walker.check_something_was_read(state)
         if is_too_much_missing(len(state["gone"]), state["before"]):
             return DeltaPage(items=changes, full_pass_needed=True)
         changes += [DeltaItem(gone, is_deleted=True) for gone in state["gone"]]
@@ -200,11 +204,16 @@ class GitBookConnectorAdapter(ConnectorProviderAdapter):
             known = await catalog(client, settings)
             for space_id, asked in by_space.items():
                 if space_id not in known.selected:
-                    if await is_space_gone(client, settings, known, space_id):
+                    verdict, _ = await probe_space(client, settings, known, space_id)
+                    if verdict in ("lost", "unchosen"):
                         gone |= {stored for stored, _ in asked}
-                    continue
+                    if verdict != "live":
+                        continue
                 try:
                     pages = document_pages(await page_tree(client, space_id), "")
+                except LOST:
+                    gone |= {stored for stored, _ in asked}
+                    continue
                 except UNREADABLE:
                     continue
                 there = {page.id for page in pages}
@@ -253,7 +262,7 @@ class GitBookConnectorAdapter(ConnectorProviderAdapter):
     def _begin(
         self, credential: dict, settings: Settings, run: _Run, previous: dict[str, Any]
     ) -> Cursor:
-        state = walker.start(run.catalog, previous)
+        state = walker.start(run.catalog, settings, previous)
         self._runs.put(credential, (state["run"], settings), run)
         return state
 

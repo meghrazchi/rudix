@@ -8,7 +8,7 @@ from typing import Any
 import httpx
 import pytest
 
-from app.domains.connectors.providers.gitbook.access import is_public_site, open_space
+from app.domains.connectors.providers.gitbook.access import is_public_site, open_spaces
 from app.domains.connectors.providers.gitbook.normalizer import app_url, page_text, title_of
 from app.domains.connectors.schemas.access import ItemAccessMode
 from app.domains.connectors.services.provider_adapter import (
@@ -93,11 +93,75 @@ def test_only_a_published_public_site_is_open(site: dict[str, Any]) -> None:
     [{"draft": True}, {}, {"draft": False, "hidden": True}, {"draft": False, "condition": "x"}],
 )
 def test_draft_hidden_and_conditional_site_spaces_are_not_open(entry: dict[str, Any]) -> None:
-    assert open_space({"space": {"id": "s1"}, **entry}) is None
-    assert open_space({"draft": False}) is None
+    rows = [{"space": {"id": "s1"}, **entry}, {"draft": False}, "nonsense"]
+    assert open_spaces({"type": "siteSpaces", "structure": rows}) == set()
 
 
-@pytest.mark.parametrize("path", ["/orgs/o1/sites", "/orgs/o1/sites/w/site-spaces"])
+ENTRY = {"draft": False, "space": {"id": "s1"}}
+SECTION = {"object": "site-section", "draft": False, "siteSpaces": [ENTRY]}
+GROUP = {"object": "site-section-group", "draft": False, "children": [SECTION]}
+
+
+@pytest.mark.parametrize(
+    "node",
+    [
+        {**SECTION, "condition": "x"},
+        {**SECTION, "condition": {}},
+        {**SECTION, "draft": True},
+        {**SECTION, "draft": None},
+        {**SECTION, "hidden": True},
+        {**SECTION, "siteSpaces": None},
+        {**SECTION, "object": "something-new"},
+        {**GROUP, "condition": "x"},
+        {**GROUP, "draft": True},
+        {**GROUP, "children": None},
+        {**GROUP, "children": [{**SECTION, "condition": "x"}]},
+        {**GROUP, "children": [{**GROUP, "condition": "x"}]},
+        "nonsense",
+        {**SECTION, "siteSpaces": ["nonsense"]},
+    ],
+)
+def test_a_section_with_a_condition_or_unread_opens_nothing(node: Any) -> None:
+    assert open_spaces({"type": "sections", "structure": [node]}) == set()
+
+
+@pytest.mark.parametrize(
+    "structure",
+    [
+        {"type": "sections", "structure": [SECTION]},
+        {"type": "sections", "structure": [{**SECTION, "condition": ""}]},
+        {"type": "sections", "structure": [GROUP]},
+        {"type": "sections", "structure": [{**GROUP, "children": [GROUP]}]},
+        {"type": "siteSpaces", "structure": [ENTRY]},
+    ],
+)
+def test_plain_sections_stay_public(structure: dict[str, Any]) -> None:
+    assert open_spaces(structure) == {"s1"}
+
+
+@pytest.mark.parametrize(
+    "structure",
+    [
+        {},
+        {"type": "new", "structure": [SECTION]},
+        {"type": "siteSpaces", "structure": [{**ENTRY, "section": "sec"}]},
+    ],
+)
+def test_a_structure_that_is_not_understood_opens_nothing(structure: dict[str, Any]) -> None:
+    assert open_spaces(structure) == set()
+
+
+async def test_a_conditional_section_leaves_the_readers_of_the_space() -> None:
+    fake = opened(Fake())
+    fake.structures["w"] = {"type": "sections", "structure": [{**SECTION, "condition": "x"}]}
+    items, _ = await full(fake)
+    assert [r.provider_id for r in items["s1:p1"].access.readers] == ["ann"]
+    fake.structures["w"] = {"type": "sections", "structure": [SECTION]}
+    items, _ = await full(fake)
+    assert items["s1:p1"].access.mode is ItemAccessMode.public_in_source
+
+
+@pytest.mark.parametrize("path", ["/orgs/o1/sites", "/orgs/o1/sites/w/structure"])
 async def test_sites_that_cannot_be_read_open_nothing(path: str) -> None:
     fake = opened(Fake())
     fake.fail[path] = 403
