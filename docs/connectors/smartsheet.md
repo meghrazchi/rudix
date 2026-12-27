@@ -61,6 +61,11 @@ about: rows (one call per 1000), discussions and attachments (one per 100), two 
 calls. The limit is 300 calls per minute per token; after error 4003 the run waits 60 seconds.
 Removing many items at once asks for a full pass, which holds back mass deletions.
 
+A large sheet comes in several pages that share one read. Rows that change between two pages arrive
+with the next sync at the latest. Sheets and workspaces that were deleted or closed to the account are
+left out and their items leave at the end of the sync. When none of the chosen ones can be opened, the
+sync stops with a message and nothing is removed; a workspace that opens and is empty is fine.
+
 ## Limits
 
 - At most 500 chosen sources and 500 folders; a sheet of up to 50,000 rows.

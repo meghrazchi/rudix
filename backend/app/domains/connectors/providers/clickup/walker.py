@@ -8,13 +8,15 @@ Changes do not name deletions, moves, or new sharing, so a delta asks for a full
 last one is too old (``full_pass_is_due``).
 
 Tasks are listed by creation time, which never changes, so edits during a run do not move them.
-A deletion during a run can still move one past a page border; the engine therefore reads every
+A deletion during a run moves the tasks behind it forward. ``tail`` therefore names the tasks read
+last: each step goes on right behind them, also when they moved to the page before. When all of
+them are gone the run goes on where it was, and a full pass follows. The engine reads every
 missing item by id (``find_gone``) before it removes it.
 """
 
 from __future__ import annotations
 
-from collections.abc import Callable, Mapping
+from collections.abc import Callable, Collection, Mapping, Sequence
 from dataclasses import dataclass, field
 from datetime import datetime, timedelta
 from typing import Any
@@ -39,7 +41,10 @@ from app.domains.connectors.providers.clickup.normalizer import (
 )
 from app.domains.connectors.schemas.connectors import NormalizedExternalItem
 from app.domains.connectors.sdk.content_hash import hash_dict
-from app.domains.connectors.services.provider_adapter import ConnectorProviderUnavailableError
+from app.domains.connectors.services.provider_adapter import (
+    ConnectorContentError,
+    ConnectorProviderUnavailableError,
+)
 
 # Repeated at the start of a delta: clocks differ, and lists lag behind writes.
 OVERLAP = timedelta(minutes=10)
@@ -48,6 +53,7 @@ MAX_TASKS_PER_PAGE = 10
 CALL_BUDGET = 40
 MAX_LIST_PAGES = 100_000
 MAX_EMPTY_PAGES = 5
+TAIL = 20
 # How old the last full pass may get, by the tasks it saw. A task costs about four calls, so the
 # lowest limit of 100 a minute reads about 1,500 an hour: a full pass takes at most a quarter of
 # its interval up to 27,000 tasks. Never longer than seven days.
@@ -80,6 +86,11 @@ def full_pass_is_due(cursor: Mapping[str, Any], now: datetime) -> bool:
 
 def is_between_runs(cursor: Mapping[str, Any]) -> bool:
     return "since" in cursor and "run" not in cursor
+
+
+def _behind(ids: Sequence[str], tail: Collection[str]) -> int:
+    """The place behind the last of ``tail``; 0 when none of them is there."""
+    return max((place for place, one in enumerate(ids, 1) if one in tail), default=0)
 
 
 def _millis(moment: datetime) -> int:
@@ -178,9 +189,20 @@ class Walker:
         head = hash_dict(ids)[:16]
         if run["offset"] == 0 and ids and run.get("head") == head:
             raise ConnectorProviderUnavailableError("ClickUp sent the same tasks again.")
+        tail: list[str] = run.get("tail", [])
+        done = _behind(ids, tail)
+        if tail and not done and not run.get("empty"):
+            before: list[str] = []
+            if run["page"]:
+                earlier, _ = await self._list({**params, "page": run["page"] - 1})
+                before = [api.id_of(entry) for entry in earlier]
+            place = _behind(before, tail)
+            if 0 < place < len(before):
+                return {**run, "page": run["page"] - 1, "offset": place}
+            if not place:
+                run = {**run, "full_at": 0}
+        first = done = done or run["offset"]
         known = await api.workspace_people(self.client, self.settings.workspace) if ids else {}
-        done = run["offset"]
-        first = done
         for entry in listed[done:]:
             # At least one task a page, or a large Workspace would never move on.
             spent = done > first and self.client.calls >= CALL_BUDGET
@@ -191,6 +213,7 @@ class Walker:
                 await self._task(entry, known, page)
                 if since is None:
                     run = {**run, "tasks": run["tasks"] + 1}
+        run = {**run, "tail": [*tail, *ids[first:done]][-TAIL:]}
         if done < len(listed):
             return {**run, "offset": done}
         if last:
@@ -211,16 +234,17 @@ class Walker:
         self, entry: dict[str, Any], known: Mapping[str, Person], page: Changes
     ) -> None:
         task_id = api.id_of(entry)
+        full: dict[str, Any] = {}
         try:
-            comments, cut = await api.comments_of(self.client, task_id)
-            full = await api.task(self.client, task_id) if self.settings.include_attachments else {}
+            comments, note = await api.comments_or_note(self.client, task_id)
+            if self.settings.include_attachments:
+                full = await api.task(self.client, task_id)
         except (ClickUpNotFoundError, ClickUpDeniedError):
-            # A failed call for comments alone proves nothing, so the task is asked again.
-            if await api.is_readable(self.client, task_id):
-                raise
             return  # gone since it was listed; a full pass asks for it by id
+        except ConnectorContentError:
+            pass  # its files stay as they are: a full pass asks for them by id
         access = await api.access_of_task(self.client, self.settings.workspace, task_id, known)
-        text = task_text(entry, comments, cut=cut)
+        text = task_text(entry, comments, note=note)
         item = task_item(self.organization_id, entry, text, access)
         self.remember(item.provider_item_id, text)
         page.items.append(item)

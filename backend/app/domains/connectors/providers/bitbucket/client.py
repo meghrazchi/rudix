@@ -49,6 +49,10 @@ class BitbucketTooLargeError(ConnectorContentError):
     """The answer is above the limit of the caller."""
 
 
+class BitbucketUnreadableError(ConnectorContentError):
+    """One file is refused; the rest of the repository can be read."""
+
+
 class BitbucketStatusError(ConnectorContentError):
     """A status without a meaning of its own."""
 

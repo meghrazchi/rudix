@@ -73,6 +73,10 @@ A task is never "public": guests would count as everybody.
   apply a change at once. `CONNECTOR_SYNC_FULL_PASS_DAYS` can make full passes more frequent.
   Membership of the Workspace is read at every run.
 - Before an item is removed after a full pass it is read by id.
+- Tasks that are deleted while a list is read do not hide others: each step goes on behind the tasks read
+  last. When all of those are gone, a full pass follows.
+- A task whose comments ClickUp refuses is synced without them, and its text says so. An item whose
+  answer cannot be used is never taken for a deleted one.
 
 ## Limits
 

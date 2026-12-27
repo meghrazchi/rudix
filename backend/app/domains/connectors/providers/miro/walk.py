@@ -1,7 +1,8 @@
 """One pass over the chosen boards, one board per page.
 
 Miro has no change log, so a full pass and a delta read the same boards; the engine skips what
-did not change. A delta knows what the pass before it saw and can name what is gone. The cursor
+did not change. A delta knows what the pass before it saw and can name what is gone. What it
+knows of a board that is there and cannot be read now stays known. The cursor
 holds ids only: ``at`` (next board), ``opened``, ``seen``, and in a delta ``known``.
 """
 
@@ -18,6 +19,7 @@ from app.domains.connectors.providers.miro.boards import (
 from app.domains.connectors.providers.miro.client import (
     MiroClient,
     MiroNotFoundError,
+    MiroRefusedError,
 )
 from app.domains.connectors.providers.miro.config import MiroConfig
 from app.domains.connectors.providers.miro.normalizer import (
@@ -54,7 +56,13 @@ async def step(
     for _ in range(_SKIPS_PER_PAGE):
         if is_finished(state, config):
             break
-        items = await _board(client, config, scope, config.boards[state["at"]])
+        board_id = config.boards[state["at"]]
+        try:
+            items, whole = await _board(client, config, scope, board_id)
+        except MiroRefusedError:
+            items, whole = [], False
+        if not whole:
+            state["seen"] += _known_of(state, board_id, items)
         state["at"] += 1
         if items:
             state["opened"] += 1
@@ -72,19 +80,34 @@ async def step(
     return items
 
 
+def _known_of(
+    state: dict[str, Any], board_id: str, items: list[NormalizedExternalItem]
+) -> list[str]:
+    """What a delta knows of a board, without ``items``."""
+    listed = {item.provider_item_id for item in items}
+    return [
+        item_id
+        for item_id in state.get("known", [])
+        if item_id.split(":")[1] == board_id and item_id not in listed
+    ]
+
+
 async def _board(
     client: MiroClient, config: MiroConfig, scope: SyncScope, board_id: str
-) -> list[NormalizedExternalItem]:
+) -> tuple[list[NormalizedExternalItem], bool]:
+    """The board with its files, and whether that is all of it."""
     board = await open_board(client, config, board_id)
     if board is None:
-        return []
+        return [], True
+    access = board_access(board, config.team_id)
     try:
         found, cut = await read_items(client, board_id)
     except (MiroNotFoundError, ConnectorPermissionError):
-        return []  # gone or closed since it was opened
-    access = board_access(board, config.team_id)
+        return [], True  # gone or closed since it was opened
+    except MiroRefusedError:
+        return [board_item(scope, board, None, access, cut=False)], False
     items = [board_item(scope, board, sections(found), access, cut=cut)]
     if config.include_documents:
         files = sorted((item for item in found if is_readable_file(item)), key=lambda i: i["id"])
         items += [file_item(scope, board, item, access) for item in files]
-    return items
+    return items, True

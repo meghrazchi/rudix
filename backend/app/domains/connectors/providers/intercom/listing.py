@@ -51,6 +51,7 @@ from app.domains.connectors.providers.intercom.normalizer import (
 from app.domains.connectors.schemas.connectors import NormalizedExternalItem
 from app.domains.connectors.sdk.deletions import is_too_much_missing
 from app.domains.connectors.services.provider_adapter import (
+    ConnectorContentError,
     ConnectorPermissionError,
     ConnectorProviderUnavailableError,
 )
@@ -152,6 +153,8 @@ async def find_gone(
                 there = False
         except IntercomNotFoundError:
             there = False
+        except ConnectorContentError:
+            continue  # refused or too large, so it is there
         except IntercomForbiddenError:
             # The connected teammate lost this conversation; anything else is unclear.
             if kind != CONVERSATION:
@@ -296,7 +299,7 @@ class Listing:
         )
         items, gone = [], []
         for row in rows:
-            number = record_id(row)
+            number, is_complete = record_id(row), True
             try:
                 record = (
                     await read_conversation(self._client, number)
@@ -305,9 +308,13 @@ class Listing:
                 )
             except (IntercomNotFoundError, IntercomForbiddenError):
                 record = {}
+            except ConnectorContentError:
+                # Refused or too large, but there: it stays known by what the search told.
+                record, is_complete = row, False
             if conversation_in_scope(record, self._settings, started):
+                access = conversation_access(record)
                 items.append(
-                    item_of(self._scope, CONVERSATION, record, conversation_access(record))
+                    item_of(self._scope, CONVERSATION, record, access, is_complete=is_complete)
                 )
             elif is_delta:
                 gone.append(f"{CONVERSATION}:{number}")

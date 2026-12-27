@@ -263,6 +263,24 @@ async def test_very_long_texts_are_not_remembered(monkeypatch: pytest.MonkeyPatc
     assert account.names()[-2:] == ["one_record", "comments"]
 
 
+async def test_a_text_that_is_not_remembered_replaces_the_one_that_was(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    account = Account()
+    second, first = account.service.second, account.service.item(account.service.first)
+    item = account.service.item(second)
+    await account.page({})
+    account.service._comment(second, "A late remark")
+    await account.page({})
+    assert "A late remark" in await account.text(item)
+    await account.page({})
+    monkeypatch.setattr(walker, "_REMEMBERED_CHARS", 5)
+    await account.page({})
+    count = len(account.calls)
+    await account.text(first)
+    assert account.names()[count:] == ["one_record", "comments"]
+
+
 async def test_comments_change_the_document_and_come_in_order(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:

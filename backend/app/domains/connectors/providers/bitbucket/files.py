@@ -20,13 +20,17 @@ from app.domains.connectors.providers.bitbucket.client import (
     BitbucketStatusError,
     BitbucketTimeoutError,
     BitbucketTooLargeError,
+    BitbucketUnreadableError,
     as_object,
     is_plain_path,
     repository_path,
     source_path,
 )
 from app.domains.connectors.providers.bitbucket.normalizer import is_short_enough
-from app.domains.connectors.services.provider_adapter import ConnectorContentError
+from app.domains.connectors.services.provider_adapter import (
+    ConnectorContentError,
+    ConnectorPermissionError,
+)
 
 MAX_FILE_BYTES = 2 * 1024 * 1024
 # A new list page is asked for only below the first number, a file is read only below the second:
@@ -64,6 +68,7 @@ class CommitLostError(Exception):
 class FileChange:
     path: str
     text: bytes | None  # None: there is no such file, or none with text
+    refused: bool = False  # it is there, but Bitbucket does not hand it out
 
 
 Position = dict[str, Any]
@@ -107,7 +112,7 @@ async def read_text(client: BitbucketClient, key: str, commit: str, path: str) -
     except BitbucketStatusError as exc:
         if exc.status in _REDIRECTS:  # large file storage, on another host
             return None
-        raise
+        raise BitbucketUnreadableError("Bitbucket does not hand out this file") from exc
     try:
         content.decode("utf-8")
     except UnicodeDecodeError:
@@ -115,6 +120,18 @@ async def read_text(client: BitbucketClient, key: str, commit: str, path: str) -
     if not content.strip() or b"\x00" in content or content.startswith(_LFS_POINTER):
         return None
     return content
+
+
+async def _read_listed(client: BitbucketClient, key: str, commit: str, path: str) -> FileChange:
+    """A file that is known to be there: a refusal of it alone is no deletion."""
+    try:
+        return FileChange(path, await read_text(client, key, commit, path))
+    except BitbucketUnreadableError:
+        return FileChange(path, None, refused=True)
+    except ConnectorPermissionError:
+        # Raises when the whole repository was closed.
+        await client.get_object(repository_path(key, "commit", commit))
+        return FileChange(path, None, refused=True)
 
 
 async def listed_files(
@@ -159,9 +176,9 @@ async def listed_files(
             elif _may_hold_text(entry) and is_wanted(path, include_source_code=include_source_code):
                 if len(found) >= limit or client.calls >= MAX_CALLS_BEFORE_FILE:
                     break
-                text = await read_text(client, key, commit, path)
-                if text is not None:
-                    found.append(FileChange(path, text))
+                change = await _read_listed(client, key, commit, path)
+                if change.text is not None or change.refused:
+                    found.append(change)
             skip += 1
         else:
             next_url, skip = page.next_url, 0
@@ -217,15 +234,17 @@ async def changed_files(
     found: list[FileChange] = []
     missing = False
     while skip < len(paths) and len(found) < limit and client.calls < MAX_CALLS_BEFORE_FILE:
-        path, text = paths[skip], None
+        change = FileChange(paths[skip], None)
         try:
-            entry = await client.get_object(source_path(key, after, path), {"format": "meta"})
+            entry = await client.get_object(
+                source_path(key, after, change.path), {"format": "meta"}
+            )
         except BitbucketNotFoundError:
             missing = True
         else:
             if _may_hold_text(entry):
-                text = await read_text(client, key, after, path)
-        found.append(FileChange(path, text))
+                change = await _read_listed(client, key, after, change.path)
+        found.append(change)
         skip += 1
     if missing:
         # A missing file is a deletion only while the commit itself can be read.

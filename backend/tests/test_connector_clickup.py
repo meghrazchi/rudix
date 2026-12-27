@@ -306,10 +306,6 @@ async def test_a_task_that_goes_away_while_it_is_read() -> None:
     fake.replies[f"/task/{service.first}"] = missing
     found, _ = await fake.full()
     assert f"task:{service.first}" not in found and f"task:{service.second}" in found
-    # A refusal of the comments alone proves nothing.
-    del fake.replies[f"/task/{service.first}"]
-    with pytest.raises(ConnectorPermissionError):
-        await fake.full()
 
 
 async def test_docs_that_cannot_be_read_are_left_out() -> None:

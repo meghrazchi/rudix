@@ -110,6 +110,8 @@ Customers, leads, and visitors are never readers.
   with more, the run fails and says so.
 - The latest 500 messages of a conversation, 1,000,000 characters per item, 20 MB per answer.
 - Only conversations that the connected teammate may open are synced.
+- A conversation or article whose answer is refused or too large does not stop the run. It keeps
+  the text of its last sync until it can be read again.
 
 ## Disconnecting
 

@@ -14,7 +14,12 @@ import httpx
 
 from app.domains.connectors.providers.miro import groups
 from app.domains.connectors.providers.miro.access import board_access
-from app.domains.connectors.providers.miro.boards import open_board, read_file, read_items
+from app.domains.connectors.providers.miro.boards import (
+    is_gone,
+    open_board,
+    read_file,
+    read_items,
+)
 from app.domains.connectors.providers.miro.client import MiroClient
 from app.domains.connectors.providers.miro.config import (
     MiroConfig,
@@ -39,6 +44,7 @@ from app.domains.connectors.services.provider_adapter import (
     DeltaPage,
     Download,
     ItemPage,
+    MissingItem,
     SourcePage,
 )
 
@@ -64,6 +70,9 @@ def _done(state: dict[str, Any]) -> dict[str, Any]:
 
 
 class MiroConnectorAdapter(ConnectorProviderAdapter):
+    # A board whose content cannot be read now names no files: missing ones are read by id.
+    listing_may_omit = True
+
     def __init__(self, *, transport: httpx.AsyncBaseTransport | None = None) -> None:
         self._transport = transport
         self._directory: groups.DirectoryMemory = groups.DirectoryMemory(
@@ -131,6 +140,18 @@ class MiroConnectorAdapter(ConnectorProviderAdapter):
             return DeltaPage(items=items, full_pass_needed=True)
         items += [DeltaItem(item_id, is_deleted=True) for item_id in missing]
         return DeltaPage(items=items, next_cursor=_done(state))
+
+    async def find_gone(
+        self,
+        *,
+        items: Sequence[MissingItem],
+        provider_source_id: str | None,
+        decrypted_credential: dict,
+    ) -> set[str]:
+        config = parse_config(decrypted_credential, provider_source_id)
+        asked = [item.provider_item_id for item in items]
+        async with self._client(decrypted_credential) as client:
+            return {item_id for item_id in asked if await is_gone(client, config, item_id)}
 
     async def download_file_content(
         self,

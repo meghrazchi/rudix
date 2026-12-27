@@ -82,6 +82,8 @@ is narrowed to agents because the customers of a help desk are not the people of
   category.
 - At most 5,000 folders, 50,000 articles or tickets, and the oldest 1,000 conversations of a
   ticket.
+- An answer may have 20 MB. When a page of the conversations of a ticket is larger, the ticket is
+  synced with the conversations before it and a note that some are missing.
 - Freshdesk archives closed tickets after 120 days without activity. The ticket list is not
   documented to include archived tickets; expect them to be missing, and to be removed by a full
   pass.

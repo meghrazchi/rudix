@@ -14,12 +14,18 @@ from app.domains.connectors.providers.clickup.client import (
 )
 from app.domains.connectors.providers.clickup.config import is_id
 from app.domains.connectors.schemas.access import ItemAccess
-from app.domains.connectors.services.provider_adapter import ConnectorProviderUnavailableError
+from app.domains.connectors.services.provider_adapter import (
+    ConnectorContentError,
+    ConnectorProviderUnavailableError,
+)
 
 COMMENTS_PER_PAGE = 25  # fixed by ClickUp
 MAX_COMMENT_PAGES = 8
 MAX_THREADS = 25
 MAX_ACL_PAGES = 20
+# Written into the text of a task, so that its hash tells when this changes.
+LATEST_ONLY = "Only the latest comments are included."
+COMMENTS_UNREAD = "The comments could not be read."
 
 
 def id_of(row: object) -> str:
@@ -60,6 +66,8 @@ async def is_readable(client: ClickUpClient, task_id: str) -> bool:
         await task(client, task_id)
     except (ClickUpNotFoundError, ClickUpDeniedError):
         return False
+    except ConnectorContentError:
+        pass  # an answer that cannot be used is no proof
     return True
 
 
@@ -104,7 +112,7 @@ async def access_of_task(
             if following == cursor:
                 break
             cursor = following
-    except (ClickUpDeniedError, ClickUpNotFoundError):
+    except (ClickUpDeniedError, ClickUpNotFoundError, ConnectorContentError):
         return ItemAccess.unknown()
     return ItemAccess.unknown()
 
@@ -131,3 +139,15 @@ async def comments_of(client: ClickUpClient, task_id: str) -> tuple[list[dict[st
         answer = await client.get_object(f"/v2/comment/{id_of(entry)}/reply")
         found += rows(answer, "comments")
     return found, cut or len(threads) > MAX_THREADS
+
+
+async def comments_or_note(client: ClickUpClient, task_id: str) -> tuple[list[dict[str, Any]], str]:
+    """The comments, and what the text has to say about missing ones. Raises when the task
+    itself is gone."""
+    try:
+        found, cut = await comments_of(client, task_id)
+    except (ClickUpNotFoundError, ClickUpDeniedError, ConnectorContentError) as exc:
+        if not await is_readable(client, task_id):
+            raise ClickUpNotFoundError("A ClickUp task is gone.") from exc
+        return [], COMMENTS_UNREAD
+    return found, LATEST_ONLY if cut else ""

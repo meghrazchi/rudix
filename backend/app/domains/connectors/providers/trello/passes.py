@@ -4,7 +4,8 @@ Trello has no list of changes that names every edit, so each run reads all cards
 cost nothing later because their hash stays. The cursor holds only ids:
 
 - ``boards``: what is still to read, ``before``: the last card read of the first of them;
-- ``home``: the Workspace this connection reads.
+- ``home``: the Workspace this connection reads;
+- ``opened``: whether any chosen board could be read so far.
 """
 
 from __future__ import annotations
@@ -30,9 +31,11 @@ from app.domains.connectors.providers.trello.reader import (
     home_workspace,
     open_board,
     open_lists,
+    read_board_row,
     read_comments,
 )
 from app.domains.connectors.schemas.connectors import NormalizedExternalItem
+from app.domains.connectors.services.provider_adapter import ConnectorPermissionError
 
 State = dict[str, Any]
 
@@ -62,6 +65,7 @@ async def read_page(
             "mode": mode,
             "boards": list(settings.board_ids),
             "home": await home_workspace(client, settings),
+            "opened": False,
         }
     else:
         state = dict(state)
@@ -70,7 +74,15 @@ async def read_page(
     while state["boards"] and not items and looked < BOARDS_PER_PAGE:
         looked += 1
         items = await _cards(client, settings, scope, state, max(1, page_size))
-    return Page(items, state if state["boards"] else None)
+    if state["boards"]:
+        return Page(items, state)
+    if not state["opened"]:
+        # Going on would remove every card because of a lost membership.
+        raise ConnectorPermissionError(
+            "None of the chosen Trello boards can be opened. Check the account of the token "
+            "or choose the boards again."
+        )
+    return Page(items, None)
 
 
 async def _cards(
@@ -79,7 +91,9 @@ async def _cards(
     """The next cards of the first board; moves ``state`` on."""
     board_id = state["boards"][0]
     before = state.get("before")
-    board = await open_board(client, board_id, state["home"])
+    row = await read_board_row(client, board_id)
+    state["opened"] = state["opened"] or row is not None
+    board = await open_board(client, board_id, row, state["home"])
     lists: dict[str, str] = {}
     waiting: list[str] = []
     if board is not None:

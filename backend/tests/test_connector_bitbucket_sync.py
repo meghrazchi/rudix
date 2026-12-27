@@ -266,11 +266,6 @@ async def test_bad_settings_fail_before_any_request(config: dict[str, Any], mess
     assert service.requests == []
 
 
-async def test_unreadable_repository_stops_the_full_pass() -> None:
-    with pytest.raises(ConnectorPermissionError):
-        await full(FakeBitbucket(filled()), credential(KEY, key(8), history_months=""))
-
-
 # -- the list of files ---------------------------------------------------------------------------
 
 

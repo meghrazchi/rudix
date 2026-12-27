@@ -19,6 +19,7 @@ from app.domains.connectors.providers.trello.reader import (
     home_workspace,
     open_board,
     open_lists,
+    read_board_row,
     read_comments,
 )
 from app.domains.connectors.services.provider_adapter import ConnectorContentError, Download
@@ -39,7 +40,9 @@ async def _live_card(client: TrelloClient, settings: Settings, card_id: str) -> 
         raise ConnectorContentError("The Trello card is archived or on another board now.")
     if not is_id(board_id):
         raise ConnectorContentError("The Trello card names no board.")
-    board = await open_board(client, board_id, await home_workspace(client, settings))
+    board_row = await read_board_row(client, board_id)
+    home = await home_workspace(client, settings)
+    board = await open_board(client, board_id, board_row, home)
     lists = await open_lists(client, board_id) if board else {}
     list_name = lists.get(str(row.get("idList")))
     if board is None or list_name is None:

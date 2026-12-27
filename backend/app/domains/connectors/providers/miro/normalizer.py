@@ -226,18 +226,21 @@ def _item(
 def board_item(
     scope: SyncScope,
     board: Mapping[str, Any],
-    found: list[Section],
+    found: list[Section] | None,
     access: ItemAccess,
     *,
     cut: bool,
 ) -> NormalizedExternalItem:
+    """``found`` is None for a board whose content cannot be read now."""
     return _item(
         scope,
         item_id=f"board:{board['id']}",
         kind=ExternalItemType.wiki_page,
         title=board_name(board),
         url=board_url(board),
-        content_hash=board_hash(board, found, cut=cut),
+        content_hash=(
+            hash_dict({"unreadable": True}) if found is None else board_hash(board, found, cut=cut)
+        ),
         updated_at=timestamp(board.get("modifiedAt")),
         access=access,
     )

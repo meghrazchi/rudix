@@ -225,9 +225,11 @@ class Walker:
             if content is None:
                 continue
             items.append(record_item(self._scope, base, table, record, content))
+            key = item_id_of(base, table, record)
             if not comment_count(record) and len(content.text()) <= _REMEMBERED_CHARS:
-                key = item_id_of(base, table, record)
                 self._memory.contents.put(self._credential, key, content)
+            else:
+                self._memory.contents.pop(self._credential, key)
         return items
 
 

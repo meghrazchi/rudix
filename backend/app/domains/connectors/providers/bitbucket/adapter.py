@@ -92,8 +92,10 @@ class BitbucketAdapter(ConnectorProviderAdapter):
         cursor: dict,
         page_size: int,
     ) -> Changes:
-        def remember(item: NormalizedExternalItem, text: bytes) -> None:
-            if len(text) <= MAX_REMEMBERED_BYTES and item.access is not None:
+        def remember(item: NormalizedExternalItem, text: bytes | None) -> None:
+            if text is None or item.access is None or len(text) > MAX_REMEMBERED_BYTES:
+                self._listed.pop(credential, item.provider_item_id)
+            else:
                 download = Download(text, "document.txt", "text/plain", item.access)
                 self._listed.put(credential, item.provider_item_id, download)
 

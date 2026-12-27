@@ -16,7 +16,10 @@ from app.domains.connectors.providers.freshdesk.config import Settings
 from app.domains.connectors.providers.freshdesk.directory import responders
 from app.domains.connectors.providers.freshdesk.normalizer import ticket_text, timestamp
 from app.domains.connectors.schemas.access import ItemAccess
-from app.domains.connectors.services.provider_adapter import ConnectorProviderUnavailableError
+from app.domains.connectors.services.provider_adapter import (
+    ConnectorContentError,
+    ConnectorProviderUnavailableError,
+)
 
 SOLVED = (4, 5)
 # Each ticket costs at least one more request, so pages stay small.
@@ -81,17 +84,25 @@ def _next_number(page: int) -> int:
     return page + 1
 
 
-async def _conversations(client: FreshdeskClient, ticket_id: int) -> list[dict[str, Any]]:
-    """The oldest ``MAX_CONVERSATION_PAGES`` pages."""
+async def _conversations(
+    client: FreshdeskClient, ticket_id: int
+) -> tuple[list[dict[str, Any]], bool]:
+    """The oldest ``MAX_CONVERSATION_PAGES`` pages, up to one that is too large to read, and
+    whether there was no such page."""
     found: list[dict[str, Any]] = []
     for page in range(1, MAX_CONVERSATION_PAGES + 1):
-        rows, more = await client.page(
-            f"/api/v2/tickets/{ticket_id}/conversations", page, PAGE_SIZE
-        )
+        try:
+            rows, more = await client.page(
+                f"/api/v2/tickets/{ticket_id}/conversations", page, PAGE_SIZE
+            )
+        except FreshdeskNotFoundError:
+            raise
+        except ConnectorContentError:
+            return found, False
         found.extend(rows)
         if not more:
             break
-    return found
+    return found, True
 
 
 async def complete(
@@ -101,10 +112,11 @@ async def complete(
     found: list[tuple[dict[str, Any], str]] = []
     for ticket in tickets:
         try:
-            entries = await _conversations(client, ticket["id"])
+            entries, is_complete = await _conversations(client, ticket["id"])
         except FreshdeskNotFoundError:
             continue  # deleted since the list; a refusal (403) fails the run instead
-        found.append((ticket, ticket_text(ticket, entries, settings)))
+        text = ticket_text(ticket, entries, settings, is_complete=is_complete)
+        found.append((ticket, text))
     agents = await responders(client, (ticket.get("responder_id") for ticket, _ in found))
     return [
         (ticket, text, ticket_access(ticket, agents.get(ticket.get("responder_id"))))

@@ -69,8 +69,8 @@ async def read_content(
         content = await client.download(found.get("url"), max_bytes=MAX_FILE_BYTES)
         name, mime = str(found["title"]).strip(), str(file_mime(found))
     else:
-        comments, cut = await api.comments_of(client, ref.parent)
-        content = task_text(task, comments, cut=cut).encode("utf-8")
+        comments, note = await api.comments_or_note(client, ref.parent)
+        content = task_text(task, comments, note=note).encode("utf-8")
         name, mime = "task.txt", "text/plain"
     access = await api.access_of_task(client, settings.workspace, ref.parent, known)
     return Download(content, name, mime, access)
@@ -79,41 +79,49 @@ async def read_content(
 async def find_gone(
     client: ClickUpClient, settings: ClickUpSettings, items: Sequence[MissingItem]
 ) -> set[str]:
-    """Deleted, archived, unshared, or no longer chosen. Anything unclear raises and waits."""
+    """Deleted, archived, unshared, or no longer chosen. An item whose answer cannot be used is
+    left out; a source that does not answer raises and waits."""
     listed = {api.id_of(one) for one in await api.spaces(client, settings.workspace)}
     spaces = set(settings.spaces) & listed
     if not spaces:  # says nothing about single items
         raise ClickUpDeniedError("None of the chosen ClickUp Spaces can be opened.")
-    places: docs_reader.Tree | None = None
-    tasks: dict[str, dict[str, Any] | None] = {}
+    check = _Check(client, settings, spaces)
     gone: set[str] = set()
     for item in items:
         ref = parse_ref(item.provider_item_id)
-        if ref is None:
-            continue
-        if ref.kind == "page":
-            if not settings.include_docs:
+        try:
+            if ref is not None and await check.is_gone(ref):
                 gone.add(item.provider_item_id)
-                continue
-            if places is None:
-                places = await docs_reader.tree(client, spaces)
-            if await _page_is_gone(client, settings.workspace, places, ref):
-                gone.add(item.provider_item_id)
+        except ConnectorContentError:
             continue
-        if ref.parent not in tasks:
-            tasks[ref.parent] = await _task_or_none(client, ref.parent)
-        task = tasks[ref.parent]
-        if (
-            task is None
-            or task.get("archived")
-            or api.space_of(task) not in spaces
-            or (
-                ref.kind == "file"
-                and (not settings.include_attachments or _attachment(task, ref.child) is None)
-            )
-        ):
-            gone.add(item.provider_item_id)
     return gone
+
+
+class _Check:
+    """The questions of one call; a task and the places of Docs are read once."""
+
+    def __init__(self, client: ClickUpClient, settings: ClickUpSettings, spaces: set[str]) -> None:
+        self._client = client
+        self._settings = settings
+        self._spaces = spaces
+        self._places: docs_reader.Tree | None = None
+        self._tasks: dict[str, dict[str, Any] | None] = {}
+
+    async def is_gone(self, ref: ItemRef) -> bool:
+        if ref.kind == "page":
+            if not self._settings.include_docs:
+                return True
+            if self._places is None:
+                self._places = await docs_reader.tree(self._client, self._spaces)
+            return await _page_is_gone(self._client, self._settings.workspace, self._places, ref)
+        if ref.parent not in self._tasks:
+            self._tasks[ref.parent] = await _task_or_none(self._client, ref.parent)
+        task = self._tasks[ref.parent]
+        if task is None or task.get("archived") or api.space_of(task) not in self._spaces:
+            return True
+        return ref.kind == "file" and (
+            not self._settings.include_attachments or _attachment(task, ref.child) is None
+        )
 
 
 async def _task_or_none(client: ClickUpClient, task_id: str) -> dict[str, Any] | None:
