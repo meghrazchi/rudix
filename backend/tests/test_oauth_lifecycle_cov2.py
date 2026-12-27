@@ -170,7 +170,7 @@ async def test_revoke_without_client_and_provider_key_lookup(db_session: AsyncSe
     payload = SimpleNamespace(refresh_token="r", access_token="a")
     assert (
         await _service(None)._revoke_remote_tokens(provider_key="confluence", payload=payload)  # type: ignore[arg-type]
-        == 0
+        == (0, False)
     )
 
     svc = _service(_TokenClient())

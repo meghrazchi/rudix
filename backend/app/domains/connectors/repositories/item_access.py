@@ -302,3 +302,41 @@ class ItemAccessRepository:
             .values(members_synced_at=now)
             .execution_options(synchronize_session=False)
         )
+
+    async def expire_group_members(
+        self,
+        session: AsyncSession,
+        *,
+        organization_id: UUID,
+        connection_id: UUID,
+        group_ids: Collection[str],
+        read_before: datetime,
+    ) -> int:
+        """Empty the groups last read before ``read_before``; returns how many there were."""
+        stale = list(
+            (
+                await session.execute(
+                    select(ExternalPrincipal.id).where(
+                        ExternalPrincipal.organization_id == organization_id,
+                        ExternalPrincipal.connection_id == connection_id,
+                        ExternalPrincipal.kind == AccessPrincipalKind.group.value,
+                        ExternalPrincipal.provider_id.in_(group_ids),
+                        ExternalPrincipal.members_synced_at < read_before,
+                    )
+                )
+            ).scalars()
+        )
+        if stale:
+            await session.execute(
+                delete(ExternalGroupMember)
+                .where(ExternalGroupMember.group_id.in_(stale))
+                .execution_options(synchronize_session=False)
+            )
+            # Never read: the group grants nothing, and the access report counts it.
+            await session.execute(
+                update(ExternalPrincipal)
+                .where(ExternalPrincipal.id.in_(stale))
+                .values(members_synced_at=None)
+                .execution_options(synchronize_session=False)
+            )
+        return len(stale)

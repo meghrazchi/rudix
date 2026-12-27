@@ -5070,7 +5070,8 @@
         "disconnectTitle": "¿Desconectar {name}?",
         "disconnect": "La sincronización se detiene y se revoca el acceso guardado. La fuente sigue en la lista.",
         "stopSyncTitle": "¿Detener esta sincronización?",
-        "stopSync": "Lo guardado hasta ahora se conserva. La programación no cambia."
+        "stopSync": "Lo guardado hasta ahora se conserva. La programación no cambia.",
+        "revokeFailed": "La fuente está desconectada de Rudix, pero el proveedor no respondió. Elimine también Rudix de las aplicaciones conectadas en la configuración del proveedor."
       },
       "setup": {
         "chooseTitle": "Elige qué sincronizar",

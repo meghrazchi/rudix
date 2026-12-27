@@ -220,7 +220,14 @@ async def test_revoke_is_best_effort(monkeypatch: pytest.MonkeyPatch) -> None:
     }
 
     _patch_transport(monkeypatch, lambda r: httpx.Response(503))
-    with pytest.raises(httpx.HTTPStatusError):
+    with pytest.raises(OAuthUnavailableError, match=r"\(HTTP 503\)"):
+        await client.revoke(provider_key="google_drive", token="t", token_type_hint="access_token")
+
+    def no_answer(request: httpx.Request) -> httpx.Response:
+        raise httpx.ConnectError("down")
+
+    _patch_transport(monkeypatch, no_answer)
+    with pytest.raises(OAuthUnavailableError, match="unreachable"):
         await client.revoke(provider_key="google_drive", token="t", token_type_hint="access_token")
 
     seen = _patch_transport(monkeypatch, lambda r: httpx.Response(200))

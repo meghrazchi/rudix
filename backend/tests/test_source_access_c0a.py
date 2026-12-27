@@ -5,6 +5,7 @@ from tests.cov_http3_support import seed_principal, seed_user
 
 from collections.abc import Iterator
 from dataclasses import dataclass, field
+from datetime import UTC, datetime, timedelta
 from typing import Any
 from unittest.mock import AsyncMock, patch
 from uuid import UUID, uuid4
@@ -316,6 +317,42 @@ async def test_failed_group_read_keeps_members_and_an_empty_group_removes_them(
     await _sync(db_session, tenant, adapter)
     assert await _visible(db_session, tenant, ann) == set()
     assert await db_session.scalar(select(func.count(ExternalGroupMember.id))) == 0
+
+
+@pytest.mark.parametrize("failure", ["left out", "error"])
+async def test_members_of_a_group_that_stays_unreadable_expire(
+    db_session: AsyncSession, monkeypatch: pytest.MonkeyPatch, failure: str
+) -> None:
+    other = AccessPrincipal.group("g-other")
+    tenant, adapter = await _enforced(
+        db_session,
+        2,
+        access={0: ItemAccess.restricted([TEAM]), 1: ItemAccess.restricted([other])},
+        groups={"g-team": [ANN], "g-other": [ANN]},
+    )
+    ann = await _member(db_session, tenant, "ann@example.test")
+    if failure == "error":
+        adapter.group_error = ConnectorProviderUnavailableError("down")
+    else:
+        adapter.groups = {"g-other": [ANN]}
+    await _sync(db_session, tenant, adapter)
+    assert await _visible(db_session, tenant, ann) == {0, 1}
+
+    async def age(provider_id: str) -> None:
+        await db_session.execute(
+            update(ExternalPrincipal)
+            .where(ExternalPrincipal.provider_id == provider_id)
+            .values(members_synced_at=datetime.now(UTC) - timedelta(days=8))
+        )
+
+    await age("g-team")
+    await _sync(db_session, tenant, adapter)
+    assert await _visible(db_session, tenant, ann) == {1}
+    # Readable again: the next sync brings the members back.
+    adapter.group_error = None
+    adapter.groups = {"g-team": [ANN], "g-other": [ANN]}
+    await _sync(db_session, tenant, adapter)
+    assert await _visible(db_session, tenant, ann) == {0, 1}
 
 
 @both

@@ -3958,7 +3958,9 @@ organization-scoped:
   connection of another organization answers `404`.
 - `POST /connectors/{connection_id}/disconnect`: revokes remote tokens when the
   provider supports revocation, marks the local credential revoked, disables
-  connector sync jobs, and writes an audit event.
+  connector sync jobs, and writes an audit event. A provider that does not answer
+  no longer stops this: the answer then has `remote_revoke_failed: true`, and an
+  admin should remove the access in the provider's own settings.
 - `GET /connectors/{connection_id}/diagnostics`: returns status, scopes,
   credential version, expiry, fingerprint, and sanitized metadata only.
 - `POST /connectors/{connection_id}/sync-jobs`, `PATCH /connectors/{connection_id}/sync-jobs/{job_id}`, `POST /connectors/{connection_id}/sync/now`, and `POST /connectors/sync-runs/{run_id}/cancel` are owner/admin-only and rate-limited with connector-specific throttles.

@@ -5070,7 +5070,8 @@
         "disconnectTitle": "Déconnecter {name} ?",
         "disconnect": "La synchronisation s’arrête et l’accès enregistré est révoqué. La source reste dans la liste.",
         "stopSyncTitle": "Arrêter cette synchronisation ?",
-        "stopSync": "Ce qui est déjà enregistré reste. La planification ne change pas."
+        "stopSync": "Ce qui est déjà enregistré reste. La planification ne change pas.",
+        "revokeFailed": "La source est déconnectée de Rudix, mais le fournisseur n'a pas répondu. Retirez aussi Rudix des applications connectées dans les paramètres du fournisseur."
       },
       "setup": {
         "chooseTitle": "Choisissez ce qui est synchronisé",

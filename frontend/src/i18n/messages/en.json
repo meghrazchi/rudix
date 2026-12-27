@@ -4943,7 +4943,8 @@
         "disconnectTitle": "Disconnect {name}?",
         "disconnect": "Syncing stops and the stored access is revoked. The source stays in the list.",
         "stopSyncTitle": "Stop this sync?",
-        "stopSync": "What was saved so far stays. The schedule is not changed."
+        "stopSync": "What was saved so far stays. The schedule is not changed.",
+        "revokeFailed": "The source is disconnected from Rudix, but the provider did not answer. Please also remove Rudix from the connected apps in the provider's settings."
       },
       "setup": {
         "chooseTitle": "Choose what to sync",

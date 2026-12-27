@@ -148,20 +148,24 @@ class HttpOAuthTokenClient:
             return
         endpoint = _endpoint(provider.oauth, provider.oauth.revoke_endpoint, config)
         async with httpx.AsyncClient(timeout=self.timeout_seconds) as client:
-            response = await client.send(
-                _revoke_request(
-                    client,
-                    provider.oauth,
-                    endpoint,
-                    client_config,
-                    token=token,
-                    token_type_hint=token_type_hint,
+            try:
+                response = await client.send(
+                    _revoke_request(
+                        client,
+                        provider.oauth,
+                        endpoint,
+                        client_config,
+                        token=token,
+                        token_type_hint=token_type_hint,
+                    )
                 )
+            except httpx.RequestError as exc:
+                raise OAuthUnavailableError("OAuth revoke endpoint is unreachable") from exc
+        # 4xx: the token is already invalid or expired, which is fine.
+        if response.is_server_error:
+            raise OAuthUnavailableError(
+                f"OAuth revoke endpoint is unavailable (HTTP {response.status_code})"
             )
-            # Revocation is best-effort: 4xx means the token is already invalid/expired,
-            # which is fine. Only surface 5xx server errors.
-            if response.is_server_error:
-                response.raise_for_status()
 
     def _require_client(self, provider_key: str) -> ConnectorOAuthClientSettings:
         client_config = find_oauth_client(self.client_settings, provider_key)

@@ -48588,6 +48588,11 @@
           "remote_revoked_token_count": {
             "type": "integer",
             "title": "Remote Revoked Token Count"
+          },
+          "remote_revoke_failed": {
+            "type": "boolean",
+            "title": "Remote Revoke Failed",
+            "default": false
           }
         },
         "type": "object",

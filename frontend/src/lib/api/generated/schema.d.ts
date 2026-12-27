@@ -15388,6 +15388,11 @@ export interface components {
             disabled_sync_jobs: number;
             /** Remote Revoked Token Count */
             remote_revoked_token_count: number;
+            /**
+             * Remote Revoke Failed
+             * @default false
+             */
+            remote_revoke_failed: boolean;
         };
         /** ConnectorDiscoveredSourceListResponse */
         ConnectorDiscoveredSourceListResponse: {
