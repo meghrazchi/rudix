@@ -41,6 +41,7 @@ const PROVIDER_NAMES: Readonly<Record<string, string>> = {
   trello: "Trello",
   smartsheet: "Smartsheet",
   web_pages: "Web pages",
+  wrike: "Wrike",
   stack_overflow: "Stack Overflow Internal",
   zendesk: "Zendesk",
   zoom: "Zoom",
