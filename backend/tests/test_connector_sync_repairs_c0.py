@@ -15,6 +15,8 @@ from sqlalchemy import select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import settings
+from app.domains.connectors.schemas.connectors import ProviderCapabilities, ProviderRegistration
+from app.domains.connectors.sdk.testing import FakeProviderAdapter
 from app.domains.connectors.services.provider_adapter import (
     ConnectorAuthError,
     ConnectorContentError,
@@ -24,13 +26,16 @@ from app.domains.connectors.services.provider_adapter import (
     DeltaItem,
     DeltaPage,
 )
+from app.domains.connectors.services.provider_registry import ProviderRegistry
 from app.domains.connectors.services.sync.common import FULL_PASS_NOW
 from app.domains.connectors.services.sync.schedule import cursor_for_next_run, full_pass_due
 from app.domains.connectors.services.sync_engine import ConnectorSyncEngine
 from app.models.connector import ExternalItem, ExternalSource
 from app.models.connector_sync import ConnectorSyncJob, ConnectorSyncRun, SyncConflict
 from app.models.document import Document
+from app.models.enums import ConnectorAuthType
 from tests.connector_sync_support import (
+    PROVIDER_KEY,
     ScaleAdapter,
     Tenant,
     item_id,
@@ -408,3 +413,29 @@ async def test_settings_changed_during_a_full_run_repeat_it(db_session: AsyncSes
     assert run.cursor_before_json == {}
     job = await db_session.get_one(ConnectorSyncJob, tenant.job_id)
     assert job.last_full_run_at is not None and job.last_full_run_at.year > 1970
+
+
+async def test_nothing_is_synced_before_the_choice_is_made(db_session: AsyncSession) -> None:
+    tenant = await seed_tenant(db_session)
+    providers = ProviderRegistry()
+    providers.register(
+        ProviderRegistration(
+            key=PROVIDER_KEY,
+            display_name="Demo",
+            capabilities=ProviderCapabilities(auth_type=ConnectorAuthType.none),
+            config_schema={"type": "object", "properties": {"rooms": {"type": "array"}}},
+            source_field="rooms",
+        )
+    )
+    adapter = _adapter(tenant)
+    engine = make_engine(adapter, with_bridge=True)
+    engine.provider_registry = providers
+    result = await _run(db_session, tenant, adapter, engine=engine)
+    assert (result.status, adapter.list_calls) == ("failed", [])
+    assert result.error_message == "Choose what to sync first (rooms)."
+
+
+async def test_items_without_text_never_wait_for_a_download(db_session: AsyncSession) -> None:
+    writer = make_engine(FakeProviderAdapter()).writer
+    # Without an ingestion bridge nothing is downloaded, so nothing is touched.
+    await writer.mark_ingest_pending(None, None, None)  # type: ignore[arg-type]
