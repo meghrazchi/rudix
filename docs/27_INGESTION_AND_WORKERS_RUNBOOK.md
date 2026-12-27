@@ -381,7 +381,8 @@ PDF extraction on the service (`INGEST_PDF_ENGINE`, R15-05):
   runs in a worker process the service kills at its deadline. A crafted PDF that keeps
   PDFium busy shows up as a `timeout` fallback and `rudix_docproc_worker_exits_total{outcome="killed"}`;
   a PDFium crash as a `pdf_malformed` fallback, `outcome="crashed"`, and a `worker_failed`
-  service log with the exit status. Either way only that document falls back to Python.
+  service log with the exit status; one that needs more than `DOCPROC_WORKER_MEMORY_BYTES` as
+  a `pdf_malformed` fallback, `outcome="memory_limit"`, and a `worker_memory_limit` log. Either way only that document falls back to Python.
 - When the service is not sure about a document it says so in the manifest's `route`, and
   the stage runs the Python path with that reason (`table_low_confidence`,
   `table_too_complex`, `rotated_page`, `page_too_complex`, `form_content`, `page_limit`;
