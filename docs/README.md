@@ -71,6 +71,7 @@ What each connector reads, who can see it, how to set it up, and what is not yet
 - [Intercom](./connectors/intercom.md)
 - [Jira](./connectors/jira.md)
 - [Linear](./connectors/linear.md)
+- [Microsoft Dynamics 365](./connectors/dynamics_365.md)
 - [Microsoft Teams](./connectors/microsoft_teams.md)
 - [Miro](./connectors/miro.md)
 - [monday.com](./connectors/monday.md)
