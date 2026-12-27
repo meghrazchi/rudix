@@ -92,6 +92,7 @@ CONNECTOR_CLIENTS = {
         "clickup",
         "docusign",
         "dropbox",
+        "egnyte",
         "figma",
         "freshdesk",
         "github",

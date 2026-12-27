@@ -11,6 +11,7 @@ const PROVIDER_NAMES: Readonly<Record<string, string>> = {
   confluence: "Confluence",
   docusign: "DocuSign",
   dropbox: "Dropbox",
+  egnyte: "Egnyte",
   figma: "Figma",
   freshdesk: "Freshdesk",
   github: "GitHub",
