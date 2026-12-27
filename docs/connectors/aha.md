@@ -98,5 +98,5 @@ No real account was used. These are not stated in the pages above:
 - the answer for a record the signed-in person may not see (403 or 404);
 - that the numeric roles 20, 30, 35, 40, and 50 are the only ones with access.
 
-The User-Agent is `Rudix-Connector/1.0`. Aha! asks for a contact method in it, which an operator
-cannot set yet.
+Aha! asks for a contact in the User-Agent. Rudix sends its name and the web address of this
+installation (`FRONTEND_BASE_URL`).

@@ -16,6 +16,7 @@ from typing import Any
 
 import httpx
 
+from app.core.config import settings
 from app.core.egress_guard import check_url_syntax
 from app.domains.connectors.providers.aha.config import Account
 from app.domains.connectors.services.provider_adapter import (
@@ -34,6 +35,11 @@ SHORT_WAITS = 2
 MAX_WAIT_SECONDS = 3600
 # What concerns one record or one list, not the whole account.
 REFUSED = (ConnectorContentError, ConnectorPermissionError)
+
+
+def _user_agent() -> str:
+    """Aha! asks for a way to reach whoever runs the app: the address of this installation."""
+    return f"Rudix-Connector/1.0 ({str(settings.frontend_base_url).rstrip('/')})"
 
 
 class AhaNotFoundError(ConnectorContentError):
@@ -140,7 +146,7 @@ async def aha_client(
         headers={
             "Authorization": f"Bearer {account.token}",
             "Accept": "application/json",
-            "User-Agent": "Rudix-Connector/1.0",
+            "User-Agent": _user_agent(),
         },
         timeout=TIMEOUT_SECONDS,
         transport=transport,

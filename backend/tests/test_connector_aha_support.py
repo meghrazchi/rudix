@@ -71,6 +71,7 @@ class FakeAha:
         self.calls.append(request)
         assert request.method == "GET" and request.url.host == "acme.aha.io"
         assert request.headers["Authorization"] == f"Bearer {TOKEN}"
+        assert "(http" in request.headers["User-Agent"]
         path = request.url.path.removeprefix("/api/v1")
         failure = self.fail.get(path)
         if isinstance(failure, int):
