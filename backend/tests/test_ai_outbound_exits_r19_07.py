@@ -85,6 +85,7 @@ CONNECTOR_CLIENTS = {
         "asana",
         "box",
         "dropbox",
+        "figma",
         "github",
         "google_cloud_storage",
         "hubspot",
