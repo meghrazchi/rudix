@@ -118,7 +118,11 @@ class OrgModelProviderChangeLog(UUIDPrimaryKeyMixin, Base):
     # Back-reference to the owning settings row (nullable so log survives if settings are reset)
     org_model_provider_settings_id: Mapped[UUID | None] = mapped_column(
         Uuid(as_uuid=True),
-        ForeignKey("org_model_provider_settings.id", ondelete="SET NULL"),
+        ForeignKey(
+            "org_model_provider_settings.id",
+            name="fk_org_model_provider_change_log_settings",
+            ondelete="SET NULL",
+        ),
         nullable=True,
     )
     version_number: Mapped[int] = mapped_column(Integer, nullable=False)
