@@ -9,7 +9,8 @@ started by ``infra/seaweedfs/start.sh`` exactly as in the compose files. Locally
 ``TEST_OBJECT_STORAGE_ACCESS_KEY`` / ``_SECRET_KEY`` name an administrator, because every test
 works in its own new bucket and removes it. The tests of the limited credentials also need
 ``TEST_OBJECT_STORAGE_BUCKET`` and the ``..._APP_*``, ``..._DOCPROC_*`` and
-``..._READONLY_*`` pairs.
+``..._READONLY_*`` pairs. ``TEST_OBJECT_STORAGE_MINIO_URL`` names a MinIO with the same
+administrator for the test of the upgrade (compose profile ``minio``).
 """
 
 from __future__ import annotations
@@ -35,7 +36,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.application.portability import export_job
 from app.clients import minio_client as minio_module
 from app.clients import object_storage
-from app.clients.factory import create_minio_client
+from app.clients.factory import create_minio_client, create_storage_copy_client
 from app.core.config import settings
 from app.domains.portability.services import archive_storage
 from app.models.enums import OrganizationRole
@@ -71,11 +72,17 @@ def _client(monkeypatch: pytest.MonkeyPatch, identity: str = "") -> Any:
 
 
 def _empty(client: Any, bucket: str) -> None:
-    listed = client.list_object_versions(Bucket=bucket)
-    for item in [*listed.get("Versions", []), *listed.get("DeleteMarkers", [])]:
-        client.delete_object(Bucket=bucket, Key=item["Key"], VersionId=item["VersionId"])
-    for item in client.list_objects_v2(Bucket=bucket).get("Contents", []):
-        client.delete_object(Bucket=bucket, Key=item["Key"])
+    # One answer names at most 1,000 objects.
+    while True:
+        listed = client.list_object_versions(Bucket=bucket)
+        versions = [*listed.get("Versions", []), *listed.get("DeleteMarkers", [])]
+        if not versions:
+            break
+        for item in versions:
+            client.delete_object(Bucket=bucket, Key=item["Key"], VersionId=item["VersionId"])
+    while found := client.list_objects_v2(Bucket=bucket).get("Contents", []):
+        for item in found:
+            client.delete_object(Bucket=bucket, Key=item["Key"])
 
 
 @pytest.fixture
@@ -356,6 +363,58 @@ def test_storage_copy_command(
     assert json.loads(out.getvalue())["copied"] == 1
     assert script.main([*argv, "--check"], out=(out := io.StringIO())) == 0
     assert json.loads(out.getvalue())["verified"] == 1
+
+
+def _contents(client: Any, bucket: str) -> dict[str, tuple[str, str, int]]:
+    """Every object of the bucket: hash, content type and time of the last change."""
+    found = {}
+    for page in client.get_paginator("list_objects_v2").paginate(Bucket=bucket):
+        for item in page.get("Contents", []):
+            answer = client.get_object(Bucket=bucket, Key=item["Key"])
+            digest = hashlib.sha256(answer["Body"].read()).hexdigest()
+            found[item["Key"]] = (digest, answer["ContentType"], item["LastModified"].timestamp())
+    return found
+
+
+def test_files_move_from_a_real_minio(client: Any, make_bucket: Any) -> None:
+    """The upgrade of an installation that ran with MinIO: nothing is lost or changed."""
+    source = create_storage_copy_client(
+        settings,
+        endpoint=_environment("MINIO_URL"),
+        access_key=_environment("ACCESS_KEY"),
+        secret_key=_environment("SECRET_KEY"),
+        max_connections=16,
+    )
+    old, new = f"rudix-test-{uuid4().hex[:12]}", make_bucket()
+    source.create_bucket(Bucket=old)
+    source.put_bucket_versioning(Bucket=old, VersioningConfiguration={"Status": "Enabled"})
+    try:
+        names = ["empty", "a b+c.pdf", "Vertrag Größe.docx", "قرارداد.pdf", "a/b/c/d.txt"]
+        for size, name in enumerate(names):
+            source.put_object(
+                Bucket=old, Key=f"uploads/{name}", Body=b"x" * size, ContentType="application/pdf"
+            )
+        for index in range(1005):  # more than one page of the listing
+            source.put_object(Bucket=old, Key=f"many/{index}", Body=str(index).encode())
+        source.upload_fileobj(io.BytesIO(os.urandom(17 * MIB)), old, "uploads/large")
+        before = _contents(source, old)
+        copy = StorageCopy(source=source, source_bucket=old, target=client, target_bucket=new)
+        assert copy.run("dry_run").to_copy == len(before) == 1011
+        first = copy.run("copy")
+        assert first.ok and first.copied == len(before)
+        again = copy.run("copy")
+        assert (again.copied, again.unchanged) == (0, len(before))
+        checked = copy.run("check")
+        assert checked.ok and checked.verified == len(before) and checked.target_only == 0
+        after = _contents(client, new)
+        assert {key: value[:2] for key, value in after.items()} == {
+            key: value[:2] for key, value in before.items()
+        }
+        assert _contents(source, old) == before, "the source is not touched"
+    finally:
+        _empty(source, old)
+        source.delete_bucket(Bucket=old)
+        source.close()
 
 
 def test_nothing_is_readable_without_a_signature(client: Any, bucket: str) -> None:

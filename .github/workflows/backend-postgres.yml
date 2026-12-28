@@ -127,6 +127,7 @@ jobs:
       OBJECT_STORAGE_READONLY_ACCESS_KEY: ci-readonly
       OBJECT_STORAGE_READONLY_SECRET_KEY: ci-readonly-placeholder
       TEST_OBJECT_STORAGE_URL: http://127.0.0.1:9000
+      TEST_OBJECT_STORAGE_MINIO_URL: http://127.0.0.1:9002
       TEST_OBJECT_STORAGE_BUCKET: documents
       TEST_OBJECT_STORAGE_ACCESS_KEY: ci-admin
       TEST_OBJECT_STORAGE_SECRET_KEY: ci-admin-placeholder
@@ -145,6 +146,9 @@ jobs:
           cp .env.example .env
           docker compose up -d --wait seaweedfs
           docker compose run --rm --no-deps -T seaweedfs-init
+
+      - name: Start MinIO for the test of the upgrade
+        run: docker compose --profile minio up -d --wait minio
 
       - name: Setup Python
         uses: actions/setup-python@v6
@@ -169,7 +173,7 @@ jobs:
 
       - name: Show the storage log
         if: failure()
-        run: docker compose logs --no-color seaweedfs
+        run: docker compose --profile minio logs --no-color seaweedfs minio
 
       - name: Upload test report
         if: always()
