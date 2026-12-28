@@ -1,0 +1,376 @@
+[
+  {
+    "id": "parental-leave",
+    "language": "en",
+    "kind": "text",
+    "chunks": {
+      "A": "Parental leave policy (v3). Primary caregivers are entitled to 18 weeks of fully paid leave. Requests go to People Operations at least 8 weeks before the intended start.",
+      "B": "Secondary caregivers receive 4 weeks of paid leave, to be taken within the first year.",
+      "C": "Bereavement leave: up to 5 days for close family members, 2 days for other relatives.",
+      "D": "All leave types are recorded in the HR portal. Managers see the balance of their team."
+    },
+    "answer": "Primary caregivers get 18 weeks off at full pay.{{A}} For secondary caregivers it is 4 weeks, which have to be used in the child's first year.{{B}} Send your request to People Operations no later than 8 weeks before you want to start.{{A}} Congratulations!",
+    "claims": [
+      [
+        "Primary caregivers get 18 weeks off at full pay",
+        "A"
+      ],
+      [
+        "Secondary caregivers receive 4 weeks",
+        "B"
+      ],
+      [
+        "Requests must be sent to People Operations at least 8 weeks in advance",
+        "A"
+      ]
+    ]
+  },
+  {
+    "id": "incident-steps",
+    "language": "en",
+    "kind": "list",
+    "chunks": {
+      "A": "Incident response, step 1: the on-call engineer acknowledges the alert within 10 minutes and opens a ticket in Orbit.",
+      "B": "Severity 1 incidents are announced in the status channel every 30 minutes until they are resolved.",
+      "C": "A post-mortem is written within five working days. It names no individuals.",
+      "D": "On-call engineers receive a flat compensation of 250 EUR per week."
+    },
+    "answer": "During an incident:\n\n1. Acknowledge the alert within 10 minutes and open an Orbit ticket.{{A}}\n2. For severity 1, post an update in the status channel every half hour.{{B}}\n3. Within five working days, write a post-mortem that does not blame anybody by name.{{C}}\n\nStay calm and ask for help early.",
+    "claims": [
+      [
+        "The alert is acknowledged within 10 minutes and a ticket is opened",
+        "A"
+      ],
+      [
+        "For severity 1, post an update in the status channel every half hour",
+        "B"
+      ],
+      [
+        "A post-mortem is written within five working days",
+        "C"
+      ]
+    ]
+  },
+  {
+    "id": "sla-table",
+    "language": "en",
+    "kind": "table",
+    "chunks": {
+      "A": "Support levels. Bronze: response within 24 hours, business days only. Silver: response within 8 hours, business days only.",
+      "B": "Gold: response within 1 hour, 24/7, with a named contact person.",
+      "C": "Support requests can be sent by email or through the customer portal."
+    },
+    "answer": "| Level | Response time | Coverage |\n|---|---|---|\n| Bronze | 24 hours | business days |{{A}}\n| Silver | 8 hours | business days |{{A}}\n| Gold | 1 hour | 24/7 |{{B}}\n\nYou can reach support by email or in the customer portal.{{C}}",
+    "claims": [
+      [
+        "Bronze has a response time of 24 hours",
+        "A"
+      ],
+      [
+        "Gold has a response time of 1 hour with 24/7 coverage",
+        "B"
+      ],
+      [
+        "You can reach support by email or in the customer portal",
+        "C"
+      ]
+    ]
+  },
+  {
+    "id": "cli-setup",
+    "language": "en",
+    "kind": "code",
+    "chunks": {
+      "A": "Installation. Install the client with npm install -g acme-cli. Node.js 20 or newer is required.",
+      "B": "Authentication. Run acme login --sso and confirm the code in the browser. Sessions last 12 hours.",
+      "C": "The dashboard shows usage per project."
+    },
+    "answer": "You need Node.js 20 or later.{{A}} Install the client first:\n\n```sh\nnpm install -g acme-cli\n```{{A}}\n\nThen sign in with `acme login --sso`; the session is valid for 12 hours.{{B}}",
+    "claims": [
+      [
+        "Node.js 20 or later is needed",
+        "A"
+      ],
+      [
+        "The session is valid for 12 hours",
+        "B"
+      ]
+    ]
+  },
+  {
+    "id": "us-tax",
+    "language": "en",
+    "kind": "abbreviations",
+    "chunks": {
+      "A": "Travel to the U.S. requires an approved request, e.g. for conferences. Dr. Keller signs requests above 3,200.50 USD.",
+      "B": "Per diem rates: 74 USD in the U.S., 58 EUR in Germany. Receipts are not needed for per diems.",
+      "C": "Rental cars must be booked in category C or lower."
+    },
+    "answer": "Trips to the U.S. need prior approval, e.g. for a conference.{{A}} Anything over 3,200.50 USD is signed off by Dr. Keller.{{A}} The per diem is 74 USD in the U.S. and 58 EUR in Germany.{{B}} You do not have to keep receipts for it.{{B}}",
+    "claims": [
+      [
+        "Trips to the U.S. need prior approval, e.g. for a conference",
+        "A"
+      ],
+      [
+        "Dr. Keller signs off amounts over 3,200.50 USD",
+        "A"
+      ],
+      [
+        "The per diem is 74 USD in the U.S.",
+        "B"
+      ]
+    ]
+  },
+  {
+    "id": "kuendigung",
+    "language": "de",
+    "kind": "text",
+    "chunks": {
+      "A": "Kündigungsfristen: In der Probezeit beträgt die Frist zwei Wochen. Danach gilt eine Frist von drei Monaten zum Quartalsende.",
+      "B": "Das Arbeitszeugnis wird spätestens am letzten Arbeitstag ausgehändigt.",
+      "C": "Firmengeräte sind vor dem Austritt bei der IT abzugeben. Private Nutzung ist nicht gestattet."
+    },
+    "answer": "Während der Probezeit können Sie mit einer Frist von zwei Wochen kündigen.{{A}} Danach sind es drei Monate zum Quartalsende.{{A}} Ihr Zeugnis bekommen Sie bis zum letzten Arbeitstag.{{B}} Geben Sie Laptop und Telefon vorher bei der IT ab.{{C}} Eine private Nutzung der Geräte ist nicht gestattet.{{C}}",
+    "claims": [
+      [
+        "In der Probezeit beträgt die Kündigungsfrist zwei Wochen",
+        "A"
+      ],
+      [
+        "Danach sind es drei Monate zum Quartalsende",
+        "A"
+      ],
+      [
+        "Eine private Nutzung der Geräte ist nicht gestattet",
+        "C"
+      ]
+    ]
+  },
+  {
+    "id": "gastos",
+    "language": "es",
+    "kind": "list",
+    "chunks": {
+      "A": "Los gastos de viaje se reembolsan en un plazo de 15 días laborables. El importe máximo por comida es de 25 euros.",
+      "B": "Los billetes de avión se compran a través de la agencia Viamar. No se reembolsan los billetes comprados por cuenta propia.",
+      "C": "El aparcamiento de la oficina tiene 40 plazas."
+    },
+    "answer": "Resumen:\n- El reembolso llega en 15 días laborables como máximo.{{A}}\n- Por comida se pagan hasta 25 euros.{{A}}\n- Compra los vuelos en la agencia Viamar.{{B}}\n- Los billetes que compres por tu cuenta no se reembolsan.{{B}}",
+    "claims": [
+      [
+        "Los gastos se reembolsan en 15 días laborables",
+        "A"
+      ],
+      [
+        "Por comida se pagan hasta 25 euros",
+        "A"
+      ]
+    ]
+  },
+  {
+    "id": "retraite",
+    "language": "fr",
+    "kind": "text",
+    "chunks": {
+      "A": "L'employeur verse une contribution de 4,5 % au plan d'épargne retraite. L'adhésion est automatique après six mois.",
+      "B": "Le télétravail est limité à deux jours par semaine, sauf accord du responsable.",
+      "C": "La mutuelle couvre les conjoints et les enfants jusqu'à 25 ans."
+    },
+    "answer": "L'entreprise cotise à hauteur de 4,5 % à votre épargne retraite.{{A}} Vous y adhérez automatiquement au bout de six mois.{{A}} La mutuelle couvre aussi votre conjoint et vos enfants jusqu'à 25 ans.{{C}}",
+    "claims": [
+      [
+        "L'employeur verse 4,5 % au plan d'épargne retraite",
+        "A"
+      ],
+      [
+        "La mutuelle couvre aussi votre conjoint et vos enfants jusqu'à 25 ans",
+        "C"
+      ]
+    ]
+  },
+  {
+    "id": "persian-insurance",
+    "language": "fa",
+    "kind": "text",
+    "chunks": {
+      "A": "بیمه تکمیلی هزینه دندانپزشکی را تا سقف ۱۲ میلیون تومان در سال پرداخت می‌کند. مدارک باید ظرف ۶۰ روز ارسال شود.",
+      "B": "همسر و فرزندان زیر ۱۸ سال تحت پوشش بیمه هستند. والدین تحت پوشش نیستند.",
+      "C": "پارکینگ طبقه دوم مخصوص مهمانان است."
+    },
+    "answer": "بیمه تکمیلی تا ۱۲ میلیون تومان در سال هزینه دندانپزشکی را می‌پردازد.{{A}} مدارک را ظرف ۶۰ روز بفرستید.{{A}} همسر و فرزندان زیر ۱۸ سال هم بیمه هستند،{{B}} ولی والدین تحت پوشش نیستند.{{B}}",
+    "claims": [
+      [
+        "بیمه تکمیلی تا ۱۲ میلیون تومان در سال هزینه دندانپزشکی را می‌پردازد",
+        "A"
+      ],
+      [
+        "والدین تحت پوشش بیمه نیستند",
+        "B"
+      ]
+    ]
+  },
+  {
+    "id": "arabic-delivery",
+    "language": "ar",
+    "kind": "list",
+    "chunks": {
+      "A": "يتم توصيل الطلبات داخل المدينة خلال يومين. رسوم التوصيل ١٥ ريالا للطلبات الأقل من ٢٠٠ ريال.",
+      "B": "يمكن إرجاع المنتجات خلال ١٤ يوما من تاريخ الاستلام. لا يمكن إرجاع المنتجات الغذائية.",
+      "C": "خدمة العملاء متاحة من الأحد إلى الخميس."
+    },
+    "answer": "التوصيل والإرجاع:\n- تصل الطلبات داخل المدينة خلال يومين.{{A}}\n- رسوم التوصيل ١٥ ريالا إذا كان الطلب أقل من ٢٠٠ ريال.{{A}}\n- يمكنك إرجاع المنتجات خلال ١٤ يوما من الاستلام.{{B}}\n- لا يمكن إرجاع المنتجات الغذائية.{{B}}",
+    "claims": [
+      [
+        "لا يمكن إرجاع المنتجات الغذائية",
+        "B"
+      ],
+      [
+        "يمكن إرجاع المنتجات خلال ١٤ يوما",
+        "B"
+      ]
+    ]
+  },
+  {
+    "id": "english-from-german",
+    "language": "en",
+    "kind": "cross_language",
+    "chunks": {
+      "A": "Der Brandschutzbeauftragte prüft die Feuerlöscher alle zwei Jahre. Fluchtwege sind jederzeit freizuhalten.",
+      "B": "Bei Alarm sammeln sich alle Personen auf dem Parkplatz Nord. Aufzüge dürfen nicht benutzt werden.",
+      "C": "Die Kantine ist von 11:30 bis 14:00 Uhr geöffnet."
+    },
+    "answer": "Fire extinguishers are inspected every two years.{{A}} Escape routes must be kept clear at all times.{{A}} If the alarm sounds, gather in the northern car park and do not use the lifts.{{B}} The canteen is open from 11:30 to 14:00.{{C}}",
+    "claims": [
+      [
+        "Fire extinguishers are inspected every two years",
+        "A"
+      ],
+      [
+        "The assembly point is the northern car park",
+        "B"
+      ],
+      [
+        "The canteen is open from 11:30 to 14:00",
+        "C"
+      ]
+    ]
+  },
+  {
+    "id": "persian-from-english",
+    "language": "fa",
+    "kind": "cross_language",
+    "chunks": {
+      "A": "Customer data is stored in Frankfurt and encrypted with AES-256.",
+      "B": "Backups are kept for 35 days and tested every quarter.",
+      "C": "Marketing emails require explicit consent."
+    },
+    "answer": "داده‌های مشتریان در فرانکفورت نگهداری و با AES-256 رمزگذاری می‌شود.{{A}} نسخه‌های پشتیبان ۳۵ روز نگهداری می‌شوند.{{B}}",
+    "claims": [
+      [
+        "نسخه‌های پشتیبان ۳۵ روز نگهداری می‌شوند",
+        "B"
+      ]
+    ]
+  },
+  {
+    "id": "launch-emoji",
+    "language": "en",
+    "kind": "emoji",
+    "chunks": {
+      "A": "Launch plan: the beta 🚀 starts on 4 May with 200 testers. Feedback is collected in the Lumen board.",
+      "B": "Launch budget: 48,000 EUR, of which 30 percent is reserved for ads.",
+      "C": "The previous launch took place in 2023."
+    },
+    "answer": "🚀 The beta begins on 4 May with 200 testers.{{A}} Their feedback lands in the Lumen board 📝.{{A}} The budget is 48,000 EUR, and 30 percent of it is set aside for ads 💶.{{B}}",
+    "claims": [
+      [
+        "The beta begins on 4 May with 200 testers",
+        "A"
+      ],
+      [
+        "The budget is 48,000 EUR",
+        "B"
+      ]
+    ]
+  },
+  {
+    "id": "two-sources",
+    "language": "en",
+    "kind": "several_sources",
+    "chunks": {
+      "A": "Warehouse report March: average picking time fell from 95 to 71 seconds after the new scanners arrived.",
+      "B": "Purchase order 5512: 60 handheld scanners, delivered on 2 March, 318 EUR each.",
+      "C": "Warehouse report March: two forklifts were out of service for nine days.",
+      "D": "Staff survey: 64 percent of warehouse workers are satisfied with their shifts."
+    },
+    "answer": "The 60 scanners that arrived on 2 March cut the picking time from 95 to 71 seconds.{{A}}{{B}} Each cost 318 EUR.{{B}} In the same month, two forklifts could not be used for nine days.{{C}} The investment has therefore paid off.",
+    "claims": [
+      [
+        "The 60 scanners arrived on 2 March",
+        "B"
+      ],
+      [
+        "Picking time was cut from 95 to 71 seconds",
+        "A"
+      ],
+      [
+        "Each cost 318 EUR",
+        "B"
+      ],
+      [
+        "The investment has therefore paid off",
+        null
+      ]
+    ]
+  },
+  {
+    "id": "near-duplicates",
+    "language": "en",
+    "kind": "similar_sources",
+    "chunks": {
+      "A": "Refund policy 2024: customers can request a refund within 14 days of purchase. Refunds are paid within 10 days.",
+      "B": "Refund policy 2026: customers can request a refund within 30 days of purchase. Refunds are paid within 5 days.",
+      "C": "Exchange policy: products can be exchanged within 60 days when the receipt is available."
+    },
+    "answer": "Under the current rules you can ask for a refund within 30 days of purchase.{{B}} The money arrives within 5 days.{{B}} Until 2024 the limit was 14 days.{{A}} An exchange is possible for 60 days if you still have the receipt.{{C}}",
+    "claims": [
+      [
+        "Customers can request a refund within 30 days of purchase",
+        "B"
+      ],
+      [
+        "Until 2024 the limit was 14 days",
+        "A"
+      ]
+    ]
+  },
+  {
+    "id": "unsupported-advice",
+    "language": "en",
+    "kind": "partly_unsupported",
+    "chunks": {
+      "A": "Laptops are replaced every 48 months. Defective devices are repaired by the IT desk within three working days.",
+      "B": "Lost devices must be reported to security immediately. The device is then wiped remotely."
+    },
+    "answer": "Your laptop is due for replacement after 48 months.{{A}} The IT desk repairs broken devices within three working days.{{A}} Repairs are always free of charge. If you lose a device, tell security straight away so that they can wipe it.{{B}} You will receive a new device within 24 hours.",
+    "claims": [
+      [
+        "Laptops are replaced after 48 months",
+        "A"
+      ],
+      [
+        "The IT desk repairs broken devices within three working days",
+        "A"
+      ],
+      [
+        "Repairs are always free of charge",
+        null
+      ],
+      [
+        "You will receive a new device within 24 hours",
+        null
+      ]
+    ]
+  }
+]

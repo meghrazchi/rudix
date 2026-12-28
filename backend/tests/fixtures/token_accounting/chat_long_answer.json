@@ -5,36 +5,36 @@
   "plans": {
     "defaults": {
       "total": {
-        "calls": 9,
-        "input_tokens": 28539,
-        "output_tokens": 10407,
+        "calls": 7,
+        "input_tokens": 23762,
+        "output_tokens": 10279,
         "cacheable_tokens": 0,
         "breakpoint_tokens": 0,
         "cache_write_tokens": 0,
-        "repeated_tokens": 135,
-        "truncated_outputs": 3,
+        "repeated_tokens": 77,
+        "truncated_outputs": 1,
         "unread_write_tokens": 0
       },
       "stages": {
         "answer": {
           "calls": 3,
-          "input_tokens": 12027,
+          "input_tokens": 12264,
           "output_tokens": 2562,
           "cacheable_tokens": 0,
           "breakpoint_tokens": 0,
           "cache_write_tokens": 0,
-          "repeated_tokens": 34,
+          "repeated_tokens": 32,
           "truncated_outputs": 0
         },
         "rerank": {
-          "calls": 3,
-          "input_tokens": 7515,
-          "output_tokens": 192,
+          "calls": 1,
+          "input_tokens": 2501,
+          "output_tokens": 64,
           "cacheable_tokens": 0,
           "breakpoint_tokens": 0,
           "cache_write_tokens": 0,
-          "repeated_tokens": 57,
-          "truncated_outputs": 3
+          "repeated_tokens": 0,
+          "truncated_outputs": 1
         },
         "verifier": {
           "calls": 3,
@@ -43,7 +43,7 @@
           "cacheable_tokens": 0,
           "breakpoint_tokens": 0,
           "cache_write_tokens": 0,
-          "repeated_tokens": 44,
+          "repeated_tokens": 45,
           "truncated_outputs": 0
         }
       }
@@ -51,29 +51,29 @@
     "profile balanced": {
       "total": {
         "calls": 6,
-        "input_tokens": 19566,
+        "input_tokens": 19590,
         "output_tokens": 10002,
         "cacheable_tokens": 0,
         "breakpoint_tokens": 0,
         "cache_write_tokens": 0,
-        "repeated_tokens": 75,
+        "repeated_tokens": 76,
         "truncated_outputs": 0,
         "unread_write_tokens": 0
       },
       "stages": {
         "answer": {
           "calls": 3,
-          "input_tokens": 10383,
+          "input_tokens": 10593,
           "output_tokens": 2349,
           "cacheable_tokens": 0,
           "breakpoint_tokens": 0,
           "cache_write_tokens": 0,
-          "repeated_tokens": 32,
+          "repeated_tokens": 33,
           "truncated_outputs": 0
         },
         "verifier": {
           "calls": 3,
-          "input_tokens": 9183,
+          "input_tokens": 8997,
           "output_tokens": 7653,
           "cacheable_tokens": 0,
           "breakpoint_tokens": 0,
@@ -86,7 +86,7 @@
     "profile economy": {
       "total": {
         "calls": 6,
-        "input_tokens": 19566,
+        "input_tokens": 19590,
         "output_tokens": 10002,
         "cacheable_tokens": 0,
         "breakpoint_tokens": 0,
@@ -98,7 +98,7 @@
       "stages": {
         "answer": {
           "calls": 3,
-          "input_tokens": 10383,
+          "input_tokens": 10593,
           "output_tokens": 2349,
           "cacheable_tokens": 0,
           "breakpoint_tokens": 0,
@@ -108,7 +108,7 @@
         },
         "verifier": {
           "calls": 3,
-          "input_tokens": 9183,
+          "input_tokens": 8997,
           "output_tokens": 7653,
           "cacheable_tokens": 0,
           "breakpoint_tokens": 0,

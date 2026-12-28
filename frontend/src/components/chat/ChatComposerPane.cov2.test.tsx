@@ -172,16 +172,12 @@ describe("ChatComposerCommands", () => {
     commands({ agenticChatEnabled: false });
     const toggles = screen.getAllByRole("checkbox");
     expect(toggles[1]).toBeDisabled();
-    expect(
-      screen.getByText("Agentic Mode is disabled for this deployment."),
-    ).toBeInTheDocument();
+    expect(screen.getByText("Not available here.")).toBeInTheDocument();
   });
 
   it("warns that connector scope is not supported by agentic mode", () => {
     commands({ hasConnectorScopeSelection: true });
-    expect(
-      screen.getByText(/connector sources are selected/),
-    ).toBeInTheDocument();
+    expect(screen.getByText(/answered without steps/)).toBeInTheDocument();
   });
 
   it("propagates language, rerank and agentic changes", () => {

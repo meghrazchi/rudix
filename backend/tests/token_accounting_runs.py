@@ -43,6 +43,7 @@ from app.domains.chat.services.confidence_service import (
 )
 from app.domains.chat.services.grounded_generation import GroundedAnswerGenerator
 from app.domains.chat.services.llm_service import LLMService
+from app.domains.chat.services.rerank_output_cap import OutputCapMemory
 from app.domains.graph.services.entity_extraction_service import EntityExtractionService
 from app.domains.graph.services.extraction_routing import default_extraction_route
 from app.domains.graph.services.relation_extraction_service import RelationExtractionService
@@ -150,6 +151,8 @@ async def run_chat(
         monkeypatch.setattr(
             chat_api._query_retrieval_service, "_embedding_provider", _FakeEmbeddingProvider()
         )
+        # A cut that an earlier plan met must not save this one its rerank calls.
+        monkeypatch.setattr(chat_api._rerank_service, "_output_cap_memory", OutputCapMemory())
         for question in QUESTIONS:
             world.payload = {"question": question}
             outcome = await ask_http_direct(db, world)

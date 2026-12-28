@@ -72,9 +72,7 @@ describe("TrustPanelModalContent", () => {
   it("closes from the header button and saves a knowledge card", async () => {
     const ctx = setup();
     await screen.findByTestId("trust-panel");
-    await userEvent.click(
-      screen.getByRole("button", { name: /close answer explanation/i }),
-    );
+    await userEvent.click(screen.getByRole("button", { name: /^close$/i }));
     expect(ctx.overlays.setOpenTrustPanelMessageId).toHaveBeenCalledWith(null);
     await userEvent.click(
       screen.getByTestId("trust-panel-save-knowledge-card-btn"),

@@ -86,7 +86,7 @@ describe("SharedSessionPage rich answers (R05-12)", () => {
 
     await userEvent.click(chip);
     expect(
-      await screen.findByRole("dialog", { name: /citation preview/i }),
+      await screen.findByRole("dialog", { name: /^source: /i }),
     ).toBeInTheDocument();
   });
 });

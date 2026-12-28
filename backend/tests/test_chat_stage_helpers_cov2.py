@@ -72,7 +72,9 @@ async def test_ocr_downranking_keeps_scores_when_no_document_has_ocr_data(
         return []
 
     ctx = SimpleNamespace(
-        retrieval=SimpleNamespace(retrieved_chunks=[chunk]),
+        retrieval=SimpleNamespace(
+            retrieved_chunks=[chunk], trust_docs=[], freshness_filter_enabled=False
+        ),
         request=SimpleNamespace(organization_id=uuid4()),
         deps=SimpleNamespace(
             ocr_quality_service=SimpleNamespace(build_quality_map=lambda docs: {}),

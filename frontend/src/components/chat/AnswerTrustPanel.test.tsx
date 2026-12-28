@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { render, screen, fireEvent, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 
 import { AnswerTrustPanel } from "@/components/chat/AnswerTrustPanel";
 import { trackFeatureEvent } from "@/lib/analytics";
@@ -249,6 +249,7 @@ function renderPanel(
     citations: [baseCitation],
     debug: baseDebug,
     onOpenCitation: noopOpen,
+    showInterpretationDetails: true,
     ...overrides,
   };
   const trustMetadata =
@@ -280,7 +281,13 @@ function renderPanel(
         }),
       },
     } satisfies AnswerTrustMetadataResponse);
-  return render(<AnswerTrustPanel {...props} trustMetadata={trustMetadata} />);
+  const view = render(
+    <AnswerTrustPanel {...props} trustMetadata={trustMetadata} />,
+  );
+  // The sections are part of the technical view, which only admins can open.
+  const expert = screen.queryByRole("tab", { name: "Technical" });
+  if (expert) fireEvent.click(expert);
+  return view;
 }
 
 describe("AnswerTrustPanel", () => {
@@ -361,12 +368,13 @@ describe("AnswerTrustPanel", () => {
 
   it("reveals expert retrieval diagnostics when allowed", () => {
     renderPanel({ showInterpretationDetails: true });
+    fireEvent.click(screen.getByRole("tab", { name: "Simple" }));
 
     expect(
       screen.queryByText(/retrieval diagnostics/i),
     ).not.toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole("tab", { name: "Expert" }));
+    fireEvent.click(screen.getByRole("tab", { name: "Technical" }));
 
     expect(screen.getByText(/retrieval diagnostics/i)).toBeInTheDocument();
   });
@@ -451,7 +459,7 @@ describe("AnswerTrustPanel", () => {
       doc_expired_warning: false,
     } as unknown as ChatCitationResponse;
     renderPanel({ citations: [staleCitation] });
-    expect(screen.getByText(/^Stale$/)).toBeInTheDocument();
+    expect(screen.getByText(/^May be out of date$/)).toBeInTheDocument();
   });
 
   it("shows Expired badge for expired citation", () => {
@@ -461,7 +469,7 @@ describe("AnswerTrustPanel", () => {
       doc_stale_warning: false,
     } as unknown as ChatCitationResponse;
     renderPanel({ citations: [expiredCitation] });
-    expect(screen.getByText(/^Expired$/)).toBeInTheDocument();
+    expect(screen.getByText(/^No longer valid$/)).toBeInTheDocument();
   });
 
   it("shows OCR low confidence badge when warned", () => {
@@ -502,7 +510,7 @@ describe("AnswerTrustPanel", () => {
         },
       } satisfies AnswerTrustMetadataResponse,
     });
-    fireEvent.click(screen.getByRole("tab", { name: "Expert" }));
+    fireEvent.click(screen.getByRole("tab", { name: "Technical" }));
     expect(screen.getByText("Retrieval Diagnostics")).toBeInTheDocument();
     expect(screen.getByText("Candidates")).toBeInTheDocument();
     expect(screen.getByText("8")).toBeInTheDocument();
@@ -532,7 +540,7 @@ describe("AnswerTrustPanel", () => {
         },
       } satisfies AnswerTrustMetadataResponse,
     });
-    fireEvent.click(screen.getByRole("tab", { name: "Expert" }));
+    fireEvent.click(screen.getByRole("tab", { name: "Technical" }));
     expect(screen.getByText("Vector hits")).toBeInTheDocument();
     expect(screen.getByText("5")).toBeInTheDocument();
     expect(screen.getByText("Keyword hits")).toBeInTheDocument();
@@ -739,7 +747,7 @@ describe("AnswerTrustPanel", () => {
         },
       } satisfies AnswerTrustMetadataResponse,
     });
-    fireEvent.click(screen.getByRole("tab", { name: "Expert" }));
+    fireEvent.click(screen.getByRole("tab", { name: "Technical" }));
     expect(screen.getByText("Parent expansion")).toBeInTheDocument();
     expect(screen.getByText("3 chunks")).toBeInTheDocument();
     expect(screen.getByText("Parent tokens")).toBeInTheDocument();
@@ -828,7 +836,9 @@ describe("AnswerTrustPanel", () => {
         },
       },
     });
-    expect(screen.getByText("General product guidance")).toBeInTheDocument();
+    expect(
+      screen.getByText("General help about Rudix, not from your files"),
+    ).toBeInTheDocument();
   });
 
   it("shows prompt template when present", () => {

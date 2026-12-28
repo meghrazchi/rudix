@@ -272,7 +272,7 @@ Right panel           citations and evidence, when opened
 - Messages and composer share one column of 720 px. An answer is text without a card, followed by a
   numbered source list; only a source with a problem (stale, expired, archived) gets a dot.
 - Copy, export and share of the whole chat are in the "Chat actions" menu next to its title.
-- "Explain answer" opens the trust panel as a drawer; it fills the screen on phones.
+- "Can I rely on this?" opens the trust panel as a drawer; it fills the screen on phones.
 - A stopped answer offers "Ask again"; a failed one keeps the question and offers "Retry"; without
   a network the composer says so.
 

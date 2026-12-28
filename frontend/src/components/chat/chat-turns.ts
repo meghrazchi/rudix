@@ -106,6 +106,8 @@ export function toTurnResponseFromQuery(
     source_freshness_warning: response.source_freshness_warning ?? false,
     source_freshness_warning_reason:
       response.source_freshness_warning_reason ?? null,
+    source_freshness_warning_code:
+      response.source_freshness_warning_code ?? null,
     policy_applied: response.policy_applied ?? false,
     policy_outcome: response.policy_outcome ?? null,
     policy_violated_rules: response.policy_violated_rules ?? [],
@@ -113,6 +115,7 @@ export function toTurnResponseFromQuery(
     policy_disclaimer: response.policy_disclaimer ?? null,
     debug: response.debug ?? null,
     citations: response.citations ?? [],
+    sentence_sources: response.sentence_sources ?? null,
     trust_metadata: response.trust_metadata ?? null,
     created_at: response.created_at,
     agent_run_id: null,
@@ -186,6 +189,10 @@ export function toTurnResponseFromHistoryMessage(
         )
     : [];
 
+  // A stored answer keeps what was found out about it, so that it reads the
+  // same when the chat is opened again.
+  const trust = message.trust_metadata ?? null;
+
   return {
     message_id: message.message_id,
     answer: message.content,
@@ -195,9 +202,13 @@ export function toTurnResponseFromHistoryMessage(
         : 0,
     confidence_category: message.confidence_category ?? "low",
     confidence_explanation: null,
-    not_found: false,
-    citation_validation_failed: false,
-    verification_failed: false,
+    not_found: message.not_found ?? trust?.not_found ?? false,
+    citation_validation_failed:
+      message.citation_validation_failed ??
+      trust?.citation_validation_failed ??
+      false,
+    verification_failed:
+      message.verification_failed ?? trust?.verification_failed ?? false,
     agreement_level: agreementLevel,
     conflict_detected: conflictDetected,
     conflict_summary: conflictSummary,
@@ -213,11 +224,8 @@ export function toTurnResponseFromHistoryMessage(
     policy_disclaimer: null,
     debug: null,
     citations: message.citations ?? [],
-    trust_metadata:
-      (messageRecord.trust_metadata as
-        | import("@/lib/api/trust_metadata").AnswerTrustMetadataResponse
-        | null
-        | undefined) ?? null,
+    sentence_sources: message.sentence_sources ?? null,
+    trust_metadata: trust,
     created_at: message.created_at,
     agent_run_id: null,
     agent_run_status: null,
@@ -268,6 +276,7 @@ export function toTurnResponseFromAgentRun(
     policy_disclaimer: null,
     debug: null,
     citations,
+    sentence_sources: outcome?.sentence_sources ?? null,
     created_at: new Date().toISOString(),
     agent_run_id: run.run_id,
     agent_run_status: run.status,

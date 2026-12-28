@@ -15,7 +15,7 @@ The preview drawer helps users inspect evidence without leaving the current work
 
 1. A user clicks a citation chip or citation card.
 2. The frontend opens the shared `CitationPreviewDrawer`.
-3. The drawer shows the citation metadata immediately from the chat payload.
+3. The drawer shows the file name, the page and the stored quote immediately from the chat payload.
 4. The drawer fetches permission-filtered document detail from `GET /documents/{document_id}`.
 5. The response is used to resolve source links, ownership metadata, freshness state, and document-level warnings.
 6. The drawer loads the cited passage from `GET /documents/{document_id}/chunks/{chunk_id}/passage` and shows it marked in its text and, for a PDF, on its page. If that fails it shows the quote stored with the citation, unmarked.
@@ -48,6 +48,22 @@ replaces the chunks, so citations of older answers lose their passage.
 `backend/scripts/citation_evidence_benchmark.py` measures file, page, and passage on generated
 documents without calling a model.
 
+## In the Chat
+
+- **Number at the sentence.** Answers come without markers. A statement the server verified
+  (`trust_metadata.grounded_verification.claims`, supported or partly supported) that is found word
+  for word in the answer gets the number of its citation (`chat-sentence-links.ts`). A statement
+  that is not found gets none; nothing is guessed.
+- **Both directions.** Pointing at or focusing a number marks its row in the list of sources and
+  the other way round, and the open source stays marked (`useCitationLinks.ts`, attributes only, no
+  render). A row shows file, page or section, and the sentence itself.
+- **Passage first.** The panel (`EvidenceAside.tsx`, `CitationDetails.tsx`) shows the stored
+  quote at once and the marked passage when it arrives; resting 120 ms on a source loads it ahead.
+  The file name takes the focus, "Back to the answer" and Escape return it, and "Open the file"
+  comes back to the same chat.
+- **Plain words.** Scores, ids, OCR and index data are left out. Admins and users in developer mode reach them through
+  "Technical details" and the technical view of "Can I rely on this?".
+
 ## File Counts
 
 - "Cited in this answer": distinct documents among the citations.
@@ -66,7 +82,7 @@ documents without calling a model.
     it is not part of the chat bundle.
 
 - `frontend/src/components/chat/DocumentPreviewModal.tsx`
-  - Shared drawer implementation.
+  - Shared drawer implementation, for shared answers and document pages. The chat uses its own panel.
   - Handles focus management, arrow-key navigation, Escape-to-close, truncation, and error states.
   - Holds all citations of the answer, so its position is the number shown in the answer.
 - `frontend/src/components/chat/SharedAnswerPage.tsx`

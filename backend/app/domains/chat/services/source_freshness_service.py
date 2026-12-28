@@ -29,6 +29,8 @@ from datetime import date, datetime
 from typing import Literal, Protocol, cast
 from uuid import UUID
 
+from app.domains.chat.schemas.trust_metadata import FreshnessWarningItem
+
 # Normalized single-value state for UI display (F311).
 FreshnessState = Literal[
     "current",
@@ -67,6 +69,9 @@ TRUST_SCORE_MULTIPLIERS: dict[str, float] = {
 
 # Statuses excluded from retrieval by default when exclusion flags are enabled.
 EXCLUDED_BY_DEFAULT: frozenset[str] = frozenset({"archived", "deprecated", "superseded"})
+
+# A file marked with one of these is no longer valid, whatever its review columns say.
+_WITHDRAWN: frozenset[str] = EXCLUDED_BY_DEFAULT | {"expired"}
 
 
 # ---------------------------------------------------------------------------
@@ -254,6 +259,12 @@ class SourceFreshnessService:
             .strip()
             .lower()
         )
+        # Every trust update writes trust_status; quality_state and review_status only change
+        # when they are sent. A file marked "superseded" alone keeps review_status "current"
+        # (the column default), and must still count as superseded.
+        marked = (trust_data.trust_status or "").strip().lower()
+        if marked in _WITHDRAWN and status not in _WITHDRAWN:
+            return marked
         if status in {"reviewed", "verified", "trusted"}:
             _today_trusted = today or date.today()
             if trust_data.review_date is not None and trust_data.review_date < _today_trusted:
@@ -380,7 +391,7 @@ class SourceFreshnessService:
             return after_filter, False
         return before_filter, True
 
-    def build_warning_reasons(
+    def build_warnings(
         self,
         *,
         stale_count: int,
@@ -389,36 +400,54 @@ class SourceFreshnessService:
         deprecated_count: int,
         draft_count: int,
         all_excluded_fallback: bool,
-    ) -> list[str]:
-        """Build a structured list of specific freshness warning messages (F311)."""
-        reasons: list[str] = []
+    ) -> list[tuple[FreshnessWarningItem, str]]:
+        """The specific freshness warnings (F311): code and count, and the English text."""
+        warnings: list[tuple[FreshnessWarningItem, str]] = []
         if all_excluded_fallback:
-            reasons.append(
-                "All preferred sources were excluded; answer uses deprecated or expired content."
+            warnings.append(
+                (
+                    FreshnessWarningItem(code="all_excluded_fallback"),
+                    "All preferred sources were excluded; answer uses deprecated or expired content.",
+                )
             )
         if stale_count:
-            reasons.append(
-                f"{stale_count} cited source{'s' if stale_count > 1 else ''} "
-                "may be outdated — content has not been reviewed recently."
+            warnings.append(
+                (
+                    FreshnessWarningItem(code="stale_sources", count=stale_count),
+                    f"{stale_count} cited source{'s' if stale_count > 1 else ''} "
+                    "may be outdated — content has not been reviewed recently.",
+                )
             )
         if unreviewed_count:
-            reasons.append(
-                f"{unreviewed_count} source{'s' if unreviewed_count > 1 else ''} "
-                "pending review — accuracy is not yet confirmed."
+            warnings.append(
+                (
+                    FreshnessWarningItem(code="unreviewed_sources", count=unreviewed_count),
+                    f"{unreviewed_count} source{'s' if unreviewed_count > 1 else ''} "
+                    "pending review — accuracy is not yet confirmed.",
+                )
             )
         if draft_count:
-            reasons.append(
-                f"{draft_count} draft source{'s' if draft_count > 1 else ''} "
-                "were cited before review completed."
+            warnings.append(
+                (
+                    FreshnessWarningItem(code="draft_sources", count=draft_count),
+                    f"{draft_count} draft source{'s' if draft_count > 1 else ''} "
+                    "were cited before review completed.",
+                )
             )
         if deprecated_count and not all_excluded_fallback:
-            reasons.append(
-                f"{deprecated_count} deprecated or archived source{'s were' if deprecated_count > 1 else ' was'} "
-                "used because no current alternative was available."
+            warnings.append(
+                (
+                    FreshnessWarningItem(code="deprecated_sources", count=deprecated_count),
+                    f"{deprecated_count} deprecated or archived source{'s were' if deprecated_count > 1 else ' was'} "
+                    "used because no current alternative was available.",
+                )
             )
         if excluded_count and not all_excluded_fallback:
-            reasons.append(
-                f"{excluded_count} source{'s' if excluded_count > 1 else ''} "
-                "excluded from retrieval due to deprecated or expired status."
+            warnings.append(
+                (
+                    FreshnessWarningItem(code="excluded_sources", count=excluded_count),
+                    f"{excluded_count} source{'s' if excluded_count > 1 else ''} "
+                    "excluded from retrieval due to deprecated or expired status.",
+                )
             )
-        return reasons
+        return warnings

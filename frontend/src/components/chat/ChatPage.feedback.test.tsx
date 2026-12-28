@@ -357,7 +357,9 @@ describe("ChatPage feedback", () => {
 
     await submitQuestion();
 
-    expect(screen.getByText("General product guidance")).toBeInTheDocument();
+    expect(
+      screen.getByText("General help about Rudix, not from your files"),
+    ).toBeInTheDocument();
   });
 
   it("thumbs-up calls submitMessageFeedback with rating=up", async () => {

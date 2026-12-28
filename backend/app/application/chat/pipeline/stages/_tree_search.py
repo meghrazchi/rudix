@@ -11,10 +11,12 @@ from app.application.chat.pipeline.context import NOT_FOUND_ANSWER, ChatContext
 from app.application.chat.pipeline.stage_gates import gate_for
 from app.application.chat.pipeline.stages._ledger import record_llm_results
 from app.application.chat.pipeline.stages._llm import apply_llm_result, start_drafting
+from app.application.chat.pipeline.stages._sentence_sources import read_source_marks
 from app.application.chat.pipeline.stages.policies import run_with_budget
 from app.core.config import settings
 from app.core.logging import log_query_event
 from app.domains.chat.schemas.chat import ChatCitationResponse
+from app.domains.chat.services.answer_sources import AnswerSources
 from app.domains.chat.services.citation_enrichment import (
     _build_conflict_context,
     _with_conflict_status,
@@ -32,6 +34,7 @@ from app.domains.chat.services.confidence_calibration import (
     _compute_ocr_quality_multiplier,
 )
 from app.domains.chat.services.llm_service import LLMAnswerResult
+from app.domains.chat.services.sentence_support import SourceText
 from app.domains.chat.services.tree_search_service import (
     TreeSearchCandidateDraft,
     TreeSearchCandidateScore,
@@ -42,6 +45,7 @@ Evaluation = tuple[
     CitationBuildResult,
     list[ChatCitationResponse],
     LLMAnswerResult,
+    AnswerSources | None,
 ]
 
 
@@ -165,12 +169,14 @@ async def _select_and_apply(
     tree = ctx.deps.tree_search_service
     scores: list[TreeSearchCandidateScore] = []
     evaluations: list[Evaluation] = []
+    blocks = [SourceText(str(chunk.chunk_id), chunk.text) for chunk in tree_chunks]
     for candidate in candidates:
+        sources, model_citations = read_source_marks(candidate.llm_result, blocks)
         candidate_result = ctx.deps.citation_service.build_citations(
             not_found=False,
             answer=candidate.llm_result.answer,
             retrieved_chunks=tree_chunks,
-            model_citations=candidate.llm_result.citations,
+            model_citations=model_citations,
             question=ctx.question,
         )
         candidate_citations: list[ChatCitationResponse] = [
@@ -198,7 +204,9 @@ async def _select_and_apply(
             graph_context_used=ret.graph_context_result.graph_context_used,
         )
         scores.append(score)
-        evaluations.append((score, candidate_result, candidate_citations, candidate.llm_result))
+        evaluations.append(
+            (score, candidate_result, candidate_citations, candidate.llm_result, sources)
+        )
 
     selection = tree.select_candidate(
         scores, min_selected_score=settings.tree_search_min_selected_score
@@ -213,10 +221,14 @@ async def _select_and_apply(
     if selected is None and evaluations:
         selected = evaluations[0]
     if selected is not None and selection.accepted:
-        _, citation_result, citations, llm_result = selected
+        _, citation_result, citations, llm_result, gen.sources = selected
         gen.llm_result = llm_result
         apply_llm_result(ctx, llm_result, stage="generate")
-        gen.answer = renumber_markers(llm_result.answer, citation_result.marker_numbers)
+        gen.answer = (
+            renumber_markers(llm_result.answer, citation_result.marker_numbers)
+            if gen.sources is None
+            else llm_result.answer
+        )
         gen.citation_result = citation_result
         async with ctx.sessions.short() as db_session:
             gen.citations = await with_places(

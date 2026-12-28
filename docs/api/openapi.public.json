@@ -3506,6 +3506,20 @@
             "type": "array",
             "title": "Citations"
           },
+          "sentence_sources": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/SentenceSourceResponse"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sentence Sources"
+          },
           "citation_validation_failed": {
             "type": "boolean",
             "title": "Citation Validation Failed",
@@ -3541,6 +3555,21 @@
               }
             ],
             "title": "Conflict Summary"
+          },
+          "conflict_summary_code": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "sources_disagree",
+                  "sources_partly_disagree"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Conflict Summary Code"
           },
           "conflicting_document_ids": {
             "items": {
@@ -3578,6 +3607,18 @@
               }
             ],
             "title": "Source Freshness Warning Reason"
+          },
+          "source_freshness_warning_code": {
+            "anyOf": [
+              {
+                "type": "string",
+                "const": "sources_not_current"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source Freshness Warning Code"
           },
           "policy_applied": {
             "type": "boolean",
@@ -3857,6 +3898,35 @@
             },
             "type": "array",
             "title": "Citations"
+          },
+          "sentence_sources": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/SentenceSourceResponse"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sentence Sources"
+          },
+          "not_found": {
+            "type": "boolean",
+            "title": "Not Found",
+            "default": false
+          },
+          "citation_validation_failed": {
+            "type": "boolean",
+            "title": "Citation Validation Failed",
+            "default": false
+          },
+          "verification_failed": {
+            "type": "boolean",
+            "title": "Verification Failed",
+            "default": false
           },
           "created_at": {
             "type": "string",
@@ -5249,6 +5319,21 @@
               }
             ],
             "title": "Conflict Summary"
+          },
+          "conflict_summary_code": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "sources_disagree",
+                  "sources_partly_disagree"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Conflict Summary Code"
           }
         },
         "type": "object",
@@ -7156,11 +7241,67 @@
             },
             "type": "array",
             "title": "Warning Reasons"
+          },
+          "warning_items": {
+            "items": {
+              "$ref": "#/components/schemas/EvidenceWarningItem"
+            },
+            "type": "array",
+            "title": "Warning Items"
           }
         },
         "type": "object",
         "title": "EvidenceQualityRecord",
         "description": "Aggregated evidence quality signals across all cited sources (F315).\n\nCaptures table extraction confidence, document extraction health, and\nprocessing completeness issues that may reduce answer reliability."
+      },
+      "EvidenceWarningItem": {
+        "properties": {
+          "code": {
+            "type": "string",
+            "enum": [
+              "table_low_confidence",
+              "extraction_quality_low",
+              "processing_incomplete"
+            ],
+            "title": "Code"
+          },
+          "count": {
+            "type": "integer",
+            "title": "Count",
+            "default": 0
+          }
+        },
+        "type": "object",
+        "required": [
+          "code"
+        ],
+        "title": "EvidenceWarningItem"
+      },
+      "FreshnessWarningItem": {
+        "properties": {
+          "code": {
+            "type": "string",
+            "enum": [
+              "all_excluded_fallback",
+              "stale_sources",
+              "unreviewed_sources",
+              "draft_sources",
+              "deprecated_sources",
+              "excluded_sources"
+            ],
+            "title": "Code"
+          },
+          "count": {
+            "type": "integer",
+            "title": "Count",
+            "default": 0
+          }
+        },
+        "type": "object",
+        "required": [
+          "code"
+        ],
+        "title": "FreshnessWarningItem"
       },
       "GroundedVerificationRecord": {
         "properties": {
@@ -8521,6 +8662,36 @@
         ],
         "title": "RuleCondition"
       },
+      "SentenceSourceResponse": {
+        "properties": {
+          "start": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Start"
+          },
+          "end": {
+            "type": "integer",
+            "minimum": 1.0,
+            "title": "End"
+          },
+          "citation_numbers": {
+            "items": {
+              "type": "integer"
+            },
+            "type": "array",
+            "minItems": 1,
+            "title": "Citation Numbers"
+          }
+        },
+        "type": "object",
+        "required": [
+          "start",
+          "end",
+          "citation_numbers"
+        ],
+        "title": "SentenceSourceResponse",
+        "description": "One sentence of the answer and the citations that back it.\n\n``start`` and ``end`` (exclusive) count UTF-16 code units, so that\n``answer.slice(start, end)`` in JavaScript is the sentence. ``citation_numbers`` are\n1-based positions in the ``citations`` list of the same response."
+      },
       "SourceFreshnessRecord": {
         "properties": {
           "warning": {
@@ -8545,6 +8716,13 @@
             },
             "type": "array",
             "title": "Warning Reasons"
+          },
+          "warning_items": {
+            "items": {
+              "$ref": "#/components/schemas/FreshnessWarningItem"
+            },
+            "type": "array",
+            "title": "Warning Items"
           },
           "stale_count": {
             "type": "integer",

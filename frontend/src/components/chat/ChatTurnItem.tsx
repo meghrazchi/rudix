@@ -1,8 +1,8 @@
-import { memo, useCallback, type ReactNode } from "react";
+import { memo, useCallback, useMemo, useRef } from "react";
 
-import { TriangleAlert } from "lucide-react";
 import { useTranslations } from "next-intl";
 
+import { AnswerNotices } from "@/components/chat/AnswerNotices";
 import {
   ChatCitationChips,
   CitationMarkerChip,
@@ -13,12 +13,15 @@ import {
   ChatTurnActions,
   type ChatTurnView,
 } from "@/components/chat/ChatTurnActions";
-import { ConflictWarningCard } from "@/components/chat/ConflictIndicators";
+import { NotFoundAnswer } from "@/components/chat/NotFoundAnswer";
 import { RelatedFilesNote } from "@/components/chat/RelatedFilesNote";
 import { citationDisplayTitle } from "@/components/chat/chat-citations";
+import { agentErrorText } from "@/components/chat/agent-error-text";
+import { answerWithSourceMarkers } from "@/components/chat/chat-sentence-links";
 import { agentRunStatusClass } from "@/components/chat/chat-session-utils";
 import type { ChatTurn } from "@/components/chat/chat-types";
 import type { ChatTurnHandlers } from "@/components/chat/hooks/useChatTurnHandlers";
+import { useCitationLinks } from "@/components/chat/hooks/useCitationLinks";
 import { AnswerText } from "@/components/chat/rich-answer/AnswerText";
 import { SuggestedKnowledgeCard } from "@/components/verified-answers/SuggestedKnowledgeCard";
 
@@ -28,23 +31,13 @@ export type ChatTurnItemProps = ChatTurnView & {
   collectionId: string | null;
   /** Stable for the life of the thread (useChatTurnHandlers). */
   handlers: ChatTurnHandlers;
+  /** Number of the source of this answer that is open in the side panel. */
+  openCitationNumber?: number | null;
   /** Position in the thread; set as data-index for the virtualiser. */
   index?: number;
   /** Virtualiser measuring ref (stable), so rows can have dynamic heights. */
   measureRef?: (element: Element | null) => void;
 };
-
-function AnswerNotice({ children }: { children: ReactNode }) {
-  return (
-    <p className="text-app-ink mb-4 flex items-start gap-2 text-sm">
-      <TriangleAlert
-        aria-hidden="true"
-        className="text-app-warning mt-0.5 h-4 w-4 shrink-0"
-      />
-      <span>{children}</span>
-    </p>
-  );
-}
 
 /**
  * One completed question/answer turn. Memoised (R05-11): every prop is a
@@ -55,6 +48,7 @@ export const ChatTurnItem = memo(function ChatTurnItem({
   turn,
   collectionId,
   handlers,
+  openCitationNumber = null,
   index,
   measureRef,
   ...view
@@ -62,8 +56,29 @@ export const ChatTurnItem = memo(function ChatTurnItem({
   const tc = useTranslations("chat.page");
   const tt = useTranslations("chat.trustPanel");
   const { response } = turn;
+  const articleRef = useRef<HTMLElement>(null);
+  const linkProps = useCitationLinks(
+    articleRef,
+    response.citations,
+    openCitationNumber,
+  );
+  // Answers from before the sentence sources: matched by the verified claims.
+  const answer = useMemo(
+    () =>
+      response.sentence_sources
+        ? response.answer
+        : answerWithSourceMarkers(response),
+    [response],
+  );
+  // A failed run has no answer but its error, which is said below.
+  const onlyError = response.agent_run_error?.message === response.answer;
   const isGuidance =
     response.trust_metadata?.query_interpretation?.answer_mode === "guidance";
+  const openCitation = useCallback(
+    (citationIndex: number) =>
+      openCitationPreview(turn, handlers, citationIndex),
+    [turn, handlers],
+  );
   const renderCitation = useCallback(
     (citationIndex: number) => (
       <CitationMarkerChip
@@ -72,10 +87,11 @@ export const ChatTurnItem = memo(function ChatTurnItem({
           turn.response.citations[citationIndex],
           tc("documentFallback"),
         )}
-        onOpen={() => openCitationPreview(turn, handlers, citationIndex)}
+        quote={turn.response.citations[citationIndex].text_snippet}
+        onOpen={() => openCitation(citationIndex)}
       />
     ),
-    [turn, handlers, tc],
+    [turn, openCitation, tc],
   );
 
   return (
@@ -87,7 +103,12 @@ export const ChatTurnItem = memo(function ChatTurnItem({
     >
       <ChatQuestion text={turn.question} />
 
-      <article aria-label={tc("assistantName")} className="min-w-0">
+      <article
+        ref={articleRef}
+        aria-label={tc("assistantName")}
+        className="min-w-0"
+        {...linkProps}
+      >
         {isGuidance || response.scope_label || response.agent_run_status ? (
           <p className="text-app-ink-muted mb-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs">
             {isGuidance ? <span>{tt("badge.guidance")}</span> : null}
@@ -97,67 +118,46 @@ export const ChatTurnItem = memo(function ChatTurnItem({
               </span>
             ) : null}
             {response.agent_run_status ? (
-              <span className={agentRunStatusClass(response.agent_run_status)}>
-                {tc("agentStatus", { status: response.agent_run_status })}
-              </span>
+              <>
+                <span
+                  className={agentRunStatusClass(response.agent_run_status)}
+                >
+                  {tc("agentStatus", { status: response.agent_run_status })}
+                </span>
+                <button
+                  type="button"
+                  onClick={() => handlers.openKnowledgeHub(response.message_id)}
+                  className="app-focus text-app-accent rounded hover:underline"
+                >
+                  {tc("agentSteps")}
+                </button>
+              </>
             ) : null}
           </p>
         ) : null}
 
-        {response.citation_validation_failed && !response.not_found ? (
-          <AnswerNotice>{tc("citationValidationFailed")}</AnswerNotice>
-        ) : null}
+        <AnswerNotices response={response} onOpenCitation={openCitation} />
 
-        <ConflictWarningCard
-          conflictDetected={response.conflict_detected}
-          agreementLevel={response.agreement_level}
-          conflictSummary={response.conflict_summary}
-          preferredDocumentIds={response.preferred_document_ids}
-        />
-
-        {response.citations.some(
-          (citation) =>
-            citation.doc_stale_warning ||
-            citation.doc_expired_warning ||
-            citation.doc_is_excluded_status,
-        ) ? (
-          <AnswerNotice>{tc("staleCitationsNotice")}</AnswerNotice>
-        ) : null}
-
-        {response.not_found ? (
-          <div>
-            <p className="text-app-ink text-base leading-relaxed">
-              {tc("notFoundAnswer")}
-            </p>
-            <p className="text-app-ink-muted mt-1 text-sm">
-              {tc("notFoundHint")}
-            </p>
-          </div>
+        {onlyError ? null : response.not_found ? (
+          <NotFoundAnswer
+            onEditQuestion={() => handlers.editQuestion(turn.question)}
+          />
         ) : (
           <>
-            <SuggestedKnowledgeCard
-              query={turn.question}
-              collectionId={collectionId}
-            />
+            {view.isLatestTurn ? (
+              <SuggestedKnowledgeCard
+                query={turn.question}
+                collectionId={collectionId}
+              />
+            ) : null}
             <AnswerText
-              text={response.answer}
+              text={answer}
               className="text-app-ink text-base leading-relaxed break-words"
               citationCount={response.citations.length}
+              sources={response.sentence_sources}
               renderCitation={renderCitation}
             />
             <ChatCitationChips turn={turn} handlers={handlers} />
-            {response.citations[0]?.text_snippet ? (
-              <button
-                type="button"
-                title={tc("knowledgeHubTitle")}
-                onClick={() => handlers.openKnowledgeHub(response.message_id)}
-                className="app-focus border-app-border text-app-ink-muted hover:border-app-accent hover:text-app-ink mt-2 w-full border-s-2 ps-3 text-start text-sm"
-              >
-                <span dir="auto" className="line-clamp-2 text-start">
-                  {response.citations[0].text_snippet}
-                </span>
-              </button>
-            ) : null}
             <RelatedFilesNote
               related={response.trust_metadata?.related_sources}
             />
@@ -166,7 +166,7 @@ export const ChatTurnItem = memo(function ChatTurnItem({
         {response.agent_run_error ? (
           <p className="text-app-danger mt-3 text-sm">
             {tc("agentStopReason", {
-              reason: response.agent_run_error.message,
+              reason: agentErrorText(response.agent_run_error, tc),
             })}
           </p>
         ) : null}

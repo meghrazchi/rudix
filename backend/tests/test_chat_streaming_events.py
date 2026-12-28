@@ -277,19 +277,26 @@ def _padded_answer(prompt: str) -> str:
     return json.dumps(payload)
 
 
+@pytest.mark.parametrize("sources", [True, False])
 async def test_normalised_answer_is_replaced(
-    db_session: AsyncSession, monkeypatch: pytest.MonkeyPatch
+    sources: bool, db_session: AsyncSession, monkeypatch: pytest.MonkeyPatch
 ) -> None:
+    monkeypatch.setattr(settings, "chat_sentence_sources_enabled", sources)
     provider = StreamingRecordingProvider(responders={"answer": _padded_answer})
     world = await make_world(db_session, monkeypatch, provider)
     socket = RecordingSocket(provider)
 
     await run_ws(world, socket)
 
-    assert socket.of("generation.replace")[0]["payload"] == {
-        "text": TEXT_A,
-        "reason": "normalisation",
-    }
+    if sources:  # the marker filter streams the final text, so nothing is replaced
+        assert "generation.replace" not in socket.names()
+        streamed = [event["payload"]["text"] for event in socket.of("generation.delta")]
+        assert "".join(streamed) == TEXT_A
+    else:
+        assert socket.of("generation.replace")[0]["payload"] == {
+            "text": TEXT_A,
+            "reason": "normalisation",
+        }
     assert _final(socket)["payload"]["answer"] == TEXT_A
 
 

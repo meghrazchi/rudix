@@ -348,3 +348,18 @@ async def test_uncacheable_runs_are_not_stored(
 
     ctx.cache.answer_lookup = None
     await store_answer_in_cache(ctx)
+
+
+async def test_sentence_sources_come_back_with_the_cached_answer(
+    db_session: AsyncSession, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    install_fake_redis(monkeypatch)
+    world = await make_world(db_session, monkeypatch)
+    first = await run_pipeline(db_session, world.principal)
+    second = await run_pipeline(db_session, world.principal)
+    assert second.cache.answer_hit is not None
+    ranges = second.generation.source_ranges
+    assert ranges and ranges == first.generation.source_ranges
+    assert {chunk for item in ranges for chunk in item.chunk_ids} <= {
+        str(citation.chunk_id) for citation in second.generation.citations
+    }

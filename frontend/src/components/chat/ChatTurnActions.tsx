@@ -131,7 +131,6 @@ export function ChatTurnActions({
       {answered ? (
         <button
           type="button"
-          aria-label={tc("explainAnswer")}
           aria-expanded={view.isTrustPanelOpen}
           onClick={() => handlers.toggleTrustPanel(messageId)}
           className="app-focus text-app-ink-muted hover:bg-app-muted hover:text-app-ink ms-1 inline-flex h-7 items-center gap-1.5 rounded-lg px-2 text-sm transition-colors"

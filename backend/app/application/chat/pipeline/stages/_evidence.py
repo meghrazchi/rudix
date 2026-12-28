@@ -4,6 +4,7 @@ Source freshness filtering and trust boosting (F297/F311), table-aware boosting 
 OCR quality downranking (F299), in the order ``query_chat`` applied them.
 """
 
+from dataclasses import dataclass
 from functools import partial
 from typing import Any
 
@@ -27,20 +28,37 @@ def _profile_config(ctx: ChatContext) -> RagProfileConfig | None:
     return RagProfileConfig.model_validate(dict(rag_profile.config))
 
 
+@dataclass(frozen=True)
+class FreshnessRules:
+    """The RAG profile's freshness settings; the defaults without a profile are safe."""
+
+    boost: bool = True
+    exclude_deprecated: bool = True
+    exclude_expired: bool = True
+    stale_threshold_days: int | None = None
+
+
+def freshness_rules(ctx: ChatContext) -> FreshnessRules:
+    profile_cfg = _profile_config(ctx)
+    if profile_cfg is None:
+        return FreshnessRules()
+    return FreshnessRules(
+        profile_cfg.freshness_boost_enabled,
+        profile_cfg.exclude_deprecated_docs,
+        profile_cfg.exclude_expired_docs,
+        profile_cfg.stale_threshold_days,
+    )
+
+
 async def apply_freshness(ctx: ChatContext, db_session: AsyncSession) -> None:
-    """Source freshness filtering and trust-score boosting (F297). Defaults are safe."""
+    """Source freshness filtering and trust-score boosting (F297)."""
     ret = ctx.retrieval
     freshness = ctx.deps.source_freshness_service
-    boost_enabled = True
-    exclude_deprecated = True
-    exclude_expired = True
-    stale_threshold_days: int | None = None
-    profile_cfg = _profile_config(ctx)
-    if profile_cfg is not None:
-        boost_enabled = profile_cfg.freshness_boost_enabled
-        exclude_deprecated = profile_cfg.exclude_deprecated_docs
-        exclude_expired = profile_cfg.exclude_expired_docs
-        stale_threshold_days = profile_cfg.stale_threshold_days
+    rules = freshness_rules(ctx)
+    boost_enabled = rules.boost
+    exclude_deprecated = rules.exclude_deprecated
+    exclude_expired = rules.exclude_expired
+    stale_threshold_days = rules.stale_threshold_days
     ret.freshness_stale_threshold_days = stale_threshold_days
 
     ret.freshness_filter_enabled = boost_enabled or exclude_deprecated or exclude_expired
@@ -52,6 +70,7 @@ async def apply_freshness(ctx: ChatContext, db_session: AsyncSession) -> None:
         document_ids=unique_doc_ids,
         organization_id=ctx.request.organization_id,
     )
+    ret.trust_docs = list(trust_docs)
     ret.freshness_trust_map = freshness.build_trust_map(trust_docs)  # type: ignore[arg-type]
 
     if exclude_deprecated or exclude_expired:
@@ -137,13 +156,14 @@ async def apply_ocr_quality(ctx: ChatContext, db_session: AsyncSession) -> None:
     ocr = ctx.deps.ocr_quality_service
     ret.ocr_quality_downranking_enabled = True
     ocr_doc_ids = list({chunk.document_id for chunk in ret.retrieved_chunks})
-    ocr_docs: list[
-        Any
-    ] = await ctx.deps.document_repository_for_trust.get_documents_by_ids_for_trust(
-        db_session,
-        document_ids=ocr_doc_ids,
-        organization_id=ctx.request.organization_id,
-    )
+    # The freshness step just read the same documents.
+    ocr_docs: list[Any] = [doc for doc in ret.trust_docs if doc.id in ocr_doc_ids]
+    if not ret.freshness_filter_enabled:
+        ocr_docs = await ctx.deps.document_repository_for_trust.get_documents_by_ids_for_trust(
+            db_session,
+            document_ids=ocr_doc_ids,
+            organization_id=ctx.request.organization_id,
+        )
     ret.ocr_docs = ocr_docs
     ret.ocr_quality_map = ocr.build_quality_map(ocr_docs)
     if not ret.ocr_quality_map:

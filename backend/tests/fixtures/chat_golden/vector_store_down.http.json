@@ -63,6 +63,7 @@
           "agreement_level": "full",
           "conflict_count": 0,
           "conflict_summary": null,
+          "conflict_summary_code": null,
           "conflicting_document_ids": [],
           "detected": false,
           "preferred_document_ids": []
@@ -78,6 +79,7 @@
           "extraction_warning_count": 0,
           "processing_warning_count": 0,
           "table_low_confidence_count": 0,
+          "warning_items": [],
           "warning_reasons": []
         },
         "freshness": {
@@ -89,6 +91,7 @@
           "stale_count": 0,
           "unreviewed_count": 0,
           "warning": false,
+          "warning_items": [],
           "warning_reason": null,
           "warning_reasons": []
         },
@@ -234,6 +237,10 @@
           "override_source": null
         },
         "schema_version": "1",
+        "sentence_sources": {
+          "length": 60,
+          "ranges": []
+        },
         "stage_degradations": [],
         "stage_skips": [
           {
@@ -325,6 +332,7 @@
     "conflict_detected": false,
     "conflict_pairs": [],
     "conflict_summary": null,
+    "conflict_summary_code": null,
     "conflicting_document_ids": [],
     "debug": {
       "answer_language_used": null,
@@ -438,7 +446,9 @@
     "policy_violated_rules": [],
     "policy_warning_flags": [],
     "preferred_document_ids": [],
+    "sentence_sources": [],
     "source_freshness_warning": false,
+    "source_freshness_warning_code": null,
     "source_freshness_warning_reason": null,
     "verification_failed": false
   },

@@ -28,6 +28,7 @@ from app.core.cache_batch import read_many, write_many
 from app.core.config import settings
 from app.domains.chat.schemas.chat import ChatCitationResponse
 from app.domains.chat.services.confidence_service import ConfidenceExplanation
+from app.domains.chat.services.sentence_sources import SentenceLink
 
 NAMESPACE_ANSWER: Final = "chat_answer"
 NAMESPACE_ANSWER_SEMANTIC: Final = "chat_answer_semantic"
@@ -44,6 +45,8 @@ class CachedAnswer(BaseModel):
     # Feeds the AI policy post-check (``stale_source_count``) on a hit.
     stale_source_count: int = 0
     generated_at: datetime
+    # Entries of an earlier version have none.
+    sentence_links: list[SentenceLink] | None = None
 
 
 class SemanticEntry(BaseModel):

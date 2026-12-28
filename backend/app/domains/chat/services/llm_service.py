@@ -52,6 +52,12 @@ from app.domains.chat.services.answer_stream import (
 )
 from app.domains.chat.services.aux_llm import AuxCallUsage
 from app.domains.chat.services.prompt_cache import cacheable_request
+from app.domains.chat.services.source_markers import (
+    MarkerSpec,
+    SourceMark,
+    cut_marks,
+    take_out_markers,
+)
 from app.rate_limit.concurrency import ProviderBusyError
 
 if TYPE_CHECKING:
@@ -101,6 +107,8 @@ class LLMAnswerResult:
     cache_write_tokens: int = 0
     # R12-06: helper-model calls that repaired a malformed answer (empty without one).
     repair_usage: tuple[AuxCallUsage, ...] = ()
+    # The source markers taken out of ``answer``; ``None`` when the prompt asked for none.
+    source_marks: tuple[SourceMark, ...] | None = None
 
 
 _TRANSIENT_PROVIDER_ERRORS = (
@@ -381,13 +389,19 @@ class LLMService:
 
         raise TransientLLMServiceError("LLM request failed after retries")
 
-    def _normalise_answer(self, parsed: ParsedLLMOutput) -> tuple[str, bool, list[ParsedCitation]]:
+    def _normalise_answer(
+        self, parsed: ParsedLLMOutput, source_markers: MarkerSpec | None = None
+    ) -> tuple[str, bool, list[ParsedCitation], tuple[SourceMark, ...] | None]:
         answer = parsed.answer.replace("\x00", "").strip()
+        marks: tuple[SourceMark, ...] | None = None
+        if source_markers is not None:
+            answer, marks = take_out_markers(answer, source_markers)
         if len(answer) > self.max_answer_chars:
             answer = answer[: self.max_answer_chars].strip()
+            marks = cut_marks(marks, len(answer)) if marks is not None else None
         if not answer:
-            return "", True, []
-        return answer, parsed.not_found, parsed.citations
+            return "", True, [], marks
+        return answer, parsed.not_found, parsed.citations, marks
 
     def _build_result(
         self,
@@ -404,9 +418,10 @@ class LLMService:
         fallback_reason: str | None = None,
         cost_metadata: Mapping[str, Any] | None = None,
         citation_refs: Mapping[str, ParsedCitation] | None = None,
+        source_markers: MarkerSpec | None = None,
         repair_usage: tuple[AuxCallUsage, ...] = (),
     ) -> LLMAnswerResult:
-        answer, not_found, citations = self._normalise_answer(parsed)
+        answer, not_found, citations, source_marks = self._normalise_answer(parsed, source_markers)
         if citation_refs is not None:
             citations = resolve_citation_refs(citations, citation_refs)
         return LLMAnswerResult(
@@ -437,6 +452,7 @@ class LLMService:
             cached_prompt_tokens=response.cached_prompt_tokens,
             cache_write_tokens=response.cache_write_tokens,
             repair_usage=repair_usage,
+            source_marks=source_marks,
         )
 
     async def generate_answer(
@@ -447,17 +463,20 @@ class LLMService:
         system_message: str | None = None,
         prompt_cache_key: str | None = None,
         citation_refs: Mapping[str, ParsedCitation] | None = None,
+        source_markers: MarkerSpec | None = None,
         repair_profile: ResolvedTaskProfile | None = None,
     ) -> LLMAnswerResult:
         """``system_message`` set sends the cache layout (R12-04): that static message is a
         cache breakpoint and ``prompt`` holds the per-request part. ``citation_refs`` (R12-05,
-        lean prompt) joins the full citations back onto the model's short references."""
+        lean prompt) joins the full citations back onto the model's short references.
+        ``source_markers``: the markers the prompt asks for; they never leave this service."""
         return await self._answer(
             prompt=prompt,
             resolved_profile=resolved_profile,
             system_message=system_message,
             prompt_cache_key=prompt_cache_key,
             citation_refs=citation_refs,
+            source_markers=source_markers,
             repair_profile=repair_profile,
         )
 
@@ -472,6 +491,7 @@ class LLMService:
         system_message: str | None = None,
         prompt_cache_key: str | None = None,
         citation_refs: Mapping[str, ParsedCitation] | None = None,
+        source_markers: MarkerSpec | None = None,
         repair_profile: ResolvedTaskProfile | None = None,
     ) -> LLMAnswerResult:
         """``generate_answer`` with the answer text streamed to ``on_text`` (R05-03).
@@ -489,10 +509,12 @@ class LLMService:
                 on_reset=on_reset,
                 progress=progress if progress is not None else StreamProgress(),
                 provider_key="",
+                source_markers=source_markers,
             ),
             system_message=system_message,
             prompt_cache_key=prompt_cache_key,
             citation_refs=citation_refs,
+            source_markers=source_markers,
             repair_profile=repair_profile,
         )
 
@@ -505,6 +527,7 @@ class LLMService:
         system_message: str | None = None,
         prompt_cache_key: str | None = None,
         citation_refs: Mapping[str, ParsedCitation] | None = None,
+        source_markers: MarkerSpec | None = None,
         repair_profile: ResolvedTaskProfile | None = None,
     ) -> LLMAnswerResult:
         # R11-10: the calls are traced as this profile's task, costed at its rates.
@@ -518,6 +541,7 @@ class LLMService:
                 system_message=system_message,
                 prompt_cache_key=prompt_cache_key,
                 citation_refs=citation_refs,
+                source_markers=source_markers,
                 repair_profile=repair_profile,
             )
 
@@ -530,6 +554,7 @@ class LLMService:
         system_message: str | None = None,
         prompt_cache_key: str | None = None,
         citation_refs: Mapping[str, ParsedCitation] | None = None,
+        source_markers: MarkerSpec | None = None,
         repair_profile: ResolvedTaskProfile | None = None,
     ) -> LLMAnswerResult:
         if not settings.feature_enable_llm:
@@ -630,6 +655,7 @@ class LLMService:
                 fallback_to=fallback_key,
                 fallback_reason=fallback_reason,
                 citation_refs=citation_refs,
+                source_markers=source_markers,
                 repair_usage=collect_repair_usage(repair),
             )
 
@@ -642,5 +668,6 @@ class LLMService:
             provider_key=primary_provider_key,
             cost_metadata=resolved_profile.cost_metadata if resolved_profile is not None else None,
             citation_refs=citation_refs,
+            source_markers=source_markers,
             repair_usage=collect_repair_usage(repair),
         )

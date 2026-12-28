@@ -116,6 +116,7 @@
           "agreement_level": "full",
           "conflict_count": 0,
           "conflict_summary": null,
+          "conflict_summary_code": null,
           "conflicting_document_ids": [],
           "detected": false,
           "preferred_document_ids": []
@@ -131,6 +132,7 @@
           "extraction_warning_count": 0,
           "processing_warning_count": 0,
           "table_low_confidence_count": 0,
+          "warning_items": [],
           "warning_reasons": []
         },
         "freshness": {
@@ -142,6 +144,7 @@
           "stale_count": 0,
           "unreviewed_count": 0,
           "warning": false,
+          "warning_items": [],
           "warning_reason": null,
           "warning_reasons": []
         },
@@ -301,6 +304,18 @@
           "override_source": null
         },
         "schema_version": "1",
+        "sentence_sources": {
+          "length": 46,
+          "ranges": [
+            {
+              "chunk_ids": [
+                "<chunk:a>"
+              ],
+              "end": 46,
+              "start": 0
+            }
+          ]
+        },
         "stage_degradations": [],
         "stage_skips": [
           {
@@ -558,7 +573,8 @@
         "citations",
         "confidence_category",
         "confidence_score",
-        "not_found"
+        "not_found",
+        "sentence_sources"
       ]
     },
     {
@@ -585,7 +601,7 @@
   "provider_calls": [
     {
       "kind": "answer",
-      "prompt_sha256": "9bba5cba51ca7481a797e1ca6a481f32ac449a202c2d2df2c190360644df9690"
+      "prompt_sha256": "dded6b13588931b4fb006f22c385e2df0bc8df3911c6a5471c07cfb5cdbb8b45"
     },
     {
       "kind": "verifier",
@@ -684,6 +700,7 @@
     "conflict_detected": false,
     "conflict_pairs": [],
     "conflict_summary": null,
+    "conflict_summary_code": null,
     "conflicting_document_ids": [],
     "debug": {
       "answer_language_used": null,
@@ -799,7 +816,17 @@
     "policy_violated_rules": [],
     "policy_warning_flags": [],
     "preferred_document_ids": [],
+    "sentence_sources": [
+      {
+        "citation_numbers": [
+          1
+        ],
+        "end": 46,
+        "start": 0
+      }
+    ],
     "source_freshness_warning": false,
+    "source_freshness_warning_code": null,
     "source_freshness_warning_reason": null,
     "verification_failed": true
   },

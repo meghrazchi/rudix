@@ -35,7 +35,7 @@ class FakeLLM:
         self.items = list(items)
         self.calls = 0
 
-    async def generate_answer(self, *, prompt: str, resolved_profile: Any = None) -> Any:
+    async def generate_answer(self, *, prompt: str, resolved_profile: Any = None, **_: Any) -> Any:
         self.calls += 1
         item = self.items.pop(0)
         if isinstance(item, Exception):

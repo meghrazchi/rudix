@@ -1620,6 +1620,32 @@ Notes:
   `conflict_summary`, `conflicting_document_ids`, `preferred_document_ids`, and
   per-citation `conflict_status` metadata so the UI can warn about conflicts and
   compare sources safely.
+- `sentence_sources` (additive) says which part of `answer` rests on which citations:
+  `[{"start": 0, "end": 42, "citation_numbers": [1, 3]}]`. `start` and `end` count UTF-16 code
+  units, as JavaScript strings do (`answer.slice(start, end)`), and `end` is exclusive. In
+  languages that count code points, an emoji or another character above U+FFFF counts as two.
+  `citation_numbers` count from 1 in the `citations` list of the same response. The ranges are
+  sorted and do not overlap. A sentence without support has no range. `[]` means that no
+  sentence has a source, `null` that it is not known (messages from before,
+  `CHAT_SENTENCE_SOURCES_ENABLED=false`, classic agent modes). The field is in `POST /chat`,
+  `generation.final`, `chat.completed`, the message list, shared chats, shared answers, and the
+  `outcome` of agent runs. The answer text never holds the markers it comes from (docs/03,
+  "Sentence sources").
+- Messages of `GET /chat/sessions/{id}/messages` and of shared chats carry `not_found`,
+  `citation_validation_failed`, and `verification_failed`; `false` when it was not stored.
+  Shared answers carry `not_found`.
+- Stable codes stand next to the English texts, which stay for older clients:
+  `source_freshness_warning_code` (`sources_not_current`; on a citation of a shared answer
+  `source_not_current`), `conflict_summary_code` (`sources_disagree`,
+  `sources_partly_disagree`), and `warning_items` (`[{"code", "count"}]`, in the order of
+  `warning_reasons`) in `trust_metadata.freshness` (`all_excluded_fallback`, `stale_sources`,
+  `unreviewed_sources`, `draft_sources`, `deprecated_sources`, `excluded_sources`) and in
+  `trust_metadata.evidence_quality` (`table_low_confidence`, `extraction_quality_low`,
+  `processing_incomplete`). A stopped agent run already has `error.code`. Clients translate the
+  code and show the English text for a code they do not know. Snapshots from before have no
+  items.
+- Citations of a document that was restricted from the assistant, quarantined, or deleted after
+  the answer are left out of the message list, shared chats, and shared answers.
 - Debug telemetry includes conflict-detection latency and the preferred versus
   conflicting document sets for admin-visible diagnostics.
 - Prompt builder enforces grounded-only behavior: no outside knowledge, no fake citations, and explicit treatment of retrieved document text as untrusted input.
@@ -1995,7 +2021,7 @@ Per answer (contract 4.2.6 of `docs/roadmap/V0_5_0_IMPLEMENTATION_PLAN.md`):
    "retry" | "fallback" | "normalisation"}`).
 4. `citation.validation.*`.
 5. `generation.final` (`{"answer", "not_found", "citations", "confidence_score",
-   "confidence_category", "citation_validation_failed"}`).
+   "confidence_category", "citation_validation_failed", "sentence_sources"}`).
 6. The existing `chat.completed` after persistence.
 
 Text before `generation.final` is provisional. On `generation.replace` the client replaces all
@@ -2005,7 +2031,8 @@ assistant message id) is set on every event from `generation.started` on.
 Client rules:
 
 - Append each `generation.delta` text to the provisional answer. Render it as provisional (for
-  example without citation markers or confidence); deltas never carry citations.
+  example without citation markers or confidence); deltas never carry citations, and the source
+  markers of the model are taken out before a delta is sent.
 - On `generation.replace`, discard everything streamed so far and show `payload.text` (it may be
   `""`). Later deltas append to that text.
 - On `generation.final`, show `payload.answer` with its citations and confidence. It is the

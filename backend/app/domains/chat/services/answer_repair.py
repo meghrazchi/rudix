@@ -34,6 +34,7 @@ from app.domains.ai.providers.protocols import (
 from app.domains.chat.services.answer_output import ParsedLLMOutput
 from app.domains.chat.services.aux_llm import AuxCallUsage, AuxRoute, usage_from_response
 from app.domains.chat.services.prompt_cache import untrusted_completion_request
+from app.domains.chat.services.source_markers import marker_like
 from app.domains.chat.services.untrusted_context import (
     neutralise_markers,
     new_context_boundary,
@@ -223,7 +224,10 @@ def _normalise_ref(value: str) -> str:
 
 def accept_repair(raw_text: str, repaired: ParsedLLMOutput) -> bool:
     """True when every chunk the repaired answer cites is one the malformed output cites
-    (whole references, compared after the normalisation citation resolution applies)."""
+    (whole references, compared after the normalisation citation resolution applies), and
+    its text has no source marker that the malformed output lacks."""
+    if not marker_like(repaired.answer) <= marker_like(raw_text):
+        return False
     cited = {_normalise_ref(m) for m in _CITED_CHUNK_RE.findall(raw_text)}
     return all(c.chunk_id and _normalise_ref(c.chunk_id) in cited for c in repaired.citations)
 

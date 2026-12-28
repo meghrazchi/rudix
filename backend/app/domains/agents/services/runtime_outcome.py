@@ -74,6 +74,7 @@ def build_outcome(*, context: _RuntimeContext) -> AgentRuntimeOutcome:
         if isinstance(output.get("confidence"), dict)
         else {},
         not_found=bool(output.get("not_found", False)),
+        sentence_sources=output.get("sentence_sources"),
         mode=context.mode,
         budget_reached=context.budget_reached,
     )

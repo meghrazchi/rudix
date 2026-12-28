@@ -32,6 +32,7 @@ os.environ.setdefault("AUTH_PROVIDER", "clerk")
 from sqlalchemy.ext.asyncio import AsyncSession
 
 import app.models  # noqa: F401  # register all mappers for relationship resolution
+from app.domains.chat.services.code_search import codes_in, search_codes
 from app.domains.chat.services.keyword_retrieval_service import KeywordRetrievalService
 from app.models.document import Document, DocumentChunk
 from app.models.enums import DocumentStatus
@@ -222,3 +223,44 @@ async def test_no_lexical_match_returns_empty(pg_session: AsyncSession) -> None:
 
     assert await _search(pg_session, f"nomatch{uuid4().hex[:10]}", org.id) == []
     assert await _search(pg_session, "   ", org.id) == []
+
+
+@pytest.mark.parametrize(
+    ("code", "text"),
+    [
+        ("E-4107", "Error E-4107: the pump is blocked."),
+        ("E-4107", "Pump blocked (E-4107)."),
+        ("E-4107", "| E-4107 | pump | blocked |"),
+        ("e-4107", "ERROR E-4107\nThe pump is blocked."),
+        ("INV/2024/0117", "Invoice INV/2024/0117, due in 30 days."),
+        ("INV-2024-0117", "Invoice no. INV-2024-0117."),
+        ("PO_2024_17", "Order PO_2024_17 was sent."),
+        ("AB12", "Room AB12 is closed."),
+        ("7.2.10", "Section 7.2.10 covers notice."),
+        ("4500017", "Order 4500017, line 3"),
+        ("RX-200.4", "Part RX-200.4 fits."),
+    ],
+)
+async def test_code_search_finds_codes_as_they_are_written(
+    pg_session: AsyncSession, code: str, text: str
+) -> None:
+    """PostgreSQL splits codes its own way; the code search must still find the passage."""
+    org, user = await _org(pg_session)
+    other_org, other_user = await _org(pg_session)
+    document = await _document(pg_session, org, user)
+    wanted = await _chunk(pg_session, document, text)
+    await _chunk(pg_session, document, "Error E-4108: the valve is open.", chunk_index=1)
+    await _chunk(pg_session, await _document(pg_session, other_org, other_user), text)
+
+    assert codes_in(f"What is {code}?") == [code]
+    hits = await search_codes(
+        _service,
+        codes=[code],
+        session=pg_session,
+        organization_id=org.id,
+        document_ids=None,
+        top_k=10,
+        index_versions=["v1"],
+        query_language="en",
+    )
+    assert [hit.chunk_id for hit in hits] == [wanted.id]

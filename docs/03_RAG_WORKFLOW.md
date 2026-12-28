@@ -1048,7 +1048,23 @@ profile or the environment defaults.
 
 ### Stage 1: Vector retrieval
 
-Qdrant returns top 20 similar chunks.
+Qdrant returns the top 20 similar chunks (`RETRIEVAL_INITIAL_TOP_K` without a reranker, else
+the reranker's input limit). The access, freshness and quality filters run on them, so the
+answer still has its `final_top_k` passages when some are dropped.
+
+- **Codes.** Embedding models place "E-4107" and "E-4108" almost at the same spot. When the
+  question names a code (letters and digits, at least four characters; not a year, not an amount
+  such as "30days"; at most three), the keyword search looks for exactly that code while the
+  question is embedded (`CHAT_CODE_SEARCH_ENABLED`, default on). No model call; one keyword query
+  per code, in the same organization, document and index version scope. Hits must contain the code
+  as a whole, are fused with the vector results by reciprocal rank, and pass every later filter.
+  A code that fills the whole result is ignored. A failure leaves the vector results.
+- **Replaced files.** A file marked `deprecated`, `superseded`, `archived` or `expired` through
+  `trust_status` counts as withdrawn even while `review_status` keeps its default `current`.
+  When dropping such files leaves fewer than `final_top_k` passages, one more vector search runs
+  with the same vector and without them. If every first hit was replaced, a new passage needs to
+  come from the file that replaced one of them (`superseded_by_document_id`), or to be as near as
+  that or 80 percent of the best old one; otherwise the old passages stay, with their warning.
 
 Parallel retrieval fan-out runs safe branches together when available:
 
@@ -1285,7 +1301,9 @@ Reranker and single flight:
 - The LLM listwise reranker asks for scores keyed by chunk UUID within `max(64, 8 x batch)`
   output tokens. For five or more candidates in a batch no valid answer fits, so a provider
   that enforces `max_tokens` cuts it and the vector order is used, after a paid call. A server
-  that ignores the cap returns usable scores.
+  that ignores the cap returns usable scores. Once a provider has reported such a cut, the same
+  organization, provider and model are not asked again for an hour (in each process): the same
+  vector order, without the wait and the tokens. The next cut costs one question again.
   `RERANK_SKIP_IMPOSSIBLE_OUTPUT_ENABLED` (default `false`, on in `balanced` and `economy`)
   skips the call: the same order for less behind a cap, but a lost rerank on a server that
   ignores it, so set it to `false` explicitly there. `RERANK_COMPACT_PROMPT_ENABLED` (default
@@ -1502,6 +1520,48 @@ Each citation should include:
 The page is the page of the quote, not the main page of a chunk that spans several, and is
 `null` for files without pages. How the quote is found, placed, and marked is described in
 [24_CITATION_PREVIEW_ARCHITECTURE.md](./24_CITATION_PREVIEW_ARCHITECTURE.md).
+
+### Sentence sources
+
+Every answer says which of its sentences rest on which citations (`sentence_sources`, docs/07).
+
+How the link is found:
+
+1. The answer prompt asks the model to write a short marker behind each supported sentence,
+   list item, or table row: `[[c1]]` for the first context block. The rule is added in code, so
+   prompts edited by an organization have it too. It costs about 80 input tokens per answer (70
+   with the lean prompt) and about 4 output tokens per marker.
+2. The server takes the markers out, with the same code while the answer streams and in the
+   finished text. A marker that is split between two pieces of the stream is held back until it
+   is complete. Stored messages, exports, shares, saved answers, caches, agents, and bots only
+   ever see the clean text. Plain numbers such as `[1]`, which some models write whatever they
+   are asked, are taken out too, unless that number stands in the context or the question.
+3. A marker counts only when it names a block that was sent and that became a citation of the
+   answer, and when the words do not speak against it: a number or a term that only another
+   block has moves or removes the link. A claim that the grounded verifier judged decides before
+   the marker does.
+4. A sentence without a usable marker is compared with the cited passages. Only a passage that
+   holds nearly all of its words and all of its numbers is linked. A model that ignores the rule
+   therefore still gets some numbers and no wrong ones on our examples.
+5. A sentence without support gets no entry. A not-found answer has none.
+
+Document text cannot create a link. The letter of the marker is chosen so that no marker with it
+occurs in the question, the file names, or the retrieved text; text that only looks like a
+marker is an ordinary part of the answer.
+
+The links are stored with the message in `trust_metadata_json` (`sentence_sources`: length of
+the text, ranges, and chunk ids), so there is no migration. The numbers are worked out when the
+message is read, from the citations that the reader still gets. A document that was restricted
+from the assistant, quarantined, or deleted later disappears from the citations and from the
+numbers. Messages from before have `null`, and the interface falls back to the words of the
+verified claims.
+
+Limits: classic agent runs (not `tool_loop`) return `null`. An answer that an agent tool wrote
+and the run keeps is linked by the verifier and the words only. How well a model follows the
+rule must be checked with that model; `scripts/measure_sentence_sources.py` measures only what
+the server makes of good, plain, missing, and wrong markers (docs/12).
+
+`CHAT_SENTENCE_SOURCES_ENABLED=false` sends the prompt without the rule and returns `null`.
 
 ## Confidence score
 

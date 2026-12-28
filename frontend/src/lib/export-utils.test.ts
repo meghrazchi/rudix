@@ -96,6 +96,18 @@ describe("turnsFromMessages", () => {
   });
 });
 
+describe("sentence sources", () => {
+  it("are kept for the shared page and leave the export text alone", () => {
+    const sentence_sources = [{ start: 0, end: 2, citation_numbers: [1] }];
+    const [shared] = turnsFromMessages([
+      { role: "user", content: "Q", created_at: "t1" },
+      { role: "assistant", content: "A.", created_at: "t2", sentence_sources },
+    ] as unknown as ChatSessionMessageResponse[]);
+    expect(shared.sentence_sources).toBe(sentence_sources);
+    expect(formatAnswerAsMarkdown(shared)).toBe("A.");
+  });
+});
+
 describe("browser helpers", () => {
   afterEach(() => {
     vi.restoreAllMocks();

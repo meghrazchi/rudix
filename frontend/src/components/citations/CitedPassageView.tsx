@@ -7,23 +7,26 @@ import { useTranslations } from "next-intl";
 
 import { SkeletonBlock } from "@/components/states/SkeletonBlock";
 import {
-  getDocumentPassage,
-  type DocumentPassageResponse,
-} from "@/lib/api/documents";
-import { queryKeys } from "@/lib/api/query";
+  passageQuery,
+  type PassageRef,
+} from "@/components/citations/passage-query";
+import type { DocumentPassageResponse } from "@/lib/api/documents";
 
 /** Characters of the source shown before and after the quote. */
 const CONTEXT_CHARS = 280;
 
-export type CitedPassageProps = {
-  documentId: string;
-  chunkId: string;
-  /** The citation's offsets in its chunk; null when the exact place is not known. */
-  start?: number | null;
-  end?: number | null;
+/** About one line of the narrow panel, to keep the place of text on its way. */
+const CHARS_PER_LINE = 55;
+
+export type CitedPassageProps = PassageRef & {
   /** The quote stored with the citation, shown when the source cannot be. */
   snippet?: string | null;
+  /** The page stored with the citation, shown until the source answers. */
+  page?: number | null;
 };
+
+const MARK_CLASS =
+  "bg-app-accent-soft text-app-ink rounded box-decoration-clone px-0.5";
 
 type PassagePage = DocumentPassageResponse["pages"][number];
 
@@ -65,9 +68,7 @@ function PassageText({ passage }: { passage: DocumentPassageResponse }) {
       className="border-app-accent text-app-ink-muted border-s-2 ps-4 text-start text-sm leading-relaxed whitespace-pre-line"
     >
       {before}
-      <mark className="bg-app-accent-soft text-app-ink rounded box-decoration-clone px-0.5">
-        {quote}
-      </mark>
+      <mark className={MARK_CLASS}>{quote}</mark>
       {after}
     </blockquote>
   );
@@ -129,6 +130,64 @@ function PageView({
   );
 }
 
+/** The stored quote, at once and where it will stay when its context arrives. */
+function LoadingPassage({
+  start,
+  end,
+  snippet,
+  page,
+}: Pick<CitedPassageProps, "start" | "end" | "snippet" | "page">) {
+  const t = useTranslations("chat.citationPreview.passage");
+  const linesBefore = Math.ceil(
+    Math.min(start ?? 0, CONTEXT_CHARS) / CHARS_PER_LINE,
+  );
+  const placeKnown = start != null && end != null;
+  return (
+    <div className="space-y-3" aria-busy="true">
+      {page != null ? (
+        <p className="text-app-ink-muted text-start text-xs">
+          {t("page", { page })}
+        </p>
+      ) : null}
+      {snippet ? (
+        <blockquote
+          dir="auto"
+          className={`${placeKnown ? "border-app-accent" : "border-app-border"} text-app-ink border-s-2 ps-4 text-start text-sm leading-relaxed whitespace-pre-line`}
+        >
+          <SkeletonLines count={linesBefore} />
+          {placeKnown ? (
+            <mark className={MARK_CLASS}>{joinWrappedLines(snippet)}</mark>
+          ) : (
+            joinWrappedLines(snippet)
+          )}
+          <SkeletonLines count={placeKnown ? 2 : 0} />
+        </blockquote>
+      ) : (
+        <SkeletonBlock rows={4} />
+      )}
+      {page != null ? (
+        <div
+          aria-hidden="true"
+          className="bg-app-muted h-96 animate-pulse rounded-lg motion-reduce:animate-none"
+        />
+      ) : null}
+    </div>
+  );
+}
+
+/** Grey lines as high as the text that will take their place. */
+function SkeletonLines({ count }: { count: number }) {
+  return Array.from({ length: count }, (_, line) => (
+    <span
+      key={line}
+      aria-hidden="true"
+      className="flex h-[1.625em] items-center"
+    >
+      <span className="bg-app-muted h-2.5 w-full animate-pulse rounded motion-reduce:animate-none" />
+    </span>
+  ));
+}
+
 /** The cited passage in its text and, for a PDF, marked on its page. */
 export function CitedPassageView({
   documentId,
@@ -136,17 +195,17 @@ export function CitedPassageView({
   start,
   end,
   snippet,
+  page,
 }: CitedPassageProps) {
   const t = useTranslations("chat.citationPreview.passage");
   const noteId = useId();
-  const query = useQuery({
-    queryKey: queryKeys.documents.passage(documentId, chunkId, start, end),
-    queryFn: ({ signal }) =>
-      getDocumentPassage(documentId, chunkId, { start, end, signal }),
-    retry: false,
-  });
+  const query = useQuery(passageQuery({ documentId, chunkId, start, end }));
 
-  if (query.isPending) return <SkeletonBlock rows={4} />;
+  if (query.isPending) {
+    return (
+      <LoadingPassage start={start} end={end} snippet={snippet} page={page} />
+    );
+  }
   if (query.isError) {
     return (
       <div className="space-y-2">

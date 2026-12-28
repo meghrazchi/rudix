@@ -384,7 +384,7 @@ test.describe("Rich answers (R05-12)", () => {
     await expect(
       page
         .getByRole("complementary")
-        .getByRole("heading", { name: "Handbook.docx", level: 3 }),
+        .getByRole("heading", { name: "Handbook.docx", level: 2 }),
     ).toBeVisible();
     expect(socket).not.toBeNull();
   });

@@ -50,30 +50,25 @@ function renderDrawer(citations: Citation[]) {
   );
 }
 
-function field(label: string): string | null | undefined {
-  return screen.getByText(label, { selector: "p" }).nextElementSibling
-    ?.textContent;
-}
-
 beforeEach(() => {
   mockedGetDocument.mockReset();
 });
 
 describe("CitationPreviewDrawer freshness derivation", () => {
   const cases: Array<[Partial<Citation>, string, string | null]> = [
-    [{ doc_review_status: "needs_review" }, "unreviewed", "Unreviewed"],
-    [{ doc_unreviewed_warning: true }, "unreviewed", "Unreviewed"],
-    [{ doc_review_status: "stale" }, "stale", "Stale"],
-    [{ doc_stale_warning: true }, "stale", "Stale"],
-    [{ doc_review_status: "expired" }, "expired", "Expired"],
-    [{ source_trust_status: "deleted" }, "expired", "Expired"],
-    [{ source_trust_status: "expired" }, "expired", "Expired"],
-    [{ doc_expired_warning: true }, "expired", "Expired"],
-    [{ doc_review_status: "archived" }, "deprecated", "Deprecated"],
-    [{ source_trust_status: "deprecated" }, "deprecated", "Deprecated"],
-    [{ source_trust_status: "superseded" }, "deprecated", "Deprecated"],
-    [{ source_trust_status: "revoked" }, "deprecated", "Deprecated"],
-    [{ doc_deprecated_warning: true }, "deprecated", "Deprecated"],
+    [{ doc_review_status: "needs_review" }, "unreviewed", "Not checked yet"],
+    [{ doc_unreviewed_warning: true }, "unreviewed", "Not checked yet"],
+    [{ doc_review_status: "stale" }, "stale", "May be out of date"],
+    [{ doc_stale_warning: true }, "stale", "May be out of date"],
+    [{ doc_review_status: "expired" }, "expired", "No longer valid"],
+    [{ source_trust_status: "deleted" }, "expired", "No longer valid"],
+    [{ source_trust_status: "expired" }, "expired", "No longer valid"],
+    [{ doc_expired_warning: true }, "expired", "No longer valid"],
+    [{ doc_review_status: "archived" }, "deprecated", "Replaced"],
+    [{ source_trust_status: "deprecated" }, "deprecated", "Replaced"],
+    [{ source_trust_status: "superseded" }, "deprecated", "Replaced"],
+    [{ source_trust_status: "revoked" }, "deprecated", "Replaced"],
+    [{ doc_deprecated_warning: true }, "deprecated", "Replaced"],
     [{ source_trust_status: "draft" }, "draft", "Draft"],
     [{ source_trust_status: "trusted" }, "current", "Current"],
     [{ source_trust_status: "current" }, "current", "Current"],
@@ -81,13 +76,12 @@ describe("CitationPreviewDrawer freshness derivation", () => {
     [{ source_trust_status: "uploaded" }, "-", null],
   ];
 
-  it.each(cases)("maps %o to %s", (overrides, state, badge) => {
+  it.each(cases)("maps %o to %s", (overrides, _state, badge) => {
     pendingDocument();
     renderDrawer([cite(overrides)]);
 
-    expect(field("Freshness")).toBe(state);
     if (badge) {
-      expect(screen.getByText(badge)).toBeInTheDocument();
+      expect(screen.getAllByText(badge)[0]).toBeInTheDocument();
     } else {
       expect(screen.queryByText("Current")).not.toBeInTheDocument();
       expect(screen.queryByText("Unknown")).not.toBeInTheDocument();
@@ -107,28 +101,32 @@ describe("CitationPreviewDrawer freshness derivation", () => {
       }),
     ]);
 
-    expect(screen.getByText(/This source is expired/)).toBeInTheDocument();
     expect(
-      screen.getByText(/This source is deprecated or superseded/),
+      screen.getByText(/This file is no longer valid/),
     ).toBeInTheDocument();
+    expect(screen.getByText(/This file has been replaced/)).toBeInTheDocument();
     expect(
-      screen.getByText(/low-confidence table extraction/),
+      screen.getByText(/table could not be read reliably/),
     ).toBeInTheDocument();
-    expect(
-      screen.getByText(/had extraction quality issues/),
-    ).toBeInTheDocument();
-    expect(screen.getByText(/only partially processed/)).toBeInTheDocument();
-    expect(screen.getByText("OCR medium")).toBeInTheDocument();
+    expect(screen.getByText(/could not be read well/)).toBeInTheDocument();
+    expect(screen.getByText(/read only in part/)).toBeInTheDocument();
   });
 
-  it("warns about low OCR from document metadata and hides not_required", async () => {
+  it("warns about a file that is left out of new answers", () => {
+    pendingDocument();
+    renderDrawer([cite({ doc_is_excluded_status: true })]);
+    expect(screen.getByText(/This file has been replaced/)).toBeInTheDocument();
+  });
+
+  it("warns about low OCR from document metadata", async () => {
     mockedGetDocument.mockResolvedValue({
       ...mockDocumentDetail,
       ocr_quality_status: "low",
     });
     renderDrawer([cite({ doc_ocr_quality_status: "not_required" })]);
 
-    expect(await screen.findByText(/low-confidence OCR/)).toBeInTheDocument();
-    expect(screen.queryByText("OCR not_required")).not.toBeInTheDocument();
+    expect(
+      await screen.findByText(/scan that is hard to read/),
+    ).toBeInTheDocument();
   });
 });

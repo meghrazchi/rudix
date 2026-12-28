@@ -14,7 +14,7 @@ from app.application.ai_security.activity_sources import SharedContent, emit_sha
 from app.application.ai_security.outbound_points import check_share
 from app.application.ai_security.outbound_texts import SHARED_MESSAGES, SharedSession
 from app.application.ai_security.shared_links import shown_until
-from app.application.chat.message_citations import load_message_citations
+from app.application.chat.message_citations import load_message_citations, message_response
 from app.application.chat.pipeline.deps import default_deps
 from app.application.chat.pipeline.request_helpers import (
     _principal_user_and_org,
@@ -25,14 +25,12 @@ from app.auth.models import AuthenticatedPrincipal
 from app.core.logging import log_query_event
 from app.db.session import get_db_session
 from app.domains.chat.repositories.share import ChatShareRepository
-from app.domains.chat.schemas.chat import ChatSessionMessageResponse
 from app.domains.chat.schemas.share import (
     ChatShareListResponse,
     ChatShareResponse,
     CreateChatShareRequest,
     SharedSessionResponse,
 )
-from app.domains.chat.services.confidence_calibration import _confidence_category_from_score
 from app.interfaces.http.outbound_refusal import refuse_or_continue
 from app.models.ai_activity import AudienceKind, DestinationType
 from app.models.enums import OrganizationRole
@@ -357,16 +355,7 @@ async def get_shared_session(
         repository=chat_repository,
     )
     items = [
-        ChatSessionMessageResponse(
-            message_id=str(message.id),
-            role=message.role,
-            content=message.content,
-            confidence_score=message.confidence_score,
-            confidence_category=_confidence_category_from_score(message.confidence_score),
-            citations=shared_citations.get(message.id, []),
-            created_at=message.created_at,
-        )
-        for message in messages_orm
+        message_response(message, shared_citations.get(message.id, [])) for message in messages_orm
     ]
 
     await audit_log_service.record(

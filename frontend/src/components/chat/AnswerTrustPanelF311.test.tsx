@@ -12,7 +12,7 @@
  *  - debug panel freshness count stats
  */
 
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 
 import { AnswerTrustPanel } from "@/components/chat/AnswerTrustPanel";
@@ -211,7 +211,7 @@ function renderPanel(
 ) {
   const citation = makeCitation(citationOverrides);
   const metadata = makeMetadata([citation], freshnessOverrides);
-  return render(
+  const view = render(
     <AnswerTrustPanel
       messageId="msg-1"
       confidenceScore={0.87}
@@ -230,9 +230,14 @@ function renderPanel(
       debug={null}
       trustMetadata={metadata}
       onOpenCitation={noop}
+      showInterpretationDetails
       {...panelOverrides}
     />,
   );
+  // The sections are part of the technical view, which only admins can open.
+  const expert = screen.queryByRole("tab", { name: "Technical" });
+  if (expert) fireEvent.click(expert);
+  return view;
 }
 
 // ---------------------------------------------------------------------------
@@ -248,14 +253,14 @@ describe("freshness state badges", () => {
   it("renders Stale badge when freshness_state is stale", () => {
     renderPanel({ freshness_state: "stale", doc_stale_warning: true });
     expect(screen.getByTestId("freshness-state-badge").textContent).toMatch(
-      /stale/i,
+      "May be out of date",
     );
   });
 
   it("renders Expired badge when freshness_state is expired", () => {
     renderPanel({ freshness_state: "expired", doc_expired_warning: true });
     expect(screen.getByTestId("freshness-state-badge").textContent).toMatch(
-      /expired/i,
+      "No longer valid",
     );
   });
 
@@ -265,7 +270,7 @@ describe("freshness state badges", () => {
       doc_deprecated_warning: true,
     });
     expect(screen.getByTestId("freshness-state-badge").textContent).toMatch(
-      /deprecated/i,
+      "Replaced",
     );
   });
 
@@ -282,7 +287,7 @@ describe("freshness state badges", () => {
       doc_unreviewed_warning: true,
     });
     expect(screen.getByTestId("freshness-state-badge").textContent).toMatch(
-      /unreviewed/i,
+      "Not checked yet",
     );
   });
 
@@ -294,14 +299,14 @@ describe("freshness state badges", () => {
   it("falls back to stale badge from doc_stale_warning when freshness_state is null", () => {
     renderPanel({ freshness_state: null, doc_stale_warning: true });
     expect(screen.getByTestId("freshness-state-badge").textContent).toMatch(
-      /stale/i,
+      "May be out of date",
     );
   });
 
   it("falls back to expired badge from doc_expired_warning when freshness_state is null", () => {
     renderPanel({ freshness_state: null, doc_expired_warning: true });
     expect(screen.getByTestId("freshness-state-badge").textContent).toMatch(
-      /expired/i,
+      "No longer valid",
     );
   });
 });

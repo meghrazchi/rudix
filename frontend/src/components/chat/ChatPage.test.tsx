@@ -44,7 +44,6 @@ vi.hoisted(() => {
   // Disable WS and streaming module-level constants so tests use the REST path.
   // .env.local sets these to "true" but module constants are frozen at import time.
   process.env.NEXT_PUBLIC_CHAT_WEBSOCKET_ENABLED = "false";
-  process.env.NEXT_PUBLIC_CHAT_STREAMING_ENABLED = "false";
 });
 
 const mockNavigation = vi.hoisted(() => ({
@@ -483,32 +482,23 @@ describe("ChatPage", () => {
       .closest("button") as HTMLButtonElement;
     await userEvent.click(citationButton);
 
-    expect(await screen.findByText("Citation Details")).toBeInTheDocument();
-    expect(screen.getByText("Referenced Context")).toBeInTheDocument();
-    expect(screen.getByText("Relevance Score")).toBeInTheDocument();
-    expect(screen.getByText("58.0%")).toBeInTheDocument();
-    const referencedContext = screen
-      .getByText("Referenced Context")
-      .closest("section");
-    expect(referencedContext).not.toBeNull();
-    const citedHighlight = await within(
-      referencedContext as HTMLElement,
-    ).findByText("Policy became active in May 2026.", { selector: "mark" });
+    const source = await screen.findByRole("complementary", {
+      name: "Opened source",
+    });
+    expect(
+      within(source).getByRole("heading", { name: "policy.pdf" }),
+    ).toBeInTheDocument();
+    expect(source).not.toHaveTextContent(/score|58\.0%/i);
+    const citedHighlight = await within(source).findByText(
+      "Policy became active in May 2026.",
+      { selector: "mark" },
+    );
     expect(citedHighlight.parentElement).toHaveTextContent(
       "Introduction. Policy became active in May 2026. Review annually.",
     );
-    expect(screen.getByRole("link", { name: "Full document" })).toHaveAttribute(
-      "href",
-      "/documents/doc-indexed-1?chunk_id=chunk-1&page=2&back=%2Fchat",
-    );
-    expect(screen.getByRole("button", { name: "Share" })).toBeInTheDocument();
     expect(
-      screen.getByRole("button", { name: "Copy link" }),
-    ).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "Open source" })).toHaveAttribute(
-      "href",
-      "https://docs.example.com/policy#page=2",
-    );
+      within(source).getByRole("link", { name: "Open the file" }),
+    ).toHaveAttribute("href", "https://docs.example.com/policy#page=2");
     await userEvent.click(screen.getByRole("button", { name: "Download" }));
     await waitFor(() => {
       expect(vi.mocked(downloadDocumentFile)).toHaveBeenCalledWith(
@@ -562,7 +552,9 @@ describe("ChatPage", () => {
         "Chat is disabled until at least one document is indexed.",
       ),
     ).not.toBeInTheDocument();
-    expect(screen.getByText("Generating answer...")).toBeInTheDocument();
+    expect(
+      screen.getByText("Looking for the answer in your files..."),
+    ).toBeInTheDocument();
 
     deferredQuery.resolve({
       chat_session_id: "session-1",
@@ -757,7 +749,14 @@ describe("ChatPage", () => {
         thresholds: {},
       },
       not_found: false,
-      citations: [],
+      citations: [
+        {
+          document_id: "doc-indexed-1",
+          chunk_id: "chunk-1",
+          filename: "policy.pdf",
+          page_number: 2,
+        } as ChatCitationResponse,
+      ],
       debug: {
         latencies_ms: { total: 123, retrieve: 34 },
         retrieval_count: 5,
@@ -832,6 +831,12 @@ describe("ChatPage", () => {
       screen.getByRole("button", { name: /Send message/i }),
     );
 
+    await userEvent.click(
+      await screen.findByRole("button", { name: /policy\.pdf/ }),
+    );
+    await userEvent.click(
+      await screen.findByRole("button", { name: "Technical details" }),
+    );
     expect(await screen.findByText("Retrieval debug")).toBeInTheDocument();
     expect(screen.getByText("retrieval_count")).toBeInTheDocument();
     expect(screen.getByText("selected_count")).toBeInTheDocument();
@@ -1239,7 +1244,9 @@ describe("ChatPage", () => {
     });
 
     await openAdditionalSettings();
-    const topKSlider = screen.getByRole("slider", { name: /Top-k/i });
+    const topKSlider = screen.getByRole("slider", {
+      name: /Passages to read/i,
+    });
     fireEvent.change(topKSlider, { target: { value: "9" } });
     fireEvent.change(
       screen.getByPlaceholderText("Ask about your documents and sources"),
@@ -1706,7 +1713,9 @@ describe("ChatPage", () => {
     await screen.findByRole("button", { name: /Select scope/i });
 
     await openAdditionalSettings();
-    await userEvent.click(screen.getByRole("checkbox", { name: /Agentic/i }));
+    await userEvent.click(
+      screen.getByRole("checkbox", { name: /Work in steps/i }),
+    );
     fireEvent.change(
       screen.getByPlaceholderText("Ask about your documents and sources"),
       { target: { value: "agentic question" } },
@@ -1733,6 +1742,9 @@ describe("ChatPage", () => {
     });
     expect(vi.mocked(queryChat)).not.toHaveBeenCalled();
     expect(vi.mocked(createChatSession)).not.toHaveBeenCalled();
+    await userEvent.click(
+      await screen.findByRole("button", { name: "Show the steps" }),
+    );
     expect(await screen.findByText("Agent timeline")).toBeInTheDocument();
     expect(
       await screen.findByText("1. discover_documents"),
@@ -1782,7 +1794,9 @@ describe("ChatPage", () => {
     await screen.findByRole("button", { name: /Select scope/i });
 
     await openAdditionalSettings();
-    await userEvent.click(screen.getByRole("checkbox", { name: /Agentic/i }));
+    await userEvent.click(
+      screen.getByRole("checkbox", { name: /Work in steps/i }),
+    );
     fireEvent.change(
       screen.getByPlaceholderText("Ask about your documents and sources"),
       { target: { value: "agentic failing question" } },
@@ -1792,7 +1806,7 @@ describe("ChatPage", () => {
     );
 
     expect(
-      await screen.findByText("Unable to complete the query."),
+      await screen.findByText("Your question could not be answered."),
     ).toBeInTheDocument();
     expect(
       screen.getByText(
@@ -2015,7 +2029,9 @@ describe("ChatPage", () => {
     renderPage();
     await screen.findByRole("button", { name: /Select scope/i });
     await openAdditionalSettings();
-    await userEvent.click(screen.getByRole("checkbox", { name: /Agentic/i }));
+    await userEvent.click(
+      screen.getByRole("checkbox", { name: /Work in steps/i }),
+    );
     fireEvent.change(
       screen.getByPlaceholderText("Ask about your documents and sources"),
       { target: { value: "approval question" } },
@@ -2024,6 +2040,9 @@ describe("ChatPage", () => {
       screen.getByRole("button", { name: /Send message/i }),
     );
 
+    await userEvent.click(
+      await screen.findByRole("button", { name: "Show the steps" }),
+    );
     expect(await screen.findByText("Approvals")).toBeInTheDocument();
     await userEvent.click(
       await screen.findByRole("button", { name: /^Approve$/i }),
@@ -2065,7 +2084,7 @@ describe("ChatPage", () => {
     renderPage();
 
     await openAdditionalSettings();
-    const topKInput = screen.getByRole("slider", { name: /Top-k/i });
+    const topKInput = screen.getByRole("slider", { name: /Passages to read/i });
     fireEvent.change(topKInput, { target: { value: "0" } });
     expect(topKInput).toHaveValue("1");
 
@@ -2112,7 +2131,7 @@ describe("ChatPage", () => {
 
     await waitFor(() => {
       expect(
-        screen.getByText("Unable to complete the query."),
+        screen.getByText("Your question could not be answered."),
       ).toBeInTheDocument();
     });
     expect(screen.getByText("Service unavailable")).toBeInTheDocument();
@@ -2190,7 +2209,7 @@ describe("ChatPage", () => {
 
     await waitFor(() => {
       expect(
-        screen.getByText("Unable to complete the query."),
+        screen.getByText("Your question could not be answered."),
       ).toBeInTheDocument();
     });
     expect(screen.getByDisplayValue("retry me")).toBeInTheDocument();
@@ -2505,14 +2524,17 @@ describe("ChatPage", () => {
 
     expect(
       await screen.findByText(
-        "No grounded answer was found in the selected documents.",
+        "Your files do not contain an answer to this question.",
       ),
     ).toBeInTheDocument();
-    expect(
-      screen.getByText(
-        "No citations are shown because the assistant did not find grounded evidence for this response.",
-      ),
-    ).toBeInTheDocument();
+    await userEvent.click(
+      screen.getByRole("button", { name: "Change the question" }),
+    );
+    const composer = screen.getByPlaceholderText(
+      "Ask about your documents and sources",
+    );
+    expect(composer).toHaveValue("unknown question");
+    expect(composer).toHaveFocus();
     expect(
       screen.queryByText(
         "Low confidence warning: validate this answer against the cited source text.",
@@ -2603,7 +2625,7 @@ describe("ChatPage", () => {
     );
 
     expect(
-      await screen.findByText("Unable to complete the query."),
+      await screen.findByText("Your question could not be answered."),
     ).toBeInTheDocument();
     expect(screen.getByText("First answer stays visible")).toBeInTheDocument();
   });
@@ -3092,7 +3114,7 @@ describe("ChatPage", () => {
     });
   });
 
-  it("shows scope label chip in answer header", async () => {
+  it("names the scope of an answer only when it was narrowed", async () => {
     vi.mocked(listDocuments).mockResolvedValue({
       items: [
         {
@@ -3163,9 +3185,7 @@ describe("ChatPage", () => {
     );
 
     const answer = await screen.findByRole("article", { name: "Rudix AI" });
-    expect(
-      within(answer).getByText(/all documents \(1\)/i),
-    ).toBeInTheDocument();
+    expect(within(answer).queryByText(/all documents/i)).toBeNull();
   });
 
   it("opens answer explanation in a modal dialog", async () => {
@@ -3201,14 +3221,13 @@ describe("ChatPage", () => {
     );
 
     await userEvent.click(
-      await screen.findByRole("button", { name: /Explain this answer/i }),
+      await screen.findByRole("button", { name: /Can I rely on this/i }),
     );
 
     const dialog = await screen.findByRole("dialog", {
-      name: /Answer Explanation/i,
+      name: "Can I rely on this answer?",
     });
     expect(dialog).toBeInTheDocument();
-    expect(dialog).toHaveAttribute("aria-label", "Answer Explanation");
     expect(screen.getByText("Policy answer.")).toBeInTheDocument();
   });
 

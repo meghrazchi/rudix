@@ -119,6 +119,9 @@ export function TrustPanelModalContent({
               sourceFreshnessWarningReason={
                 openTrustPanelTurn.response.source_freshness_warning_reason
               }
+              sourceFreshnessWarningCode={
+                openTrustPanelTurn.response.source_freshness_warning_code
+              }
               policyApplied={openTrustPanelTurn.response.policy_applied}
               policyOutcome={openTrustPanelTurn.response.policy_outcome}
               policyViolatedRules={

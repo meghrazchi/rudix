@@ -126,14 +126,23 @@ def run_smoke(
     return run
 
 
+async def test_a_provider_that_ignores_the_cap_keeps_the_rerank(run_smoke: RunSmoke) -> None:
+    report = await run_smoke(capped=False)
+    assert report["rerank_calls"] == 23 and report["cut_calls"] == 0
+    assert report["failed"] == [] and report["wrong_refusals"] == 0
+
+
 SKIP = {"rerank_skip_impossible_output_enabled": True}
 COMPACT = {"rerank_compact_prompt_enabled": True}
 
 
 async def test_the_default_rerank_is_lost_to_the_output_cap(run_smoke: RunSmoke) -> None:
-    """Every rerank answer is cut and rejected: vector order, three wrong refusals."""
+    """The rerank answer is cut and rejected: vector order, three wrong refusals.
+
+    Only the first question pays for it; the reranker remembers the cut for the others.
+    """
     report = await run_smoke(capped=True)
-    assert report["cut_calls"] == report["rerank_calls"] == 23
+    assert report["cut_calls"] == report["rerank_calls"] == 1
     assert report["failed"] == ["not_found_rate_max"] and report["wrong_refusals"] == 3
 
 

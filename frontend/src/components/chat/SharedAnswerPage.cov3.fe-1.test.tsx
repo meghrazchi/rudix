@@ -264,9 +264,9 @@ describe("SharedAnswerPage content", () => {
     expect(screen.getByText("PNG")).toHaveClass("text-app-ink");
     expect(screen.getByText("PDF")).toHaveClass("text-app-accent");
     expect(screen.getByText("Document")).toBeInTheDocument();
-    expect(screen.getByText("Expired")).toBeInTheDocument();
+    expect(screen.getByText("No longer valid")).toBeInTheDocument();
     expect(screen.getByText("Archived")).toBeInTheDocument();
-    expect(screen.getByText("Stale")).toBeInTheDocument();
+    expect(screen.getByText("May be out of date")).toBeInTheDocument();
     expect(screen.getByText("Page 0")).toBeInTheDocument();
     expect(
       screen.getByText(
@@ -297,7 +297,9 @@ describe("SharedAnswerPage content", () => {
     fireEvent.click(screen.getByRole("button", { name: "close preview" }));
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole("button", { name: "Source 1: Alpha" }));
+    fireEvent.click(
+      await screen.findByRole("button", { name: "Source 1: Alpha" }),
+    );
     expect(screen.getByText("first,second,other@0")).toBeInTheDocument();
   });
 
@@ -323,12 +325,12 @@ describe("SharedAnswerPage content", () => {
   });
 
   it.each([
-    ["stale", "Stale"],
-    ["deprecated", "Deprecated"],
-    ["superseded", "Deprecated"],
+    ["stale", "May be out of date"],
+    ["deprecated", "Replaced"],
+    ["superseded", "Replaced"],
     ["draft", "Draft"],
-    ["needs_review", "Unreviewed"],
-    ["unreviewed", "Unreviewed"],
+    ["needs_review", "Not checked yet"],
+    ["unreviewed", "Not checked yet"],
   ])("labels a %s source as %s", async (status, label) => {
     mockedGetSharedAnswer.mockResolvedValue(
       answer({
@@ -344,6 +346,23 @@ describe("SharedAnswerPage content", () => {
     renderPage();
 
     expect(await screen.findByText(label)).toBeInTheDocument();
-    expect(screen.queryByText("Expired")).not.toBeInTheDocument();
+    expect(screen.queryByText("No longer valid")).not.toBeInTheDocument();
+  });
+
+  it("shows the numbers of the sentence sources in the answer", async () => {
+    mockedGetSharedAnswer.mockResolvedValue(
+      answer({
+        answer: "Twenty days. More later.",
+        citations: [citation(), citation({ chunk_id: "chunk-2" })],
+        sentence_sources: [{ start: 0, end: 12, citation_numbers: [2] }],
+      }),
+    );
+    renderPage();
+    const sentence = await screen.findByText(/Twenty days\./);
+    await vi.waitFor(() =>
+      expect(sentence.closest("p, div")!.textContent).toMatch(
+        /Twenty days\.\u00A02 More later\./,
+      ),
+    );
   });
 });

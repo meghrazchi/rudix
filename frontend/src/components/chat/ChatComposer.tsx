@@ -16,6 +16,9 @@ import {
 import { IconButton } from "@/components/ui/IconButton";
 import { getLocaleDirection } from "@/i18n/direction";
 
+/** The question field, for actions elsewhere that put the cursor in it. */
+export const COMPOSER_INPUT_ID = "chat-composer-input";
+
 type AnswerLanguageMode =
   | "auto"
   | "same_as_question"
@@ -267,6 +270,7 @@ export function ChatComposer({
         >
           <textarea
             ref={composerTextareaRef}
+            id={COMPOSER_INPUT_ID}
             value={question}
             onChange={(event) => setQuestion(event.target.value)}
             onKeyDown={(event) => {

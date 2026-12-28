@@ -7,6 +7,7 @@ import type {
   ChatConflictPairResponse,
   ChatDebugResponse,
   ChatSessionListResponse,
+  SentenceSourceResponse,
 } from "@/lib/api/chat";
 import type { AnswerTrustMetadataResponse } from "@/lib/api/trust_metadata";
 import { publicEnv } from "@/lib/public-env";
@@ -115,11 +116,6 @@ export const DEFAULT_AGENTIC_MODE =
     process.env.NEXT_PUBLIC_CHAT_AGENTIC_DEFAULT,
   ) === "true";
 export const CHAT_SETTINGS_STORAGE_KEY = "rudix.chat.settings.v1";
-export const STREAMING_PLACEHOLDER_ENABLED =
-  publicEnv(
-    "NEXT_PUBLIC_CHAT_STREAMING_ENABLED",
-    process.env.NEXT_PUBLIC_CHAT_STREAMING_ENABLED,
-  ) === "true";
 export const CHAT_WEBSOCKET_ENABLED =
   publicEnv(
     "NEXT_PUBLIC_CHAT_WEBSOCKET_ENABLED",
@@ -164,6 +160,7 @@ export type ChatTurn = {
     conflict_pairs: ChatConflictPairResponse[];
     source_freshness_warning: boolean;
     source_freshness_warning_reason: string | null;
+    source_freshness_warning_code?: string | null;
     policy_applied: boolean;
     policy_outcome: string | null;
     policy_violated_rules: string[];
@@ -171,6 +168,8 @@ export type ChatTurn = {
     policy_disclaimer: string | null;
     debug: ChatDebugResponse | null;
     citations: ChatCitationResponse[];
+    /** `null`: not known (an older answer); `[]`: no sentence has a source. */
+    sentence_sources?: SentenceSourceResponse[] | null;
     trust_metadata?: AnswerTrustMetadataResponse | null;
     created_at: string;
     agent_run_id: string | null;

@@ -22,7 +22,6 @@ vi.mock("@/lib/use-chat-websocket", () => ({
     finalResponse: null,
     error: "ignored_when_http",
     isPending: true,
-    timelineSteps: [],
     sendQuery: ws.sendQuery,
     cancel: vi.fn(),
     reset: vi.fn(),

@@ -200,6 +200,8 @@ async def apply_hit(ctx: ChatContext, entry: CachedAnswer, kind: AnswerCacheKind
     gen.answer = entry.answer
     gen.citations = list(entry.citations)
     gen.not_found = False
+    links = entry.sentence_links
+    gen.sentence_links = tuple(links) if links is not None else None
     gen.llm_model = entry.llm_model
     gen.llm_provider = entry.llm_provider
     ver.confidence_score = entry.confidence_score
@@ -296,6 +298,7 @@ async def _store_answer(ctx: ChatContext) -> None:
         llm_provider=gen.llm_provider,
         stale_source_count=ctx.retrieval.freshness_stale_count,
         generated_at=message.created_at,
+        sentence_links=list(gen.sentence_links) if gen.sentence_links is not None else None,
     )
     semantic = settings.chat_semantic_answer_cache_enabled and lookup.question_vector is not None
     await store_answer(

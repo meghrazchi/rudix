@@ -108,6 +108,16 @@ The graph figures follow the canned extraction (every second chunk names two ent
 real document saves more or less. The single flight and wall-clock latency are not visible in
 this harness. Fewer calls in sequence should shorten a question, but no latency was measured.
 
+### Sentence sources (later)
+
+The rule for source markers (`CHAT_SENTENCE_SOURCES_ENABLED`, default on; docs/03, "Sentence
+sources") adds input to the answer call, once per question and per final answer of an agent run:
+4009 to 4088 tokens with the default prompt (+2.0%), 3461 to 3531 with the lean prompt. Each
+marker adds about 4 output tokens. The recorded budget in `tests/fixtures/token_accounting` was
+raised by this amount. It is also lower where an enforced output cap cuts the rerank call,
+because the cut is now remembered after the first question; the tables above show the state
+before both changes.
+
 ## Decisions
 
 - On by default because the prompts and answers stay the same: the single flight and the agent
@@ -145,7 +155,7 @@ model answers. Limits: `not_found_rate` at most 0.20; four questions should be r
 | Setting | Provider | Rerank calls (cut) | `not_found_rate` | Wrong refusals | Gate |
 |---|---|---|---|---|---|
 | default | ignores the cap | 23 (0) | 0.1667 | 0 | pass |
-| default | enforces the cap | 23 (23) | 0.2917 | 3 | fail |
+| default | enforces the cap | 1 (1), before the cut was remembered 23 (23) | 0.2917 | 3 | fail |
 | `RERANK_SKIP_IMPOSSIBLE_OUTPUT_ENABLED` | either | 0 | 0.2917 | 3 | fail |
 | `RERANK_COMPACT_PROMPT_ENABLED` | either | 23 (0) | 0.1667 | 0 | pass |
 | `balanced` or `economy` | either | 0 | 0.2917 | 3 | fail |
@@ -154,14 +164,65 @@ model answers. Limits: `not_found_rate` at most 0.20; four questions should be r
 Retrieval hit rate, citation accuracy, and refusal accuracy are 1.0 in every row. In the profile rows the lean prompt is held back:
 the rule-based model cannot read its layout, so the smoke set says nothing about that switch.
 
-- A provider that enforces the cap gives the degraded result today, with the default settings,
-  and is paid for it. The skip gives the same result for about 2500 fewer input tokens.
+- A provider that enforces the cap gives the degraded result today, with the default settings.
+  It is paid for once per hour, process and organization; then the reranker remembers the cut
+  (docs/03, "Token profiles"). The skip gives the same result without the first call.
 - The compact prompt repairs it, and costs less than the default (6349 against 6514 tokens).
 - **Recommendation:** evaluate `RERANK_COMPACT_PROMPT_ENABLED` with a real model first, as the
   default and in the profiles in place of the skip. A dedicated reranker (R12-03) is the other way.
 
+## From the question to the first word
+
+`scripts/question_path_benchmark.py` (docs/12). Assumed times: statement 1 ms, embedding 180,
+vector search 15, keyword search 20, rerank call 900, first token 600, 10 ms per word, 90 words.
+Medians of three rounds, before and after in turn, on a machine that other work was using:
+
+| | | first word | full answer | database queries (before the first word) | prompt tokens |
+|---|---|---|---|---|---|
+| Provider enforces the output cap, question with a code | before | 1769 ms | 2755 ms | 51 (27) | 1839 |
+| | after | 893 ms | 1908 ms | 50 (26) | 1206 |
+| Same, plain question | before | 1767 ms | 2740 ms | 51 (27) | 3964 |
+| | after | 914 ms | 1905 ms | 50 (26) | 2267 |
+| Provider ignores the cap | before and after | about 1800 ms, no difference | about 2830 ms | 51, 50 | the same |
+
+The first question of a process and organization still waits for the cut call (about 1830 ms). The
+stand-in for the keyword search sends no SQL: with PostgreSQL each code adds one query, next to
+the embedding call. A question that meets replaced files needs about 9 queries and one vector
+search more.
+
+
+Passages in the prompt, for 47 answerable questions with other words, codes and files than those
+used while developing, asked once at the end:
+
+| Stand-in for the embedding model | | all needed passages | replaced file used | prompt tokens |
+|---|---|---|---|---|
+| tells codes apart | before | 0.87 | 0.15 | 3011 |
+| | after | 1.00 | 0 | 1874 |
+| does not tell codes apart | before | 0.26 | 0.13 | 3019 |
+| | after | 1.00 | 0 | 1925 |
+
+- By kind, with the second stand-in: code in a list 0.33 to 1.00, code of a file 0.17 to 1.00, two
+  files 0.00 to 1.00, replaced files 0.00 to 1.00, plain questions in four languages 1.00 both.
+- No passage of the other organization in any run.
+- A real embedding model lies between the two stand-ins. The generated files are regular, so 1.00
+  says that these cases work, not that every question is answered. For replaced files, the marks
+  and links were set as an administrator does it, and no file relations were built, which can also
+  swap a replaced file (docs/03, "Relations between files in the context").
+- "Not found" was not measured: the stand-in for the answer model never refuses. The refusal
+  rules did not change, and the accuracy smoke set gives the same refusals as before.
+- Prompt tokens fall because the cut rerank calls are gone; the answer prompt is about as long.
+- Where the provider ignores the cap, reranking works and is still waited for (900 ms here).
+  Skipping it when the order is clear (`RERANK_LLM_EARLY_EXIT_SCORE_GAP`) stays off: whether that
+  loses quality needs a real model.
+
 ## Rejected
 
+- Starting the embedding before the access checks: it saves a few milliseconds and would hold a
+  provider call next to an open database session.
+- Keyword search beside the embedding for every question in hybrid mode: about 5 ms.
+- Sharing permission reads between the stages: about 1 ms each, and a withdrawn right would work
+  longer.
+- Adding the neighbours of each passage: no answer of the chunking benchmark is cut any more.
 - Fixed or per-organization context boundary to gain cache hits: it would be guessable.
 - Moving the static instructions of helper prompts into the system message: each is far below
   1024 tokens, so no provider would cache it.

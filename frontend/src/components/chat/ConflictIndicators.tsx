@@ -2,8 +2,12 @@
 
 import { useTranslations } from "next-intl";
 
+import {
+  citationDisplayTitle,
+  citationIndexesByFile,
+} from "@/components/chat/chat-citations";
+import type { ChatTurn } from "@/components/chat/chat-types";
 import type { TrustT } from "@/components/chat/trust-panel/trust-types";
-import type { ChatCitationResponse } from "@/lib/api/chat";
 
 export function agreementLevelLabel(
   level: "full" | "partial" | "conflicting",
@@ -26,131 +30,77 @@ export function agreementLevelClass(
   return "font-medium text-app-success";
 }
 
+/** Files that disagree, by name; a name opens the sentence in that file. */
 export function ConflictWarningCard({
-  conflictDetected,
-  agreementLevel,
-  conflictSummary,
-  preferredDocumentIds,
+  response,
+  onOpen,
 }: {
-  conflictDetected: boolean;
-  agreementLevel: "full" | "partial" | "conflicting";
-  conflictSummary: string | null;
-  preferredDocumentIds: string[];
+  response: Pick<
+    ChatTurn["response"],
+    | "agreement_level"
+    | "citations"
+    | "conflict_detected"
+    | "conflict_summary"
+    | "conflicting_document_ids"
+    | "preferred_document_ids"
+  >;
+  onOpen: (citationIndex: number) => void;
 }) {
   const t = useTranslations("chat.trustPanel");
-  if (!conflictDetected) {
+  const tc = useTranslations("chat.page");
+  if (!response.conflict_detected) {
     return null;
   }
 
+  const preferred = response.preferred_document_ids;
+  const files = (label: string, ids: string[]) => {
+    const indexes = citationIndexesByFile(response.citations, ids);
+    return indexes.length > 0 ? (
+      <p className="flex flex-wrap gap-x-2 text-sm">
+        <span className="text-app-ink-muted">{label}</span>
+        {indexes.map((index) => (
+          <button
+            key={index}
+            type="button"
+            onClick={() => onOpen(index)}
+            className="app-focus text-app-accent rounded text-start break-words hover:underline"
+          >
+            <bdi>
+              {citationDisplayTitle(
+                response.citations[index],
+                tc("documentFallback"),
+              )}
+            </bdi>
+          </button>
+        ))}
+      </p>
+    ) : null;
+  };
+
   return (
-    <div className="border-app-danger text-app-ink mb-4 border-s-2 ps-3 text-sm">
-      <div className="flex flex-wrap items-center gap-2">
-        <span className={agreementLevelClass(agreementLevel)}>
-          {agreementLevelLabel(agreementLevel, t)}
-        </span>
-        <span className="font-semibold">{t("conflict.detected")}</span>
-      </div>
-      {conflictSummary ? (
-        <p className="mt-1 text-xs leading-snug">{conflictSummary}</p>
-      ) : null}
-      {preferredDocumentIds.length > 0 ? (
-        <p className="mt-1 text-xs leading-snug">
-          {t("conflict.preferredIds", {
-            ids: preferredDocumentIds.join(", "),
-          })}
+    <div className="border-app-warning text-app-ink mb-4 space-y-1 border-s-2 ps-3">
+      <p className="text-sm font-semibold">
+        {response.agreement_level === "partial"
+          ? t("conflict.partlyDetected")
+          : t("conflict.detected")}
+      </p>
+      {response.conflict_summary ? (
+        <p dir="auto" className="text-start text-sm">
+          {response.conflict_summary}
         </p>
       ) : null}
-    </div>
-  );
-}
-
-export function ConflictSourceComparison({
-  conflictDetected,
-  agreementLevel,
-  conflictSummary,
-  preferredDocumentIds,
-  citations,
-}: {
-  conflictDetected: boolean;
-  agreementLevel: "full" | "partial" | "conflicting";
-  conflictSummary: string | null;
-  preferredDocumentIds: string[];
-  citations: ChatCitationResponse[];
-}) {
-  const t = useTranslations("chat.trustPanel");
-  if (!conflictDetected) {
-    return null;
-  }
-
-  return (
-    <div className="border-app-danger text-app-ink mb-4 border-s-2 ps-3 text-sm">
-      <div className="flex flex-wrap items-center gap-2">
-        <span className={agreementLevelClass(agreementLevel)}>
-          {agreementLevelLabel(agreementLevel, t)}
-        </span>
-        <span className="font-semibold">{t("conflict.comparison")}</span>
-      </div>
-      {conflictSummary ? (
-        <p className="mt-1 text-xs leading-snug">{conflictSummary}</p>
+      {files(t("conflict.moreReliable"), preferred)}
+      {files(
+        t("conflict.saysOtherwise"),
+        response.conflicting_document_ids.filter(
+          (id) => !preferred.includes(id),
+        ),
+      )}
+      {preferred.length === 0 ? (
+        <p className="text-app-ink-muted text-sm">
+          {t("conflict.noPreferred")}
+        </p>
       ) : null}
-      <div className="mt-3 grid gap-3 md:grid-cols-2">
-        <div>
-          <p className="text-app-success mb-2 text-xs font-semibold">
-            {t("conflict.preferredSources")}
-          </p>
-          <div className="space-y-2">
-            {citations
-              .filter((citation) =>
-                preferredDocumentIds.includes(citation.document_id),
-              )
-              .map((citation, index) => (
-                <div
-                  key={`preferred:${citation.document_id}:${citation.chunk_id}:${index}`}
-                  className="py-1"
-                >
-                  <div className="mb-1 flex items-center justify-between">
-                    <span className="text-app-success text-xs font-semibold">
-                      {citation.filename ?? t("conflict.document")}
-                    </span>
-                    <span className="text-app-success text-xs font-semibold">
-                      {t("badge.preferred")}
-                    </span>
-                  </div>
-                  <p className="text-app-ink-muted text-xs leading-snug">
-                    {citation.text_snippet ?? t("conflict.noSnippet")}
-                  </p>
-                </div>
-              ))}
-          </div>
-        </div>
-        <div>
-          <p className="text-app-danger mb-2 text-xs font-semibold">
-            {t("conflict.conflictingSources")}
-          </p>
-          <div className="space-y-2">
-            {citations
-              .filter((citation) => citation.conflict_status === "conflicting")
-              .map((citation, index) => (
-                <div
-                  key={`conflicting:${citation.document_id}:${citation.chunk_id}:${index}`}
-                  className="py-1"
-                >
-                  <div className="mb-1 flex items-center justify-between">
-                    <span className="text-app-danger text-xs font-semibold">
-                      {citation.filename ?? t("conflict.document")}
-                    </span>
-                    <span className="text-app-danger text-xs font-semibold">
-                      {t("badge.conflicting")}
-                    </span>
-                  </div>
-                  <p className="text-app-ink-muted text-xs leading-snug">
-                    {citation.text_snippet ?? t("conflict.noSnippet")}
-                  </p>
-                </div>
-              ))}
-          </div>
-        </div>
-      </div>
     </div>
   );
 }

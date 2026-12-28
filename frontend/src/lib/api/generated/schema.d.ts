@@ -11010,6 +11010,8 @@ export interface components {
             citations?: {
                 [key: string]: unknown;
             }[];
+            /** Sentence Sources */
+            sentence_sources?: components["schemas"]["SentenceSourceResponse"][] | null;
             /** Confidence */
             confidence?: {
                 [key: string]: unknown;
@@ -14060,6 +14062,8 @@ export interface components {
             not_found: boolean;
             /** Citations */
             citations?: components["schemas"]["ChatCitationResponse"][];
+            /** Sentence Sources */
+            sentence_sources?: components["schemas"]["SentenceSourceResponse"][] | null;
             /**
              * Citation Validation Failed
              * @default false
@@ -14083,6 +14087,8 @@ export interface components {
             conflict_detected: boolean;
             /** Conflict Summary */
             conflict_summary?: string | null;
+            /** Conflict Summary Code */
+            conflict_summary_code?: ("sources_disagree" | "sources_partly_disagree") | null;
             /** Conflicting Document Ids */
             conflicting_document_ids?: string[];
             /** Preferred Document Ids */
@@ -14096,6 +14102,8 @@ export interface components {
             source_freshness_warning: boolean;
             /** Source Freshness Warning Reason */
             source_freshness_warning_reason?: string | null;
+            /** Source Freshness Warning Code */
+            source_freshness_warning_code?: "sources_not_current" | null;
             /**
              * Policy Applied
              * @default false
@@ -14160,6 +14168,23 @@ export interface components {
             confidence_category?: ("low" | "medium" | "high") | null;
             /** Citations */
             citations?: components["schemas"]["ChatCitationResponse"][];
+            /** Sentence Sources */
+            sentence_sources?: components["schemas"]["SentenceSourceResponse"][] | null;
+            /**
+             * Not Found
+             * @default false
+             */
+            not_found: boolean;
+            /**
+             * Citation Validation Failed
+             * @default false
+             */
+            citation_validation_failed: boolean;
+            /**
+             * Verification Failed
+             * @default false
+             */
+            verification_failed: boolean;
             /**
              * Created At
              * Format: date-time
@@ -15332,6 +15357,8 @@ export interface components {
             preferred_document_ids?: string[];
             /** Conflict Summary */
             conflict_summary?: string | null;
+            /** Conflict Summary Code */
+            conflict_summary_code?: ("sources_disagree" | "sources_partly_disagree") | null;
         };
         /** ConnectionCheckResponse */
         ConnectionCheckResponse: {
@@ -18584,6 +18611,21 @@ export interface components {
             any_incomplete_documents: boolean;
             /** Warning Reasons */
             warning_reasons?: string[];
+            /** Warning Items */
+            warning_items?: components["schemas"]["EvidenceWarningItem"][];
+        };
+        /** EvidenceWarningItem */
+        EvidenceWarningItem: {
+            /**
+             * Code
+             * @enum {string}
+             */
+            code: "table_low_confidence" | "extraction_quality_low" | "processing_incomplete";
+            /**
+             * Count
+             * @default 0
+             */
+            count: number;
         };
         /**
          * ExpectedSourceModel
@@ -19205,6 +19247,19 @@ export interface components {
             label: string | null;
             /** Updated At */
             updated_at: string | null;
+        };
+        /** FreshnessWarningItem */
+        FreshnessWarningItem: {
+            /**
+             * Code
+             * @enum {string}
+             */
+            code: "all_excluded_fallback" | "stale_sources" | "unreviewed_sources" | "draft_sources" | "deprecated_sources" | "excluded_sources";
+            /**
+             * Count
+             * @default 0
+             */
+            count: number;
         };
         /**
          * FullExportOptions
@@ -26966,6 +27021,22 @@ export interface components {
             /** Selectable */
             selectable: boolean;
         };
+        /**
+         * SentenceSourceResponse
+         * @description One sentence of the answer and the citations that back it.
+         *
+         *     ``start`` and ``end`` (exclusive) count UTF-16 code units, so that
+         *     ``answer.slice(start, end)`` in JavaScript is the sentence. ``citation_numbers`` are
+         *     1-based positions in the ``citations`` list of the same response.
+         */
+        SentenceSourceResponse: {
+            /** Start */
+            start: number;
+            /** End */
+            end: number;
+            /** Citation Numbers */
+            citation_numbers: number[];
+        };
         /** ServiceAccountListResponse */
         ServiceAccountListResponse: {
             /** Items */
@@ -27225,6 +27296,8 @@ export interface components {
             source_freshness_warning: boolean;
             /** Source Freshness Warning Reason */
             source_freshness_warning_reason?: string | null;
+            /** Source Freshness Warning Code */
+            source_freshness_warning_code?: "source_not_current" | null;
         };
         /** SharedAnswerResponse */
         SharedAnswerResponse: {
@@ -27234,6 +27307,13 @@ export interface components {
             answer: string;
             /** Citations */
             citations: components["schemas"]["SharedAnswerCitationResponse"][];
+            /** Sentence Sources */
+            sentence_sources?: components["schemas"]["SentenceSourceResponse"][] | null;
+            /**
+             * Not Found
+             * @default false
+             */
+            not_found: boolean;
             /** Confidence Score */
             confidence_score?: number | null;
             /** Confidence Category */
@@ -27420,6 +27500,8 @@ export interface components {
             warning_reason?: string | null;
             /** Warning Reasons */
             warning_reasons?: string[];
+            /** Warning Items */
+            warning_items?: components["schemas"]["FreshnessWarningItem"][];
             /**
              * Stale Count
              * @default 0

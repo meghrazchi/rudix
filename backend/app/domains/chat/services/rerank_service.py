@@ -33,6 +33,7 @@ from app.domains.chat.services.rerank_dedicated import (
     DEDICATED_ADAPTERS,
     score_with_dedicated_reranker,
 )
+from app.domains.chat.services.rerank_output_cap import OutputCapMemory, Route
 from app.domains.chat.services.rerank_prompt import (
     BatchLabels,
     batch_labels,
@@ -90,6 +91,7 @@ class _ChatCompletionProviderFactory(Protocol):
 
 _SKIPPED_BATCH: object = object()
 OUTPUT_CAP_TOO_SMALL = "output_cap_too_small"
+_CUT_BY_CAP = "max_tokens"
 
 
 def _labels(batch: list[RerankCandidate]) -> BatchLabels:
@@ -129,6 +131,7 @@ class RerankService:
     ) -> None:
         del mmr_lambda, candidate_count, duplicate_similarity_threshold
         self._provider_factory = provider_factory
+        self._output_cap_memory = OutputCapMemory()
         self.default_provider_key = default_provider_key or settings.rerank_default_provider
         self.default_model_name = default_model_name or settings.rerank_default_model_name
         self.default_timeout_seconds = (
@@ -246,6 +249,7 @@ class RerankService:
         boundary: str | None = None,
         usage_sink: list[AuxCallUsage] | None = None,
         provider_key: str = "",
+        cap_route: Route | None = None,
     ) -> tuple[list[_BatchScore], int, int, int]:
         marker = boundary or new_context_boundary()
         labels = _labels(batch)
@@ -282,6 +286,12 @@ class RerankService:
                     ),
                 )
             )
+        if (
+            cap_route is not None
+            and response.stop_reason == _CUT_BY_CAP
+            and output_cannot_fit(labels)
+        ):
+            self._output_cap_memory.remember(cap_route)
         raw_text = response.content
         if not raw_text:
             raise ValueError("rerank provider returned no content")
@@ -319,6 +329,7 @@ class RerankService:
         boundary: str | None,
         usage_sink: list[AuxCallUsage],
         provider_key: str,
+        cap_route: Route | None = None,
     ) -> list[tuple[list[_BatchScore], int, int, int]]:
         """Score every batch under a semaphore; return the results in batch order.
 
@@ -346,6 +357,7 @@ class RerankService:
                         boundary=boundary,
                         usage_sink=usage_sink,
                         provider_key=provider_key,
+                        cap_route=cap_route,
                     )
                 except BaseException:
                     failed = True
@@ -702,9 +714,14 @@ class RerankService:
             ordered_candidates[index : index + batch_size]
             for index in range(0, len(ordered_candidates), batch_size)
         ]
-        if token_flag("rerank_skip_impossible_output_enabled") and any(
-            output_cannot_fit(_labels(batch)) for batch in batches
-        ):
+        called_model = request_model or settings.openai_llm_model
+        cap_route = (
+            (organization_id, provider_key, called_model) if organization_id is not None else None
+        )
+        skip_impossible_output = token_flag("rerank_skip_impossible_output_enabled") or (
+            cap_route is not None and self._output_cap_memory.is_cut(cap_route)
+        )
+        if skip_impossible_output and any(output_cannot_fit(_labels(batch)) for batch in batches):
             # With a provider that enforces the cap every batch is paid for and rejected.
             logger.warning(
                 "rerank.output_cap_too_small provider_key=%s model=%s batch_size=%s",
@@ -744,12 +761,13 @@ class RerankService:
                 scored=scored_batches,
                 query=query,
                 provider=provider,
-                model_name=request_model or settings.openai_llm_model,
+                model_name=called_model,
                 timeout_seconds=timeout_seconds,
                 max_candidate_chars=max_candidate_chars,
                 boundary=boundary,
                 usage_sink=batch_usages,
                 provider_key=provider_key,
+                cap_route=cap_route,
             )
             batch_count = len(started_batches)
             for batch, outcome in zip(batches, outcomes, strict=True):
