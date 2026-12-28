@@ -75,6 +75,8 @@ class TableBlock:
     # Places of the table and of the markdown rows on the displayed page.
     page_box: PageBox | None = None
     row_boxes: tuple[PageBox, ...] = ()
+    # Number of the page's text blocks before the table; None: after all of them.
+    position: int | None = None
 
 
 @dataclass(frozen=True)
@@ -120,6 +122,19 @@ class PageExtractionResult:
     def image_block_count(self) -> int:
         return len(self.image_blocks)
 
+    def reading_order(self) -> list[TextBlock | TableBlock]:
+        """The text blocks with each table at its position."""
+        items: list[TextBlock | TableBlock] = []
+        last = len(self.text_blocks)
+        for index in range(last + 1):
+            items += [
+                table
+                for table in self.table_blocks
+                if index == (last if table.position is None else min(table.position, last))
+            ]
+            items += self.text_blocks[index : index + 1]
+        return items
+
     def summary(self) -> PageSummary:
         return PageSummary(
             page_number=self.page_number,
@@ -154,15 +169,11 @@ class PageSummary:
 
 
 def page_to_section(page: PageExtractionResult) -> ExtractedSection:
-    """One page as an ExtractedSection: text blocks, table markdown, visual references."""
+    """One page as an ExtractedSection: text blocks and table markdown, visual references."""
     parts: list[str] = []
-    for block in page.text_blocks:
-        stripped = block.text.strip()
-        if stripped:
-            parts.append(stripped)
-    for table in page.table_blocks:
-        stripped = table.markdown.strip()
-        if stripped:
+    for item in page.reading_order():
+        text = item.text if isinstance(item, TextBlock) else item.markdown
+        if stripped := text.strip():
             parts.append(stripped)
     for img in page.image_blocks:
         parts.append(image_reference(img))
