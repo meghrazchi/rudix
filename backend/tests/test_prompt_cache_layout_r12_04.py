@@ -78,8 +78,13 @@ def _layout(**overrides: Any) -> PromptLayout:
 # -- legacy layout ------------------------------------------------------------------------
 
 
-def test_layout_off_is_the_legacy_prompt() -> None:
+def test_layout_off_is_the_legacy_prompt(monkeypatch: pytest.MonkeyPatch) -> None:
+    marked = _layout()
+    assert marked.source_markers is not None
+    monkeypatch.setattr(settings, "chat_sentence_sources_enabled", False)
     layout = _layout()
+    # The marker rule is all that the source markers add.
+    assert marked.prompt.replace(f"\n\n{marked.source_markers.rule()}", "") == layout.prompt
     legacy = PromptService().build_prompt(
         question="How many leave days?",
         chunks=[_chunk()],
@@ -125,6 +130,7 @@ def test_system_message_is_static_across_requests(cache_layout: None) -> None:
     assert first.llm_kwargs() == {
         "system_message": first.system_message,
         "prompt_cache_key": first.cache_key,
+        "source_markers": first.source_markers,
     }
 
 
@@ -184,7 +190,10 @@ def test_custom_template_is_sent_whole_after_the_declaration(cache_layout: None)
 def test_no_cache_key_without_an_organization(cache_layout: None) -> None:
     layout = _layout(organization_id=None)
     assert layout.cache_key is None
-    assert layout.llm_kwargs() == {"system_message": layout.system_message}
+    assert layout.llm_kwargs() == {
+        "system_message": layout.system_message,
+        "source_markers": layout.source_markers,
+    }
 
 
 # -- cache keys ---------------------------------------------------------------------------

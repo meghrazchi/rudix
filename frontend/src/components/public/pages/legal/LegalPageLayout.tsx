@@ -41,23 +41,12 @@ export function LegalPageLayout({
     <div className="bg-site-surface text-site-ink">
       <div className="mx-auto w-full max-w-6xl px-4 py-16 lg:px-8 lg:py-20">
         <div className="max-w-3xl">
-          <p className="border-site-border bg-site-surface text-site-ink-muted inline-flex items-center gap-2 rounded-full border px-3.5 py-1 text-xs font-medium">
-            <span className="bg-site-accent h-1.5 w-1.5 rounded-full" />
-            {t("badge")}
-          </p>
-          <h1 className="text-site-ink mt-6 text-4xl font-semibold tracking-[-0.03em] text-balance break-words hyphens-auto sm:text-5xl lg:hyphens-manual">
+          <h1 className="text-site-ink text-4xl font-semibold tracking-[-0.03em] text-balance break-words hyphens-auto sm:text-5xl lg:hyphens-manual">
             {title}
           </h1>
           <p className="text-site-ink-subtle mt-4 text-sm">
             {t("versionLine", { version, date: effectiveDate })}
           </p>
-          <div
-            role="note"
-            aria-label={t("noticeLabel")}
-            className="mt-8 rounded-2xl border border-amber-300 bg-amber-50 px-5 py-4 text-sm leading-6 text-amber-800 dark:border-amber-900/60 dark:bg-amber-950/40 dark:text-amber-200"
-          >
-            <strong>{t("noticeTitle")}</strong> {t("noticeBody")}
-          </div>
           {locale !== "en" ? (
             <p className="text-site-ink-muted mt-4 text-sm">
               {t("englishOnly")}

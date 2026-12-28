@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "rag-backend"
-version = "1.0.0"
+version = "1.10.0-rc.1"
 description = "FastAPI backend scaffold for AI Document Q&A Assistant"
 readme = "README.md"
 requires-python = ">=3.12"
@@ -34,6 +34,7 @@ dependencies = [
   "tenacity>=9.0.0,<10.0.0",
   "tiktoken>=0.8.0,<1.0.0",
   "pymupdf>=1.24.0,<2.0.0",
+  "numpy>=2.0.0,<3.0.0",
   "python-docx>=1.1.2,<2.0.0",
   "lxml>=6.1.3,<7.0.0",
   "certifi>=2026.11.20",
@@ -97,6 +98,7 @@ markers = [
   "connector_contract: Connector provider adapter contract tests (F241)",
   "governance: Graph governance RBAC, audit, and tenant isolation tests (F290)",
   "requires_postgres: Tests requiring a migrated PostgreSQL database at TEST_DATABASE_URL (skipped when unset)",
+  "requires_object_storage: Tests against a real S3 store at TEST_OBJECT_STORAGE_URL (skipped when unset)",
   "requires_redis: Tests requiring a live Redis instance (skipped when unavailable)",
   "accuracy_smoke: Deterministic pipeline accuracy smoke over pinned fixtures (R03-03)",
   "slow: Long-running scale tests, skipped unless RUDIX_RUN_SLOW_TESTS=1 (R06-11)",

@@ -20,6 +20,10 @@ Matching: with ``KEYWORD_SEARCH_MULTILINGUAL`` off, the generated English column
 chunk also matches ``fts_vector @@ plainto_tsquery(<question config>, q)`` (index
 ``idx_chunks_fts_vector``) and is ranked by the better of the two; the English arm stays,
 so chunks not backfilled yet and chunks of unknown language (``simple``) are still found.
+
+``plainto_tsquery`` needs every word of the question in the chunk. ``any_word`` builds the
+second search of ``KEYWORD_SEARCH_ANY_WORD_FALLBACK``: the same query with OR between the
+words, with the same filters, bound, and ranking.
 """
 
 from __future__ import annotations
@@ -29,13 +33,14 @@ from dataclasses import dataclass
 from typing import Any
 from uuid import UUID
 
-from sqlalchemy import Select, cast, func, or_, select
-from sqlalchemy.dialects.postgresql import REGCONFIG
+from sqlalchemy import Select, Text, cast, func, or_, select
+from sqlalchemy.dialects.postgresql import REGCONFIG, TSQUERY
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import settings
 from app.core.logging import get_logger
 from app.domains.chat.services.language_service import detect_language
+from app.domains.documents.services.ai_restriction import visible_to_ai
 from app.domains.documents.services.fts_config import fts_config_for_language
 from app.models.document import Document, DocumentChunk
 
@@ -50,6 +55,7 @@ class KeywordSearchPlan:
     tenant_column: bool
     candidate_limit: int
     question_config: str
+    any_word: bool = False
 
 
 def reset_tenant_column_cache() -> None:
@@ -80,13 +86,21 @@ def question_fts_config(query: str, query_language: str | None) -> str:
     return fts_config_for_language(language)
 
 
+def _ts_query(config: Any, query: str, *, any_word: bool) -> Any:
+    parsed = func.plainto_tsquery(config, query)
+    if not any_word:
+        return parsed
+    # PostgreSQL prints "'a' & 'b'"; a lexeme holds no space, so only operators are replaced.
+    return cast(func.replace(cast(parsed, Text), " & ", " | "), TSQUERY)
+
+
 def _match_and_rank(plan: KeywordSearchPlan, query: str) -> tuple[Any, Any]:
-    english = func.plainto_tsquery("english", query)
+    english = _ts_query("english", query, any_word=plan.any_word)
     english_match = DocumentChunk.text_search_vector.op("@@")(english)
     english_rank = func.ts_rank(DocumentChunk.text_search_vector, english)
     if not plan.multilingual:
         return english_match, english_rank
-    question = func.plainto_tsquery(cast(plan.question_config, REGCONFIG), query)
+    question = _ts_query(cast(plan.question_config, REGCONFIG), query, any_word=plan.any_word)
     # Additive: a chunk matches through its language-aware vector or, as before, through
     # the English column. Nothing found today is lost (chunks not backfilled yet, chunks
     # indexed with ``simple`` because their language is unknown), and both arms use a GIN
@@ -116,7 +130,7 @@ def build_keyword_search_statement(
     candidates = (
         select(DocumentChunk.id.label("candidate_id"))
         .join(Document, DocumentChunk.document_id == Document.id)
-        .where(tenant_filter, Document.status == "indexed", match)
+        .where(tenant_filter, Document.status == "indexed", visible_to_ai(), match)
     )
     if document_ids is not None:
         candidates = candidates.where(DocumentChunk.document_id.in_(document_ids))

@@ -174,10 +174,10 @@ def test_normalization_golden_records_cleaning_stats() -> None:
     assert cleaning["pages_modified"] == 1
 
 
-def test_non_utf8_text_decodes_with_replacement_characters() -> None:
-    latin1 = load_golden("txt_latin1.txt")["extraction"]["pages"][0]["text"]
-    assert "�" in latin1
-    assert "�" not in load_golden("txt_utf8.txt")["extraction"]["pages"][0]["text"]
+@pytest.mark.parametrize("name", ["latin1", "cp1252", "utf16", "utf8_bom", "utf8"])
+def test_text_in_other_encodings_is_complete(name: str) -> None:
+    text = load_golden(f"txt_{name}.txt")["extraction"]["pages"][0]["text"]
+    assert "\ufffd" not in text and "\x00" not in text and "\ufeff" not in text
 
 
 def test_hostile_files_fail_safely_or_are_recorded() -> None:
@@ -207,6 +207,7 @@ def test_every_strategy_is_recorded_for_small_files() -> None:
         "page_aware",
         "paragraph_recursive",
         "sentence_window",
+        "structured",
         "token_fixed",
         "token_recursive",
     }

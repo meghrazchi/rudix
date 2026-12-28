@@ -19,10 +19,13 @@ from app.domains.ai.profile.service import (
     get_profile_by_id,
     resolve_task_profile,
 )
+from app.domains.evaluations.executors.types import EXECUTOR_AGENT_TASK
+from app.domains.evaluations.repositories.run_control import engine_state_of
 from app.domains.evaluations.schemas.agent_task import (
     DATASET_TYPE_AGENT_TASK,
     dataset_type_of,
 )
+from app.domains.evaluations.services.dataset_health import UNAVAILABLE_STATUSES
 from app.domains.evaluations.services.setting_overrides import (
     SettingOverridesBusyError,
     apply_setting_overrides,
@@ -32,16 +35,9 @@ from app.workers.base_task import PermanentTaskError, TransientTaskError
 from app.workers.evaluation import facade
 from app.workers.evaluation.agent_task import (
     AGENT_TASK_LABEL,
-    PIPELINE_AGENT,
     evaluate_agent_tasks,
     require_agents_enabled,
     require_user_principal,
-)
-from app.workers.evaluation.comparison import (
-    _build_best_target_by_dimension,
-    apply_regression_flags,
-    build_comparison_payload,
-    model_profile_summary,
 )
 from app.workers.evaluation.config import (
     ChunkingComparisonTarget,
@@ -51,7 +47,9 @@ from app.workers.evaluation.config import (
     _resolve_corpus_document_ids,
     resolve_comparison_targets,
 )
+from app.workers.evaluation.engine.dataset import PinnedDataset, resolve_pinned_dataset
 from app.workers.evaluation.principal import EvaluationPrincipal, resolve_evaluation_principal
+from app.workers.evaluation.summary import assemble_metrics_summary
 from app.workers.evaluation.target import RunContext, evaluate_target
 
 AGENT_RUNTIME_MODE_SETTING = "agent_runtime_mode"
@@ -109,6 +107,15 @@ async def _resolve_profile(
     return _profile_to_resolved(profile_row)
 
 
+def _planned_pinned_state(evaluation_run: Any) -> dict[str, Any] | None:
+    """The ``pinned`` engine state of a run that is already planned (else None)."""
+    state = engine_state_of(evaluation_run)
+    if state.get("planned") is not True:
+        return None
+    pinned = state.get("pinned")
+    return dict(pinned) if isinstance(pinned, dict) else {}
+
+
 async def _load_context(
     evaluation_run_id: str,
     parsed_run_id: UUID,
@@ -116,6 +123,7 @@ async def _load_context(
     request_id: str | None,
     organization_id: str | None,
     user_id: str | None,
+    pin_dataset: bool = False,
 ) -> tuple[RunContext, dict[UUID, Document]]:
     f = facade()
     repository = f._evaluation_repository
@@ -138,6 +146,18 @@ async def _load_context(
         run_config = _parse_run_config(
             evaluation_run.config if isinstance(evaluation_run.config, dict) else {}
         )
+        pinned_dataset: PinnedDataset | None = None
+        if pin_dataset:
+            # R18-04 (engine v2): the questions of the pinned dataset version, not the live ones.
+            pinned_dataset = await resolve_pinned_dataset(
+                session,
+                evaluation_set=evaluation_set,
+                run_config=run_config,
+                pinned_version_id=evaluation_run.dataset_version_id,
+                live_questions=questions,
+                planned_state=_planned_pinned_state(evaluation_run),
+            )
+            questions = pinned_dataset.questions
         template_content, template_metadata = await _load_prompt_template(session, evaluation_run)
         llm_service = f.LLMService(model_name=run_config.model_name)
         owner_id = evaluation_set.organization_id
@@ -153,6 +173,10 @@ async def _load_context(
                 user_id=user_id,
                 evaluation_run_id=parsed_run_id,
             )
+        if run_config.executor is not None and (run_config.executor == EXECUTOR_AGENT_TASK) != (
+            dataset_type == DATASET_TYPE_AGENT_TASK
+        ):
+            raise PermanentTaskError("Invalid evaluation run config: executor")
         if dataset_type == DATASET_TYPE_AGENT_TASK:
             # R13-08: the agent kill switch holds, and agent runs are stored for a user;
             # fail before any task runs.
@@ -167,6 +191,8 @@ async def _load_context(
             )
             # Only the evaluation set's own organisation's documents are ever re-ingested.
             if document is None or document.organization_id != owner_id:
+                continue
+            if pin_dataset and document.status in UNAVAILABLE_STATUSES:
                 continue
             documents_by_id[document_id] = document
     ctx = RunContext(
@@ -185,6 +211,7 @@ async def _load_context(
         resolved_profile=resolved_profile,
         pipeline_principal=pipeline_principal,
         dataset_type=dataset_type,
+        pinned=pinned_dataset,
     )
     return ctx, documents_by_id
 
@@ -297,45 +324,12 @@ async def _run_evaluation_async(
         ) from exc
 
     total_questions = len(ctx.questions)
-    primary_summary = (
-        dict(target_summaries[0])
-        if target_summaries
-        else facade()._evaluation_metrics_service.summarize_run(
-            metrics=[], total_questions=total_questions, success_count=0, failure_count=0
-        )
-    )
-    comparison_payload = build_comparison_payload(target_summaries)
-    regression_count, regression_failed = apply_regression_flags(
-        target_summaries, run_config.regression_thresholds
-    )
-    best_by_document_type, best_by_use_case = _build_best_target_by_dimension(
+    metrics_summary = assemble_metrics_summary(
+        ctx,
         documents_by_id=documents_by_id,
-        questions=ctx.questions,
+        target_summaries=target_summaries,
         per_target_question_scores=per_target_question_scores,
     )
-
-    metrics_summary = dict(primary_summary)
-    metrics_summary["comparison_targets"] = target_summaries
-    metrics_summary["best_by_document_type"] = best_by_document_type
-    metrics_summary["best_by_use_case"] = best_by_use_case
-    metrics_summary["regressions_count"] = regression_count
-    metrics_summary["regression_failed"] = regression_failed
-    metrics_summary["eval_index_cleanup"] = ctx.cleanup_results
-    if ctx.prompt_template_metadata is not None:
-        metrics_summary["prompt_template"] = dict(ctx.prompt_template_metadata)
-    if comparison_payload is not None:
-        metrics_summary["comparison"] = comparison_payload
-    # R12-11: which pipeline answered, with which caches and setting overrides.
-    metrics_summary["evaluation_pipeline"] = {
-        "pipeline": (
-            PIPELINE_AGENT if ctx.dataset_type == DATASET_TYPE_AGENT_TASK else run_config.pipeline
-        ),
-        "dataset_type": ctx.dataset_type,
-        "cache_mode": run_config.cache_mode,
-        "setting_overrides": dict(run_config.setting_overrides),
-    }
-    if ctx.resolved_profile is not None:
-        metrics_summary["model_profile"] = model_profile_summary(ctx.resolved_profile)
 
     await _persist_summary(
         parsed_run_id,

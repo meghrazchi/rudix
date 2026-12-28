@@ -8,20 +8,13 @@ import {
   type SetStateAction,
 } from "react";
 
-import {
-  useInfiniteQuery,
-  useMutation,
-  useQuery,
-  useQueryClient,
-} from "@tanstack/react-query";
+import { useInfiniteQuery, useMutation, useQuery } from "@tanstack/react-query";
 
 import { buildHistoryPage } from "@/components/chat/chat-history";
 import { useChatHistoryPages } from "@/components/chat/hooks/useChatHistoryPages";
 import {
   CHAT_HISTORY_PAGE_SIZE,
   SESSION_LIST_LIMIT,
-  type ChatSessionListInfiniteData,
-  type ChatSessionListItem,
   type ChatTurn,
 } from "@/components/chat/chat-types";
 import {
@@ -31,17 +24,14 @@ import {
 import { replaceSessionParamInUrl } from "@/components/chat/chat-session-utils";
 import {
   createChatSession,
-  deleteChatSession,
   listChatSessionMessages,
   listChatSessions,
-  updateChatSession,
 } from "@/lib/api/chat";
 import {
   listSessionFeedback,
   type MessageFeedbackResponse,
 } from "@/lib/api/feedback";
-import { invalidateAfterMutation, queryKeys } from "@/lib/api/query";
-import { useOverlayFocus } from "@/lib/use-overlay-focus";
+import { queryKeys } from "@/lib/api/query";
 
 export function useChatSession({
   searchParams,
@@ -56,7 +46,6 @@ export function useChatSession({
   >;
   setQuestion: Dispatch<SetStateAction<string>>;
 }) {
-  const queryClient = useQueryClient();
   const lastAppliedSessionIdRef = useRef<string | null>(null);
   const [activeSessionId, setActiveSessionId] = useState<string | null>(null);
   const [threadsBySession, setThreadsBySession] = useState<
@@ -67,31 +56,14 @@ export function useChatSession({
   >(null);
   const [pendingQuestion, setPendingQuestion] = useState<string | null>(null);
   const [submitRequestId, setSubmitRequestId] = useState<string | null>(null);
-  const [sessionSearchQuery, setSessionSearchQuery] = useState("");
-  const [debouncedSearchQuery, setDebouncedSearchQuery] = useState("");
-  const [confirmDeleteSessionId, setConfirmDeleteSessionId] = useState<
-    string | null
-  >(null);
-  const deleteSessionModalRef = useRef<HTMLDivElement>(null);
-  const deleteSessionOverlayRef = useRef<HTMLDivElement>(null);
-  const sessionMenuRef = useRef<HTMLDivElement>(null);
-  const editSessionInputRef = useRef<HTMLInputElement>(null);
-  const [editingSessionId, setEditingSessionId] = useState<string | null>(null);
-  const [editingSessionTitle, setEditingSessionTitle] = useState("");
-  const [openSessionMenuId, setOpenSessionMenuId] = useState<string | null>(
-    null,
-  );
-
   const sessionsQuery = useInfiniteQuery({
-    queryKey: queryKeys.chat.sessionsQuery(
-      debouncedSearchQuery ? { search: debouncedSearchQuery } : undefined,
-    ),
+    // Same list as the sidebar, so titles and renames stay in step.
+    queryKey: queryKeys.chat.sessionsQuery(undefined),
     initialPageParam: 0,
     queryFn: ({ pageParam }) =>
       listChatSessions({
         limit: SESSION_LIST_LIMIT,
         offset: Number(pageParam),
-        search: debouncedSearchQuery || undefined,
       }),
     getNextPageParam: (lastPage, allPages) => {
       const loadedCount = allPages.reduce(
@@ -118,26 +90,44 @@ export function useChatSession({
     });
   }, [sessionsQuery.data?.pages]);
 
-  const totalSessions = sessionsQuery.data?.pages[0]?.total ?? sessions.length;
-
   const shouldLoadActiveSessionHistory =
     activeSessionId !== null &&
     (threadsBySession[activeThreadKey(activeSessionId)] ?? []).length === 0;
 
+  const resetForNewChat = useCallback(() => {
+    setActiveSessionId(null);
+    setSelectedResponseMessageId(null);
+    setQuestion("");
+    setPendingQuestion(null);
+    setSubmitRequestId(null);
+    replaceSessionParamInUrl(null);
+  }, [setQuestion]);
+
   useEffect(() => {
     const sessionIdFromQuery = searchParams.get("session_id");
     if (!sessionIdFromQuery) {
-      lastAppliedSessionIdRef.current = null;
+      if (lastAppliedSessionIdRef.current) {
+        // The sidebar left this chat: "New chat", a source, or a deleted chat.
+        lastAppliedSessionIdRef.current = null;
+        setActiveSessionId(null);
+        setSelectedResponseMessageId(null);
+        setPendingQuestion(null);
+        setSubmitRequestId(null);
+        setQuestion("");
+      }
       return;
     }
     if (lastAppliedSessionIdRef.current === sessionIdFromQuery) {
       return;
     }
-    setActiveSessionId(sessionIdFromQuery);
-    setPendingQuestion(null);
-    setSubmitRequestId(null);
     lastAppliedSessionIdRef.current = sessionIdFromQuery;
-  }, [searchParams]);
+    // Sending the first question puts the id of the open chat in the address:
+    // the question that is still pending must stay then.
+    const isOpen = sessionIdFromQuery === activeSessionId;
+    setActiveSessionId(sessionIdFromQuery);
+    setPendingQuestion((pending) => (isOpen ? pending : null));
+    setSubmitRequestId((requestId) => (isOpen ? requestId : null));
+  }, [activeSessionId, searchParams, setQuestion]);
 
   const history = useChatHistoryPages({ activeSessionId, setThreadsBySession });
   const { recordHistoryPage } = history;
@@ -189,64 +179,12 @@ export function useChatSession({
     enabled: shouldLoadActiveSessionHistory,
   });
 
-  useEffect(() => {
-    const timer = window.setTimeout(() => {
-      setDebouncedSearchQuery(sessionSearchQuery.trim());
-    }, 300);
-    return () => {
-      window.clearTimeout(timer);
-    };
-  }, [sessionSearchQuery]);
-
-  useEffect(() => {
-    if (!openSessionMenuId) return;
-    const close = (event: MouseEvent) => {
-      if (
-        sessionMenuRef.current &&
-        event.target instanceof Node &&
-        sessionMenuRef.current.contains(event.target)
-      ) {
-        return;
-      }
-      setOpenSessionMenuId(null);
-    };
-    document.addEventListener("mousedown", close);
-    return () => document.removeEventListener("mousedown", close);
-  }, [openSessionMenuId]);
-
-  useOverlayFocus({
-    isOpen: confirmDeleteSessionId !== null,
-    containerRef: deleteSessionModalRef,
-    onClose: () => setConfirmDeleteSessionId(null),
-  });
-
   const activeSession =
     sessions.find((item) => item.session_id === activeSessionId) ?? null;
-  const deleteSessionCandidate = useMemo(
-    () =>
-      confirmDeleteSessionId
-        ? (sessions.find(
-            (session) => session.session_id === confirmDeleteSessionId,
-          ) ?? null)
-        : null,
-    [confirmDeleteSessionId, sessions],
-  );
   const thread = useMemo(
     () => threadsBySession[activeThreadKey(activeSessionId)] ?? [],
     [activeSessionId, threadsBySession],
   );
-  const sessionDisplayTitleById = useMemo(() => {
-    const mapped = new Map<string, string>();
-    for (const session of sessions) {
-      const sessionThread =
-        threadsBySession[activeThreadKey(session.session_id)] ?? [];
-      mapped.set(
-        session.session_id,
-        toSessionDisplayTitle(session.title, sessionThread),
-      );
-    }
-    return mapped;
-  }, [sessions, threadsBySession]);
   const activeSessionDisplayTitle = useMemo(() => {
     if (!activeSessionId) {
       return null;
@@ -278,154 +216,6 @@ export function useChatSession({
     mutationFn: (title: string | null) => createChatSession({ title }),
   });
 
-  const updateSessionMutation = useMutation({
-    mutationFn: ({
-      sessionId,
-      title,
-    }: {
-      sessionId: string;
-      title: string | null;
-    }) => updateChatSession(sessionId, { title }),
-    onSuccess: async (updatedSession, variables) => {
-      const { sessionId } = variables;
-      const updateSessionInCache = (
-        current: ChatSessionListInfiniteData | undefined,
-      ): ChatSessionListInfiniteData | undefined => {
-        if (!current) {
-          return current;
-        }
-        return {
-          ...current,
-          pages: current.pages.map((page) => ({
-            ...page,
-            items: (page.items ?? []).map((session: ChatSessionListItem) =>
-              session.session_id === sessionId
-                ? { ...session, title: updatedSession.title ?? null }
-                : session,
-            ),
-          })),
-        };
-      };
-      queryClient.setQueryData(
-        queryKeys.chat.sessionsQuery(
-          debouncedSearchQuery ? { search: debouncedSearchQuery } : undefined,
-        ),
-        updateSessionInCache,
-      );
-      queryClient.setQueriesData(
-        { queryKey: queryKeys.chat.sessions },
-        updateSessionInCache,
-      );
-      setEditingSessionId(null);
-      setEditingSessionTitle("");
-    },
-  });
-
-  const deleteSessionMutation = useMutation({
-    mutationFn: (sessionId: string) => deleteChatSession(sessionId),
-    onSuccess: async (_, deletedSessionId) => {
-      if (activeSessionId === deletedSessionId) {
-        resetForNewChat();
-      }
-      const removeDeletedSession = (
-        current: ChatSessionListInfiniteData | undefined,
-      ): ChatSessionListInfiniteData | undefined => {
-        if (!current) {
-          return current;
-        }
-        return {
-          ...current,
-          pages: current.pages.map((page) => ({
-            ...page,
-            items: (page.items ?? []).filter(
-              (session: ChatSessionListItem) =>
-                session.session_id !== deletedSessionId,
-            ),
-            total:
-              typeof page.total === "number"
-                ? Math.max(0, page.total - 1)
-                : page.total,
-          })),
-        };
-      };
-      queryClient.setQueryData(
-        queryKeys.chat.sessionsQuery(
-          debouncedSearchQuery ? { search: debouncedSearchQuery } : undefined,
-        ),
-        removeDeletedSession,
-      );
-      queryClient.setQueriesData(
-        { queryKey: queryKeys.chat.sessions },
-        removeDeletedSession,
-      );
-      setThreadsBySession((previous) => {
-        const next = { ...previous };
-        delete next[activeThreadKey(deletedSessionId)];
-        return next;
-      });
-      await invalidateAfterMutation(queryClient, "chat.session.delete");
-    },
-  });
-
-  function resetForNewChat() {
-    setActiveSessionId(null);
-    setSelectedResponseMessageId(null);
-    setQuestion("");
-    setPendingQuestion(null);
-    setSubmitRequestId(null);
-    replaceSessionParamInUrl(null);
-  }
-
-  const handleDeleteRequest = useCallback((sessionId: string) => {
-    setConfirmDeleteSessionId(sessionId);
-  }, []);
-
-  const handleRenameRequest = useCallback(
-    (sessionId: string, currentTitle: string | null) => {
-      setOpenSessionMenuId(null);
-      setConfirmDeleteSessionId(null);
-      setEditingSessionId(sessionId);
-      setEditingSessionTitle(currentTitle ?? "");
-    },
-    [],
-  );
-
-  const handleDeleteConfirm = useCallback(
-    (sessionId: string) => {
-      setConfirmDeleteSessionId(null);
-      deleteSessionMutation.mutate(sessionId);
-    },
-    [deleteSessionMutation],
-  );
-
-  const handleDeleteCancel = useCallback(() => {
-    setConfirmDeleteSessionId(null);
-  }, []);
-
-  const handleRenameCancel = useCallback(() => {
-    setEditingSessionId(null);
-    setEditingSessionTitle("");
-  }, []);
-
-  const handleRenameSave = useCallback(
-    (sessionId: string) => {
-      const nextTitle = editingSessionTitle.trim();
-      updateSessionMutation.mutate({
-        sessionId,
-        title: nextTitle.length > 0 ? nextTitle : null,
-      });
-    },
-    [editingSessionTitle, updateSessionMutation],
-  );
-
-  useEffect(() => {
-    if (!editingSessionId) {
-      return;
-    }
-    editSessionInputRef.current?.focus();
-    editSessionInputRef.current?.select();
-  }, [editingSessionId]);
-
   return {
     activeSessionId,
     setActiveSessionId,
@@ -437,42 +227,19 @@ export function useChatSession({
     setPendingQuestion,
     submitRequestId,
     setSubmitRequestId,
-    sessionSearchQuery,
-    setSessionSearchQuery,
-    debouncedSearchQuery,
-    deleteSessionModalRef,
-    deleteSessionOverlayRef,
-    sessionMenuRef,
-    editSessionInputRef,
-    editingSessionId,
-    editingSessionTitle,
-    setEditingSessionTitle,
-    openSessionMenuId,
-    setOpenSessionMenuId,
     sessionsQuery,
     sessions,
-    totalSessions,
     sessionMessagesQuery,
     hasOlderMessages: history.hasOlderMessages,
     isLoadingOlder: history.isLoadingOlder,
     olderMessagesError: history.olderMessagesError,
     loadOlderMessages: history.loadOlderMessages,
     activeSession,
-    deleteSessionCandidate,
     thread,
-    sessionDisplayTitleById,
     activeSessionDisplayTitle,
     selectedCitationTurn,
     createSessionMutation,
-    updateSessionMutation,
-    deleteSessionMutation,
     resetForNewChat,
-    handleDeleteRequest,
-    handleRenameRequest,
-    handleDeleteConfirm,
-    handleDeleteCancel,
-    handleRenameCancel,
-    handleRenameSave,
   };
 }
 

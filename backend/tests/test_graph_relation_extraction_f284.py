@@ -89,6 +89,7 @@ import asyncio
 import json
 import os
 import uuid
+from collections.abc import Iterator
 from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
@@ -123,10 +124,10 @@ os.environ.setdefault(
 )
 os.environ.setdefault("QDRANT_URL", "http://localhost:6333")
 os.environ.setdefault("QDRANT_COLLECTION", "documents")
-os.environ.setdefault("MINIO_ENDPOINT", "http://localhost:9000")
-os.environ.setdefault("MINIO_ACCESS_KEY", "minioadmin")
-os.environ.setdefault("MINIO_SECRET_KEY", "minioadmin")
-os.environ.setdefault("MINIO_BUCKET", "documents")
+os.environ.setdefault("OBJECT_STORAGE_ENDPOINT", "http://localhost:9000")
+os.environ.setdefault("OBJECT_STORAGE_ACCESS_KEY", "storageadmin")
+os.environ.setdefault("OBJECT_STORAGE_SECRET_KEY", "storageadmin")
+os.environ.setdefault("OBJECT_STORAGE_BUCKET", "documents")
 os.environ.setdefault("RABBITMQ_URL", "amqp://admin:admin123@localhost:5672//")
 os.environ.setdefault("REDIS_URL", "redis://localhost:6379/0")
 os.environ.setdefault("OPENAI_API_KEY", "sk-test")
@@ -147,6 +148,13 @@ _DB = "neo4j"
 
 def _reset_driver() -> None:
     neo4j_module._neo4j_driver = None
+
+
+@pytest.fixture(autouse=True)
+def _no_driver_left_behind() -> Iterator[None]:
+    """A driver one test leaves in the client module would change the tests after it."""
+    yield
+    _reset_driver()
 
 
 def _mock_driver(records: list[dict] | None = None) -> MagicMock:

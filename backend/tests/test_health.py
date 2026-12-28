@@ -12,10 +12,10 @@ os.environ.setdefault(
 )
 os.environ.setdefault("QDRANT_URL", "http://localhost:6333")
 os.environ.setdefault("QDRANT_COLLECTION", "documents")
-os.environ.setdefault("MINIO_ENDPOINT", "http://localhost:9000")
-os.environ.setdefault("MINIO_ACCESS_KEY", "minioadmin")
-os.environ.setdefault("MINIO_SECRET_KEY", "minioadmin")
-os.environ.setdefault("MINIO_BUCKET", "documents")
+os.environ.setdefault("OBJECT_STORAGE_ENDPOINT", "http://localhost:9000")
+os.environ.setdefault("OBJECT_STORAGE_ACCESS_KEY", "storageadmin")
+os.environ.setdefault("OBJECT_STORAGE_SECRET_KEY", "storageadmin")
+os.environ.setdefault("OBJECT_STORAGE_BUCKET", "documents")
 os.environ.setdefault("RABBITMQ_URL", "amqp://guest:guest@localhost:5672//")
 os.environ.setdefault("REDIS_URL", "redis://localhost:6379/0")
 os.environ.setdefault("OPENAI_API_KEY", "sk-test")
@@ -38,7 +38,7 @@ def _patch_ready_all_ok(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr("app.api.health.check_redis_health", _ok_async)
     monkeypatch.setattr("app.api.health.check_rabbitmq_health", _ok_async)
     monkeypatch.setattr("app.api.health.check_qdrant_health", lambda: True)
-    monkeypatch.setattr("app.api.health.check_minio_health", lambda: True)
+    monkeypatch.setattr("app.api.health.check_object_storage_health", lambda: True)
     monkeypatch.setattr("app.api.health._openai_configuration_health", _ok_dependency)
     monkeypatch.setattr("app.api.health.check_neo4j_health", _ok_async)
 
@@ -80,7 +80,10 @@ def test_ready_returns_ok_when_all_dependencies_are_healthy(
     assert payload["dependencies"]["redis"]["ok"] is True
     assert payload["dependencies"]["rabbitmq"]["ok"] is True
     assert payload["dependencies"]["qdrant"]["ok"] is True
-    assert payload["dependencies"]["minio"]["ok"] is True
+    storage = payload["dependencies"]["object_storage"]
+    assert storage["ok"] is True
+    # The name up to 1.9 stays as a copy for monitors that read it.
+    assert payload["dependencies"]["minio"] == storage
     assert payload["dependencies"]["openai_config"]["ok"] is True
 
 
@@ -91,7 +94,7 @@ def test_ready_returns_ok_when_all_dependencies_are_healthy(
         ("redis", "app.api.health.check_redis_health", False),
         ("rabbitmq", "app.api.health.check_rabbitmq_health", False),
         ("qdrant", "app.api.health.check_qdrant_health", False),
-        ("minio", "app.api.health.check_minio_health", False),
+        ("object_storage", "app.api.health.check_object_storage_health", False),
         (
             "openai_config",
             "app.api.health._openai_configuration_health",
@@ -109,7 +112,7 @@ def test_ready_returns_503_with_failed_dependency_list(
 
     if "openai_configuration_health" in patch_target:
         monkeypatch.setattr(patch_target, lambda: patch_value)
-    elif "check_qdrant_health" in patch_target or "check_minio_health" in patch_target:
+    elif "check_qdrant_health" in patch_target or "check_object_storage_health" in patch_target:
         monkeypatch.setattr(patch_target, lambda: patch_value)
     else:
 
@@ -145,10 +148,10 @@ def test_ready_metadata_is_sanitized(monkeypatch: pytest.MonkeyPatch) -> None:
 def test_ready_returns_503_when_dependency_checker_raises(monkeypatch: pytest.MonkeyPatch) -> None:
     _patch_ready_all_ok(monkeypatch)
 
-    def _raise_minio() -> bool:
-        raise RuntimeError("minio check crashed")
+    def _raise_storage() -> bool:
+        raise RuntimeError("storage check crashed")
 
-    monkeypatch.setattr("app.api.health.check_minio_health", _raise_minio)
+    monkeypatch.setattr("app.api.health.check_object_storage_health", _raise_storage)
 
     client = TestClient(app)
     response = client.get("/api/v1/ready")
@@ -156,8 +159,9 @@ def test_ready_returns_503_when_dependency_checker_raises(monkeypatch: pytest.Mo
     assert response.status_code == 503
     payload = response.json()
     assert payload["status"] == "degraded"
-    assert "minio" in payload["failed_dependencies"]
-    assert payload["dependencies"]["minio"]["ok"] is False
+    assert payload["failed_dependencies"] == ["object_storage", "minio"]
+    assert payload["dependencies"]["object_storage"]["detail"] == "object_storage_unreachable"
+    assert payload["dependencies"]["minio"]["detail"] == "minio_unreachable"
 
 
 def test_configz_hides_secret_values() -> None:
@@ -169,6 +173,6 @@ def test_configz_hides_secret_values() -> None:
     payload = response.json()
 
     assert payload["openai_api_key_set"] is True
-    assert payload["minio_secret_key_set"] is True
+    assert payload["object_storage_secret_key_set"] is True
     assert payload["features"]["agents"] is settings.feature_enable_agents
     assert "sk-test" not in str(payload)

@@ -26,7 +26,7 @@ const onSave = vi.fn();
 const onClose = vi.fn();
 
 function backdrop(): HTMLElement {
-  return document.querySelector<HTMLElement>("div.fixed.inset-0")!;
+  return screen.getByTestId("overlay-backdrop");
 }
 
 beforeEach(() => {
@@ -52,9 +52,11 @@ describe("CollectionDialog", () => {
 
   it("focuses the name and rejects an over-long one", async () => {
     renderDialog({ initial: { ...DEFAULT_FORM, name: "x".repeat(121) } });
-    expect(
-      screen.getByPlaceholderText("e.g. Engineering Handbook"),
-    ).toHaveFocus();
+    await waitFor(() =>
+      expect(
+        screen.getByPlaceholderText("e.g. Engineering Handbook"),
+      ).toHaveFocus(),
+    );
     await userEvent.click(screen.getByRole("button", { name: "Save" }));
     expect(
       screen.getByText("Name must be 120 characters or fewer."),
@@ -64,20 +66,24 @@ describe("CollectionDialog", () => {
 
   it("submits description, policy, and dynamic rules", async () => {
     renderDialog({ initial: { ...DEFAULT_FORM, name: "Docs" } });
+    await waitFor(() => expect(screen.getByDisplayValue("Docs")).toHaveFocus());
     await userEvent.type(
       screen.getByPlaceholderText(/describe this collection/),
       "About",
     );
-    await userEvent.selectOptions(screen.getByRole("combobox"), "admin_only");
+    await userEvent.selectOptions(
+      screen.getByLabelText("Access Policy"),
+      "admin_only",
+    );
     expect(
       screen.getByText(
         "Only organization owners and admins can access this collection.",
       ),
     ).toBeInTheDocument();
     await userEvent.click(
-      screen.getByRole("checkbox", { name: /Dynamic collection/ }),
+      screen.getByRole("checkbox", { name: "Fill by rules" }),
     );
-    await userEvent.click(screen.getByText("Any condition"));
+    await userEvent.selectOptions(screen.getByLabelText("Match"), "or");
     await userEvent.click(screen.getByRole("button", { name: "Save" }));
 
     expect(onSave).toHaveBeenCalledWith({
@@ -95,14 +101,13 @@ describe("CollectionDialog", () => {
     expect(screen.getByRole("button", { name: "Saving…" })).toBeDisabled();
   });
 
-  it("closes from the backdrop and both cancel buttons only", async () => {
+  it("closes from the backdrop, close and cancel only", async () => {
     renderDialog();
     await userEvent.click(screen.getByRole("heading", { name: "Form" }));
     expect(onClose).not.toHaveBeenCalled();
 
-    for (const button of screen.getAllByRole("button", { name: "Cancel" })) {
-      await userEvent.click(button);
-    }
+    await userEvent.click(screen.getByRole("button", { name: "Cancel" }));
+    await userEvent.click(screen.getByRole("button", { name: "Close" }));
     await userEvent.click(backdrop());
     expect(onClose).toHaveBeenCalledTimes(3);
   });
@@ -250,7 +255,7 @@ describe("ManageCollectionDocumentsDialog", () => {
       total: 2,
     });
     renderPicker();
-    const first = await screen.findByRole("button", { name: /a\.pdf/ });
+    const first = await screen.findByRole("checkbox", { name: "a.pdf" });
     expect(screen.getByText("Google Drive")).toBeInTheDocument();
     expect(screen.getByText("Indexed document")).toBeInTheDocument();
 
@@ -264,7 +269,7 @@ describe("ManageCollectionDocumentsDialog", () => {
     expect(selectAll()).toBeChecked();
     await userEvent.click(selectAll());
     expect(selectAll()).not.toBeChecked();
-    await userEvent.click(screen.getByRole("button", { name: /b\.pdf/ }));
+    await userEvent.click(screen.getByRole("checkbox", { name: "b.pdf" }));
     await userEvent.click(
       screen.getByRole("button", { name: "Update documents" }),
     );
@@ -279,6 +284,7 @@ describe("ManageCollectionDocumentsDialog", () => {
     ).toBeInTheDocument();
     expect(screen.getByText("Page 1 of 1")).toBeInTheDocument();
 
+    await waitFor(() => expect(screen.getByRole("searchbox")).toHaveFocus());
     await userEvent.type(screen.getByRole("searchbox"), " hr ");
     await waitFor(() =>
       expect(mockApi.listDocuments).toHaveBeenLastCalledWith(
@@ -294,7 +300,7 @@ describe("ManageCollectionDocumentsDialog", () => {
     expect(await screen.findByText("list broke")).toBeInTheDocument();
     await userEvent.click(screen.getByRole("button", { name: "Retry" }));
     expect(
-      await screen.findByRole("button", { name: /a\.pdf/ }),
+      await screen.findByRole("checkbox", { name: "a.pdf" }),
     ).toBeInTheDocument();
   });
 

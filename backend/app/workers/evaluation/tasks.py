@@ -9,6 +9,7 @@ a worker with chat-adjacent or ingestion queues. Collaborators are read from the
 from __future__ import annotations
 
 from typing import Any
+from uuid import UUID
 
 from app.core.logging import log_evaluation_event
 from app.models.enums import EvaluationRunStatus
@@ -90,12 +91,24 @@ class EvaluationTask(RudixTask):
         if not isinstance(evaluation_run_id, str):
             return
         f = facade()
+        v2_handled = False
         try:
-            f.set_evaluation_status(
-                evaluation_run_id,
-                status=EvaluationRunStatus.failed,
-                mark_completed=True,
-            )
+            from app.workers.evaluation.engine.entry import mark_terminal_failure
+
+            # A v2 run fails through a guarded move (a run that already finished stays as it
+            # is) and its eval index is removed.
+            v2_handled = bool(f._run(mark_terminal_failure(evaluation_run_id)))
+        except Exception:
+            # A v2 run whose guarded failure did not go through must not get the unguarded
+            # single task status write either (it could overwrite a finished run).
+            v2_handled = _stored_as_v2(evaluation_run_id)
+        try:
+            if not v2_handled:
+                f.set_evaluation_status(
+                    evaluation_run_id,
+                    status=EvaluationRunStatus.failed,
+                    mark_completed=True,
+                )
             log_evaluation_event(
                 event="evaluation.run.failed",
                 job_id=evaluation_run_id,
@@ -162,6 +175,100 @@ def _notify_final(
     )
 
 
+def _stored_as_v2(evaluation_run_id: str) -> bool:
+    try:
+        from app.workers.evaluation.engine.entry import is_v2_run
+
+        return bool(facade()._run(is_v2_run(evaluation_run_id)))
+    except Exception:
+        return False
+
+
+def _selected_engine(evaluation_run_id: str, select_engine: Any) -> str:
+    """``"v2"`` or ``"v1"``; an id that is not a UUID has no stored run and stays on the
+    single task path, which reports it."""
+    run_uuid = _parse_optional_uuid(evaluation_run_id)
+    if run_uuid is None:
+        return "v1"
+    return str(facade()._run(select_engine(run_uuid)))
+
+
+def _run_v2(
+    evaluation_run_id: str,
+    *,
+    request_id: str | None,
+    organization_id: str | None,
+    user_id: str | None,
+) -> dict[str, Any]:
+    from app.workers.evaluation.engine.entry import drive_sync
+    from app.workers.evaluation.engine.notify import announce_final
+
+    result = drive_sync(
+        evaluation_run_id,
+        request_id=request_id,
+        organization_id=organization_id,
+        user_id=user_id,
+    )
+    if result.get("finalized") is True:
+        announce_final(
+            result,
+            evaluation_run_id=evaluation_run_id,
+            organization_id=organization_id,
+            user_id=user_id,
+            request_id=request_id,
+        )
+    return result
+
+
+@celery_app.task(
+    name="evaluations.schedules.run_due", bind=True, base=RudixTask, ignore_result=True
+)
+def run_due_evaluation_schedules(self: RudixTask) -> dict[str, int]:
+    """Beat task: start due schedules and report regressions of earlier ones (R18-11)."""
+    from app.application.evaluations.schedule_runner import run_due_schedules
+    from app.workers.async_runtime import run_async
+
+    return run_async(run_due_schedules(run_task=run_evaluation))
+
+
+@celery_app.task(name="evaluations.runs.recover", bind=True, base=RudixTask, ignore_result=True)
+def recover_evaluation_runs(self: RudixTask) -> dict[str, int]:
+    """Beat task: re-enqueue or fail v2 runs without a heartbeat (R18-02)."""
+    from app.workers.async_runtime import run_async
+    from app.workers.evaluation.engine.recovery import recover_stuck_runs
+
+    return run_async(recover_stuck_runs())
+
+
+@celery_app.task(
+    name="evaluations.judge.calibrate",
+    bind=True,
+    base=RudixTask,
+    ignore_result=True,
+    autoretry_for=(TransientTaskError,),
+    retry_backoff=True,
+    max_retries=3,
+)
+def calibrate_evaluation_judge(
+    self: RudixTask, organization_id: str, calibration_id: str, *, user_id: str | None = None
+) -> dict[str, Any]:
+    """Judge the organization's calibration set (R18-06). Cached verdicts make a redelivery
+    cheap and keep its usage from being booked twice."""
+    from app.domains.evaluations.services.calibration import run_calibration
+    from app.workers.async_runtime import run_async
+
+    f = facade()
+    return run_async(
+        run_calibration(
+            UUID(organization_id),
+            session_factory=f.SessionLocal,
+            provider_factory=f.default_provider_factory,
+            user_id=UUID(user_id) if user_id else None,
+            calibration_id=calibration_id,
+        )
+    )
+
+
 @celery_app.task(name="evaluations.run", bind=True, base=EvaluationTask, ignore_result=True)
 def run_evaluation(
     self: EvaluationTask,
@@ -190,6 +297,17 @@ def run_evaluation(
     if not force and status == EvaluationRunStatus.completed.value:
         log_evaluation_event(event="evaluation.run.skipped", status_code=status, **ids)
         return {"evaluation_run_id": evaluation_run_id, "status": "skipped"}
+
+    # R18-02: a run keeps the engine it started on; the flag decides for a queued run.
+    from app.workers.evaluation.engine.selection import select_engine
+
+    if _selected_engine(evaluation_run_id, select_engine) == "v2":
+        return _run_v2(
+            evaluation_run_id,
+            request_id=request_id,
+            organization_id=organization_id,
+            user_id=user_id,
+        )
 
     if not f.set_evaluation_status(
         evaluation_run_id, status=EvaluationRunStatus.running, mark_started=True

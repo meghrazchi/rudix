@@ -28,6 +28,10 @@ const mockApi = vi.hoisted(() => ({
   listDocuments: vi.fn(),
 }));
 
+vi.mock("next/navigation", async () =>
+  (await import("@/test/navigation")).buildLiveNavigationMock(),
+);
+
 vi.mock("@/lib/api/agent", () => ({
   listAgentRuns: (...args: unknown[]) => mockApi.listAgentRuns(...args),
   getAgentRun: (...args: unknown[]) => mockApi.getAgentRun(...args),
@@ -344,11 +348,11 @@ describe("AgentWorkspacePage", () => {
   });
 
   describe("run list", () => {
-    it("shows empty state when no runs exist", async () => {
+    it("offers the form when there are no tasks", async () => {
       mockApi.listAgentRuns.mockResolvedValue(makeListResponse([]));
       renderPage();
       await waitFor(() => {
-        expect(screen.getByText("No runs yet")).toBeInTheDocument();
+        expect(screen.getByText("What should be done?")).toBeInTheDocument();
       });
     });
 
@@ -426,7 +430,7 @@ describe("AgentWorkspacePage", () => {
       renderPage();
       await screen.findByText("Q3 revenue was $42M.");
       const user = userEvent.setup();
-      await user.click(screen.getByRole("button", { name: /tool call log/i }));
+      await user.click(screen.getByRole("tab", { name: /tool calls/i }));
       await waitFor(() => {
         expect(screen.getByText(/fetch_document/i)).toBeInTheDocument();
       });
@@ -437,14 +441,10 @@ describe("AgentWorkspacePage", () => {
       renderPage();
       await screen.findByText("Q3 revenue was $42M.");
       const user = userEvent.setup();
-      await user.click(
-        screen.getByRole("button", { name: /effective policy/i }),
-      );
-      await waitFor(() => {
-        expect(
-          screen.getByRole("heading", { name: /effective policy/i }),
-        ).toBeInTheDocument();
-      });
+      await user.click(screen.getByRole("tab", { name: /policy/i }));
+      expect(
+        screen.getByRole("tabpanel", { name: /policy/i }),
+      ).toHaveTextContent("These rules apply now");
     });
 
     it("shows failed run error message with trace ID", async () => {
@@ -503,7 +503,7 @@ describe("AgentWorkspacePage", () => {
       renderPage();
       await waitFor(() => {
         expect(
-          screen.getByRole("button", { name: /cancel run/i }),
+          screen.getByRole("button", { name: /cancel task/i }),
         ).toBeInTheDocument();
       });
     });
@@ -516,7 +516,7 @@ describe("AgentWorkspacePage", () => {
       renderPage();
       await waitFor(() => {
         expect(
-          screen.queryByRole("button", { name: /cancel run/i }),
+          screen.queryByRole("button", { name: /cancel task/i }),
         ).not.toBeInTheDocument();
       });
     });
@@ -537,7 +537,7 @@ describe("AgentWorkspacePage", () => {
 
       renderPage();
       const cancelBtn = await screen.findByRole("button", {
-        name: /cancel run/i,
+        name: /cancel task/i,
       });
       await user.click(cancelBtn);
 
@@ -555,7 +555,7 @@ describe("AgentWorkspacePage", () => {
 
       renderPage();
       const cancelBtn = await screen.findByRole("button", {
-        name: /cancel run/i,
+        name: /cancel task/i,
       });
       await user.click(cancelBtn);
 
@@ -572,25 +572,25 @@ describe("AgentWorkspacePage", () => {
       mockApi.listAgentRuns.mockResolvedValue(makeListResponse([]));
     });
 
-    it("renders objective input and mode buttons", async () => {
+    it("renders the task text, its kind and the plan button", async () => {
       renderPage();
+      await screen.findByRole("heading", { name: "New task" });
       expect(
-        screen.getByPlaceholderText(
-          /describe what the workflow should accomplish/i,
-        ),
+        screen.getByPlaceholderText(/describe the result you need/i),
       ).toBeInTheDocument();
+      expect(screen.getByLabelText("Kind of task")).toHaveDisplayValue(
+        "Audit evidence pack",
+      );
       expect(
-        screen.getByRole("button", { name: /Audit evidence pack/i }),
-      ).toBeInTheDocument();
-      expect(
-        screen.getByRole("button", { name: /Preview plan/i }),
+        screen.getByRole("button", { name: /show the plan/i }),
       ).toBeInTheDocument();
     });
 
     it("preview button is disabled when objective is empty", async () => {
       renderPage();
+      await screen.findByRole("heading", { name: "New task" });
       const previewBtn = screen.getByRole("button", {
-        name: /preview plan/i,
+        name: /show the plan/i,
       });
       expect(previewBtn).toBeDisabled();
     });
@@ -598,12 +598,13 @@ describe("AgentWorkspacePage", () => {
     it("preview button is enabled when objective has ≥3 chars", async () => {
       const user = userEvent.setup();
       renderPage();
+      await screen.findByRole("heading", { name: "New task" });
       const textarea = screen.getByPlaceholderText(
-        /describe what the workflow should accomplish/i,
+        /describe the result you need/i,
       );
       await user.type(textarea, "Summarise results");
       expect(
-        screen.getByRole("button", { name: /preview plan/i }),
+        screen.getByRole("button", { name: /show the plan/i }),
       ).not.toBeDisabled();
     });
 
@@ -616,28 +617,25 @@ describe("AgentWorkspacePage", () => {
       mockApi.getAgentRun.mockResolvedValue(newDetail);
       mockApi.listAgentRuns.mockResolvedValue(makeListResponse([]));
       renderPage();
-      await user.click(
-        screen.getByRole("button", { name: /audit evidence pack/i }),
-      );
-      await user.click(
-        screen.getByRole("button", { name: /policy comparison/i }),
+      await screen.findByRole("heading", { name: "New task" });
+      await user.selectOptions(
+        screen.getByLabelText("Kind of task"),
+        "Policy comparison",
       );
       const textarea = screen.getByPlaceholderText(
-        /describe what the workflow should accomplish/i,
+        /describe the result you need/i,
       );
       await user.clear(textarea);
       await user.type(textarea, "Check compliance docs");
-      await user.click(screen.getByRole("button", { name: /preview plan/i }));
+      await user.click(screen.getByRole("button", { name: /show the plan/i }));
 
       await waitFor(() => {
         expect(mockApi.previewWorkflowPlan).toHaveBeenCalled();
       });
-      expect(screen.getByText("Plan preview")).toBeInTheDocument();
+      expect(screen.getByRole("heading", { name: "Plan" })).toBeInTheDocument();
       expect(screen.getByText("discover_documents")).toBeInTheDocument();
 
-      await user.click(
-        screen.getByRole("button", { name: /execute workflow/i }),
-      );
+      await user.click(screen.getByRole("button", { name: /start the task/i }));
 
       await waitFor(() => {
         expect(mockApi.createAgentRun).toHaveBeenCalledWith(
@@ -663,23 +661,20 @@ describe("AgentWorkspacePage", () => {
       mockApi.listAgentRuns.mockResolvedValue(makeListResponse([]));
 
       renderPage();
+      await screen.findByRole("heading", { name: "New task" });
       await user.type(
-        screen.getByPlaceholderText(
-          /describe what the workflow should accomplish/i,
-        ),
+        screen.getByPlaceholderText(/describe the result you need/i),
         "Summarise selected docs",
       );
       await user.click(screen.getByRole("button", { name: /select scope/i }));
       await user.click(screen.getByRole("button", { name: /files/i }));
       await user.click(screen.getByRole("button", { name: /policy\.pdf/i }));
       await user.click(screen.getByRole("button", { name: /apply/i }));
-      await user.click(screen.getByRole("button", { name: /preview plan/i }));
+      await user.click(screen.getByRole("button", { name: /show the plan/i }));
       await waitFor(() => {
         expect(mockApi.previewWorkflowPlan).toHaveBeenCalled();
       });
-      await user.click(
-        screen.getByRole("button", { name: /execute workflow/i }),
-      );
+      await user.click(screen.getByRole("button", { name: /start the task/i }));
 
       await waitFor(() => {
         expect(mockApi.createAgentRun).toHaveBeenCalledWith(
@@ -705,23 +700,20 @@ describe("AgentWorkspacePage", () => {
       mockApi.listAgentRuns.mockResolvedValue(makeListResponse([]));
 
       renderPage();
+      await screen.findByRole("heading", { name: "New task" });
       await user.type(
-        screen.getByPlaceholderText(
-          /describe what the workflow should accomplish/i,
-        ),
+        screen.getByPlaceholderText(/describe the result you need/i),
         "Summarise selected connectors",
       );
       await user.click(screen.getByRole("button", { name: /select scope/i }));
       await user.click(screen.getByRole("button", { name: /connectors/i }));
       await user.click(screen.getByRole("button", { name: /eng/i }));
       await user.click(screen.getByRole("button", { name: /apply/i }));
-      await user.click(screen.getByRole("button", { name: /preview plan/i }));
+      await user.click(screen.getByRole("button", { name: /show the plan/i }));
       await waitFor(() => {
         expect(mockApi.previewWorkflowPlan).toHaveBeenCalled();
       });
-      await user.click(
-        screen.getByRole("button", { name: /execute workflow/i }),
-      );
+      await user.click(screen.getByRole("button", { name: /start the task/i }));
 
       await waitFor(() => {
         expect(mockApi.createAgentRun).toHaveBeenCalledWith(
@@ -744,14 +736,12 @@ describe("AgentWorkspacePage", () => {
       mockApi.previewWorkflowPlan.mockRejectedValue(new Error("Rate limited"));
 
       renderPage();
-      await user.click(
-        screen.getByRole("button", { name: /audit evidence pack/i }),
-      );
+      await screen.findByRole("heading", { name: "New task" });
       const textarea = screen.getByPlaceholderText(
-        /describe what the workflow should accomplish/i,
+        /describe the result you need/i,
       );
       await user.type(textarea, "Analyse the data");
-      await user.click(screen.getByRole("button", { name: /preview plan/i }));
+      await user.click(screen.getByRole("button", { name: /show the plan/i }));
 
       await waitFor(() => {
         expect(screen.getByText(/Rate limited|Unable to/i)).toBeInTheDocument();
@@ -849,6 +839,51 @@ describe("AgentWorkspacePage", () => {
           expect.objectContaining({ status: "approved" }),
         );
       });
+    });
+  });
+
+  describe("new task next to existing tasks", () => {
+    beforeEach(() => {
+      mockApi.listAgentRuns.mockResolvedValue(
+        makeListResponse([makeListItem({ objective: "Earlier task" })]),
+      );
+      mockApi.getAgentRun.mockResolvedValue(makeDetailResponse());
+    });
+
+    it("opens the form, fills in an example and goes back to the tasks", async () => {
+      const user = userEvent.setup();
+      renderPage();
+      await user.click(await screen.findByRole("button", { name: "New task" }));
+
+      expect(
+        screen.queryByRole("button", { name: "New task" }),
+      ).not.toBeInTheDocument();
+      await user.click(
+        screen.getByRole("button", { name: "Use an example text" }),
+      );
+      expect(
+        screen.getByPlaceholderText(/describe the result you need/i),
+      ).toHaveValue(
+        "Build an audit evidence pack from the selected sources with citations.",
+      );
+      expect(
+        screen.queryByRole("button", { name: "Use an example text" }),
+      ).not.toBeInTheDocument();
+
+      await user.click(screen.getByRole("button", { name: "All tasks" }));
+      expect(
+        await screen.findByText("Q3 revenue was $42M."),
+      ).toBeInTheDocument();
+    });
+
+    it("still offers a new task when the list cannot be loaded", async () => {
+      const user = userEvent.setup();
+      mockApi.listAgentRuns.mockRejectedValue(new Error("Network error"));
+      renderPage();
+      await user.click(await screen.findByRole("button", { name: "New task" }));
+      expect(
+        screen.getByRole("heading", { name: "New task" }),
+      ).toBeInTheDocument();
     });
   });
 

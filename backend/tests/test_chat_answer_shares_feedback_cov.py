@@ -144,3 +144,18 @@ async def test_chat_stats_and_session_update_guards(client, db_session):
     assert renamed.json()["title"] == "New"
     bad = await client.patch(f"{CHAT}/sessions/not-a-uuid", headers=h, json={"title": "x"})
     assert bad.status_code == 404 and bad.json()["detail"] == "Chat session not found"
+
+
+@pytest.mark.asyncio
+async def test_shares_and_feedback_are_limited_to_own_chats(client, db_session):
+    org, _, _, msg, own = await _setup(db_session)
+    _, colleague, member = await base._create_org_member(db_session)
+    member.organization_id = org.id
+    await db_session.commit()
+    other = base._auth_header(base._make_token(str(colleague.id), str(org.id)))
+    shares, feedback = (f"{CHAT}/messages/{msg.id}/{part}" for part in ("shares", "feedback"))
+    for headers, codes in ((other, (404, 404, 404)), (own, (201, 200, 200))):
+        created = await client.post(shares, json={}, headers=headers)
+        listed = await client.get(shares, headers=headers)
+        rated = await client.put(feedback, json={"rating": "up"}, headers=headers)
+        assert (created.status_code, listed.status_code, rated.status_code) == codes

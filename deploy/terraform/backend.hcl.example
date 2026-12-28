@@ -13,7 +13,7 @@ region = "us-east-1"
 # access_key = "..."
 # secret_key = "..."
 
-# S3-compatible stores (MinIO, R2, Spaces) also need:
+# S3-compatible stores (SeaweedFS, R2, Spaces) also need:
 # endpoints                   = { s3 = "https://s3.example.com" }
 # use_path_style              = true
 # skip_credentials_validation = true

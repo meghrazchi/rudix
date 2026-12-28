@@ -10,7 +10,7 @@ import {
   type ChatQueryResponse,
 } from "@/lib/api/chat";
 import { EMPTY_STREAMING_TEXT_STORE } from "@/lib/chat/streaming-text-store";
-import { useChatWebSocket } from "@/lib/use-chat-websocket";
+import { useChatWebSocket, type ChatWSPhase } from "@/lib/use-chat-websocket";
 
 export type ChatStreamPayload = ChatQueryRequest & { _scopeLabel?: string };
 
@@ -30,6 +30,18 @@ type ChatStreamOptions = {
   onFailed: (error: unknown) => void;
   /** Called when the WebSocket run errors or is cancelled. */
   onAborted: () => void;
+};
+
+const PHASE_LABEL: Partial<
+  Record<
+    ChatWSPhase,
+    "wsRetrieving" | "wsReranking" | "wsGenerating" | "wsValidating"
+  >
+> = {
+  retrieving: "wsRetrieving",
+  reranking: "wsReranking",
+  generating: "wsGenerating",
+  validating_citations: "wsValidating",
 };
 
 /**
@@ -98,27 +110,23 @@ export function useChatStream(options: ChatStreamOptions) {
     queryMutation.mutate(payload, { onError: mutateOptions?.onError });
   }
 
-  const phaseLabel = CHAT_WEBSOCKET_ENABLED
-    ? wsChat.reconnecting
-      ? tc("wsReconnecting")
-      : wsChat.phase === "retrieving"
-        ? tc("wsRetrieving")
-        : wsChat.phase === "reranking"
-          ? tc("wsReranking")
-          : wsChat.phase === "generating"
-            ? tc("wsGenerating")
-            : wsChat.phase === "validating_citations"
-              ? tc("wsValidating")
-              : wsChat.isPending
-                ? tc("wsConnecting")
-                : null
-    : null;
+  // What happens now, in the reader's words; one short line, no steps.
+  const phaseLabel =
+    CHAT_WEBSOCKET_ENABLED && wsChat.isPending
+      ? wsChat.reconnecting
+        ? tc("wsReconnecting")
+        : tc(PHASE_LABEL[wsChat.phase] ?? "wsConnecting")
+      : null;
 
   return {
     send,
     cancel: () => wsChat.cancel(),
     phase: wsChat.phase,
     phaseLabel,
+    /** The text is there, but something still has to happen with it. */
+    isFinishing:
+      CHAT_WEBSOCKET_ENABLED &&
+      (Boolean(wsChat.reconnecting) || wsChat.phase === "validating_citations"),
     /** Live read of the streamed text; does not subscribe (R05-11). */
     get partialAnswer() {
       return wsChat.partialAnswer;
@@ -126,7 +134,6 @@ export function useChatStream(options: ChatStreamOptions) {
     /** Ref-backed streamed text; only StreamingMessage subscribes to it. */
     textStore: wsChat.textStore ?? EMPTY_STREAMING_TEXT_STORE,
     finalResponse: wsChat.finalResponse,
-    timelineSteps: wsChat.timelineSteps,
     /** WebSocket error code, when the WebSocket transport is active. */
     wsError: wsChat.error,
     /** Transport-aware error, as an Error instance. */

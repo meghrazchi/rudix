@@ -55,7 +55,7 @@ describe("DynamicRuleBuilder", () => {
     };
   }
 
-  it("renders logic toggle buttons", () => {
+  it("renders both ways to combine the conditions", () => {
     const onChange = vi.fn();
     renderWithProviders(
       <DynamicRuleBuilder
@@ -97,7 +97,7 @@ describe("DynamicRuleBuilder", () => {
       { queryClient },
     );
 
-    await user.click(screen.getByText("Any condition"));
+    await user.selectOptions(screen.getByLabelText("Match"), "or");
     expect(onChange).toHaveBeenCalledWith(
       expect.objectContaining({ logic: "or" }),
     );

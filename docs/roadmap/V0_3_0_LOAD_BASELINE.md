@@ -1,4 +1,4 @@
-# v0.3.0 — Load Test Baseline
+# v0.3.0 - Load Test Baseline
 
 ## Metadata
 

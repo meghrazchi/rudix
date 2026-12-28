@@ -23,6 +23,7 @@ def build_email_provider() -> AbstractEmailProvider:
             password=password,
             use_tls=settings.smtp_use_tls,
             timeout_seconds=settings.smtp_timeout_seconds,
+            ca_file=settings.smtp_tls_ca_file,
         )
 
     if provider_type == "resend":

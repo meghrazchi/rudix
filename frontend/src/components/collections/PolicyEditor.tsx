@@ -5,6 +5,10 @@ import { useEffect, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
 
+import { Button } from "@/components/ui/Button";
+import { Checkbox } from "@/components/ui/Checkbox";
+import { Field } from "@/components/ui/Field";
+import { Select } from "@/components/ui/Input";
 import { EmptyState } from "@/components/states/EmptyState";
 import { ErrorState } from "@/components/states/ErrorState";
 import { ForbiddenState } from "@/components/states/ForbiddenState";
@@ -38,7 +42,7 @@ type PolicyEditorProps = {
   collectionName: string;
 };
 
-/** Access policy editor with role and member grants. */
+/** The values granted to one kind of grantee. */
 function grantValues(
   grants: CollectionAccessGrant[] | undefined,
   type: CollectionAccessGrant["grantee_type"],
@@ -50,6 +54,14 @@ function grantValues(
   );
 }
 
+/** The set with `value` added, or taken out when it was in it. */
+function toggled(previous: Set<string>, value: string): Set<string> {
+  const next = new Set(previous);
+  if (!next.delete(value)) next.add(value);
+  return next;
+}
+
+/** Access policy editor with role and member grants. */
 export function PolicyEditor({
   collectionId,
   collectionName,
@@ -186,26 +198,20 @@ export function PolicyEditor({
   return (
     <div className="space-y-4">
       {showWarning ? (
-        <div className="flex items-start gap-2 rounded-xl border border-amber-200 bg-amber-50 px-3 py-2.5">
-          <span className="material-symbols-outlined mt-0.5 shrink-0 text-base text-amber-700">
-            warning
-          </span>
-          <p className="text-xs text-amber-800">
-            {tc("restrictWarning", { name: collectionName })}
-          </p>
-        </div>
+        <p className="border-app-warning text-app-ink border-s-2 ps-3">
+          {tc("restrictWarning", { name: collectionName })}
+        </p>
       ) : null}
 
-      <div>
-        <label className="mb-1.5 block text-[11px] font-semibold tracking-wider text-[#6a6780] uppercase">
-          {tc("policyModeLabel")}
-        </label>
-        <select
+      <Field
+        label={tc("policyModeLabel")}
+        hint={accessPolicyDescription(effectivePolicy, tc)}
+      >
+        <Select
           value={effectivePolicy}
           onChange={(e) =>
             handlePolicyChange(e.target.value as CollectionAccessPolicy)
           }
-          className="h-9 w-full rounded-xl border border-[#d2cee6] bg-white px-3 text-sm font-medium text-[#2a2640] outline-none focus:ring-2 focus:ring-[#3525cd]/20"
         >
           <option value="org_wide">{tc("policyOptOrgWide")}</option>
           <option value="admin_only">{tc("policyOptAdminOnlyFull")}</option>
@@ -215,66 +221,41 @@ export function PolicyEditor({
           <option value="selected_members">
             {tc("policyLabelSelectedMembers")}
           </option>
-        </select>
-        <p className="mt-1 text-[11px] text-[#7a768f]">
-          {accessPolicyDescription(effectivePolicy, tc)}
-        </p>
-      </div>
+        </Select>
+      </Field>
 
       {effectivePolicy === "selected_roles" ? (
-        <div className="space-y-1.5">
-          <p className="text-[11px] font-semibold tracking-wider text-[#6a6780] uppercase">
+        <fieldset className="space-y-2">
+          <legend className="text-app-ink font-medium">
             {tc("rolesWithAccess")}
-          </p>
-          <p className="text-[11px] text-[#7a768f]">
-            {tc("adminsAlwaysHaveAccess")}
-          </p>
+          </legend>
+          <p className="text-app-ink-muted">{tc("adminsAlwaysHaveAccess")}</p>
           {[
             { value: "member", label: tc("roleMember") },
             { value: "viewer", label: tc("roleViewer") },
           ].map(({ value, label }) => (
-            <label
+            <Checkbox
               key={value}
-              className="flex cursor-pointer items-center gap-3 rounded-xl border border-[#e4e1ee] bg-white px-3 py-2 hover:bg-[#f5f3ff]"
-            >
-              <input
-                type="checkbox"
-                checked={roleGrants.has(value)}
-                onChange={() => {
-                  setRoleGrants((prev) => {
-                    const n = new Set(prev);
-                    if (n.has(value)) {
-                      n.delete(value);
-                    } else {
-                      n.add(value);
-                    }
-                    return n;
-                  });
-                  setIsDirty(true);
-                }}
-                className="accent-[#3525cd]"
-              />
-              <span className="text-sm font-semibold text-[#2a2640]">
-                {label}
-              </span>
-            </label>
+              label={label}
+              checked={roleGrants.has(value)}
+              onChange={() => {
+                setRoleGrants((previous) => toggled(previous, value));
+                setIsDirty(true);
+              }}
+            />
           ))}
           {roleGrants.size === 0 ? (
-            <p className="text-[11px] text-amber-700">
-              {tc("noRolesSelected")}
-            </p>
+            <p className="text-app-warning">{tc("noRolesSelected")}</p>
           ) : null}
-        </div>
+        </fieldset>
       ) : null}
 
       {effectivePolicy === "selected_members" ? (
-        <div className="space-y-2">
-          <p className="text-[11px] font-semibold tracking-wider text-[#6a6780] uppercase">
+        <fieldset className="space-y-2">
+          <legend className="text-app-ink font-medium">
             {tc("membersWithAccess")}
-          </p>
-          <p className="text-[11px] text-[#7a768f]">
-            {tc("adminsAlwaysHaveAccess")}
-          </p>
+          </legend>
+          <p className="text-app-ink-muted">{tc("adminsAlwaysHaveAccess")}</p>
           {teamCapabilities.listMembersEnabled ? (
             <PickerSearchInput
               value={memberSearch}
@@ -284,10 +265,7 @@ export function PolicyEditor({
             />
           ) : null}
           {!teamCapabilities.listMembersEnabled ? (
-            <p className="rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-[11px] text-amber-800">
-              Configure <code>NEXT_PUBLIC_TEAM_MEMBERS_LIST_URL</code> to enable
-              the member picker.
-            </p>
+            <p className="text-app-warning">{tc("memberPickerUnavailable")}</p>
           ) : membersQuery.isLoading ? (
             <LoadingState compact title={tc("loadingMembers")} />
           ) : eligibleMembers.length === 0 ? (
@@ -297,36 +275,20 @@ export function PolicyEditor({
               description={tc("noEligibleMembersDesc")}
             />
           ) : (
-            <ul className="max-h-44 space-y-0.5 overflow-auto rounded-xl border border-[#e4e1ee] bg-white p-2">
+            <ul className="divide-app-border max-h-56 divide-y overflow-auto">
               {eligibleMembers.map((m) => (
-                <li key={m.user_id}>
-                  <label className="flex cursor-pointer items-center gap-3 rounded-lg px-2 py-1.5 hover:bg-[#f5f3ff]">
-                    <input
-                      type="checkbox"
-                      checked={memberGrants.has(m.user_id!)}
-                      onChange={() => {
-                        setMemberGrants((prev) => {
-                          const n = new Set(prev);
-                          if (n.has(m.user_id!)) {
-                            n.delete(m.user_id!);
-                          } else {
-                            n.add(m.user_id!);
-                          }
-                          return n;
-                        });
-                        setIsDirty(true);
-                      }}
-                      className="accent-[#3525cd]"
-                    />
-                    <span className="flex-1">
-                      <span className="block text-sm font-semibold text-[#2a2640]">
-                        {m.name}
-                      </span>
-                      <span className="block text-[11px] text-[#68647b]">
-                        {m.email}
-                      </span>
-                    </span>
-                  </label>
+                <li key={m.user_id} className="py-2">
+                  <Checkbox
+                    label={m.name}
+                    description={m.email}
+                    checked={memberGrants.has(m.user_id!)}
+                    onChange={() => {
+                      setMemberGrants((previous) =>
+                        toggled(previous, m.user_id!),
+                      );
+                      setIsDirty(true);
+                    }}
+                  />
                 </li>
               ))}
             </ul>
@@ -342,15 +304,13 @@ export function PolicyEditor({
             />
           ) : null}
           {memberGrants.size === 0 && teamCapabilities.listMembersEnabled ? (
-            <p className="text-[11px] text-amber-700">
-              {tc("noMembersSelected")}
-            </p>
+            <p className="text-app-warning">{tc("noMembersSelected")}</p>
           ) : null}
-        </div>
+        </fieldset>
       ) : null}
 
       {!isDirty && policyQuery.data ? (
-        <p className="text-[11px] text-[#68647b]">
+        <p className="text-app-ink-muted text-xs">
           {effectivePolicy === "org_wide" && tc("statusOrgWide")}
           {effectivePolicy === "admin_only" && tc("statusAdminOnly")}
           {effectivePolicy === "selected_roles" &&
@@ -360,7 +320,11 @@ export function PolicyEditor({
                 .map((g) => g.grantee_value);
               return roles.length > 0
                 ? tc("statusGrantedToRoles", {
-                    roles: roles.map((role) => `${role}s`).join(", "),
+                    roles: roles
+                      .map((role) =>
+                        role === "viewer" ? tc("roleViewer") : tc("roleMember"),
+                      )
+                      .join(", "),
                   })
                 : tc("statusOnlyAdmins");
             })()}
@@ -377,23 +341,18 @@ export function PolicyEditor({
       ) : null}
 
       {saveError ? (
-        <p className="rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-sm text-rose-700">
+        <p role="alert" className="text-app-danger">
           {saveError}
         </p>
       ) : null}
 
       {isDirty ? (
         <div className="flex gap-2">
-          <button
-            type="button"
-            onClick={handleDiscard}
-            disabled={saveMutation.isPending}
-            className="flex-1 rounded-xl border border-[#d2cee6] py-2 text-sm font-semibold text-[#2a2640] hover:bg-[#f3f1ff] disabled:opacity-60"
-          >
+          <Button onClick={handleDiscard} disabled={saveMutation.isPending}>
             {tc("discard")}
-          </button>
-          <button
-            type="button"
+          </Button>
+          <Button
+            variant="primary"
             onClick={() =>
               // Dirty implies a chosen policy, so this is the chosen one.
               saveMutation.mutate({
@@ -402,10 +361,9 @@ export function PolicyEditor({
               })
             }
             disabled={saveMutation.isPending}
-            className="flex-1 rounded-xl bg-[#3525cd] py-2 text-sm font-semibold text-white hover:bg-[#2b1fa8] disabled:opacity-60"
           >
             {saveMutation.isPending ? tc("saving") : tc("savePolicy")}
-          </button>
+          </Button>
         </div>
       ) : null}
     </div>

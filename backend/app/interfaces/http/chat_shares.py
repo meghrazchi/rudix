@@ -10,7 +10,11 @@ from uuid import UUID
 from fastapi import APIRouter, Depends, HTTPException, Request, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.application.chat.message_citations import load_message_citations
+from app.application.ai_security.activity_sources import SharedContent, emit_share
+from app.application.ai_security.outbound_points import check_share
+from app.application.ai_security.outbound_texts import SHARED_MESSAGES, SharedSession
+from app.application.ai_security.shared_links import shown_until
+from app.application.chat.message_citations import load_message_citations, message_response
 from app.application.chat.pipeline.deps import default_deps
 from app.application.chat.pipeline.request_helpers import (
     _principal_user_and_org,
@@ -21,14 +25,14 @@ from app.auth.models import AuthenticatedPrincipal
 from app.core.logging import log_query_event
 from app.db.session import get_db_session
 from app.domains.chat.repositories.share import ChatShareRepository
-from app.domains.chat.schemas.chat import ChatSessionMessageResponse
 from app.domains.chat.schemas.share import (
     ChatShareListResponse,
     ChatShareResponse,
     CreateChatShareRequest,
     SharedSessionResponse,
 )
-from app.domains.chat.services.confidence_calibration import _confidence_category_from_score
+from app.interfaces.http.outbound_refusal import refuse_or_continue
+from app.models.ai_activity import AudienceKind, DestinationType
 from app.models.enums import OrganizationRole
 
 router = APIRouter()
@@ -111,6 +115,27 @@ async def create_chat_share(
             detail=f"Maximum of {_MAX_ACTIVE_SHARES_PER_SESSION} active share links per session reached.",
         )
 
+    shared = SharedContent(
+        actor_user_id=user_id,
+        auth_provider=principal.auth_provider,
+        destination=DestinationType.chat_share,
+        audience=AudienceKind.organization,
+        chat_session_id=chat_session_id,
+    )
+    content = SharedSession(db_session, organization_id, chat_session)
+    verdict = await check_share(
+        db_session,
+        organization_id=organization_id,
+        shared=shared,
+        texts=content,
+        request_id=request_id,
+    )
+    await refuse_or_continue(db_session, verdict)
+    content_until = content.until
+    if verdict is not None and content_until is None:
+        # The check failed and let the link pass: later messages stay out all the same.
+        content_until = datetime.now(tz=UTC)
+
     expires_at: datetime | None = None
     if payload.expires_in_hours is not None:
         expires_at = datetime.now(tz=UTC) + timedelta(hours=payload.expires_in_hours)
@@ -123,6 +148,7 @@ async def create_chat_share(
         shared_by_user_id=user_id,
         token=token,
         expires_at=expires_at,
+        content_until=content_until,
     )
     await audit_log_service.record(
         db_session,
@@ -136,6 +162,13 @@ async def create_chat_share(
             "share_id": str(share.id),
             "expires_at": expires_at.isoformat() if expires_at else None,
         },
+    )
+    await emit_share(
+        db_session,
+        organization_id=organization_id,
+        share_id=share.id,
+        shared=shared,
+        checked=verdict.event if verdict is not None else None,
     )
     await db_session.commit()
     await db_session.refresh(share)
@@ -300,15 +333,18 @@ async def get_shared_session(
             detail="Share link not found, expired, or revoked.",
         )
 
+    until = await shown_until(db_session, share)
     messages_orm = await chat_repository.list_chat_messages(
         db_session,
         chat_session_id=chat_session.id,
-        limit=500,
+        limit=SHARED_MESSAGES,
         offset=0,
+        until=until,
     )
     total_messages = await chat_repository.count_chat_messages(
         db_session,
         chat_session_id=chat_session.id,
+        until=until,
     )
 
     # Shared views have never carried source provenance; keep that (no ``decorate``).
@@ -319,16 +355,7 @@ async def get_shared_session(
         repository=chat_repository,
     )
     items = [
-        ChatSessionMessageResponse(
-            message_id=str(message.id),
-            role=message.role,
-            content=message.content,
-            confidence_score=message.confidence_score,
-            confidence_category=_confidence_category_from_score(message.confidence_score),
-            citations=shared_citations.get(message.id, []),
-            created_at=message.created_at,
-        )
-        for message in messages_orm
+        message_response(message, shared_citations.get(message.id, [])) for message in messages_orm
     ]
 
     await audit_log_service.record(

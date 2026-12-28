@@ -4,6 +4,8 @@ from collections.abc import AsyncIterator
 from dataclasses import dataclass, field
 from typing import Protocol, runtime_checkable
 
+from app.core.generation_determinism import active_determinism, current_seed
+
 # R11-04: the provider-neutral request parts (messages, tools, cache hints, response schema)
 # live in ``request_parts``; they are re-exported here so callers import one module.
 from app.domains.ai.providers.request_parts import (
@@ -84,8 +86,15 @@ class ChatCompletionRequest:
     cache_hints: list[CacheHint] = field(default_factory=list)
     response_schema: ResponseSchema | None = None
     prompt_cache_key: str | None = None
+    # R18-03: an evaluation item asks for a reproducible answer. ``seed`` is taken from the
+    # enclosing ``deterministic_generation`` block (None otherwise) and sent only to providers
+    # that support one; the block also pins ``temperature``.
+    seed: int | None = field(default_factory=current_seed)
 
     def __post_init__(self) -> None:
+        determinism = active_determinism()
+        if determinism is not None:
+            self.temperature = determinism.temperature
         self.validate()
 
     def validate(self) -> None:

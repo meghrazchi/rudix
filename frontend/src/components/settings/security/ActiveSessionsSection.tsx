@@ -1,241 +1,133 @@
 "use client";
 
-import { Users } from "lucide-react";
 import { useState } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
-import { ErrorState } from "@/components/states/ErrorState";
-import { ForbiddenState } from "@/components/states/ForbiddenState";
-import { LoadingState } from "@/components/states/LoadingState";
-import { RateLimitState } from "@/components/states/RateLimitState";
-import { getApiErrorMessage, isApiClientError } from "@/lib/api/errors";
-import {
-  getSecurityCapabilities,
-  getSessions,
-  revokeSession,
-  revokeAllOtherSessions,
-} from "@/lib/api/security";
+
+import { Notice } from "@/components/admin/kit/Notice";
+import { Section } from "@/components/admin/kit/Section";
+import { When } from "@/components/admin/kit/When";
+import { Button } from "@/components/ui/Button";
+import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
+import { SectionState } from "@/components/ui/SectionState";
+import { getApiErrorMessage } from "@/lib/api/errors";
 import { queryKeys } from "@/lib/api/query";
 import {
-  formatTimestamp,
-  SectionHeader,
-  DeploymentControlledBadge,
-  SaveFeedback,
-  type SaveState,
-} from "@/components/settings/security/securityShared";
+  getSessions,
+  revokeAllOtherSessions,
+  revokeSession,
+  type SecurityCapabilities,
+  type SecuritySession,
+} from "@/lib/api/security";
 
+/** Devices signed in to the own account. */
 export function ActiveSessionsSection({
   capabilities,
 }: {
-  capabilities: ReturnType<typeof getSecurityCapabilities>;
+  capabilities: SecurityCapabilities;
 }) {
-  const t = useTranslations("settings.security");
-
+  const t = useTranslations("adminSecurityPolicy");
+  const [asking, setAsking] = useState<SecuritySession | "others" | null>(null);
   const sessionsQuery = useQuery({
     queryKey: queryKeys.security.sessions,
     queryFn: getSessions,
     enabled: capabilities.sessionsEnabled,
     retry: false,
   });
-
-  const [revokeState, setRevokeState] = useState<SaveState>(null);
-  const [revokingId, setRevokingId] = useState<string | null>(null);
-
-  const revokeSessionMutation = useMutation({
-    mutationFn: (sessionId: string) => revokeSession(sessionId),
-    onSuccess: () => {
-      void sessionsQuery.refetch();
-      setRevokeState({ tone: "success", message: t("sessions.revoked") });
-      setRevokingId(null);
+  const signOutMutation = useMutation<void, Error, SecuritySession | "others">({
+    mutationFn: async (target) => {
+      if (target === "others") await revokeAllOtherSessions();
+      else await revokeSession(target.id);
     },
-    onError: (error) => {
-      setRevokeState({ tone: "error", message: getApiErrorMessage(error) });
-      setRevokingId(null);
+    onSuccess: () => {
+      setAsking(null);
+      void sessionsQuery.refetch();
     },
   });
-
-  const revokeAllMutation = useMutation({
-    mutationFn: revokeAllOtherSessions,
-    onSuccess: () => {
-      void sessionsQuery.refetch();
-      setRevokeState({
-        tone: "success",
-        message: t("sessions.allRevoked"),
-      });
-    },
-    onError: (error) => {
-      setRevokeState({ tone: "error", message: getApiErrorMessage(error) });
-    },
-  });
-
-  function handleRevokeSession(sessionId: string, device: string): void {
-    const confirmed = window.confirm(
-      `Revoke session for "${device}"? That device will be signed out immediately.`,
-    );
-    if (!confirmed) return;
-    setRevokeState(null);
-    setRevokingId(sessionId);
-    revokeSessionMutation.mutate(sessionId);
-  }
-
-  function handleRevokeAll(): void {
-    const confirmed = window.confirm(
-      "Revoke all other active sessions? Every device except the current one will be signed out immediately.",
-    );
-    if (!confirmed) return;
-    setRevokeState(null);
-    revokeAllMutation.mutate();
-  }
-
+  const ask = (target: SecuritySession | "others") => {
+    signOutMutation.reset();
+    setAsking(target);
+  };
+  const sessions = sessionsQuery.data ?? [];
   return (
-    <section
-      className="rounded-2xl border border-[#c7c4d8] bg-white p-6"
-      aria-label="Active sessions section"
+    <Section
+      title={t("sessions.title")}
+      actions={
+        capabilities.revokeAllSessionsEnabled && sessions.length > 1 ? (
+          <Button onClick={() => ask("others")}>
+            {t("sessions.signOutOthers")}
+          </Button>
+        ) : null
+      }
     >
-      <SectionHeader
-        icon={Users}
-        title={t("sessions.title")}
-        badge={
-          !capabilities.sessionsEnabled && (
-            <DeploymentControlledBadge label={t("deploymentControlled")} />
-          )
-        }
-      />
-
       {!capabilities.sessionsEnabled ? (
-        <p className="text-sm text-[#777587]">{t("sessions.unavailable")}</p>
-      ) : sessionsQuery.isLoading ? (
-        <LoadingState compact title={t("sessions.loading")} />
-      ) : sessionsQuery.isError ? (
-        isApiClientError(sessionsQuery.error) &&
-        sessionsQuery.error.status === 429 ? (
-          <RateLimitState
-            compact
-            onRetry={() => {
-              void sessionsQuery.refetch();
-            }}
-          />
-        ) : isApiClientError(sessionsQuery.error) &&
-          sessionsQuery.error.status === 403 ? (
-          <ForbiddenState
-            compact
-            title={t("sessions.restrictedTitle")}
-            description={t("sessions.restrictedDesc")}
-            backHref="/dashboard"
-            backLabel={t("backToDashboard")}
-          />
-        ) : (
-          <ErrorState
-            compact
-            error={sessionsQuery.error}
-            description={getApiErrorMessage(sessionsQuery.error)}
-            onRetry={() => {
-              void sessionsQuery.refetch();
-            }}
-          />
-        )
+        <p className="text-app-ink-muted text-sm">{t("sessions.noData")}</p>
       ) : (
-        <>
-          <div className="overflow-x-auto rounded-xl border border-[#e4e1ee]">
-            <table className="w-full text-left text-sm">
-              <thead className="bg-[#f5f2ff] text-[10px] font-semibold tracking-widest text-[#464555] uppercase">
-                <tr>
-                  <th className="px-4 py-3">{t("sessions.device")}</th>
-                  <th className="px-4 py-3">{t("sessions.location")}</th>
-                  <th className="px-4 py-3">{t("sessions.lastActive")}</th>
-                  <th className="px-4 py-3 text-right">
-                    {t("sessions.action")}
-                  </th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-[#e4e1ee]">
-                {(sessionsQuery.data ?? []).length === 0 && (
-                  <tr>
-                    <td
-                      colSpan={4}
-                      className="px-4 py-4 text-center text-sm text-[#777587]"
-                    >
-                      {t("sessions.noSessions")}
-                    </td>
-                  </tr>
-                )}
-                {(sessionsQuery.data ?? []).map((s) => (
-                  <tr
-                    key={s.id}
-                    className="transition-colors hover:bg-[#f5f2ff]/40"
+        <SectionState
+          isLoading={sessionsQuery.isLoading}
+          error={sessionsQuery.error}
+          onRetry={() => void sessionsQuery.refetch()}
+          isEmpty={sessions.length === 0}
+          emptyTitle={t("sessions.empty")}
+        >
+          <ul className="border-app-border border-t text-sm">
+            {sessions.map((session) => (
+              <li
+                key={session.id}
+                className="border-app-border flex items-start justify-between gap-6 border-b py-3"
+              >
+                <div className="min-w-0">
+                  <p className="text-app-ink break-words">{session.device}</p>
+                  <p className="text-app-ink-subtle mt-0.5">
+                    {session.location ? `${session.location}, ` : null}
+                    <When value={session.last_active_at} />
+                  </p>
+                </div>
+                {session.is_current ? (
+                  <span className="text-app-ink-muted shrink-0">
+                    {t("sessions.thisDevice")}
+                  </span>
+                ) : capabilities.revokeSessionEnabled ? (
+                  <button
+                    type="button"
+                    onClick={() => ask(session)}
+                    className="app-focus text-app-danger shrink-0 rounded font-medium hover:underline"
                   >
-                    <td className="px-4 py-3">
-                      <span className="font-semibold text-[#1b1b24]">
-                        {s.device}
-                      </span>
-                      {s.is_current && (
-                        <span className="ml-2 rounded-full bg-emerald-100 px-2 py-0.5 text-[10px] font-bold text-emerald-700">
-                          {t("sessions.current")}
-                        </span>
-                      )}
-                    </td>
-                    <td className="px-4 py-3 text-[#464555]">
-                      {s.location ?? t("sessions.unknown")}
-                    </td>
-                    <td className="px-4 py-3 text-[#464555]">
-                      {formatTimestamp(s.last_active_at)}
-                    </td>
-                    <td className="px-4 py-3 text-right">
-                      {s.is_current ? (
-                        <span className="text-xs text-[#777587]">
-                          {t("sessions.thisDevice")}
-                        </span>
-                      ) : capabilities.revokeSessionEnabled ? (
-                        <button
-                          type="button"
-                          disabled={
-                            revokingId === s.id ||
-                            revokeSessionMutation.isPending
-                          }
-                          onClick={() => handleRevokeSession(s.id, s.device)}
-                          className="text-sm font-semibold text-[#777587] transition-colors hover:text-rose-600 disabled:cursor-not-allowed disabled:opacity-60"
-                        >
-                          {revokingId === s.id
-                            ? t("sessions.revoking")
-                            : t("sessions.revoke")}
-                        </button>
-                      ) : (
-                        <span className="text-xs text-[#777587]">—</span>
-                      )}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-
-          {capabilities.revokeAllSessionsEnabled &&
-            (sessionsQuery.data?.length ?? 0) > 1 && (
-              <div className="mt-4 flex items-center justify-between gap-4">
-                <SaveFeedback state={revokeState} />
-                <button
-                  type="button"
-                  disabled={
-                    revokeAllMutation.isPending ||
-                    revokeSessionMutation.isPending
-                  }
-                  onClick={handleRevokeAll}
-                  className="ml-auto rounded-xl border border-rose-200 px-4 py-2 text-sm font-semibold text-rose-700 transition-colors hover:bg-rose-50 disabled:cursor-not-allowed disabled:opacity-60"
-                >
-                  {revokeAllMutation.isPending
-                    ? t("sessions.revokingAll")
-                    : t("sessions.revokeAll")}
-                </button>
-              </div>
-            )}
-
-          {revokeState && !capabilities.revokeAllSessionsEnabled && (
-            <div className="mt-3">
-              <SaveFeedback state={revokeState} />
-            </div>
-          )}
-        </>
+                    {t("sessions.signOut")}
+                  </button>
+                ) : null}
+              </li>
+            ))}
+          </ul>
+        </SectionState>
       )}
-    </section>
+      {signOutMutation.isSuccess ? (
+        <div className="mt-4">
+          <Notice tone="success">{t("sessions.done")}</Notice>
+        </div>
+      ) : null}
+      {asking ? (
+        <ConfirmDialog
+          open
+          title={
+            asking === "others"
+              ? t("sessions.othersTitle")
+              : t("sessions.oneTitle", { device: asking.device })
+          }
+          description={t("sessions.confirmText")}
+          confirmLabel={t(
+            asking === "others" ? "sessions.signOutOthers" : "sessions.signOut",
+          )}
+          pending={signOutMutation.isPending}
+          error={
+            signOutMutation.isError
+              ? getApiErrorMessage(signOutMutation.error)
+              : null
+          }
+          onConfirm={() => signOutMutation.mutate(asking)}
+          onClose={() => setAsking(null)}
+        />
+      ) : null}
+    </Section>
   );
 }

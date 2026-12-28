@@ -34,7 +34,6 @@ describe("NotFoundPage", () => {
     expect(
       screen.getByRole("heading", { level: 1, name: "Page not found" }),
     ).toBeInTheDocument();
-    expect(screen.getByText("Error 404")).toBeInTheDocument();
     expect(
       screen.getByRole("link", { name: "Go to homepage" }),
     ).toHaveAttribute("href", expect.stringMatching(/\/$/));

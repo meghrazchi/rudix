@@ -138,6 +138,8 @@ class WebhookResponse(BaseModel):
     description: str | None
     url: str
     secret_prefix: str
+    # False: deliveries carry no signature until the secret is rotated (R19-07).
+    is_signed: bool = False
     event_types: list[str]
     status: str
     retry_policy: dict

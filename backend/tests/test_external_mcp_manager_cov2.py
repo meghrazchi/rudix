@@ -8,6 +8,7 @@ from uuid import uuid4
 
 import pytest
 
+from app.application.ai_security import gate
 from app.auth.models import AuthenticatedPrincipal
 from app.core.config import MCPExternalServerSettings
 from app.domains.agents.schemas import ToolCall, ToolSurface
@@ -19,6 +20,13 @@ from app.domains.agents.services.external_mcp import (
 )
 from app.domains.agents.services.external_mcp.http_client import ExternalMCPHTTPClient
 from app.domains.agents.services.external_mcp.types import ExternalMCPClientError
+
+
+@pytest.fixture(autouse=True)
+def _outbound_guard_is_off(monkeypatch: pytest.MonkeyPatch) -> None:
+    """No database here. A flag that cannot be read stops calls to an external server
+    (R19-07), so say that this organization has the guard switched off."""
+    monkeypatch.setattr(gate.inline_guard, "remembered", lambda _: False)
 
 
 def _server(**overrides: Any) -> MCPExternalServerSettings:

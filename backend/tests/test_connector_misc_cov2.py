@@ -20,10 +20,10 @@ os.environ.setdefault(
 )
 os.environ.setdefault("QDRANT_URL", "http://localhost:6333")
 os.environ.setdefault("QDRANT_COLLECTION", "documents")
-os.environ.setdefault("MINIO_ENDPOINT", "http://localhost:9000")
-os.environ.setdefault("MINIO_ACCESS_KEY", "minioadmin")
-os.environ.setdefault("MINIO_SECRET_KEY", "minioadmin")
-os.environ.setdefault("MINIO_BUCKET", "documents")
+os.environ.setdefault("OBJECT_STORAGE_ENDPOINT", "http://localhost:9000")
+os.environ.setdefault("OBJECT_STORAGE_ACCESS_KEY", "storageadmin")
+os.environ.setdefault("OBJECT_STORAGE_SECRET_KEY", "storageadmin")
+os.environ.setdefault("OBJECT_STORAGE_BUCKET", "documents")
 os.environ.setdefault("RABBITMQ_URL", "amqp://admin:admin123@localhost:5672//")
 os.environ.setdefault("REDIS_URL", "redis://localhost:6379/0")
 os.environ.setdefault("OPENAI_API_KEY", "sk-test")
@@ -31,6 +31,7 @@ os.environ.setdefault("AUTH_PROVIDER", "app")
 os.environ.setdefault("APP_AUTH_SECRET", "test-secret")
 
 from app.core.config import Environment, settings
+from app.domains.connectors.schemas.connectors import ProviderOAuthConfig
 from app.domains.connectors.sdk import testing as sdk_testing
 from app.domains.connectors.sdk.models import ExternalSource, SyncCursor
 from app.domains.connectors.sdk.pagination import paginate_list
@@ -178,7 +179,12 @@ async def test_post_token_without_response_reports_generic_rejection(
     monkeypatch.setattr(oauth_client.httpx, "AsyncClient", lambda **k: _StatusErrorClient(None))
     client = oauth_client.HttpOAuthTokenClient(client_settings=[], timeout_seconds=1.0)
     with pytest.raises(OAuthLifecycleError, match=r"rejected the request$"):
-        await client._post_token("http://t/token", {"a": "b"})
+        await client._post_token(OAUTH, "http://t/token", {"a": "b"})
+
+
+OAUTH = ProviderOAuthConfig(
+    authorization_endpoint="http://t/authorize", token_endpoint="http://t/token"
+)
 
 
 # --- SDK --------------------------------------------------------------------

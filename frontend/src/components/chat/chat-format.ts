@@ -68,12 +68,12 @@ export function getFileTypeLabel(filename: string | null | undefined): string {
 export function getFileTypeColorClass(
   filename: string | null | undefined,
 ): string {
-  if (!filename) return "text-[#464555]";
+  if (!filename) return "text-app-ink";
   const ext = filename.slice(filename.lastIndexOf(".") + 1).toLowerCase();
-  if (ext === "pdf") return "text-[#3525cd]";
-  if (["md", "txt", "doc", "docx"].includes(ext)) return "text-emerald-600";
-  if (["xlsx", "xls", "csv"].includes(ext)) return "text-amber-600";
-  return "text-[#464555]";
+  if (ext === "pdf") return "text-app-accent";
+  if (["md", "txt", "doc", "docx"].includes(ext)) return "text-app-success";
+  if (["xlsx", "xls", "csv"].includes(ext)) return "text-app-warning";
+  return "text-app-ink";
 }
 
 export function isPreviewableFile(

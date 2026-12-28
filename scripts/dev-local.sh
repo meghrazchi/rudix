@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Local development: infrastructure in Docker, app processes on the host.
 #
-#   Docker: postgres redis rabbitmq qdrant minio (+ bucket init) clamav [matomo]
+#   Docker: postgres redis rabbitmq qdrant seaweedfs (+ bucket init) clamav [matomo]
 #   Host:   API (uvicorn --reload), Celery worker, Celery beat, Next.js dev server
 #
 # Usage: make dev            (or: scripts/dev-local.sh)
@@ -17,7 +17,7 @@ set -euo pipefail
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$ROOT_DIR"
 
-INFRA_SERVICES=(postgres redis rabbitmq qdrant minio clamav)
+INFRA_SERVICES=(postgres redis rabbitmq qdrant seaweedfs clamav)
 if [[ "${DEV_SKIP_MATOMO:-0}" != "1" ]]; then
   INFRA_SERVICES+=(matomo-db matomo)
 fi
@@ -49,7 +49,7 @@ fi
 # is already taken by another project's container or a local process.
 PROJECT="${COMPOSE_PROJECT_NAME:-$(basename "$ROOT_DIR")}"
 PORT_CHECKS=(postgres:5432 redis:6379 rabbitmq:5672 rabbitmq:15672 qdrant:6333 qdrant:6334
-  minio:9000 minio:9001 clamav:3310 host-api:8000)
+  seaweedfs:9000 clamav:3310 host-api:8000)
 if [[ "${DEV_SKIP_MATOMO:-0}" != "1" ]]; then PORT_CHECKS+=(matomo:8081); fi
 if [[ "${DEV_SKIP_FRONTEND:-0}" != "1" ]]; then PORT_CHECKS+=(host-web:3000); fi
 if ((${#COMPOSE_ARGS[@]} > 0)); then PORT_CHECKS+=(neo4j:7474 neo4j:7687); fi
@@ -92,7 +92,11 @@ fi
 log "Starting infrastructure: ${INFRA_SERVICES[*]}"
 docker compose ${COMPOSE_ARGS[@]+"${COMPOSE_ARGS[@]}"} up -d --wait "${INFRA_SERVICES[@]}"
 # One-shot bucket setup; runs to completion (idempotent).
-docker compose up --no-log-prefix minio-init >/dev/null
+# It stops with instructions when files of an earlier version (MinIO) were not copied yet.
+if ! docker compose run --rm --no-deps -T seaweedfs-init; then
+  log "Object storage is not ready; see the message above"
+  exit 1
+fi
 
 if [[ ! -x backend/.venv/bin/python ]]; then
   log "Backend virtualenv missing; running make -C backend install"

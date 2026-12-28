@@ -34,8 +34,5 @@ describe("AdminTeamPage gates", () => {
     render(<AdminTeamPage />);
     expect(screen.getByText("errors.accessDenied")).toBeInTheDocument();
     expect(screen.getByText("errors.noPermission")).toBeInTheDocument();
-    expect(
-      screen.getByRole("link", { name: "backToDashboard" }),
-    ).toHaveAttribute("href", "/dashboard");
   });
 });

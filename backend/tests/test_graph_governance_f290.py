@@ -57,10 +57,10 @@ os.environ.setdefault(
 )
 os.environ.setdefault("QDRANT_URL", "http://localhost:6333")
 os.environ.setdefault("QDRANT_COLLECTION", "documents")
-os.environ.setdefault("MINIO_ENDPOINT", "http://localhost:9000")
-os.environ.setdefault("MINIO_ACCESS_KEY", "minioadmin")
-os.environ.setdefault("MINIO_SECRET_KEY", "minioadmin")
-os.environ.setdefault("MINIO_BUCKET", "documents")
+os.environ.setdefault("OBJECT_STORAGE_ENDPOINT", "http://localhost:9000")
+os.environ.setdefault("OBJECT_STORAGE_ACCESS_KEY", "storageadmin")
+os.environ.setdefault("OBJECT_STORAGE_SECRET_KEY", "storageadmin")
+os.environ.setdefault("OBJECT_STORAGE_BUCKET", "documents")
 os.environ.setdefault("RABBITMQ_URL", "amqp://admin:admin123@localhost:5672//")
 os.environ.setdefault("REDIS_URL", "redis://localhost:6379/0")
 os.environ.setdefault("OPENAI_API_KEY", "sk-test")
@@ -281,6 +281,7 @@ def test_tenant_isolation_document_insights_uses_caller_org(
     app.dependency_overrides[get_current_principal] = _principal_override("viewer", org_id=_ORG_A)
     _setup_db_override()
     monkeypatch.setattr(explorer_http, "_graph_service", lambda: fake_svc)
+    app.dependency_overrides[explorer_http.viewable_document] = lambda: None
 
     client = TestClient(app)
     resp = client.get("/api/v1/graph/documents/doc-123/insights")

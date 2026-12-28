@@ -8,6 +8,7 @@ from __future__ import annotations
 from collections import defaultdict
 from dataclasses import dataclass, field
 from decimal import Decimal
+from types import SimpleNamespace
 from typing import Any
 from uuid import UUID, uuid4
 
@@ -38,6 +39,10 @@ class _Session:
 
     async def rollback(self) -> None:
         return None
+
+    async def execute(self, _: Any) -> Any:
+        """The only statement here: which retrieved documents a model may see."""
+        return SimpleNamespace(scalars=lambda: SimpleNamespace(all=lambda: [DOC]))
 
 
 @dataclass

@@ -10,8 +10,13 @@
 # Checks:
 #   - REDIS_PASSWORD is set and URL-safe ([A-Za-z0-9._~-]), because compose
 #     embeds it in REDIS_URL without escaping.
-#   - QDRANT_IMAGE, MINIO_IMAGE, RABBITMQ_IMAGE are set and pinned (an explicit
+#   - QDRANT_IMAGE, RABBITMQ_IMAGE are set and pinned (an explicit
 #     tag other than "latest", or a digest).
+#   - Object storage (ADR 0002, 0003): SEAWEEDFS_IMAGE is pinned when it is set (the compose
+#     files pin a tested version). OBJECT_STORAGE_ROOT_PASSWORD, OBJECT_STORAGE_SECRET_KEY, and
+#     OBJECT_STORAGE_READONLY_SECRET_KEY are not a development default. The names up to 1.9,
+#     MINIO_*, count when the new name has no value. OBJECT_STORAGE_ENDPOINT does not name the
+#     removed MinIO service; a leftover profile `minio` is a warning.
 #   - CADDY_IMAGE (the edge proxy, 0.8.0) is set and pinned the same way.
 #   - PGBOUNCER_IMAGE is pinned when it is set, and must be set when COMPOSE_PROFILES in the
 #     env file (or the environment) includes `pooler`.
@@ -22,7 +27,7 @@
 #     staging: a warning. Only key names are printed.
 #   - docproc (1.5.0, R15-02): when COMPOSE_PROFILES includes `docproc`,
 #     DOCPROC_SHARED_SECRET (32+ characters), DOCPROC_S3_ACCESS_KEY, and
-#     DOCPROC_S3_SECRET_KEY are set, and the access key is not MINIO_ROOT_USER. R15-08: the
+#     DOCPROC_S3_SECRET_KEY are set, and the access key is not OBJECT_STORAGE_ROOT_USER. R15-08: the
 #     docproc image (RUDIX_DOCPROC_IMAGE; process environment wins over the env file, see
 #     the loop below) is set and pinned like the other images.
 # Production: failures exit 1; image checks become warnings when
@@ -108,7 +113,7 @@ unset redis_password
 # only when set.
 compose_profiles="$(env_value COMPOSE_PROFILES)"
 compose_profiles="${compose_profiles:-${COMPOSE_PROFILES:-}}"
-image_keys="QDRANT_IMAGE MINIO_IMAGE RABBITMQ_IMAGE CADDY_IMAGE"
+image_keys="QDRANT_IMAGE RABBITMQ_IMAGE CADDY_IMAGE"
 profile_enabled() {
   printf '%s' "$compose_profiles" | tr ', ' '\n\n' | grep -qx "$1"
 }
@@ -119,6 +124,36 @@ fi
 
 if profile_enabled docproc; then
   image_keys="$image_keys RUDIX_DOCPROC_IMAGE"
+fi
+if [ -n "$(env_value SEAWEEDFS_IMAGE)" ]; then
+  image_keys="$image_keys SEAWEEDFS_IMAGE"
+fi
+
+# storage_key <name>: the setting that counts, OBJECT_STORAGE_<name> or, when that has no
+# value, its name up to 1.9 (MINIO_<name>). The compose files choose the same way.
+storage_key() {
+  if [ -z "$(env_value "OBJECT_STORAGE_$1")" ] && [ -n "$(env_value "MINIO_$1")" ]; then
+    echo "MINIO_$1"
+  else
+    echo "OBJECT_STORAGE_$1"
+  fi
+}
+
+for name in ROOT_PASSWORD SECRET_KEY READONLY_SECRET_KEY; do
+  key="$(storage_key "$name")"
+  case "$(env_value "$key")" in
+    storageadmin | minioadmin)
+      report "$(severity_for storage)" "${key} is the development default; set a random value"
+      ;;
+  esac
+done
+case "$(env_value OBJECT_STORAGE_ENDPOINT)" in
+  http://minio | http://minio[:/]*)
+    report "$(severity_for storage)" "OBJECT_STORAGE_ENDPOINT names the MinIO service that Rudix no longer runs; see docs/runbooks/MINIO_TO_SEAWEEDFS.md"
+    ;;
+esac
+if profile_enabled minio; then
+  report warning "COMPOSE_PROFILES includes minio, which no longer exists; remove it"
 fi
 
 for key in $image_keys; do
@@ -155,7 +190,7 @@ esac
 unset mfa_enabled
 
 # The docproc service (R15-02) runs only with the `docproc` profile: it then needs its token
-# secret (at least 32 characters) and its own MinIO credentials, never the root user.
+# secret (at least 32 characters) and its own storage credentials, never the administrator.
 if profile_enabled docproc; then
   docproc_secret="$(env_value DOCPROC_SHARED_SECRET)"
   if [ "${#docproc_secret}" -lt 32 ]; then
@@ -165,8 +200,8 @@ if profile_enabled docproc; then
   docproc_access="$(env_value DOCPROC_S3_ACCESS_KEY)"
   if [ -z "$docproc_access" ] || [ -z "$(env_value DOCPROC_S3_SECRET_KEY)" ]; then
     report "$(severity_for docproc)" "DOCPROC_S3_ACCESS_KEY and DOCPROC_S3_SECRET_KEY must be set when the docproc profile is enabled"
-  elif [ "$docproc_access" = "$(env_value MINIO_ROOT_USER)" ]; then
-    report "$(severity_for docproc)" "DOCPROC_S3_ACCESS_KEY must be a bucket-limited MinIO user, not MINIO_ROOT_USER"
+  elif [ "$docproc_access" = "$(env_value "$(storage_key ROOT_USER)")" ]; then
+    report "$(severity_for docproc)" "DOCPROC_S3_ACCESS_KEY must be a bucket-limited key, not OBJECT_STORAGE_ROOT_USER"
   fi
   unset docproc_access
 fi

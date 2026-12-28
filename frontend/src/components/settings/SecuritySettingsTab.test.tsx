@@ -1,588 +1,317 @@
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { render, screen, waitFor } from "@testing-library/react";
-import userEvent from "@testing-library/user-event";
+import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { SecuritySettingsTab } from "@/components/settings/SecuritySettingsTab";
-import type { SessionState } from "@/lib/auth-session";
-import type {
-  SecurityCapabilities,
-  SecuritySession,
-  LoginPolicy,
-  SecurityPosture,
-  AuditEvent,
-} from "@/lib/api/security";
+import { SecurityPolicyPage } from "@/components/admin/console/SecurityPolicyPage";
+import type { AuthenticatedSession } from "@/lib/auth-session";
+import { StepUpCancelledError } from "@/lib/auth/step-up";
+import { apiError } from "@/test/api-error";
+import { renderWithProviders } from "@/test/render";
 
-// ── Mock: auth session ────────────────────────────────────────────────────────
-
-const mockAuth = vi.hoisted(() => ({
-  state: { status: "authenticated", session: null } as SessionState,
+const m = vi.hoisted(() => ({
+  session: null as unknown,
+  capabilities: {} as Record<string, boolean>,
+  provider: "app" as string | undefined,
+  policy: vi.fn(),
+  savePolicy: vi.fn(),
+  posture: vi.fn(),
+  sessions: vi.fn(),
+  signOut: vi.fn(),
+  signOutOthers: vi.fn(),
 }));
-
 vi.mock("@/lib/use-auth-session", () => ({
-  useAuthSession: () => ({ state: mockAuth.state }),
+  useAuthSession: () => ({ state: { session: m.session } }),
 }));
-
-// ── Mock: runtime config ──────────────────────────────────────────────────────
-
-vi.mock("@/lib/runtime-config", () => ({
-  getFrontendRuntimeConfig: () => ({
-    apiUrl: "http://localhost:8000/api/v1",
-    appUrl: "http://localhost:3000",
-    authProvider: "app",
-    authProviderRaw: "app",
-    features: {
-      developerMode: false,
-      feedback: false,
-      exports: false,
-      unavailableBackendEndpoints: false,
-    },
-  }),
+vi.mock("@/lib/runtime-config", async (original) => ({
+  ...(await original<typeof import("@/lib/runtime-config")>()),
+  getFrontendRuntimeConfig: () => ({ authProviderRaw: m.provider }),
 }));
-
-// ── Mock: request (for getJwtExpirationTimeMs) ────────────────────────────────
-
-vi.mock("@/lib/api/request", () => ({
-  getJwtExpirationTimeMs: () => null,
-  apiRequest: vi.fn(),
+vi.mock("@/components/settings/security/MfaSection", () => ({
+  MfaSection: () => <div data-testid="mfa" />,
 }));
-
-// ── Mock: security API ────────────────────────────────────────────────────────
-
-const mockSecurityApi = vi.hoisted(() => ({
-  capabilities: {
-    sessionsEnabled: false,
-    revokeSessionEnabled: false,
-    revokeAllSessionsEnabled: false,
-    loginPolicyEnabled: false,
-    postureEnabled: false,
-    auditEnabled: false,
-    auditExportEnabled: false,
-  } as SecurityCapabilities,
-  getSessions: vi.fn(),
-  revokeSession: vi.fn(),
-  revokeAllOtherSessions: vi.fn(),
-  getLoginPolicy: vi.fn(),
-  updateLoginPolicy: vi.fn(),
-  getSecurityPosture: vi.fn(),
-  getRecentAuditEvents: vi.fn(),
-}));
-
 vi.mock("@/lib/api/security", () => ({
-  getSecurityCapabilities: () => mockSecurityApi.capabilities,
-  getSessions: (...args: unknown[]) => mockSecurityApi.getSessions(...args),
-  revokeSession: (...args: unknown[]) => mockSecurityApi.revokeSession(...args),
-  revokeAllOtherSessions: (...args: unknown[]) =>
-    mockSecurityApi.revokeAllOtherSessions(...args),
-  getLoginPolicy: (...args: unknown[]) =>
-    mockSecurityApi.getLoginPolicy(...args),
-  updateLoginPolicy: (...args: unknown[]) =>
-    mockSecurityApi.updateLoginPolicy(...args),
-  getSecurityPosture: (...args: unknown[]) =>
-    mockSecurityApi.getSecurityPosture(...args),
-  getRecentAuditEvents: (...args: unknown[]) =>
-    mockSecurityApi.getRecentAuditEvents(...args),
+  getSecurityCapabilities: () => m.capabilities,
+  getLoginPolicy: () => m.policy(),
+  updateLoginPolicy: (payload: unknown) => m.savePolicy(payload),
+  getSecurityPosture: () => m.posture(),
+  getSessions: () => m.sessions(),
+  revokeSession: (id: string) => m.signOut(id),
+  revokeAllOtherSessions: () => m.signOutOthers(),
 }));
 
-// ── Fixtures ──────────────────────────────────────────────────────────────────
-
-const FAKE_ACCESS_TOKEN = "eyJfakeAccessToken123.secret.value";
-const FAKE_REFRESH_TOKEN = "rt_fakeRefreshTokenSecret456";
-
-const OWNER_SESSION: SessionState = {
-  status: "authenticated",
-  session: {
-    userId: "user-1",
-    email: "owner@example.com",
-    role: "owner",
-    organizationId: "org-abc",
-    organizationName: "Acme Corp",
-    accessToken: FAKE_ACCESS_TOKEN,
-    refreshToken: FAKE_REFRESH_TOKEN,
-  },
-};
-
-const ADMIN_SESSION: SessionState = {
-  status: "authenticated",
-  session: {
-    userId: "user-2",
-    email: "admin@example.com",
-    role: "admin",
-    organizationId: "org-abc",
-    organizationName: "Acme Corp",
-    accessToken: FAKE_ACCESS_TOKEN,
-    refreshToken: FAKE_REFRESH_TOKEN,
-  },
-};
-
-const MEMBER_SESSION: SessionState = {
-  status: "authenticated",
-  session: {
-    userId: "user-3",
-    email: "member@example.com",
-    role: "member",
-    organizationId: "org-abc",
-    organizationName: "Acme Corp",
-    accessToken: FAKE_ACCESS_TOKEN,
-    refreshToken: null,
-  },
-};
-
-const VIEWER_SESSION: SessionState = {
-  status: "authenticated",
-  session: {
-    userId: "user-4",
-    email: "viewer@example.com",
-    role: "viewer",
-    organizationId: "org-abc",
-    organizationName: "Acme Corp",
-  },
-};
-
-const SESSIONS_FIXTURE: SecuritySession[] = [
-  {
-    id: "sess-1",
-    device: "MacBook Pro (Chrome)",
-    ip_address: "192.168.1.1",
-    location: "San Francisco, US",
-    created_at: "2025-05-01T10:00:00Z",
-    last_active_at: "2025-05-30T08:00:00Z",
-    is_current: true,
-  },
-  {
-    id: "sess-2",
-    device: "iPhone 15 (App)",
-    ip_address: "72.14.192.3",
-    location: "Los Angeles, US",
-    created_at: "2025-05-20T12:00:00Z",
-    last_active_at: "2025-05-29T20:00:00Z",
-    is_current: false,
-  },
-];
-
-const LOGIN_POLICY_FIXTURE: LoginPolicy = {
-  domain_allowlist: ["acme.com", "partner.org"],
+const session = (over: Partial<AuthenticatedSession> = {}) => ({
+  userId: "u1",
+  email: "ada@acme.com",
+  role: "owner",
+  organizationId: "org-1",
+  organizationName: "Acme",
+  accessToken: "token-that-must-not-show",
+  refreshToken: "refresh-that-must-not-show",
+  ...over,
+});
+const policy = (over: Record<string, unknown> = {}) => ({
+  domain_allowlist: ["acme.com"],
   session_timeout_hours: 24,
   sso_required: false,
-  invite_only: true,
+  invite_only: false,
   mfa_required: false,
   mfa_grace_period_days: 7,
-  mfa_required_since: null,
+  ...over,
+});
+const press = (name: string) =>
+  fireEvent.click(screen.getByRole("button", { name }));
+const dialog = () => within(screen.getByRole("dialog"));
+const save = () => press("Save rules");
+const openRules = async () => {
+  renderWithProviders(<SecurityPolicyPage />);
+  await screen.findByLabelText("Allowed email domains");
 };
 
-const POSTURE_FIXTURE: SecurityPosture = {
-  prompt_injection_protection: true,
-  citation_validation: true,
-  tenant_isolation: true,
-  output_validation: false,
-  tool_policy_enforced: null,
-  last_audit_at: "2025-05-30T07:00:00Z",
-};
+beforeEach(() => {
+  vi.resetAllMocks();
+  vi.unstubAllEnvs();
+  m.session = session();
+  m.provider = "app";
+  m.capabilities = {
+    loginPolicyEnabled: true,
+    postureEnabled: true,
+    sessionsEnabled: true,
+    revokeSessionEnabled: true,
+    revokeAllSessionsEnabled: true,
+  };
+  m.policy.mockResolvedValue(policy());
+  m.posture.mockResolvedValue({});
+  m.sessions.mockResolvedValue([]);
+});
 
-const AUDIT_FIXTURE: AuditEvent[] = [
-  {
-    id: "evt-1",
-    event_type: "session_revoked",
-    actor_email: "owner@example.com",
-    created_at: "2025-05-30T07:00:00Z",
-    summary: "Session revoked for user@example.com",
-  },
-];
+describe("sign-in rules", () => {
+  it("saves changed rules without a warning when nobody loses access", async () => {
+    m.savePolicy.mockImplementation((payload) => Promise.resolve(payload));
+    await openRules();
+    expect(screen.getByRole("button", { name: "Save rules" })).toBeDisabled();
+    fireEvent.click(screen.getByLabelText("Only invited people can join"));
+    fireEvent.change(screen.getByLabelText("Allowed email domains"), {
+      target: { value: "Acme.com,  partner.org" },
+    });
+    fireEvent.change(screen.getByLabelText("Sign out after no activity for"), {
+      target: { value: "" },
+    });
+    await waitFor(() =>
+      expect(screen.getByRole("button", { name: "Save rules" })).toBeEnabled(),
+    );
+    save();
+    expect(await screen.findByText("The rules are saved.")).toBeInTheDocument();
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(m.savePolicy).toHaveBeenCalledWith({
+      domain_allowlist: ["acme.com", "partner.org"],
+      session_timeout_hours: null,
+      sso_required: false,
+      invite_only: true,
+      mfa_required: false,
+      mfa_grace_period_days: 7,
+    });
+  });
 
-// ── Helpers ───────────────────────────────────────────────────────────────────
+  it("asks before it saves rules that can lock people out", async () => {
+    await openRules();
+    fireEvent.click(screen.getByLabelText("Only allow single sign-on"));
+    fireEvent.click(screen.getByLabelText("Require two-step verification"));
+    fireEvent.change(screen.getByLabelText("Allowed email domains"), {
+      target: { value: "other.org" },
+    });
+    expect(await screen.findByText(/including you/)).toBeInTheDocument();
+    expect(screen.getByText(/lock yourself out/)).toHaveTextContent("acme.com");
+    expect(screen.getByText(/for 7 more days/)).toBeInTheDocument();
+    save();
+    await screen.findByRole("dialog");
+    expect(m.savePolicy).not.toHaveBeenCalled();
+    fireEvent.click(dialog().getByRole("button", { name: "Cancel" }));
+    expect(screen.queryByRole("dialog")).toBeNull();
 
-function renderTab() {
-  const queryClient = new QueryClient({
-    defaultOptions: {
-      queries: { retry: false },
-      mutations: { retry: false },
+    m.savePolicy.mockRejectedValue(apiError(500, "Not saved"));
+    save();
+    await screen.findByRole("dialog");
+    fireEvent.click(dialog().getByRole("button", { name: "Save anyway" }));
+    expect(await screen.findByText("Not saved")).toBeInTheDocument();
+    expect(screen.queryByRole("dialog")).toBeNull();
+  });
+
+  it("explains that the own second step comes first, and hides a cancelled check", async () => {
+    await openRules();
+    fireEvent.click(screen.getByLabelText("Only invited people can join"));
+    const error = Object.assign(apiError(409), {
+      code: "enrol_before_requiring",
+    });
+    m.savePolicy.mockRejectedValueOnce(error);
+    save();
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      /for yourself before requiring it/,
+    );
+    m.savePolicy.mockRejectedValueOnce(new StepUpCancelledError());
+    save();
+    await waitFor(() => expect(m.savePolicy).toHaveBeenCalledTimes(2));
+    await waitFor(() => expect(screen.queryByRole("alert")).toBeNull());
+  });
+
+  it("checks the days people get for the second step", async () => {
+    m.policy.mockResolvedValue(policy({ mfa_required: true }));
+    await openRules();
+    const days = screen.getByLabelText("Grace period (days)");
+    fireEvent.change(days, { target: { value: "91" } });
+    save();
+    expect(
+      await screen.findByText("Enter a number from 0 to 90."),
+    ).toBeInTheDocument();
+    fireEvent.change(days, { target: { value: "x" } });
+    save();
+    await waitFor(() => expect(m.savePolicy).not.toHaveBeenCalled());
+  });
+
+  it("shows an unusual or missing time limit as it is", async () => {
+    m.session = session({ email: null });
+    m.policy.mockResolvedValue(policy({ session_timeout_hours: 12 }));
+    const { unmount } = renderWithProviders(<SecurityPolicyPage />);
+    expect(
+      await screen.findByLabelText("Sign out after no activity for"),
+    ).toHaveDisplayValue("12 hours");
+    unmount();
+    m.policy.mockResolvedValue(policy({ session_timeout_hours: null }));
+    await openRules();
+    expect(
+      screen.getByLabelText("Sign out after no activity for"),
+    ).toHaveDisplayValue("No limit");
+  });
+
+  it("is hidden from other roles and explained when not offered", async () => {
+    m.session = session({ role: "member" });
+    const { unmount } = renderWithProviders(<SecurityPolicyPage />);
+    expect(screen.queryByText("Sign-in rules for everyone")).toBeNull();
+    expect(m.policy).not.toHaveBeenCalled();
+    unmount();
+    m.session = session({ role: "admin" });
+    m.capabilities = {};
+    renderWithProviders(<SecurityPolicyPage />);
+    expect(screen.getByText(/runs this installation/)).toBeInTheDocument();
+    expect(screen.getByText(/list of devices is not/)).toBeInTheDocument();
+    expect(await screen.findByText(/does not report/)).toBeInTheDocument();
+  });
+
+  it("shows load errors of every part with a retry", async () => {
+    [m.policy, m.posture, m.sessions].forEach((call) =>
+      call.mockRejectedValue(apiError(500)),
+    );
+    renderWithProviders(<SecurityPolicyPage />);
+    await waitFor(() =>
+      expect(screen.getAllByRole("button", { name: "Retry" })).toHaveLength(3),
+    );
+    m.policy.mockResolvedValue(policy());
+    m.posture.mockResolvedValue({});
+    m.sessions.mockResolvedValue([]);
+    screen
+      .getAllByRole("button", { name: "Retry" })
+      .forEach((button) => fireEvent.click(button));
+    expect(await screen.findByText("No devices")).toBeInTheDocument();
+    expect(
+      await screen.findByLabelText("Allowed email domains"),
+    ).toBeInTheDocument();
+  });
+});
+
+describe("devices", () => {
+  const devices = [
+    {
+      id: "s1",
+      device: "Firefox",
+      location: "Berlin",
+      last_active_at: "2026-06-05T00:00:00Z",
+      is_current: true,
     },
-  });
-  return render(
-    <QueryClientProvider client={queryClient}>
-      <SecuritySettingsTab />
-    </QueryClientProvider>,
-  );
-}
+    { id: "s2", device: "Phone", location: null, last_active_at: null },
+  ];
 
-// ── Tests ─────────────────────────────────────────────────────────────────────
-
-describe("SecuritySettingsTab", () => {
-  beforeEach(() => {
-    vi.clearAllMocks();
-    mockAuth.state = { ...OWNER_SESSION };
-    mockSecurityApi.capabilities = {
-      sessionsEnabled: false,
-      revokeSessionEnabled: false,
-      revokeAllSessionsEnabled: false,
-      loginPolicyEnabled: false,
-      postureEnabled: false,
-      auditEnabled: false,
-      auditExportEnabled: false,
-    };
+  it("signs out one device after asking, and shows a failure", async () => {
+    m.sessions.mockResolvedValue(devices);
+    renderWithProviders(<SecurityPolicyPage />);
+    expect(await screen.findByText("This device")).toBeInTheDocument();
+    m.signOut.mockRejectedValueOnce(apiError(500, "Not signed out"));
+    press("Sign out");
+    expect(screen.getByRole("dialog")).toHaveAccessibleName("Sign out Phone?");
+    fireEvent.click(dialog().getByRole("button", { name: "Sign out" }));
+    expect(await dialog().findByText("Not signed out")).toBeInTheDocument();
+    m.signOut.mockResolvedValue(undefined);
+    fireEvent.click(dialog().getByRole("button", { name: "Sign out" }));
+    expect(await screen.findByText("Signed out.")).toBeInTheDocument();
+    expect(m.signOut).toHaveBeenLastCalledWith("s2");
   });
 
-  describe("token safety", () => {
-    it("never renders the access token value in the DOM", () => {
-      mockAuth.state = { ...OWNER_SESSION };
-      renderTab();
-      expect(document.body.textContent?.includes(FAKE_ACCESS_TOKEN)).toBe(
-        false,
-      );
-    });
-
-    it("never renders the refresh token value in the DOM", () => {
-      mockAuth.state = { ...OWNER_SESSION };
-      renderTab();
-      expect(document.body.textContent?.includes(FAKE_REFRESH_TOKEN)).toBe(
-        false,
-      );
-    });
-
-    it("shows Yes/No booleans for token presence instead of token values", () => {
-      mockAuth.state = { ...OWNER_SESSION };
-      renderTab();
-      expect(screen.getByText("Access token attached")).toBeInTheDocument();
-      expect(screen.getByText("Refresh cookie")).toBeInTheDocument();
-      const yesElements = screen.getAllByText("Yes");
-      expect(yesElements.length).toBeGreaterThanOrEqual(1);
-      expect(screen.getByText("Managed by backend")).toBeInTheDocument();
-    });
-
-    it("shows No when access token is absent", () => {
-      mockAuth.state = { ...VIEWER_SESSION };
-      renderTab();
-      const noElements = screen.getAllByText("No");
-      expect(noElements.length).toBeGreaterThanOrEqual(1);
-    });
-
-    it("never renders tokens even when member session has token strings", () => {
-      mockAuth.state = { ...MEMBER_SESSION };
-      renderTab();
-      expect(document.body.textContent?.includes(FAKE_ACCESS_TOKEN)).toBe(
-        false,
-      );
-    });
+  it("signs out all other devices after asking", async () => {
+    m.sessions.mockResolvedValue(devices);
+    renderWithProviders(<SecurityPolicyPage />);
+    await screen.findByText("Phone");
+    press("Sign out all other devices");
+    fireEvent.click(dialog().getByRole("button", { name: "Cancel" }));
+    expect(m.signOutOthers).not.toHaveBeenCalled();
+    press("Sign out all other devices");
+    fireEvent.click(
+      dialog().getByRole("button", { name: "Sign out all other devices" }),
+    );
+    expect(await screen.findByText("Signed out.")).toBeInTheDocument();
   });
 
-  describe("auth diagnostics", () => {
-    it("renders auth provider label", () => {
-      renderTab();
-      expect(screen.getByText("Auth provider")).toBeInTheDocument();
-      expect(screen.getByText("App")).toBeInTheDocument();
-    });
+  it("offers no sign-out the server does not support", async () => {
+    m.capabilities = { sessionsEnabled: true };
+    m.sessions.mockResolvedValue(devices);
+    renderWithProviders(<SecurityPolicyPage />);
+    await screen.findByText("Phone");
+    expect(screen.queryByRole("button", { name: /Sign out/ })).toBeNull();
+  });
+});
 
-    it("renders user email from session", () => {
-      mockAuth.state = { ...OWNER_SESSION };
-      renderTab();
-      expect(screen.getByText("owner@example.com")).toBeInTheDocument();
+describe("protection of answers and details", () => {
+  it("names what is on, off and unknown", async () => {
+    m.posture.mockResolvedValue({
+      prompt_injection_protection: true,
+      citation_validation: false,
+      last_audit_at: "2026-06-05T00:00:00Z",
     });
-
-    it("renders role from session", () => {
-      mockAuth.state = { ...MEMBER_SESSION };
-      renderTab();
-      expect(screen.getByText("Role")).toBeInTheDocument();
-      const roleValues = screen.getAllByText("member");
-      expect(roleValues.length).toBeGreaterThanOrEqual(1);
-    });
-
-    it("renders organization ID from session", () => {
-      mockAuth.state = { ...OWNER_SESSION };
-      renderTab();
-      expect(screen.getByText("org-abc")).toBeInTheDocument();
-    });
-
-    it("shows token safety notice", () => {
-      renderTab();
-      expect(
-        screen.getByText(/Token values are never displayed/i),
-      ).toBeInTheDocument();
-    });
+    renderWithProviders(<SecurityPolicyPage />);
+    expect(await screen.findByText("Off")).toBeInTheDocument();
+    expect(screen.getByText("On")).toBeInTheDocument();
+    expect(screen.getAllByText("Not known")).toHaveLength(3);
+    expect(screen.getByText(/Last checked/)).toBeInTheDocument();
   });
 
-  describe("active sessions — unavailable", () => {
-    it("shows deployment-controlled message when sessions endpoint not configured", () => {
-      mockSecurityApi.capabilities = {
-        ...mockSecurityApi.capabilities,
-        sessionsEnabled: false,
-      };
-      renderTab();
-      expect(
-        screen.getByText(/Session management is not available/i),
-      ).toBeInTheDocument();
+  it("shows facts about the own sign-in but never a token", () => {
+    const { container, unmount } = renderWithProviders(<SecurityPolicyPage />);
+    expect(screen.getByText("ada@acme.com")).toBeInTheDocument();
+    expect(screen.getByText("Owner")).toBeInTheDocument();
+    expect(screen.getByText("org-1")).toBeInTheDocument();
+    expect(container.innerHTML).not.toMatch(/must-not-show/);
+    unmount();
+
+    const payload = btoa(JSON.stringify({ exp: 4_000_000_000 }));
+    m.provider = undefined;
+    m.session = session({
+      email: null,
+      organizationId: null,
+      accessToken: `h.${payload}.s`,
     });
+    const second = renderWithProviders(<SecurityPolicyPage />);
+    expect(second.container.querySelector("details time")).not.toBeNull();
+    second.unmount();
+    m.session = session({ accessToken: undefined });
+    renderWithProviders(<SecurityPolicyPage />);
+    expect(screen.getByText("Renewed")).toBeInTheDocument();
   });
 
-  describe("active sessions — available", () => {
-    beforeEach(() => {
-      mockSecurityApi.capabilities = {
-        ...mockSecurityApi.capabilities,
-        sessionsEnabled: true,
-        revokeSessionEnabled: true,
-        revokeAllSessionsEnabled: true,
-      };
-      mockSecurityApi.getSessions.mockResolvedValue(SESSIONS_FIXTURE);
-    });
-
-    it("renders session devices when loaded", async () => {
-      renderTab();
-      await waitFor(() => {
-        expect(screen.getByText("MacBook Pro (Chrome)")).toBeInTheDocument();
-      });
-      expect(screen.getByText("iPhone 15 (App)")).toBeInTheDocument();
-    });
-
-    it("marks current session with Current badge", async () => {
-      renderTab();
-      await waitFor(() => {
-        expect(screen.getByText("Current")).toBeInTheDocument();
-      });
-    });
-
-    it("shows Revoke button for non-current sessions", async () => {
-      renderTab();
-      await waitFor(() => {
-        expect(
-          screen.getByRole("button", { name: /Revoke$/i }),
-        ).toBeInTheDocument();
-      });
-    });
-
-    it("shows confirmation dialog before revoking a session", async () => {
-      const confirmSpy = vi.spyOn(window, "confirm").mockReturnValue(false);
-      mockSecurityApi.revokeSession.mockResolvedValue(undefined);
-
-      renderTab();
-      await waitFor(() => {
-        expect(
-          screen.getByRole("button", { name: /Revoke$/i }),
-        ).toBeInTheDocument();
-      });
-
-      await userEvent.click(screen.getByRole("button", { name: /Revoke$/i }));
-      expect(confirmSpy).toHaveBeenCalledOnce();
-      expect(mockSecurityApi.revokeSession).not.toHaveBeenCalled();
-    });
-
-    it("calls revokeSession when confirmation accepted", async () => {
-      vi.spyOn(window, "confirm").mockReturnValue(true);
-      mockSecurityApi.revokeSession.mockResolvedValue(undefined);
-      mockSecurityApi.getSessions.mockResolvedValue(SESSIONS_FIXTURE);
-
-      renderTab();
-      await waitFor(() => {
-        expect(
-          screen.getByRole("button", { name: /^Revoke$/ }),
-        ).toBeInTheDocument();
-      });
-
-      await userEvent.click(screen.getByRole("button", { name: /^Revoke$/ }));
-      await waitFor(() => {
-        expect(mockSecurityApi.revokeSession).toHaveBeenCalledWith("sess-2");
-      });
-    });
-
-    it("shows revoke all button when multiple sessions exist", async () => {
-      renderTab();
-      await waitFor(() => {
-        expect(
-          screen.getByRole("button", { name: /Revoke all other sessions/i }),
-        ).toBeInTheDocument();
-      });
-    });
-
-    it("shows confirmation before revoking all sessions", async () => {
-      const confirmSpy = vi.spyOn(window, "confirm").mockReturnValue(false);
-      mockSecurityApi.revokeAllOtherSessions.mockResolvedValue(undefined);
-
-      renderTab();
-      await waitFor(() => {
-        expect(
-          screen.getByRole("button", { name: /Revoke all other sessions/i }),
-        ).toBeInTheDocument();
-      });
-
-      await userEvent.click(
-        screen.getByRole("button", { name: /Revoke all other sessions/i }),
-      );
-      expect(confirmSpy).toHaveBeenCalledOnce();
-      expect(mockSecurityApi.revokeAllOtherSessions).not.toHaveBeenCalled();
-    });
-  });
-
-  describe("login policy — unavailable", () => {
-    it("shows deployment-controlled when endpoint not configured", () => {
-      mockSecurityApi.capabilities.loginPolicyEnabled = false;
-      renderTab();
-      expect(
-        screen.getByText(/Login policy settings are not available/i),
-      ).toBeInTheDocument();
-    });
-  });
-
-  describe("login policy — owner/admin access", () => {
-    beforeEach(() => {
-      mockSecurityApi.capabilities = {
-        ...mockSecurityApi.capabilities,
-        loginPolicyEnabled: true,
-      };
-      mockSecurityApi.getLoginPolicy.mockResolvedValue(LOGIN_POLICY_FIXTURE);
-    });
-
-    it("owner sees login policy form", async () => {
-      mockAuth.state = { ...OWNER_SESSION };
-      renderTab();
-      await waitFor(() => {
-        expect(screen.getByLabelText(/Domain Allowlist/i)).toBeInTheDocument();
-      });
-    });
-
-    it("admin sees login policy form", async () => {
-      mockAuth.state = { ...ADMIN_SESSION };
-      renderTab();
-      await waitFor(() => {
-        expect(screen.getByLabelText(/Session Timeout/i)).toBeInTheDocument();
-      });
-    });
-  });
-
-  describe("login policy — member/viewer access", () => {
-    beforeEach(() => {
-      mockSecurityApi.capabilities = {
-        ...mockSecurityApi.capabilities,
-        loginPolicyEnabled: true,
-      };
-    });
-
-    it("member sees forbidden state for login policy", () => {
-      mockAuth.state = { ...MEMBER_SESSION };
-      renderTab();
-      expect(
-        screen.getByText(/Login policy can only be viewed and edited/i),
-      ).toBeInTheDocument();
-    });
-
-    it("viewer sees forbidden state for login policy", () => {
-      mockAuth.state = { ...VIEWER_SESSION };
-      renderTab();
-      expect(
-        screen.getByText(/Login policy can only be viewed and edited/i),
-      ).toBeInTheDocument();
-    });
-  });
-
-  describe("role & access policy", () => {
-    it("displays owner role capabilities", () => {
-      mockAuth.state = { ...OWNER_SESSION };
-      renderTab();
-      const ownerEls = screen.getAllByText("owner");
-      expect(ownerEls.length).toBeGreaterThanOrEqual(1);
-      expect(screen.getByText("Admin controls")).toBeInTheDocument();
-      const fullAccessEl = screen.getAllByText("Full access");
-      expect(fullAccessEl.length).toBeGreaterThan(0);
-    });
-
-    it("displays member role capabilities", () => {
-      mockAuth.state = { ...MEMBER_SESSION };
-      renderTab();
-      const memberEls = screen.getAllByText("member");
-      expect(memberEls.length).toBeGreaterThanOrEqual(1);
-    });
-
-    it("displays viewer role capabilities", () => {
-      mockAuth.state = { ...VIEWER_SESSION };
-      renderTab();
-      const viewerEls = screen.getAllByText("viewer");
-      expect(viewerEls.length).toBeGreaterThanOrEqual(1);
-    });
-  });
-
-  describe("AI safety posture — unavailable", () => {
-    it("shows unavailable notice when posture endpoint not configured", () => {
-      mockSecurityApi.capabilities.postureEnabled = false;
-      renderTab();
-      expect(
-        screen.getByText(/Live posture data is not available/i),
-      ).toBeInTheDocument();
-    });
-
-    it("renders posture card labels even in unavailable state", () => {
-      mockSecurityApi.capabilities.postureEnabled = false;
-      renderTab();
-      expect(
-        screen.getByText("Prompt Injection Protection"),
-      ).toBeInTheDocument();
-      expect(screen.getByText("Citation Validation")).toBeInTheDocument();
-      expect(screen.getByText("Tenant Isolation")).toBeInTheDocument();
-    });
-  });
-
-  describe("AI safety posture — available", () => {
-    beforeEach(() => {
-      mockSecurityApi.capabilities = {
-        ...mockSecurityApi.capabilities,
-        postureEnabled: true,
-      };
-      mockSecurityApi.getSecurityPosture.mockResolvedValue(POSTURE_FIXTURE);
-    });
-
-    it("renders active posture cards with correct status", async () => {
-      renderTab();
-      await waitFor(() => {
-        const activeLabels = screen.getAllByText("Active");
-        expect(activeLabels.length).toBeGreaterThan(0);
-      });
-    });
-
-    it("renders inactive posture card", async () => {
-      renderTab();
-      await waitFor(() => {
-        expect(screen.getByText("Inactive")).toBeInTheDocument();
-      });
-    });
-  });
-
-  describe("audit log — unavailable", () => {
-    it("shows unavailable message when audit endpoint not configured", () => {
-      mockSecurityApi.capabilities.auditEnabled = false;
-      renderTab();
-      expect(
-        screen.getByText(/Audit log is not available/i),
-      ).toBeInTheDocument();
-    });
-  });
-
-  describe("audit log — available", () => {
-    beforeEach(() => {
-      mockSecurityApi.capabilities = {
-        ...mockSecurityApi.capabilities,
-        auditEnabled: true,
-      };
-      mockSecurityApi.getRecentAuditEvents.mockResolvedValue(AUDIT_FIXTURE);
-    });
-
-    it("renders recent audit events for admin", async () => {
-      mockAuth.state = { ...OWNER_SESSION };
-      renderTab();
-      await waitFor(() => {
-        expect(
-          screen.getByText("Session revoked for user@example.com"),
-        ).toBeInTheDocument();
-      });
-    });
-
-    it("shows restricted message for member", () => {
-      mockAuth.state = { ...MEMBER_SESSION };
-      renderTab();
-      expect(
-        screen.getByText(/Audit log access is restricted/i),
-      ).toBeInTheDocument();
-    });
-
-    it("does not call getRecentAuditEvents for viewer", () => {
-      mockAuth.state = { ...VIEWER_SESSION };
-      renderTab();
-      expect(mockSecurityApi.getRecentAuditEvents).not.toHaveBeenCalled();
-    });
+  it("links to the password page of the installation or the profile", () => {
+    const { unmount } = renderWithProviders(<SecurityPolicyPage />);
+    const link = () => screen.getByRole("link", { name: "Change password" });
+    expect(link()).toHaveAttribute("href", "/user/profile");
+    unmount();
+    vi.stubEnv("NEXT_PUBLIC_SECURITY_CHANGE_PASSWORD_URL", "/idp/password");
+    m.session = null;
+    renderWithProviders(<SecurityPolicyPage />);
+    expect(link()).toHaveAttribute("href", "/idp/password");
+    expect(screen.queryByText("Details of your sign-in")).toBeNull();
   });
 });

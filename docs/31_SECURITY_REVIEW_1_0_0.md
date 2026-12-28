@@ -66,7 +66,7 @@ B2 findings (a separate table, so the anchor comments above do not split it):
 | B2-12 | SAML: IdP certificate validity dates (pinned-key model, unchanged from 0.9.0) | info | open | backend maintainers | 1.1.0 | — |
 | B2-13 | Team: an administrator of one organisation could set the global password of a member whose account belongs to another organisation, then sign in as that user in the other organisation (found in the B2 review of the package); `set-password` now answers `403 foreign_identity` unless the administrator's organisation is the account's home (`TEAM_RESTRICT_FOREIGN_IDENTITY_PASSWORD_SET`) | critical | fixed | B2 | 1.0.0 | `tests/test_team_foreign_identity_password.py` |
 | B2-14 | Team: adding members whose account belongs to another organisation (consent) | medium | open | backend maintainers | 1.1.0 | — |
-| B2-15 | Team: member deactivation scope (availability across organisations) | medium | open | backend maintainers | 1.1.0 | — |
+| B2-15 | Team: member deactivation scope (availability across organisations); only the home organisation of an account deactivates it | medium | fixed | backend maintainers | Unreleased | `tests/test_member_account_rules.py` |
 
 <!-- v100-C1 findings -->
 
@@ -152,7 +152,7 @@ when the administrator's organisation is the account's home (`app/auth/foreign_i
 `tests/test_team_foreign_identity_password.py` on SQLite and PostgreSQL: the refusal, the
 audit row `team.member.password_set.refused`, the metric
 `rudix_team_foreign_identity_refusals_total`, the home organisation path, and the off switch).
-Fixed: B2-13 (critical), B2-01 (high), B2-02, B2-03. Open: B2-04, B2-05, B2-06, B2-14, B2-15
+Fixed: B2-13 (critical), B2-01 (high), B2-02, B2-03, B2-15. Open: B2-04, B2-05, B2-06, B2-14
 (medium), B2-07, B2-08, B2-09 (low), B2-12 (info).
 
 ## Payments webhooks (B2)

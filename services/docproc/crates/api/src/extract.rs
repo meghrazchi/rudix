@@ -1,5 +1,6 @@
 //! `POST /v1/extract` (R15-05): reads the PDF through the scoped store, reads and analyses
-//! its pages on a blocking thread, writes the result (block and table text included) to
+//! its pages in a worker process (`DOCPROC_ISOLATE_PDFIUM`, [`crate::worker`]) or on a
+//! blocking thread, writes the result (block and table text included) to
 //! `options.result_key`, and returns the manifest (no text).
 //!
 //! Idempotent as `/v1/ocr`: a stored result for the same source bytes and options is
@@ -20,6 +21,7 @@ use std::time::Instant;
 use docproc_core::extract::{DocumentInfo, ExtractDocument, ExtractOptions};
 use docproc_core::ocr::options::hex;
 use docproc_core::scope::key_within_prefix;
+use docproc_core::sniff::has_pdf_header;
 use docproc_core::ErrorCode;
 use docproc_pdf::{ExtractEngine, ExtractJob, OpenError};
 use docproc_storage::ScopedStore;
@@ -30,12 +32,14 @@ use sha2::{Digest, Sha256};
 use crate::error::ApiError;
 use crate::executor::JobContext;
 use crate::ocr::{millis, storage_error, CancelOnDrop};
+use crate::worker::{extract_in_worker, response_cap, WorkerRunner};
 
-/// The extraction operation: engine and metrics.
+/// The extraction operation: engine, metrics, and the worker runner when PDFium is isolated.
 #[derive(Debug)]
 pub struct ExtractOperation {
     engine: Arc<ExtractEngine>,
     metrics: Metrics,
+    worker: Option<Arc<WorkerRunner>>,
 }
 
 /// The error code of a document that cannot be opened.
@@ -49,7 +53,18 @@ pub fn open_error(error: OpenError) -> ErrorCode {
 impl ExtractOperation {
     /// An operation over `engine`.
     pub fn new(engine: Arc<ExtractEngine>, metrics: Metrics) -> ExtractOperation {
-        ExtractOperation { engine, metrics }
+        ExtractOperation {
+            engine,
+            metrics,
+            worker: None,
+        }
+    }
+
+    /// Runs the PDFium part of each job in a worker process started by `worker` (`None`:
+    /// in process).
+    pub fn with_worker(mut self, worker: Option<Arc<WorkerRunner>>) -> ExtractOperation {
+        self.worker = worker;
+        self
     }
 
     /// Runs one `/v1/extract` job.
@@ -84,16 +99,26 @@ impl ExtractOperation {
             page: options.page,
         };
         let started = Instant::now();
-        let cancel = Arc::new(AtomicBool::new(false));
-        let _cancel_on_drop = CancelOnDrop(cancel.clone());
-        let engine = self.engine.clone();
-        let run = tokio::task::spawn_blocking(move || {
-            let _slot = slot;
-            engine.run(&source, &job, &cancel)
-        })
-        .await
-        .map_err(|_| fail(ErrorCode::Internal))?
-        .map_err(|error| fail(open_error(error)))?;
+        // Bytes without a PDF header never reach PDFium: the in-process path answers them
+        // before opening anything, exactly as with isolation off, so no worker is started.
+        let worker = self.worker.as_ref().filter(|_| has_pdf_header(&source));
+        let run = if let Some(worker) = worker {
+            let cap = response_cap(limits.max_job_memory_bytes);
+            extract_in_worker(worker, &job, &source, cap, slot)
+                .await
+                .map_err(fail)?
+        } else {
+            let cancel = Arc::new(AtomicBool::new(false));
+            let _cancel_on_drop = CancelOnDrop(cancel.clone());
+            let engine = self.engine.clone();
+            tokio::task::spawn_blocking(move || {
+                let _slot = slot;
+                engine.run(&source, &job, &cancel)
+            })
+            .await
+            .map_err(|_| fail(ErrorCode::Internal))?
+            .map_err(|error| fail(open_error(error)))?
+        };
         let document = ExtractDocument::new(
             run.pages,
             DocumentInfo {

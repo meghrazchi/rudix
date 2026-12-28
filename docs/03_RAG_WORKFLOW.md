@@ -1,4 +1,4 @@
-# 03 — RAG Workflow
+# 03 - RAG Workflow
 
 This file describes the full Retrieval-Augmented Generation workflow.
 
@@ -6,11 +6,11 @@ This file describes the full Retrieval-Augmented Generation workflow.
 
 ```mermaid
 flowchart TD
-    subgraph Ingestion["Ingestion Pipeline — Offline / On Upload"]
+    subgraph Ingestion["Ingestion Pipeline - Offline / On Upload"]
         A[Upload PDF / TXT / DOCX]
         B[Validate File Type and Size]
         C[ClamAV Malware Scan]
-        D[Store File in MinIO]
+        D[Store File in Object Storage]
         E[Create Document Record]
         F[Start Celery Job]
         G[Extract Text]
@@ -21,7 +21,7 @@ flowchart TD
         L[Store Vectors in Qdrant]
     end
 
-    subgraph Query["Query Pipeline — Real Time"]
+    subgraph Query["Query Pipeline - Real Time"]
         K[User Query]
         L[Auth and Permission Check]
         M[Embed Query]
@@ -62,7 +62,7 @@ model and extension pattern.
 1. User uploads a file from the Next.js frontend.
 2. FastAPI validates file type and size.
 3. FastAPI scans upload bytes with ClamAV before persistence.
-4. Backend uploads clean files to MinIO.
+4. Backend uploads clean files to object storage.
 5. Backend creates a `documents` row with status `uploaded` and, in the same transaction,
    an `outbox_messages` row for `documents.process` (transactional outbox, `0.6.0`).
 6. After the commit the backend publishes the task; if the broker is unavailable the row
@@ -76,12 +76,14 @@ model and extension pattern.
     payload metadata in Qdrant (stage `embed`), then records connector source references
     (stage `index`).
 11. Worker updates document status to `indexed` and records the embedding usage event in
-    one transaction (stage `finalize`, the only writer of `indexed`).
+    one transaction (stage `finalize`, the only writer of `indexed`). The same transaction
+    writes `indexed_at` of the current document version once; a repeated run keeps the time.
 12. Graph extraction runs after finalize, on its own queue, when it is enabled (stage
     `graph_extract`); its failure sets only `graph_extraction_status=failed`.
-13. Document relations from metadata (collections, versions, duplicates, folders, topics,
-    near duplicates, co-citations) are written to Neo4j after that (stage `graph_relations`,
-    1.4.0) when `ENTERPRISE_GRAPH_ENABLED` is on; no model call. Its failure sets only
+13. Relations to other files (versions, replacements, amendments, copies, references, parts,
+    same number) are written to PostgreSQL after that (stage `graph_relations`;
+    `DOCUMENT_RELATIONS_ENABLED`, default on); no model call and no added wait. With
+    `ENTERPRISE_GRAPH_ENABLED` Neo4j gets a copy and more relation types. Its failure sets only
     `graph_relations_status`. See docs/21.
 
 With `INGEST_PIPELINE_MODE=chain` (default since `0.6.0` part 2) every stage is its own
@@ -101,7 +103,7 @@ continue), and stage output a later
 stage reads (pages, cleaned pages, embedding batch summaries) is stored in
 `document_stage_artifacts`. A retry or redelivery of the same task skips completed stages
 and embedding batches, so no chunk, vector, or usage event is written twice. Each stage
-uses short database sessions; none is open while MinIO, OCR, the embedding provider,
+uses short database sessions; none is open while object storage, OCR, the embedding provider,
 Qdrant, or Neo4j is called. Evaluation re-ingest runs the same stages with the stage state
 held in memory.
 
@@ -116,6 +118,8 @@ Connector ingestion adds a provider-neutral pre-step before item 5:
    through `source_documents` and `source_references`. Connector-backed
    documents also carry provider snapshots so citations can deep-link to the
    original connector item even after the source changes.
+5. New content of an item (another checksum) also creates a document version with the reason
+   `connector_sync`; a repeated sync of the same bytes creates none.
 
 ### Ingestion Mermaid diagram
 
@@ -123,9 +127,9 @@ Connector ingestion adds a provider-neutral pre-step before item 5:
 flowchart LR
     Upload[Upload File] --> Validate[Validate Type and Size]
     Validate --> MalwareScan[ClamAV Scan]
-    MalwareScan -->|clean| MinIO[Store Original in MinIO]
+    MalwareScan -->|clean| Store[Store Original in Object Storage]
     MalwareScan -->|infected or blocked| Reject[Return Safe Upload Error]
-    MinIO --> DocRow[Create documents Row and Outbox Row]
+    Store --> DocRow[Create documents Row and Outbox Row]
     DocRow --> Queue[Publish After Commit or outbox.relay]
     Queue --> Worker[documents.process: Claim and Dispatch]
     Worker --> Extract[extract: Extract Text and OCR]
@@ -157,11 +161,21 @@ flowchart LR
 - Extract page by page.
 - Store page number.
 - Preserve text mapping for citations.
+- Text blocks and tables stand in reading order: a block waits for the blocks above it in its
+  column, a table stands where its words stood. Everywhere else the order of the file is kept.
+- Pieces of one printed line become one line (`1.` and its text, a form label and its value).
+  Raised note numbers and powers are stored as raised digits (`125²`, not `1252`).
+- Arabic, Persian, and Hebrew lines are read by the places of the letters, because browsers
+  store them from left to right. A right-to-left table starts with its right column.
+- `PDF_EXTRACTION_ALIGNED_TABLES=false` switches all of this off together with the tables
+  without ruling lines (the behavior of the docproc service).
 
 ### TXT
 
 - Treat as one document.
 - Use synthetic page number `1`.
+- The first MiB decides the encoding: byte order marks, UTF-16 without a mark, Windows-1252,
+  and Windows-1256 are recognized. Anything else is read as UTF-8, damaged bytes replaced.
 - A file longer than `INGEST_TEXT_SEGMENT_CHARS` (default 200 000) characters is decoded in
   segments, cut at a line (else word) boundary, numbered as pages `1..n` (R06-02).
 
@@ -171,7 +185,14 @@ limit.
 
 ### DOCX
 
-- Extract paragraphs and tables.
+- Extract paragraphs and tables in document order, with content controls, accepted
+  insertions, text boxes, and notes (`[Note 1] ...` after their paragraph). Deleted text and
+  the table of contents are left out.
+- List numbers and bullets are counted from the numbering part, as Word shows them.
+- A paragraph with a heading style or outline level carries `heading_level` (1 is the title)
+  to chunking, whatever its text looks like.
+- A table becomes Markdown rows: empty cells keep their column, a merged label is repeated in
+  its rows. A table of one row or one column is a frame and is read as text.
 - Store section or paragraph index.
 - If page numbers are unavailable, cite section or paragraph.
 
@@ -183,13 +204,42 @@ overlap settings.
 
 | Strategy              | When used                       | Key behaviour                                                                                    |
 | --------------------- | ------------------------------- | ------------------------------------------------------------------------------------------------ |
-| `token_recursive`     | Default fallback                | Sliding-window token chunking with page-separator tokens                                         |
+| `structured`          | Default for every document      | Whole sentences, clauses, list items, and table rows under their heading (see below)             |
+| `token_recursive`     | Unknown structure               | Sliding-window token chunking with page-separator tokens                                         |
 | `token_fixed`         | Benchmarking                    | Fixed-size windows, no inter-page separators                                                     |
 | `paragraph_recursive` | Short articles, FAQs            | Paragraph-aligned boundaries                                                                     |
 | `sentence_window`     | Conversational text             | Sentence-level grouping with overlap                                                             |
 | `page_aware`          | PDFs, OCR documents             | Never merges across page boundaries; preserves page provenance for citations                     |
 | `heading_aware`       | DOCX, Markdown, structured text | Flushes at heading boundaries; treats tables/code/lists as atomic blocks; records `section_path` |
-| `adaptive_hybrid`     | Recommended production default  | Selects the best strategy automatically (see below)                                              |
+| `adaptive_hybrid`     | Choice among the strategies above except `structured` | Selects the best strategy automatically (see below)                                              |
+
+### Structured chunking (default)
+
+`structured` reads headings, paragraphs, list items, numbered clauses, table rows, chat
+messages, and code from the page text, native or OCR, and packs them whole:
+
+- Text is repaired first: wrapped lines and words split at the line end are joined,
+  ligatures and Arabic presentation forms become letters, running headers, footers, and page
+  numbers are left out. The stored page text is not changed. Headers may differ on left and
+  right pages, and the printed number may differ from the place in the file (a cover). A
+  running line needs three pages to be told from text.
+- A heading starts a chunk; short sections of one page share one. A paragraph longer than a
+  chunk is cut between sentences, a longer sentence between words, never inside a word or
+  number.
+- A chunk that continues a section repeats its heading, a list its lead-in line, a table its
+  header row. Overlap (the last sentence or message, up to `CHUNK_OVERLAP_TOKENS`) is used
+  only inside a paragraph or a chat thread.
+- Table rows in the page text get the table's metadata and `chunk_type=table`; the table is
+  not indexed a second time. A table the page text does not hold is indexed on its own,
+  split by rows when it is longer than a chunk.
+- Each chunk stores `source_regions`: per page the character range in
+  `document_pages.text` and the boxes of the extracted blocks (`[x0, y0, x1, y1]`, fractions
+  of the page, origin top left), `[]` when extraction gave none. It is `NULL` for the other
+  strategies and for documents not indexed again. A repaired chunk text is not always a
+  literal substring of the page text, so citations use the range.
+
+docproc does not run this strategy: with `INGEST_CHUNK_ENGINE=rust` or `shadow` the chunk
+stage stays on Python unless an earlier strategy is configured.
 
 ### Adaptive hybrid selection
 
@@ -220,8 +270,9 @@ Admins can force a specific strategy for individual documents by setting
 ### Default chunk sizes
 
 ```text
-CHUNK_SIZE_TOKENS    = 700
-CHUNK_OVERLAP_TOKENS = 120
+CHUNKING_STRATEGY    = structured
+CHUNK_SIZE_TOKENS    = 400
+CHUNK_OVERLAP_TOKENS = 60
 ```
 
 ### Chunk metadata stored per chunk
@@ -232,7 +283,7 @@ CHUNK_OVERLAP_TOKENS = 120
   "document_id": "uuid",
   "page_number": 4,
   "chunk_index": 12,
-  "token_count": 690,
+  "token_count": 372,
   "section_path": "Policy > Leave > Annual Leave",
   "block_type": "paragraph",
   "chunk_hash": "<sha256>"
@@ -244,6 +295,9 @@ CHUNK_OVERLAP_TOKENS = 120
 Rules:
 
 - Embed every chunk once after ingestion.
+- Embed the chunk with a context header, the document title (from the file name) and the
+  heading path (`EMBEDDING_CONTEXT_HEADER_ENABLED`, default `true`). The header is only in the
+  embedded text: the stored chunk, the prompt, and citations do not contain it.
 - Store embedding model name.
 - Store index version.
 - Use the same embedding model for user queries.
@@ -253,8 +307,9 @@ Reuse, concurrency, and the run marker (R06-06):
 
 - The vector index is the embedding cache. Before an embed batch goes to the provider, one
   Qdrant scroll looks up points with the same `organization_id`, `embedding_model`, and
-  `chunk_hash` (SHA-256 of the NFC-normalised, stripped chunk text; keyword payload index
-  `chunk_hash`). Hits with the configured vector size are reused; only the misses are
+  payload `chunk_hash` (SHA-256 of the NFC-normalised, stripped embedded text, context
+  header included; keyword payload index `chunk_hash`; the column
+  `document_chunks.chunk_hash` stays the hash of the chunk text). Hits with the configured vector size are reused; only the misses are
   embedded. The filter always carries the organisation, so a vector is never reused across
   organisations. The scroll limit is the batch's hash count, so copies of one text in other
   documents of the organisation can fill the page; only then (a full page with hashes still
@@ -273,8 +328,11 @@ Reuse, concurrency, and the run marker (R06-06):
   already replaced the chunk rows they reference: chat retrieval keeps only hits whose
   chunk row exists (`SourceProvenanceService.filter_active_chunks`, the same single
   statement as the active-source check), so no answer cites a replaced chunk.
-- `EMBEDDING_MAX_CONCURRENT_BATCHES` (default `1`, sequential) bounds both the embed batches
-  of one stage run and the provider batches inside one `EmbeddingService.embed_chunks` call;
+- `EMBEDDING_MAX_CONCURRENT_BATCHES` (default `4`; `1` is sequential) bounds the embed batches
+  of one stage run, the provider batches inside one `EmbeddingService.embed_chunks` call, and
+  the provider requests of one worker process together. A rate limit halves that last bound
+  (down to 1); runs of successful requests raise it again. Chunks with the same text in one
+  batch are embedded once;
   results keep their order and artifact parts stay keyed by batch index. A
   `ProviderQuotaExceededError` with a `Retry-After` (OpenAI and local adapters read
   `retry-after-ms` / `retry-after`) pauses every batch of the service until that deadline
@@ -298,7 +356,54 @@ language-aware ingestion and query path.
   language, then the workspace default OCR language.
 - OCR languages are validated before use and mapped to Tesseract codes.
 - Admins can override OCR languages per document when scanned text is noisy or
-  the detector chooses the wrong language.
+  the detector chooses the wrong language. Accepted: `en`, `de`, `es`, `fr`, `ar`, `fa`.
+  An override is used as it is. Without one, the recognizer reads the page again with the
+  language its words show, or with Arabic and Persian when it sees that script.
+
+### OCR, tables, and charts
+
+Pages are read from the text layer whenever it is usable. The extract stage recognizes
+
+- a page with fewer than `OCR_MIN_TEXT_CHARS_PER_PAGE` characters (the `[Image on page N]`
+  lines do not count),
+- a page whose text layer is wrong (private-use characters, `(cid:N)` codes, or letters no
+  Latin-script language has in that mix); the text layer stays when the result is not clear,
+- the pictures of a page that has a text layer (`OCR_READ_PICTURES`). A scan with an
+  invisible text layer is not read again.
+
+`OCR_RECOGNIZER` selects the engine. `auto` uses the Tesseract program when it is installed
+(the worker image has it) and else `pymupdf`, the engine before this setting. The program is
+called per page with one thread; `app/domains/documents/ocr/` prepares the image and builds
+the page from words with places and confidence:
+
+- The page is turned upright and straight, shading and noise are removed, light text on dark
+  paper is inverted. The resolution is that of the scan, between 200 dpi and `OCR_IMAGE_DPI`.
+- A page is read again only for a reason: low confidence (upside down, other script, noise,
+  faint print), another language, or ink no word covers (single digits, axis titles).
+- Columns are read one after the other, from the right in right-to-left text.
+- Tables with ruling lines, and tables whose cells are only aligned, become rows with a
+  header. A header of two rows is joined (`2024 Plan`), and a table that goes on at the top of
+  the next page gets its header again in the page text and the table record.
+  `PDF_EXTRACTION_ALIGNED_TABLES`
+  (default on) does the same for the text layer.
+- A chart with a printed value axis is put together under
+  `[Chart on page N, printed text only]`: title, axis labels, legend, printed values, and
+  caption. Values are never estimated from bars or curves. A chart without a value axis keeps
+  its text but is not marked.
+- The confidence of a page is Tesseract's word confidence, weighted by length. Ink without a
+  readable word counts as 0; a blank page has none. F299 uses it to mark poor documents and
+  rank them lower.
+
+Page records carry `blocks`: `[{"text", "bbox": [x0, y0, x1, y1]}]`, one per printed line or
+table row in text order, as fractions of the page as displayed, origin top left. Without
+white space, the block texts equal the page text, so a chunk finds its places by its
+characters. A page without a place for every line has no `blocks`. They add about 1.9 times
+the size of the page text before compression. Ligatures and positional Arabic letters are
+stored as plain letters.
+
+Limits: handwriting and formulas are not covered, and languages without installed data are
+not recognized. Measured accuracy: `docs/12_EVALUATION_AND_MONITORING.md`, "OCR accuracy".
+Documents indexed earlier keep their old text until they are indexed again.
 
 ### Query language and answer language
 
@@ -331,6 +436,18 @@ language-aware ingestion and query path.
   `ts_rank` orders them and the best `top_k` are returned. When more chunks match than
   the limit, which ones are ranked depends on scan order, not relevance. A better-ranked
   chunk outside the candidates is then not returned, where `0` would return it.
+- A keyword match needs every word of the question in the chunk.
+  `KEYWORD_SEARCH_ANY_WORD_FALLBACK=true` (default `false`) runs a second search with the same
+  filters for chunks with any of the words when fewer than `top_k` were found; they rank
+  after the complete matches. In the offline benchmark it found slightly more answers in the
+  top five and put fewer first, so test it on your own questions.
+- With hybrid retrieval, chunks are ordered by their fused score, also after the trust, table,
+  and OCR adjustments and without a reranker. A chunk only the keyword search found has no
+  similarity; it is left out of the confidence score as long as another chunk was measured.
+- The prompt names a page only for PDF files. The stored page number of a DOCX or TXT chunk
+  counts paragraphs or segments, so it is left out.
+- Before packing, a chunk whose whole text is part of another selected chunk of the same
+  document is dropped. Weak OCR text is dropped only when clean evidence remains.
 - Tenant scoping: `KEYWORD_SEARCH_TENANT_COLUMN=auto` (default) filters on
   `document_chunks.organization_id` once no chunk has it NULL (checked once per process),
   otherwise on the owning document; `on` / `off` force one path. Both keep the
@@ -382,7 +499,27 @@ runs concurrently with vector and keyword search on its own database session
 index, and returns an entity only when a document the caller can read supports it
 (docs/21, section 9).
 
-Related-document expansion (1.4.0, R14-09) runs after rerank, packing and the not-found
+### Relations between files in the context
+
+`CHAT_RELATION_CONTEXT_ENABLED` (default on) corrects the selected context after rerank, packing
+and the not-found decision. It needs no Neo4j and no model call, and the result never has more
+tokens or chunks than the selected context:
+
+1. The newest readable version of a source comes first. The old text leaves the context only when
+   both files have one owner or a person set the link; else it stays behind the newer one. A
+   question about an earlier state, a difference, or the old version number changes nothing.
+2. A passage that a copy of the file already gave is left out.
+3. At most twice, an amendment, an attached file, a linked file or a file with the same document
+   number takes the place of the weakest chunk, when it covers words of the question that the
+   other chunks of its group do not. The first three chunks are never given up.
+
+A related document must be indexed, in the run's scope, readable for the person (including
+connector source permissions) and not held back by AI Protect; this is checked at every step.
+New chunks pass the active-index, cite-access, freshness and prompt-injection checks. A failure
+or an exhausted `CHAT_STAGE_BUDGET_RELATED_EXPANSION_MS` keeps the context. The result is
+`related_sources` in the trust metadata, and one line under the answer.
+
+Related-document expansion (1.4.0, R14-09) replaces this step in a run that turns it on. It runs after rerank, packing and the not-found
 decision, so it never changes whether an answer is given or its confidence inputs. It needs
 `FEATURE_ENABLE_GRAPH_RAG` (graph retrieval on for the run) and the RAG profile field
 `graph_document_expansion` (default `false`). For the first
@@ -446,7 +583,8 @@ staged pipeline (`backend/app/application/chat/pipeline/`; since 0.5.0 the only 
 9. **LLM** (stage 8). Tree search for high-risk questions when enabled, otherwise one
    generation call. No database connection is held while a model is called.
 10. **Citation validation** (stage 9). Model citations are rebuilt from the retrieved chunks;
-    unknown chunk ids are rejected. The grounded verifier (strict mode refuses weak or
+    unknown chunk ids are rejected, the exact quote is found in the chunk on the server (no
+    extra tokens) and placed on its page. The grounded verifier (strict mode refuses weak or
     contradicted answers), critic, refiner, and the AI policy post-check run here.
 11. **Confidence** is calibrated with the citation, freshness, OCR, conflict, and graph
     signals.
@@ -478,6 +616,14 @@ flowchart TD
     N --> O[Persist Chat + Citations + Prompt Version + Graph Metadata]
     O --> P[Return Response to Next.js]
 ```
+
+### Automations use the same pipeline
+
+The transport `automation` (`app/application/chat/transports/automation.py`) runs the chat stages
+for an automation: same permission filters, policies, injection checks, citation validation, and
+AI Protect surface `automation`. It writes no chat session or message, does not read or write the
+answer cache, and counts the quota `automation_runs` and not `questions`. A recipe may hand over
+the passages; they are checked for access again and nothing else is searched.
 
 ## Retrieval configuration
 
@@ -797,6 +943,10 @@ uses the original question, the graph branch is dropped (vector only), rerank ke
 retrieval order, conflict detection is skipped, tree search falls back to one generation, the
 standard-mode verifier and the refiner are skipped. In strict grounded verification the
 answer is withheld (not found, `verification_failed`); unverified text is never returned.
+The same holds, with or without a budget, when the verifier gives no verdict: its call failed,
+its output was invalid, or it was cut at a token limit (reason `error`). Standard mode then
+keeps the answer, lists the degradation, and does not cache it. A failed conflict detection is
+listed the same way instead of reading as "sources agree".
 Every degradation is listed in the trust metadata `stage_degradations` (`stage`, `reason`:
 `deadline`, `budget` or `error`, `action`). Rerank batches run concurrently, at most
 `RERANK_MAX_CONCURRENT_BATCHES` (default 4) at a time, merged in batch order.
@@ -882,7 +1032,10 @@ alone and with `metadata.outcome`, so every completed call is billed exactly onc
 recent window wait for the next summary (they are not in the condense prompt until then;
 R12-11 measures the effect on follow-up accuracy). Outcomes count in
 `rudix_chat_history_summary_total{outcome}` (`updated`, `up_to_date`, `conflict`,
-`session_missing`, `failed`). The summary is deleted with its session; it is not part of the
+`session_missing`, `restricted`, `failed`). A turn whose answer cites a document that is kept from
+the assistant (`restricted_from_ai`, 1.9.0) is not given to the condense or summary call, and
+while such a turn is older than the recent window the stored summary is neither used nor extended
+(`restricted`). The summary is deleted with its session; it is not part of the
 organisation data export.
 
 No accuracy or token figure is recorded until a measured run (R12-11).
@@ -895,7 +1048,23 @@ profile or the environment defaults.
 
 ### Stage 1: Vector retrieval
 
-Qdrant returns top 20 similar chunks.
+Qdrant returns the top 20 similar chunks (`RETRIEVAL_INITIAL_TOP_K` without a reranker, else
+the reranker's input limit). The access, freshness and quality filters run on them, so the
+answer still has its `final_top_k` passages when some are dropped.
+
+- **Codes.** Embedding models place "E-4107" and "E-4108" almost at the same spot. When the
+  question names a code (letters and digits, at least four characters; not a year, not an amount
+  such as "30days"; at most three), the keyword search looks for exactly that code while the
+  question is embedded (`CHAT_CODE_SEARCH_ENABLED`, default on). No model call; one keyword query
+  per code, in the same organization, document and index version scope. Hits must contain the code
+  as a whole, are fused with the vector results by reciprocal rank, and pass every later filter.
+  A code that fills the whole result is ignored. A failure leaves the vector results.
+- **Replaced files.** A file marked `deprecated`, `superseded`, `archived` or `expired` through
+  `trust_status` counts as withdrawn even while `review_status` keeps its default `current`.
+  When dropping such files leaves fewer than `final_top_k` passages, one more vector search runs
+  with the same vector and without them. If every first hit was replaced, a new passage needs to
+  come from the file that replaced one of them (`superseded_by_document_id`), or to be as near as
+  that or 80 percent of the best old one; otherwise the old passages stay, with their warning.
 
 Parallel retrieval fan-out runs safe branches together when available:
 
@@ -1090,6 +1259,63 @@ user:    Security rule: document text between <<<CONTEXT 3f9c...>>> and
   OpenAI and most Claude models); a shorter system message is sent the same way but is not
   cached. Cache reads and writes are recorded per stage (docs/12).
 
+### Token profiles
+
+`TOKEN_PROFILE` picks one set of values for the token switches (`app/core/token_profile.py`).
+`standard`, the default, changes nothing. An organization admin may choose another profile
+(`PATCH /model-provider-settings`, docs/07).
+
+| Setting | `balanced` | `economy` |
+|---|---|---|
+| `CHAT_LEAN_PROMPT_ENABLED` | on | on |
+| `CHAT_ANSWER_MAX_OUTPUT_TOKENS` | 4096 | 2048 |
+| `CHAT_ADAPTIVE_REWRITE_ENABLED`, `_VERIFIER_`, `_CONFLICT_` | on | on |
+| `CHAT_PARENT_CONTEXT_DEDUPE_ENABLED` | on | on |
+| `RERANK_SKIP_IMPOSSIBLE_OUTPUT_ENABLED` | on | on |
+| `RERANK_DEFAULT_CANDIDATE_CHARS` | unchanged | 800 |
+| `AGENT_LEAN_TOOL_RESULTS_ENABLED` | on | on |
+| `AGENT_HISTORY_KEEP_RECENT_RESULTS` | unchanged | 2 |
+| `GRAPH_EXTRACTION_SKIP_UNLINKABLE_CHUNKS` | on | on |
+| `GRAPH_EXTRACTION_COMBINED_ENABLED` | off | on |
+
+- Precedence: an evaluation override, then a value the deployment sets explicitly (environment
+  or `.env`), then the profile (the organization's choice, else `TOKEN_PROFILE`), then the
+  default. `GET /model-provider-settings/effective-policy` lists the settings a deployment
+  value holds back. A `.env` copied from an older `.env.example` sets several of them to
+  `false`: remove those lines, or the profile has no effect on them.
+- `balanced` and `economy` can change answers and extracted graphs. Neither was evaluated with
+  a real model; see `docs/roadmap/TOKEN_EFFICIENCY_PLAN.md`.
+- The effective values are part of the answer cache key, and evaluation runs record
+  `token_profile` and `token_settings` per question.
+- Injection boundary, citation validation, permission checks, and strict-mode verification are
+  the same in every profile. Refusals are not: `balanced` and `economy` skip the standard-mode
+  verifier for confident answers (`CHAT_ADAPTIVE_VERIFIER_ENABLED`), so an unsupported claim it
+  would have removed stays in such an answer. Strict mode always verifies.
+- `CHAT_ANSWER_MAX_OUTPUT_TOKENS` limits the answer call only. The verifier, refiner, and
+  conflict outputs grow with the answer and have no cap of their own.
+- Celery workers do not open the cache Redis, so an agent run, a graph extraction, or an
+  evaluation question there reads the organization's profile from the database once.
+
+Reranker and single flight:
+
+- The LLM listwise reranker asks for scores keyed by chunk UUID within `max(64, 8 x batch)`
+  output tokens. For five or more candidates in a batch no valid answer fits, so a provider
+  that enforces `max_tokens` cuts it and the vector order is used, after a paid call. A server
+  that ignores the cap returns usable scores. Once a provider has reported such a cut, the same
+  organization, provider and model are not asked again for an hour (in each process): the same
+  vector order, without the wait and the tokens. The next cut costs one question again.
+  `RERANK_SKIP_IMPOSSIBLE_OUTPUT_ENABLED` (default `false`, on in `balanced` and `economy`)
+  skips the call: the same order for less behind a cap, but a lost rerank on a server that
+  ignores it, so set it to `false` explicitly there. `RERANK_COMPACT_PROMPT_ENABLED` (default
+  `false`) labels the candidates `c1`, `c2` with a cap that fits, so reranking takes effect
+  with both; other context may be selected.
+- `CHAT_ANSWER_SINGLE_FLIGHT_ENABLED` (default `true`): a question with the same answer cache
+  key as one the same process is answering waits for it, then reads the answer cache again.
+  The wait is at most `CHAT_ANSWER_SINGLE_FLIGHT_WAIT_SECONDS` (default 5) and at most a
+  quarter of what is left of `CHAT_TOTAL_DEADLINE_MS`. The running question lets the others go
+  as soon as its answer cannot be cached (not found, a degraded stage, flagged context, low
+  confidence). A question that waited for nothing is answered as usual, later by the wait.
+
 ### Lean answer prompt and output (1.2.0, R12-05)
 
 `CHAT_LEAN_PROMPT_ENABLED` (default `false`) sends the default answer template in a lean
@@ -1113,7 +1339,7 @@ Employees receive 20 paid leave days per year.
 - After generation the server joins the citation back from the reference (document,
   chunk, filename, page) and drops any snippet the model wrote; the citation service fills
   the snippet from the cited chunk (a quote from the answer that matches the chunk, else the
-  start of the chunk). An unknown reference stays unresolved and fails citation validation
+  sentences closest to the answer, else the start of the chunk without a mark). An unknown reference stays unresolved and fails citation validation
   as an unknown chunk ID does. The API response shape is unchanged.
 - The boundary rule, its position, the question markers, and the request instructions
   are the same as in the legacy prompt and the cache layout; tree-search candidates use the
@@ -1279,6 +1505,8 @@ Each citation should include:
   "filename": "policy.pdf",
   "page_number": 4,
   "text_snippet": "Employees are entitled to 20 days...",
+  "start_offset": 120,
+  "end_offset": 156,
   "similarity_score": 0.87,
   "source_provider": "confluence",
   "source_title": "PROJ-123",
@@ -1288,6 +1516,52 @@ Each citation should include:
   "source_trust_status": "trusted"
 }
 ```
+
+The page is the page of the quote, not the main page of a chunk that spans several, and is
+`null` for files without pages. How the quote is found, placed, and marked is described in
+[24_CITATION_PREVIEW_ARCHITECTURE.md](./24_CITATION_PREVIEW_ARCHITECTURE.md).
+
+### Sentence sources
+
+Every answer says which of its sentences rest on which citations (`sentence_sources`, docs/07).
+
+How the link is found:
+
+1. The answer prompt asks the model to write a short marker behind each supported sentence,
+   list item, or table row: `[[c1]]` for the first context block. The rule is added in code, so
+   prompts edited by an organization have it too. It costs about 80 input tokens per answer (70
+   with the lean prompt) and about 4 output tokens per marker.
+2. The server takes the markers out, with the same code while the answer streams and in the
+   finished text. A marker that is split between two pieces of the stream is held back until it
+   is complete. Stored messages, exports, shares, saved answers, caches, agents, and bots only
+   ever see the clean text. Plain numbers such as `[1]`, which some models write whatever they
+   are asked, are taken out too, unless that number stands in the context or the question.
+3. A marker counts only when it names a block that was sent and that became a citation of the
+   answer, and when the words do not speak against it: a number or a term that only another
+   block has moves or removes the link. A claim that the grounded verifier judged decides before
+   the marker does.
+4. A sentence without a usable marker is compared with the cited passages. Only a passage that
+   holds nearly all of its words and all of its numbers is linked. A model that ignores the rule
+   therefore still gets some numbers and no wrong ones on our examples.
+5. A sentence without support gets no entry. A not-found answer has none.
+
+Document text cannot create a link. The letter of the marker is chosen so that no marker with it
+occurs in the question, the file names, or the retrieved text; text that only looks like a
+marker is an ordinary part of the answer.
+
+The links are stored with the message in `trust_metadata_json` (`sentence_sources`: length of
+the text, ranges, and chunk ids), so there is no migration. The numbers are worked out when the
+message is read, from the citations that the reader still gets. A document that was restricted
+from the assistant, quarantined, or deleted later disappears from the citations and from the
+numbers. Messages from before have `null`, and the interface falls back to the words of the
+verified claims.
+
+Limits: classic agent runs (not `tool_loop`) return `null`. An answer that an agent tool wrote
+and the run keeps is linked by the verifier and the words only. How well a model follows the
+rule must be checked with that model; `scripts/measure_sentence_sources.py` measures only what
+the server makes of good, plain, missing, and wrong markers (docs/12).
+
+`CHAT_SENTENCE_SOURCES_ENABLED=false` sends the prompt without the rule and returns `null`.
 
 ## Confidence score
 

@@ -1,4 +1,3 @@
-import Image from "next/image";
 import { useCallback, useRef, useState } from "react";
 
 import { useTranslations } from "next-intl";
@@ -6,9 +5,11 @@ import { useTranslations } from "next-intl";
 import { ChatTurnItem } from "@/components/chat/ChatTurnItem";
 import { ChatTurnRows } from "@/components/chat/ChatTurnRows";
 import { StreamingMessage } from "@/components/chat/StreamingMessage";
+import { isNewChatView } from "@/components/chat/chat-session-utils";
 import { CHAT_VIRTUALIZE_MIN_TURNS } from "@/components/chat/chat-types";
 import { ErrorState } from "@/components/states/ErrorState";
 import { LoadingState } from "@/components/states/LoadingState";
+import { Button } from "@/components/ui/Button";
 import type { ChatFeedbackController } from "@/components/chat/hooks/useChatFeedback";
 import type { ChatOverlaysController } from "@/components/chat/hooks/useChatOverlays";
 import type { ChatSessionController } from "@/components/chat/hooks/useChatSession";
@@ -17,6 +18,21 @@ import { useChatTurnHandlers } from "@/components/chat/hooks/useChatTurnHandlers
 import { useThreadScroll } from "@/components/chat/hooks/useThreadScroll";
 import type { CitationPanelController } from "@/components/chat/hooks/useCitationPanel";
 import { getApiErrorMessage } from "@/lib/api/errors";
+
+const COLUMN = "mx-auto w-full max-w-[720px]";
+
+/** The number or source row the reader used to open a source. */
+function openedLink(messageId: string, citationNumber: number): Element | null {
+  const turn = Array.from(
+    document.querySelectorAll<HTMLElement>("[data-chat-turn]"),
+  ).find((element) => element.dataset.chatTurn === messageId);
+  const link = `[data-citation-number="${citationNumber}"]`;
+  return (
+    turn?.querySelector(`${link}:hover, ${link}:focus`) ??
+    turn?.querySelector(link) ??
+    null
+  );
+}
 
 /**
  * The message list. Completed turns are memoised and, above
@@ -32,6 +48,7 @@ export function ChatThread({
   overlays,
   submit,
   selectedCollectionIds,
+  onEditQuestion,
   virtualizeMinTurns = CHAT_VIRTUALIZE_MIN_TURNS,
 }: {
   session: Pick<
@@ -41,6 +58,7 @@ export function ChatThread({
     | "thread"
     | "pendingQuestion"
     | "sessionMessagesQuery"
+    | "selectedResponseMessageId"
     | "setSelectedResponseMessageId"
     | "hasOlderMessages"
     | "isLoadingOlder"
@@ -49,7 +67,10 @@ export function ChatThread({
   >;
   panel: Pick<
     CitationPanelController,
-    "setIsKnowledgeHubOpen" | "setPreviewCitationSet"
+    | "isKnowledgeHubOpen"
+    | "previewCitationSet"
+    | "setIsKnowledgeHubOpen"
+    | "setPreviewCitationSet"
   >;
   feedback: Pick<
     ChatFeedbackController,
@@ -69,9 +90,11 @@ export function ChatThread({
   >;
   submit: Pick<
     ChatSubmitController,
-    "stream" | "regenerateDisabled" | "submitQuestionText"
+    "stream" | "regenerateDisabled" | "submitQuestionText" | "lastAsked"
   >;
   selectedCollectionIds: string[];
+  /** Puts a question back into the composer, to change its words. */
+  onEditQuestion: (question: string) => void;
   /** Threads with more turns than this are virtualised. */
   virtualizeMinTurns?: number;
 }) {
@@ -100,16 +123,6 @@ export function ChatThread({
   }, []);
   const virtualize = thread.length > virtualizeMinTurns;
 
-  const handlers = useChatTurnHandlers({
-    session,
-    panel,
-    feedback,
-    overlays,
-    regenerate: (question) => {
-      void submitQuestionText(question, false);
-    },
-  });
-
   const scroll = useThreadScroll({
     containerRef,
     activeSessionId,
@@ -118,7 +131,22 @@ export function ChatThread({
     pendingQuestion,
     canLoadOlder: hasOlderMessages && !isLoadingOlder,
     loadOlder: loadOlderMessages,
+    isPanelOpen: panel.isKnowledgeHubOpen || panel.previewCitationSet !== null,
   });
+
+  const handlers = useChatTurnHandlers({
+    session,
+    panel,
+    feedback,
+    overlays,
+    regenerate: (question) => {
+      void submitQuestionText(question, false);
+    },
+    editQuestion: onEditQuestion,
+    beforePreview: (messageId, citationNumber) =>
+      scroll.holdInPlace(openedLink(messageId, citationNumber)),
+  });
+
   const { followIfAtBottom } = scroll;
   const onContentGrow = useCallback(
     () => followIfAtBottom(),
@@ -126,6 +154,9 @@ export function ChatThread({
   );
 
   const collectionId = selectedCollectionIds[0] ?? null;
+  const openNumber = panel.previewCitationSet
+    ? panel.previewCitationSet.initialIndex + 1
+    : null;
   const renderTurn = (
     index: number,
     measureRef?: (el: Element | null) => void,
@@ -142,6 +173,9 @@ export function ChatThread({
         measureRef={measureRef}
         collectionId={collectionId}
         handlers={handlers}
+        openCitationNumber={
+          messageId === session.selectedResponseMessageId ? openNumber : null
+        }
         isLatestTurn={isLatestTurn}
         regenerateDisabled={isLatestTurn && regenerateDisabled}
         isTrustPanelOpen={overlays.openTrustPanelMessageId === messageId}
@@ -152,79 +186,77 @@ export function ChatThread({
     );
   };
 
+  const latestTurn = thread.at(-1);
+  const isAnswered =
+    !pendingQuestion &&
+    latestTurn !== undefined &&
+    latestTurn.question === submit.lastAsked;
+
+  const isNewChat = isNewChatView(session);
+  const historyExpected =
+    Boolean(activeSession && activeSession.message_count > 0) &&
+    thread.length === 0;
+
   return (
     <div
       ref={attachContainer}
       onScroll={scroll.onScroll}
       data-testid="chat-thread"
-      className="rudix-chat-scrollbar min-h-0 flex-1 overflow-y-auto bg-white px-4 py-8 lg:px-6"
+      className={
+        isNewChat
+          ? "shrink-0 px-4 pb-6"
+          : "rudix-chat-scrollbar min-h-0 flex-1 overflow-y-auto px-4 pt-4 pb-8 lg:px-6"
+      }
     >
-      {sessionMessagesQuery.isLoading &&
-      activeSession &&
-      thread.length === 0 &&
-      activeSession.message_count > 0 ? (
+      {/* Focus stays in the composer, so the end of the wait is announced. */}
+      <p role="status" className="sr-only">
+        {isAnswered
+          ? tc("answerReady", { count: latestTurn.response.citations.length })
+          : null}
+      </p>
+      {isNewChat ? (
+        <h2 className="text-app-ink text-center text-2xl font-semibold text-balance sm:text-[28px]">
+          {tc("noMessages")}
+        </h2>
+      ) : null}
+
+      {historyExpected && sessionMessagesQuery.isLoading ? (
         <LoadingState compact title={tc("loadingHistory")} />
       ) : null}
 
-      {sessionMessagesQuery.isError &&
-      activeSession &&
-      thread.length === 0 &&
-      activeSession.message_count > 0 ? (
-        <ErrorState
-          compact
-          title={tc("loadHistoryError")}
-          error={sessionMessagesQuery.error}
-          description={getApiErrorMessage(sessionMessagesQuery.error)}
-          onRetry={() => {
-            void sessionMessagesQuery.refetch();
-          }}
-        />
+      {historyExpected && sessionMessagesQuery.isError ? (
+        <div className={COLUMN}>
+          <ErrorState
+            compact
+            title={tc("loadHistoryError")}
+            error={sessionMessagesQuery.error}
+            description={getApiErrorMessage(sessionMessagesQuery.error)}
+            onRetry={() => {
+              void sessionMessagesQuery.refetch();
+            }}
+          />
+        </div>
       ) : null}
 
       {hasOlderMessages || isLoadingOlder || olderMessagesError ? (
-        <div className="mx-auto mb-6 flex max-w-3xl justify-center">
-          <button
-            type="button"
+        <div className="mb-6 flex justify-center">
+          <Button
+            variant="ghost"
+            size="sm"
             onClick={() => void scroll.loadOlderAnchored()}
             disabled={isLoadingOlder || !hasOlderMessages}
             aria-busy={isLoadingOlder}
-            className="rounded-full border border-[#e4e1ee] px-4 py-1.5 text-xs font-semibold text-[#3525cd] hover:bg-[#f5f2ff] disabled:cursor-not-allowed disabled:opacity-60"
           >
             {isLoadingOlder
               ? tc("loadingOlderMessages")
               : olderMessagesError
                 ? tc("loadOlderMessagesRetry")
                 : tc("loadOlderMessages")}
-          </button>
+          </Button>
         </div>
       ) : null}
 
-      {thread.length === 0 &&
-      !pendingQuestion &&
-      !sessionMessagesQuery.isLoading ? (
-        <div className="mx-auto flex max-w-3xl justify-start">
-          <div className="flex max-w-[85%] items-start gap-3 rounded-3xl rounded-tl-none border border-[#e4e1ee] bg-[#f5f2ff] px-5 py-4 shadow-sm">
-            <span className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-white shadow-sm">
-              <Image
-                src="/brand/rudix-mark.svg"
-                alt=""
-                width={18}
-                height={18}
-                aria-hidden="true"
-                className="h-[18px] w-[18px]"
-              />
-            </span>
-            <div>
-              <p className="text-sm font-semibold text-[#2f2a46]">
-                {tc("emptyGreeting")}
-              </p>
-              <p className="mt-1 text-sm leading-relaxed text-[#4f4b63]">
-                {tc("noMessages")}
-              </p>
-            </div>
-          </div>
-        </div>
-      ) : (
+      {thread.length > 0 || pendingQuestion ? (
         <>
           {virtualize ? (
             <ChatTurnRows
@@ -236,7 +268,7 @@ export function ChatThread({
             />
           ) : null}
           <ul
-            className={`mx-auto max-w-3xl space-y-12 ${virtualize && pendingQuestion ? "mt-12" : ""}`}
+            className={`${COLUMN} space-y-12 ${virtualize && pendingQuestion ? "mt-12" : ""}`}
           >
             {virtualize ? null : thread.map((_, index) => renderTurn(index))}
             {pendingQuestion ? (
@@ -248,7 +280,7 @@ export function ChatThread({
             ) : null}
           </ul>
         </>
-      )}
+      ) : null}
     </div>
   );
 }

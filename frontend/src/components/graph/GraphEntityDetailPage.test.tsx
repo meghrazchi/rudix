@@ -7,6 +7,10 @@ import { GraphEntityDetailPage } from "@/components/graph/GraphEntityDetailPage"
 import { normalizeApiError } from "@/lib/api/errors";
 import { getEntityNeighbors, getGraphEntity } from "@/lib/api/graph";
 
+vi.mock("next/navigation", async () =>
+  (await import("@/test/navigation")).buildLiveNavigationMock(),
+);
+
 vi.mock("@/lib/api/graph", async () => {
   const actual =
     await vi.importActual<typeof import("@/lib/api/graph")>("@/lib/api/graph");
@@ -70,6 +74,7 @@ function renderPage(entityId = "entity-1") {
 
 describe("GraphEntityDetailPage", () => {
   beforeEach(() => {
+    window.history.replaceState(null, "", "/graph/entities/entity-1");
     mockedGetEntityNeighbors.mockReset();
     mockedGetGraphEntity.mockReset();
     mockedGetEntityNeighbors.mockResolvedValue([]);
@@ -172,12 +177,13 @@ describe("GraphEntityDetailPage", () => {
     expect(
       await screen.findByRole("heading", { name: "Acme Corp" }),
     ).toBeInTheDocument();
-    expect(screen.getAllByText("Document doc-1")).toHaveLength(2);
-    expect(screen.getByText("Acme Corp is our vendor.")).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Contoso" })).toHaveAttribute(
       "href",
       "/graph/entities/entity-2",
     );
+    expect(screen.getByText("Acme owns Contoso.")).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("tab", { name: /^Evidence/ }));
+    expect(screen.getByText("Acme Corp is our vendor.")).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Open evidence" })).toHaveAttribute(
       "href",
       "/documents/doc-1?chunk_id=chunk-1&back=%2Fgraph%2Fentities%2Fentity-1",
@@ -219,9 +225,11 @@ describe("GraphEntityDetailPage", () => {
     renderPage();
 
     await screen.findByRole("heading", { name: "Acme Corp" });
-    await userEvent.type(screen.getByPlaceholderText("OWNS"), "OWNS");
-    await userEvent.selectOptions(screen.getByLabelText("Direction"), "out");
-    await userEvent.click(screen.getByRole("button", { name: "Apply" }));
+    await userEvent.type(screen.getByLabelText("Relationship type"), "OWNS");
+    await userEvent.selectOptions(
+      screen.getByLabelText("Relationship direction"),
+      "out",
+    );
 
     await waitFor(() => {
       expect(mockedGetGraphEntity).toHaveBeenLastCalledWith("entity-1", {
@@ -259,7 +267,11 @@ describe("GraphEntityDetailPage", () => {
 
     renderPage();
 
-    expect(await screen.findByText("Multi-hop neighbors")).toBeInTheDocument();
+    await screen.findByText("Acme Corp");
+    await userEvent.click(screen.getByRole("tab", { name: /^Related/ }));
+    expect(
+      await screen.findByRole("heading", { name: "Within reach" }),
+    ).toBeInTheDocument();
   });
 
   it("renders neighbor cards when neighbors are returned", async () => {
@@ -279,8 +291,12 @@ describe("GraphEntityDetailPage", () => {
 
     renderPage();
 
+    await screen.findByText("Acme Corp");
+    await userEvent.click(screen.getByRole("tab", { name: /^Related/ }));
     expect(await screen.findByText("Partner Ltd")).toBeInTheDocument();
-    expect(screen.getByText("OWNS")).toBeInTheDocument();
+    expect(
+      screen.getByText("Vendor · OWNS · Outgoing · Confidence 88%"),
+    ).toBeInTheDocument();
   });
 
   it("shows empty neighbors state when no neighbors found", async () => {
@@ -290,6 +306,7 @@ describe("GraphEntityDetailPage", () => {
     renderPage();
 
     await screen.findByText("Acme Corp");
+    await userEvent.click(screen.getByRole("tab", { name: /^Related/ }));
     expect(await screen.findByText("No neighbors found")).toBeInTheDocument();
   });
 
@@ -300,6 +317,7 @@ describe("GraphEntityDetailPage", () => {
     renderPage("entity-1");
 
     await screen.findByText("Acme Corp");
+    await userEvent.click(screen.getByRole("tab", { name: /^Related/ }));
 
     await waitFor(() => {
       expect(mockedGetEntityNeighbors).toHaveBeenCalledWith(
@@ -317,7 +335,8 @@ describe("GraphEntityDetailPage", () => {
 
     await screen.findByText("Acme Corp");
 
-    await userEvent.selectOptions(screen.getByLabelText("Depth"), "1");
+    await userEvent.click(screen.getByRole("tab", { name: /^Related/ }));
+    await userEvent.selectOptions(screen.getByLabelText("Steps"), "1");
 
     await waitFor(() => {
       expect(mockedGetEntityNeighbors).toHaveBeenLastCalledWith(

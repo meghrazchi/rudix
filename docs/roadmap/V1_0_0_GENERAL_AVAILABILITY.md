@@ -1,4 +1,4 @@
-# v1.0.0 — General Availability
+# v1.0.0 - General Availability
 
 ## Metadata
 
@@ -15,7 +15,7 @@ the master plan are proven, and compatibility aliases carried through `0.x` are 
 
 ## 2. Work items
 
-### R10-01 — API contract freeze (M)
+### R10-01 - API contract freeze (M)
 
 - **Change:** Review every `/api/v1` route against `docs/07_API_DESIGN.md`. Fix naming and
   shape inconsistencies now, with aliases, because after this they need a `/api/v2`.
@@ -23,7 +23,7 @@ the master plan are proven, and compatibility aliases carried through `0.x` are 
   breaking changes to it.
 - **Done when:** The breaking-change check is a required status check.
 
-### R10-02 — Remove deprecated behaviour (S)
+### R10-02 - Remove deprecated behaviour (S)
 
 - **Change:** Remove what `0.x` deprecated:
   - `?token=` on the chat WebSocket (`R02-10`).
@@ -33,7 +33,7 @@ the master plan are proven, and compatibility aliases carried through `0.x` are 
   - The pre-partition tables kept by `R04-09`, and old Qdrant collections kept by `R06-08`.
 - **Done when:** Each removal is listed in the changelog with its replacement.
 
-### R10-03 — Performance sign-off (M)
+### R10-03 - Performance sign-off (M)
 
 - **Change:** Run the load suite at target scale on the production topology with the
   graduated flag defaults. Include a soak test of at least 24 hours and a failure-injection
@@ -41,7 +41,7 @@ the master plan are proven, and compatibility aliases carried through `0.x` are 
 - **Done when:** Every target in the master plan section 4.6 is met or has an approved,
   documented exception.
 
-### R10-04 — Security review (M)
+### R10-04 - Security review (M)
 
 - **Change:** External penetration test and an internal review of: tenant isolation (RLS in
   strict mode), authentication and MFA, upload handling, prompt-injection defences, MCP and
@@ -51,13 +51,13 @@ the master plan are proven, and compatibility aliases carried through `0.x` are 
   `docs/11_SECURITY_AND_PRODUCTION_CHECKLIST.md` has every item checked or explicitly
   deferred with an owner.
 
-### R10-05 — Operational readiness (S)
+### R10-05 - Operational readiness (S)
 
 - **Change:** On-call rota and escalation in place, runbooks reviewed, a restore drill and a
   failover drill passed within the last quarter, status page (F158) wired to real probes,
   support and incident process documented.
 
-### R10-06 — Documentation pass (M)
+### R10-06 - Documentation pass (M)
 
 - **Change:** Remove or mark every "planned" statement in `docs/` that is now implemented or
   dropped. Regenerate the schema, component, and sequence documents (04, 05, 06) from the

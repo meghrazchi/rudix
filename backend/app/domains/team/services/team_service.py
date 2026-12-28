@@ -6,7 +6,7 @@ from app.domains.team.schemas.team import TeamMemberStatus
 from app.models.organization_member import OrganizationMember
 from app.models.user import User
 
-_INVITED_SUBJECT_PREFIX = "invite::"
+INVITED_SUBJECT_PREFIX = "invite::"
 
 
 def _normalize_email(email: str) -> str:
@@ -30,7 +30,7 @@ class TeamService:
 
     @staticmethod
     def invited_external_auth_id() -> str:
-        return f"{_INVITED_SUBJECT_PREFIX}{uuid4()}"
+        return f"{INVITED_SUBJECT_PREFIX}{uuid4()}"
 
     @staticmethod
     def display_name_for_email(email: str) -> str:
@@ -46,7 +46,17 @@ class TeamService:
 
     @staticmethod
     def resolve_member_status(member: OrganizationMember) -> TeamMemberStatus:
+        """``TeamRepository.member_status`` is the same rule in SQL; change both together."""
         user = member.user
-        if user is not None and user.external_auth_id.startswith(_INVITED_SUBJECT_PREFIX):
+        if user is not None and not user.is_active:
+            return "disabled"
+        # The mark stays on the account. Accepting the invitation confirms the address, and a
+        # password or a sign-in with SSO also ends the invited state.
+        if (
+            user is not None
+            and user.external_auth_id.startswith(INVITED_SUBJECT_PREFIX)
+            and user.hashed_password is None
+            and user.email_verified_at is None
+        ):
             return "invited"
         return "active"

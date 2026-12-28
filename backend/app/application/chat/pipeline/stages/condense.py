@@ -24,6 +24,7 @@ from fastapi import status
 from app.application.chat.pipeline.aux_profile import aux_profile
 from app.application.chat.pipeline.context import ChatContext
 from app.application.chat.pipeline.stages._ledger import record_aux_usage
+from app.application.chat.pipeline.stages._topics import topic_blocks_question
 from app.application.chat.pipeline.stages.policies import run_with_budget
 from app.core.config import settings
 from app.core.logging import log_query_event
@@ -85,6 +86,11 @@ class CondenseStage:
             record_chat_history_condense("fallback")
             return
         self._apply(ctx, outcome.value)
+        # R19-05: the topics that block answers, on the rewritten question as well.
+        if state.standalone_question is not None and await topic_blocks_question(
+            ctx, state.standalone_question
+        ):
+            state.method, state.reason = "blocked", "policy"
 
     @staticmethod
     def _apply(ctx: ChatContext, result: CondenseResult) -> None:

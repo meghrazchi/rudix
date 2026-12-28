@@ -81,7 +81,7 @@ describe("OrganizationOnboardingPage", () => {
     });
   });
 
-  it("redirects already-onboarded users to dashboard", async () => {
+  it("redirects already-onboarded users to chat", async () => {
     mockState.authState = {
       status: "authenticated",
       session: {
@@ -97,7 +97,7 @@ describe("OrganizationOnboardingPage", () => {
     render(<OrganizationOnboardingPage />);
 
     await waitFor(() => {
-      expect(mockState.replace).toHaveBeenCalledWith("/dashboard");
+      expect(mockState.replace).toHaveBeenCalledWith("/chat");
     });
   });
 
@@ -115,7 +115,7 @@ describe("OrganizationOnboardingPage", () => {
     ).toBeInTheDocument();
   });
 
-  it("completes onboarding and redirects to dashboard", async () => {
+  it("completes onboarding and redirects to chat", async () => {
     render(<OrganizationOnboardingPage />);
 
     await screen.findByRole("heading", { name: "Organization onboarding" });
@@ -151,7 +151,7 @@ describe("OrganizationOnboardingPage", () => {
       organizationName: "Acme Workspace",
       accessToken: "token-1",
     });
-    expect(mockState.replace).toHaveBeenCalledWith("/dashboard");
+    expect(mockState.replace).toHaveBeenCalledWith("/chat");
   });
 
   it("shows safe completion errors without clearing entered values", async () => {

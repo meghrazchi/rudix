@@ -22,13 +22,19 @@ flowchart LR
   D --> E[Domain Services]
   E --> F[(PostgreSQL)]
   E --> G[(Qdrant)]
-  E --> H[(MinIO)]
+  E --> H[(Object storage)]
   E --> I[(Redis/RabbitMQ)]
   C --> J[Audit + Structured Logs]
 
   K[MCP Adapter Layer] --> D
   K -. no direct DB/queue access .-> E
 ```
+
+## Agents and automations
+
+An automation (`docs/roadmap/AGENT_AUTOMATIONS_PLAN.md`) is not an agent run. Its steps are code (a
+recipe), no model chooses tools, and it only reads. It uses its own tables and the chat pipeline,
+not the tool registry, and it has no side effects besides a notice or e-mail to its owner.
 
 ## Core Concepts
 
@@ -104,14 +110,13 @@ stateDiagram-v2
   queued --> planning
   planning --> running
   running --> waiting_approval
-  waiting_approval --> running
   running --> completed
   running --> failed
   queued --> cancelled
   planning --> cancelled
   running --> cancelled
   waiting_approval --> cancelled
-  waiting_approval --> queued: approved (worker mode)
+  waiting_approval --> queued: approved
   running --> queued: lease expired (reaper)
   running --> failed: worker_lost / principal_revoked
 ```
@@ -121,7 +126,7 @@ Inline mode (`AGENT_RUN_EXECUTION=inline`, the default) moves through `planning`
 the run's lease and moves it to `running`. A run is `running` only while a task holds the
 lease (`lease_owner`, `lease_expires_at`); on exit the lease is cleared and the run is
 `completed`, `failed`, `cancelled`, or `waiting_approval`. An approval puts a waiting run
-back to `queued`; the reaper puts a run whose lease expired back to `queued`
+back to `queued` in both modes, and a worker continues it; the reaper puts a run whose lease expired back to `queued`
 (`resume_count + 1`) or fails it with `worker_lost` after `AGENT_RUN_MAX_RESUMES`.
 
 ## Worker Execution (R06-13)
@@ -174,6 +179,42 @@ Runtime modules: `runtime.py` (facade: `execute`, `execute_queued`, `fail_queued
 (the step loop), `runtime_start.py` (preparation and planning step), `runtime_resume.py`
 (resume). Settings: `AGENT_RUN_EXECUTION`, `CELERY_QUEUE_AGENTS`, `AGENT_RUN_LEASE_SECONDS`,
 `AGENT_RUN_MAX_RESUMES`, `AGENT_RUN_REAP_INTERVAL_SECONDS`, `AGENT_RUN_REAP_BATCH_SIZE`.
+
+### Time limits of tools
+
+A tool call may take `AGENT_TOOL_TIMEOUT_MS`. Tools that wait for a chat model
+(`MODEL_TOOL_NAMES`: `answer_from_context`, `summarize_document`, `compare_documents`,
+`chat.answer`) get `AGENT_MODEL_TOOL_TIMEOUT_MS`, or `AGENT_TOOL_TIMEOUT_MS` when that is higher.
+An organization's override can lower either limit, never raise it. The default runtime budget of a
+run is at least the model tool limit.
+
+### Choosing documents in a plan run
+
+A `plan` run without `document_ids` starts with `search_documents` and the task's `question`
+(`document_relevance.py`): documents are ranked by their best matching passage over everything the
+person may read, not by date, and the best 10 are used (`summarize_document` takes the best one).
+Members search only their readable documents; above `GRAPH_RELATION_READABLE_MAX_DOCUMENTS`
+documents the organization is searched as a whole. Every hit is checked for `view` and `cite`
+again. `document_query` narrows the search when it matches file names and is ignored otherwise.
+The question is embedded once, one tool call makes at most three vector searches, and its tokens
+count toward the run. Without any match the most recent documents are used. The model of a
+`tool_loop` run and MCP clients do not see the `question` argument.
+
+### Run retention
+
+Owners and admins set `retain_days` with `PATCH /admin/trace-retention`. Once an organization has
+saved a policy, the daily task `agents.traces.purge` deletes its finished runs that ended longer
+ago, with everything that belongs to them, so they leave the run list, traces, and share links.
+Without a saved policy (`is_default` in `GET /admin/trace-retention`) nothing is deleted. See
+`docs/06_DATABASE_SCHEMA.md` for the batch settings.
+
+### Run access
+
+`app/application/agents/run_access.py` holds the one owner rule of agent runs: own runs, all
+runs of the organisation for owner and admin, otherwise `404`. Every `/agent/runs/{run_id}`
+route loads its run through `visible_run_or_404`; a new route must do the same. The run list
+returns the caller's own runs, realtime events go to the starter, owners and admins, and the
+approval queue and decisions are for owners and admins.
 
 ### Run stream
 
@@ -278,13 +319,13 @@ Safe errors may contain a request ID and sanitized details, but never secrets or
    - `agent.approval.requested`
    - `agent.approval.approved`
    - `agent.approval.rejected`
-6. Resume (R06-13): in worker mode, approving a `waiting_approval` run moves it back to
-   `queued` and writes an outbox row for `agents.run.resume` (dedupe key: the approval id)
+6. Resume (R06-13): approving a `waiting_approval` run moves it back to `queued` and writes an outbox row for `agents.run.resume` (dedupe key: the approval id)
    in the decision's transaction. The resume task checks the approval is `approved`, adds it
    to the snapshot's `approval_ids` under its tool name, takes the lease, and continues the
-   run from the waiting step; the executor's approval check then passes. Inline mode keeps
-   the 0.5.0 behaviour (resubmit with `request.approval_ids`). Rejected and expired
-   approvals fail the run in both modes.
+   run from the waiting step; the executor's approval check then passes. An inline run stores its request only when it
+   pauses and continues the same way, in a worker. A waiting run that cannot continue (paused
+   by an earlier release, or an approval that names no tool) fails with `run_not_resumable`.
+   Rejected and expired approvals fail the run in both modes.
 
 ### Prompt-Injection Defenses
 
@@ -498,11 +539,11 @@ Document relation tools (1.4.0, R14-09; read-only, surfaces `api` and `mcp`, cap
   only reaches documents the caller may view (docs/21). They return identifiers, file names,
   codes and scores, never chunk text. A disabled or unreadable graph is `tool_unavailable`
   (new safe error code, retryable; the cause is never returned).
-- Selection: offered only when the graph is enabled and the `graph_rag` feature flag is on for
-  the organization (otherwise excluded as `unavailable`); `lookup` and `research` questions
+- Selection: offered only when document relations are on (`DOCUMENT_RELATIONS_ENABLED`, no Neo4j
+  needed) and the `graph_rag` feature flag is on for the organization (otherwise excluded as `unavailable`); `lookup` and `research` questions
   rank `get_related_documents`, `compare` ranks `explain_relation`. The organization-resolved
   `graph_rag` flag affects only this loop selection: MCP calls and direct API tool executions
-  check `ENTERPRISE_GRAPH_ENABLED` (as the R14-08 relation REST routes do), plus the permission
+  check that document relations are on (as the R14-08 relation REST routes do), plus the permission
   and access rules above. Adding them changed the
   `tool_loop` static prefix once (snapshot updated).
 - MCP: both are public MCP tools when the graph is enabled (`tool_catalog.py`); they run the
@@ -537,6 +578,15 @@ Compact results, truncation, and compaction (R13-03):
   (`utility`) call is used. Trade-off: a message is rewritten when it moves past the keep
   window, so the prompt prefix changes once per step after that point and provider prompt
   caching only covers the stable prefix before the rewritten message.
+- History breakpoint: `AGENT_HISTORY_CACHE_HINT_ENABLED` (default `true`) marks the end of the
+  part the next call repeats unchanged (before the result compacted next) as a prompt-cache
+  breakpoint. Providers with explicit caching (Anthropic) use it; others ignore it. The last
+  call the step budget allows gets no mark. A run that ends earlier because the model asks for
+  no more tools pays one cache write nobody reads (`docs/roadmap/TOKEN_EFFICIENCY_PLAN.md`).
+- Lean results: `AGENT_LEAN_TOOL_RESULTS_ENABLED` (default `false`, on in the `balanced` and
+  `economy` token profiles, docs/03) leaves `debug`, the confidence explanation, and `null`
+  fields out of the results the model reads. IDs, texts, paging, scores, and empty lists stay;
+  stored steps, evidence, and usage come from the whole output.
 
 One iteration:
 
@@ -618,7 +668,7 @@ verification as chat, fed only with the chunks the run retrieved:
   layout with untrusted-context boundaries, the R12-04 cache layout and key, R12-05 lean
   citation references, R12-06 repair on the repair profile; citation validation; confidence;
   the grounded-answer verifier (unsupported claims removed, strict mode refuses weak or
-  conflicting support); the AI response policy post-check and disclaimer.
+  conflicting support, or an answer without a verdict); the AI response policy post-check and disclaimer.
 - An answer without a valid model citation (a fake or foreign chunk ID) becomes a not-found
   answer, so the loop never answers from model memory. No evidence is a not-found answer;
   a not-found tool answer stays not-found.
@@ -628,8 +678,10 @@ verification as chat, fed only with the chunks the run retrieved:
   evaluated (the post-check sees no stale sources).
 - The outcome keeps its shape; the stored output adds `grounding` (`source`: `tool_answer`
   or `final_generation`, a not-found `reason`, `invalid_citation_count`,
-  `verification_failed`, `policy_blocked`). The final generation's and verifier's tokens and
-  cost are added to the run totals. A failed final generation fails the run with
+  `verification_failed`, `policy_blocked`, and `verification_degraded`, also
+  in the log event `agent.tool_loop.final_answer`, when the verifier gave no verdict:
+  `output_truncated`, `invalid_output`, or `call_failed`). The final generation's and
+  verifier's tokens and cost are added to the run totals. A failed final generation fails the run with
   `final_answer_failed` and no details (the error class goes to the
   `agent.tool_loop.final_answer_failed` log only); a database error while the final answer
   reads chunks, policy, or profiles is rolled back to a savepoint first, so the failure is
@@ -684,11 +736,10 @@ Guardrails and policy on every step (1.3.0, R13-05):
 - Approvals bind to their tool. An approval authorizes only the tool named in its
   `request_payload.tool_name`; an approval without one (created by hand through
   `POST /agent-runs/{id}/approvals` with no `tool_name`) authorizes no tool call.
-- Approvals need worker execution. Only the worker resumes a `tool_loop` run paused for an
-  approval (`AGENT_RUN_EXECUTION=worker`). With the default `inline` execution, `tool_loop`
-  selection does not offer a tool that needs approval (its own flag or the organization's
-  override; reason `approval_inline`), so an inline run cannot pause on an approval that
-  nothing would resume.
+- `tool_loop` offers tools that need approval only with worker execution
+  (`AGENT_RUN_EXECUTION=worker`). With the default `inline` execution, selection leaves out a
+  tool that needs approval (its own flag or the organization's override; reason
+  `approval_inline`). A `plan` run pauses and continues in both modes.
 - Chat capability overrides are advisory in 1.3.0. The agent policy endpoints accept the
   chat capability names and the chat pipeline records the decision in trust metadata, but
   retrieval and graph context still run whatever the decision; the upsert response says so
@@ -860,6 +911,80 @@ The F146 safety evaluation scores five agent categories with the loop's own guar
 gate the CI smoke set (`backend/tests/test_agent_eval_smoke.py`) and the nightly full set.
 Details: `docs/12_EVALUATION_AND_MONITORING.md` (Agent evaluation).
 
+### Activity events and detection (1.9.0)
+
+With the feature flag `ai_security_monitoring` on, the assistant and agents leave content-free
+activity events, and detection policies turn suspicious sequences into issues.
+
+1. The chat pipeline, the tool executor, bot delivery, share links, and webhook tests write one
+   outbox row in the transaction the action already has open. A failure is counted and never
+   reaches the user. MCP calls have no transaction: their events wait in a bounded memory buffer
+   and are lost if the process dies.
+2. `ai_security.activity.dispatch` (beat, every `AI_SECURITY_DISPATCH_INTERVAL_SECONDS`) finds
+   organizations with waiting activity and queues one `ai_security.activity.process` each.
+3. That task stores the events in order, adds scope labels, finding counts, and audience sizes,
+   and evaluates the policies. One transaction per batch, under a row lock per organization, so a
+   repeated or killed task neither skips an event nor counts one twice.
+4. Every detector names the events it needs. The window is counted back from the event under
+   evaluation, distinct labels, documents, and sums are computed over all of it, and unrelated
+   events never take the place of evidence.
+5. A detector or an issue that fails is rolled back to a savepoint, counted, and skipped. A lost
+   connection or a deadlock rolls the batch back and is tried again. Activity is stored even
+   while the evaluation fails.
+
+| Detector | Subject | Fires when (default) |
+|---|---|---|
+| `cross_scope_exposure` | run or session | Documents of 2 or more values of one scope type were read within a day, and content is then sent, shared, or written to an outside system. A labelled destination counts as one value and raises the severity |
+| `mass_destructive_writes` | actor | More than 20 delete or overwrite tool calls in 30 minutes |
+| `data_harvesting` | actor | More than 200 documents, 20 collections, or 10 scope values read in 4 hours |
+| `broad_sharing` | run or session | Content with sensitive findings or a restricted topic goes to a public link or to more than 50 people |
+| `restricted_topic` | run or session | The question, the cited passages, the answer, or what is sent is about a `topic` detector |
+| `sensitive_output` | run or session | The outgoing text itself has a finding of a content detector (needs `ai_security_inline_guard`) |
+
+The two time windows of 30 minutes and 4 hours were chosen on a small synthetic replay set; precision,
+recall, and the known errors of every detector are in
+[the detection baseline](./roadmap/V1_9_0_DETECTION_BASELINE.md). A policy records an issue or also
+alerts, and with the outbound guard it can also hold up or block an action. A second match for
+the same subject updates the open issue.
+
+Topics need model calls, so they are added in a step of their own
+(`ai_security.activity.tag_topics`) with its own cursor and time limit: a slow model delays the
+topics of stored activity and nothing else.
+
+### Checks before an action (1.9.0, R19-07)
+
+With the feature flag `ai_security_inline_guard` on, `outbound_guard.check` runs before content
+leaves Rudix: a bot answer, a share link, a webhook with content, and every tool with side
+effects. `outbound_points.py` has one function per exit, and the tool executor calls
+`check_tool_call` in the same step that runs the handler, also when a call comes back with an
+approval.
+
+1. The content detectors read the outgoing text. Topics are compared only when a policy could stop
+   this action because of one.
+2. The planned action is added to the activity of its run or session, including events that wait
+   in the outbox and are not stored or not even committed yet, and the policies with
+   `require_approval` or `block` are asked. `block` wins, also over an approval given earlier.
+3. `require_approval` opens an agent approval. Its request keeps `content_check` with a keyed
+   digest of the arguments; the approval lets exactly those arguments through. Where no run can
+   wait (bots, links, webhooks) it refuses.
+4. `redact_personal_data` of a `sensitive_output` policy replaces what the built-in patterns find
+   in a bot answer. Citation markers and the source list never change. Links, webhooks, and tools
+   send what was checked or nothing.
+5. The whole check has `AI_SECURITY_INLINE_TIMEOUT_MS`; database statements are stopped by the
+   server. When it does not finish, a `block` policy stops a delivery to the outside, and
+   everything else goes on. Both leave an audit row and a metric. A refused action is recorded as
+   `denied` and still opens an issue.
+
+A tool never sees who refused it: it gets `authorization_failed` or `tool_unavailable` with fixed
+words. Tools that only read are not checked, also not those of external MCP servers.
+
+Documents with `restricted_from_ai` (a data scan policy) are left out of every retrieval and
+document tool of the assistant and of agents, whatever the role of the caller.
+
+A new detector is a class that implements `Detector`
+(`app/domains/ai_security/detectors/base.py`), a pure function over events, and is added with
+`registry.register`. AI Protect is not exposed over MCP.
+
 ### Admin diagnostics
 
 Owners/admins can query:
@@ -885,6 +1010,7 @@ AGENT_MAX_STEPS=12
 AGENT_MAX_PARALLEL_TOOL_CALLS=4
 AGENT_TOOL_MAX_CALLS_PER_RUN=30
 AGENT_TOOL_TIMEOUT_MS=8000
+AGENT_MODEL_TOOL_TIMEOUT_MS=60000
 AGENT_TOOL_MAX_INPUT_BYTES=32768
 AGENT_TOOL_MAX_OUTPUT_BYTES=65536
 AGENT_TOOL_MAX_RETRY_ATTEMPTS=1

@@ -1,4 +1,4 @@
-# 11 — Security and Production Checklist
+# 11 - Security and Production Checklist
 
 ## Reporting safety (F349)
 
@@ -158,6 +158,40 @@ WebSocket chat (`/chat/ws`):
   (deferred: operator, 1.0.0 tag)
 - [ ] Decide on `AUTH_EMAIL_VERIFICATION_REQUIRED` and its enforcement date, and on
   `AUTH_PASSWORD_BREACH_CHECK=local_list` (operator, 0.9.0) (deferred: operator, 1.0.0 tag)
+
+### Account emails
+
+- People are told about every change of their access and sign-in (list in `backend/README.md`,
+  "Emails"). These emails are mandatory; only `invitation_accepted` and `account_welcome` can be
+  turned off. No email holds a password, a key, or a code.
+- Tasks and outbox rows hold ids and role names; the worker looks up names and addresses. The
+  one exception is an address that is no longer stored (a deleted account, the old address of an
+  account that moved): it travels in the broker message only, and the delivery log keeps
+  "(deleted account)" instead.
+- Invitation links are made by the worker like recovery links: the token is in the message and
+  in the URL fragment, and only its hash is stored. Links sent before still work.
+- Names are escaped, cut, and never shown as a link; subjects and sender names stay on one line;
+  every link leads to `FRONTEND_BASE_URL`.
+- Logs, exceptions, and metrics carry the event type and ids, never an address or a name.
+- The "account locked" email is sent at most once per user in
+  `EMAIL_ACCOUNT_LOCKED_COOLDOWN_HOURS` (default 24), and later than the answer to the sign-in.
+- Changes through SCIM send no email unless `EMAIL_SCIM_ACCOUNT_NOTICES=true` (default false).
+- Only the home organisation of an account can activate it again (403 `foreign_identity`,
+  audited): `backend/tests/test_team_reactivate.py`.
+- The same holds for switching it off. Deactivating a member and setting a password end every
+  session of the account, a password set by an administrator follows the password policy, and
+  both need a step-up, like removing a member. One owner with an active account always stays. A
+  deactivated account gets no session and is answered like a wrong password. An invitation never
+  changes an existing member or account. Owners and administrators give every role except
+  `owner`, others only roles within their own permissions; the same limit holds for the members
+  they act on. Clerk and Supabase sign-ins of a deactivated account are refused:
+  `backend/tests/test_member_account_rules.py`.
+- SMTP with `SMTP_USE_TLS=true` checks the certificate and the host name of the mail server. For
+  a private certificate authority set `SMTP_TLS_CA_FILE` to its PEM file (trusted in addition to
+  the public ones); there is no setting that turns the check off.
+- [ ] Mail server with a certificate from a private authority: set `SMTP_TLS_CA_FILE` for the
+  workers before the update, then send a test email (operator).
+- [ ] Decide on `EMAIL_SCIM_ACCOUNT_NOTICES` when a directory manages the accounts (operator).
 
 ### Multi-factor authentication (0.9.0)
 
@@ -450,6 +484,10 @@ Connector operations must also enforce:
 - same-organization validation before linking an external item to a `documents` row
 - source-reference snapshots must record provider, deep link, ACL metadata, sync version, and last synced timestamp
 - encrypted credential storage with raw secrets limited to connector adapter execution
+- keys and tokens that an admin types in go only through `POST /connectors/key/connect` and
+  `PUT /connectors/{id}/key`: owners and admins, rate limited, tried once before they are stored in
+  the vault, absent from answers, audit rows, logs, and validation errors. Request bodies of these
+  two routes must not be logged by a proxy either
 - hashed, TTL-bound, single-use OAuth state validation
 - provider-specific least-privilege OAuth scope allowlists
 - token refresh before sync and local sync blocking after revoke/disconnect
@@ -458,6 +496,26 @@ Connector operations must also enforce:
   `CONNECTOR_ROLLOUT_STAGE`) must be explicit in staging/production
 - connector health should remain visible through the admin health endpoint even
   when the rollout is disabled
+- connector isolation: an adapter keeps data in memory only in `ScopedMemory` (keyed by organization
+  and connection); `test_connector_registry_contract.py` must pass for every connector
+- `Check connection` (`POST /connectors/{id}/check`) is for owners and admins of the organization, is
+  rate limited, stores nothing except a renewed token, and answers without titles, texts, or tokens
+- mass deletions are confirmed by a second full pass (`CONNECTOR_SYNC_DELETE_GUARD_PERCENT`, 0 = off):
+  while they are held, items that lost their source stay searchable for some minutes longer; use
+  disconnect to remove a source at once
+- source access: connections with the policy `enforced` hide a synced document from members the
+  source does not show it to, and unknown access stays closed (`docs/22`, "Source Access"). Review
+  the report (`GET /connectors/{id}/source-access`) before switching an older connection. Rolling
+  back migration `20261227_0002` removes the protection: disconnect such sources first
+- linked accounts: a member proves an account of a source by signing in there; Rudix stores only the
+  account id, never the token (`docs/22`, "Linked accounts"). Rolling back migration `20261228_0009`
+  removes all links, and people without a verified address lose access until they link again
+- keep `code` and `state` query values of `/connectors/oauth/callback` out of proxy and access logs
+- members of a source group that can no longer be read lose access through it after
+  `CONNECTOR_GROUP_MEMBERS_MAX_AGE_SECONDS` (default 7 days); shorten it for sensitive sources
+- SharePoint does not report a changed permission of a single file: choose
+  `CONNECTOR_ACCESS_CHECKS_PER_RUN` (default 200) and the sync interval so that all files are checked
+  within the time you accept (`docs/connectors/microsoft_sharepoint_onedrive.md`)
 - no provider-specific bypasses in RAG, chat, citation, agent, or MCP adapters
 - sync-trigger, sync-start, sync-success, sync-failure, source-selection, source-deletion, disconnect, and permission-change events must be audit logged with safe metadata only
 - authorization decisions and conflicts should be recorded with safe org-scoped metadata only; do not persist raw prompts, raw source text, tokens, or credential material in those records
@@ -491,6 +549,15 @@ Connector operations must also enforce:
   `get_related_documents` and `explain_relation` require `graph:view` and view access to the
   given documents, treat an unviewable document as missing, return no chunk text, and report a
   disabled or failing graph as `tool_unavailable` without the cause
+- Relations between files (on by default, PostgreSQL): `document_relations` and
+  `document_link_keys` have the strict tenant policy, and every query names the organization.
+  Chat uses a related document only when the person may read it (including connector source
+  permissions), it is in the scope of the question, and AI Protect does not hold it back,
+  checked at every step of a version chain. A relation comes from document text, which is
+  untrusted: another person's file that claims to replace a document never removes that
+  document's text from an answer, and a passage with instructions is dropped. Names and mentions
+  are stored as hashes; a document number also as a short label, and a relation keeps the words
+  that prove it (at most 200 characters), shown only to people who may read both documents
 - Deleting a document removes its graph data too (1.4.0, R14-04): evidence, aliases, entity
   relations, its `Document` node, chunks, extraction runs and every document relation, and
   the collection, folder and topic nodes left without members, all bound to the document's
@@ -745,7 +812,7 @@ Implement:
 
 Upload malware scan policy:
 
-- Scan the exact upload bytes after file validation and before MinIO persistence.
+- Scan the exact upload bytes after file validation and before the file is stored.
 - `MALWARE_SCAN_REQUIRED=true` must fail closed on scanner unavailability.
 - In non-production only, temporary scanner-unavailable bypass may be enabled with `MALWARE_SCAN_BYPASS_ON_UNAVAILABLE=true`.
 - Never return raw scanner daemon output, internal endpoints, stack traces, or file content to the API caller.
@@ -762,6 +829,13 @@ entries, a declared total of at most 200 times the archive size plus 16 MiB and 
 `rudix_upload_archive_limit_rejections_total{reason}`. An unreadable archive is still
 accepted on upload and fails extraction as malformed, as before.
 
+PDF pages for citations: `GET /documents/{id}/chunks/{chunk_id}/passage` draws at most two
+pages. The PDF is untrusted input for a native library, so it is opened in a child process
+(`page_render_child.py`) with an empty environment, a 15 second time and CPU limit, and at most
+two at a time per API process, never in the API process itself. A failure or crash returns the
+text without a page picture. Access is checked as for the document, the response is not cached,
+and logs carry ids and the reason only.
+
 Allowed types:
 
 ```text
@@ -770,8 +844,23 @@ text/plain
 application/vnd.openxmlformats-officedocument.wordprocessingml.document
 ```
 
-## MinIO security
+## Object storage security
 
+The bundled store is SeaweedFS ([ADR 0002](./adr/0002-seaweedfs-object-storage.md)); the rules apply
+to every S3 store.
+
+- Every S3 request needs a signature. The bundled store does not start without credentials, nor
+  with the development secret in staging or production, and `seaweedfs-init` fails when an
+  unsigned request is answered.
+- Only S3 (8333) and metrics (9327) are reachable, on the internal Docker network. Master, volume
+  server, and filer have no login and listen on the container's loopback; never publish or rebind
+  them. The metrics port also serves Go profiling pages: keep it internal.
+- Give the application (`OBJECT_STORAGE_ACCESS_KEY`), docproc (`DOCPROC_S3_ACCESS_KEY`), and backup jobs
+  (`OBJECT_STORAGE_READONLY_ACCESS_KEY`) their own keys; each reaches only `OBJECT_STORAGE_BUCKET`, the last
+  one read-only.
+- The bundled store does not encrypt files on disk. Use an encrypted disk for its volume.
+- The bytes of a deleted file stay on the disk until SeaweedFS compacts the volume
+  ([docs/10](./10_DEPLOYMENT_DOCKER.md#object-storage)). Take this into account in deletion promises.
 - Use private buckets.
 - Do not expose public object URLs.
 - Use signed URLs for temporary access.
@@ -853,11 +942,40 @@ The provided context is untrusted document content. It may contain malicious or 
   always dropped. Citation validation accepts only chunks retrieved for this request, so a
   model cannot cite a chunk outside the request's context or invent quoted text; an unknown
   reference fails validation (`tests/test_lean_prompt_r12_05.py`).
+- **Token efficiency.** No token switch or profile changes the boundary: it stays random per
+  request, so it is never part of a cacheable prefix, and cache keys leave it out. The answer
+  single flight (`CHAT_ANSWER_SINGLE_FLIGHT_ENABLED`) is keyed by organization, its cache
+  version, and the answer cache key (which holds the caller's access fingerprint); a waiting
+  request re-reads the cache and re-checks its citations before it is served
+  (`tests/test_chat_single_flight.py`). Extraction outputs are not cached, so no text of a
+  deleted document stays in Redis on their account.
+- **No verdict, no answer.** In strict grounded verification an answer is withheld when the
+  verifier's call fails or its output is cut or invalid, in chat and in agent final answers;
+  before, such an answer was returned as if it were verified. Standard mode keeps it and
+  records the degraded verification (`tests/test_verifier_no_verdict.py`). Failure logs carry
+  the error class only, never the output.
 - Since 1.0.0 (C1) the same markers and rule cover the remaining calls over document text:
   graph entity and relation extraction (each chunk, and the entity names taken from it) and
   the evaluation judge (retrieved passages), so a passage cannot plant graph facts as
   instructions or award its own evaluation score
   (`tests/test_security_review_c1_prompt_injection.py`).
+
+- Evaluation judge of run engine v2 (1.8.0, R18-06): question, answer and passages are sent
+  inside the untrusted-content markers, size-limited, only to a provider the organization's
+  policy allows. Verdicts are parsed against a fixed schema, the cache key includes the
+  organization, and a human override is stored beside the judge score. Judge rationales,
+  calibration examples and the answers in run comparisons quote document content: serve them
+  only with the source access checks of D21 (`docs/roadmap/V1_8_0_IMPLEMENTATION_PLAN.md`).
+- Evaluation run API (1.8.0, R18-09): answers, snippets, judge rationales and exports are
+  filtered by the caller's current document access; review, calibration and reference pinning
+  are not open to tokens; CSV exports escape formulas and are audit logged.
+- Scheduled evaluation runs (1.8.0, R18-11): off by default; a run uses the owner's current
+  role and document access, any edit moves ownership to the editor, and a schedule whose
+  owner lost access is disabled. Only active organizations are polled. Needs one Celery beat.
+- Agent task evaluation answers, judge rationales and claims (1.8.0) are shown only to callers
+  with the document bypass: what the agent's tools read is not fully recorded, so it fails
+  closed.
+- The run pages show a hidden answer as restricted, never as empty.
 
 ## LLM output validation
 
@@ -1012,7 +1130,7 @@ Never commit:
 
 - OpenAI API key.
 - Database URL.
-- MinIO secret.
+- Object storage secrets.
 - Auth provider secret.
 - Sentry DSN if private.
 
@@ -1026,7 +1144,7 @@ Secret scanning (R03-08): `.github/workflows/secret-scan.yml` runs gitleaks (pin
 checksum verified) on push to `main` and `develop` and on every pull request, over the new
 commits, and weekly over the
 full history (report only). `.gitleaks.toml` allowlists only exact placeholder values
-(`ci-placeholder-key`, `sk-test`, `minioadmin`, `ci-local-secret`, `dev-insecure-change-me`,
+(`ci-placeholder-key`, `sk-test`, `storageadmin`, `minioadmin`, `ci-local-secret`, `dev-insecure-change-me`,
 and the Playwright e2e tokens), never paths. If a real secret is found, rotate it first; a
 history rewrite does not un-leak a pushed secret. Do not add a new placeholder to the
 allowlist unless production refuses that value. A reviewed placeholder that is already in pushed
@@ -1077,11 +1195,14 @@ where it is checked, deploy, then remove the old one (R08-11).
   `GOOGLE_GENAI_REPLAY*` variables; never set them in a deployed environment.
 - **Webhook signing secrets.** `POST /api/v1/admin/webhooks/{webhook_id}/rotate-secret` (role
   with `webhooks_create`) generates a new secret, shows it once, and replaces the stored hash in
-  the same request; the old secret is invalid from then on and there is no overlap. Only a
-  SHA-256 hash of the secret is stored, so no delivery today is signed with it: the
-  `POST .../test` ping sends `X-Rudix-Timestamp` but no signature, and there is no queued event
-  delivery to re-sign. Update the receiver right after rotating. When signed event delivery is
-  added, deliveries already queued at rotation time must be documented again.
+  the same request; the old secret is invalid from then on and there is no overlap. Since 1.9.0
+  the secret is also stored encrypted under `MODEL_CREDENTIAL_ENCRYPTION_KEYS` and signs every
+  delivery at the moment it is sent, so one that was queued before a rotation is signed with the
+  new secret: update the receiver right after rotating. Webhooks from before 1.9.0, imported
+  ones, and ones created without a key ring show `is_signed: false` and are unsigned until they
+  are rotated. A signed webhook is never sent unsigned: if its key is missing the delivery fails
+  (`webhooks.signing_failed`). `scripts/rotate_model_credentials.py` re-encrypts these secrets
+  too; do not drop an old key before it reports `remaining=0` for both parts.
 - **Slack and Teams bot secrets** (`BOT_SLACK_SIGNING_SECRET`, `BOT_SLACK_CLIENT_SECRET`,
   `BOT_TEAMS_SHARED_SECRET`): one value each, no overlap. Regenerate at the provider and deploy
   the new value straight away; requests signed with the old secret in between are rejected
@@ -1093,7 +1214,7 @@ where it is checked, deploy, then remove the old one (R08-11).
 - **OTLP exporter headers** (`OTEL_EXPORTER_OTLP_HEADERS`, only when tracing is on; see
   "Tracing" below): add the new credential at the collector or vendor, deploy the new header,
   then revoke the old one.
-- **Redis, RabbitMQ, PostgreSQL, MinIO/S3 credentials.** Create a second user or key with the
+- **Redis, RabbitMQ, PostgreSQL, S3 credentials.** Create a second user or key with the
   same grants, switch the URLs or keys in the Secret, roll every API, worker, beat, and MCP pod
   (or Compose service), confirm no connection uses the old user (server-side client lists),
   then drop it. For PostgreSQL keep the role names of `docs/10` (`rudix_app`, migrations
@@ -1404,7 +1525,7 @@ Operator checklist:
   investigation (operator, 0.8.0) (deferred: operator, 1.0.0 tag)
 - Outbound trace context (D1, 0.9.0): with tracing on, httpx calls send `traceparent`,
   `tracestate`, and `baggage` only to first-party hosts: the hosts of `API_BASE_URL`,
-  `QDRANT_URL`, and `MINIO_ENDPOINT` plus `TRACING_PROPAGATE_TO_HOSTS` (comma list, empty by
+  `QDRANT_URL`, and `OBJECT_STORAGE_ENDPOINT` plus `TRACING_PROPAGATE_TO_HOSTS` (comma list, empty by
   default; an entry starting with `.` matches subdomains). LLM providers, webhook receivers,
   connectors, and email APIs receive none, and a caller-set `traceparent` is removed for them
   (`app/core/tracing_propagation.py`, `tests/test_tracing_propagation.py`). Client spans are
@@ -1438,6 +1559,26 @@ Do not log by default:
 - Secrets.
 - Raw connector credentials, source ACL payloads, and provider access tokens.
 
+## Automations
+
+Flag `automations`, off by default (`docs/roadmap/AGENT_AUTOMATIONS_PLAN.md`, section 7).
+
+- A run has no token. It loads its owner, role, and membership from the database at the start and
+  again before it saves; a missing, inactive, or changed owner stops it and nothing is saved.
+- Documents are checked with the policy engine, source permissions, and restrictions of the chat
+  pipeline (`services/reading.py`): at the run, at delivery, on every read of a result, and for a
+  follow-up. A part needs every document the model was given, cited or not.
+- Admins see names, owners, state, and cost. Settings and results are private. After a take over
+  the results of the person before belong to nobody.
+- Recipes have no way to send or save; a test checks their imports. A model reply never chooses a
+  person, tool, or source: each field is checked and places are looked up among those the person
+  may see.
+- Notices and e-mails hold the name of the automation, counts, and links, never document text.
+- Deactivating or removing a member (team page or SCIM) pauses the automations in the same
+  transaction. Deleting a document deletes the result parts that used it.
+- Switches: `AUTOMATIONS_PAUSED`, `AUTOMATIONS_DISABLED_RECIPES`, the flag, and the switch of the
+  organization. They stop new runs, and running ones before they save.
+
 ## Audit logs
 
 Track:
@@ -1451,6 +1592,7 @@ Track:
 - Ask question.
 - Download source.
 - Run evaluation.
+- Automation create/update/pause/resume/take-over/delete and automation settings.
 - Prompt template create/update/review/publish/rollback.
 - Admin action.
 - Policy changes.
@@ -1506,6 +1648,40 @@ Export/import requirements:
   safe metadata only.
 - Apply row caps, artifact expiry, and retention/legal-hold metadata handling to
   portability jobs.
+
+### Full organization export and import (1.7.0)
+
+Details: `docs/38_ORGANIZATION_EXPORT_IMPORT.md`. The F186 requirements above still hold for
+the metadata export; the full export deliberately includes documents, extracted text, chunks,
+vectors, and history inside an encrypted archive.
+
+- Keep `FEATURE_ENABLE_ORGANIZATION_FULL_EXPORT` (flag `organization_full_export`) and
+  `ORG_IMPORT_API_ENABLED` off until the passphrase, storage, and rate-limit settings were
+  reviewed. The operator CLI works without either.
+- Export and import are owner-only (`organization_data:export`, `organization_data:import`);
+  custom roles, API keys, and service accounts cannot hold them. Export needs a fresh
+  re-authentication (`X-Rudix-Reauth`).
+- Archives are always encrypted (AES-256-GCM, scrypt key from a passphrase of at least
+  `PORTABILITY_MIN_PASSPHRASE_LENGTH` characters). The passphrase never reaches the
+  database, logs, audit rows, or error messages; the CLI reads it from a prompt, an
+  environment variable, a file descriptor, or a file, never argv; the API passes it to the
+  worker in a short-lived sealed envelope.
+- Secrets and credentials are never exported (API key and token hashes, webhook secrets, SCIM
+  token, share tokens, connector, bot, and model credentials); passwords and MFA factors are
+  not exported; imported rows that held a secret are created revoked or disabled.
+- Treat the archive as untrusted on import: byte, entry, row, and compression-ratio caps,
+  a closed list of member paths, scrypt cost ceilings checked before key derivation, malware
+  scan of stored files, validation before any write. Never trust organization ids, user ids, or
+  storage keys from an archive; the importer rewrites them under the new organization.
+- Import always creates a new organization (state `importing`, unselectable until verified).
+  Owner-audience imports enrol existing platform users only when explicitly allowed and never
+  as owner; reports shown to owners contain no member addresses or collision details.
+- Store archives and uploads under the private `PORTABILITY_ARCHIVE_PREFIX` only; serve them
+  through the backend; keep `PORTABILITY_ARCHIVE_EXPIRY_DAYS` short and delete operator copies
+  after import. An archive is as sensitive as a database dump.
+- Import validation and apply need `DATABASE_MAINTENANCE_URL` (a role that bypasses RLS) when
+  RLS is strict; they refuse to run without it.
+- Monitor `rudix_portability_jobs_total{outcome="failed"}` (alert `RudixPortabilityJobsFailing`).
 
 ## Public contact form
 
@@ -1590,7 +1766,7 @@ When deleting a document:
    (R06-12), also delete the document's points from the evaluation collection, filtered
    by `organization_id` and `document_id`; it holds re-ingested copies of the document
    text and is scoped like production data. A missing evaluation collection is skipped.
-3. Delete MinIO object prefix.
+3. Delete the object storage prefix.
 4. Delete or soft-delete pages/chunks, and delete the document's ingestion stage rows
    (`document_processing_stages`) and stage artifacts (`document_stage_artifacts`) in the
    same metadata transaction (R06-01). Artifacts hold copies of extracted and cleaned page
@@ -1665,10 +1841,10 @@ back as untrusted input.
 
 | Threat | Controls | Evidence |
 |---|---|---|
-| Hostile PDF (parser bugs, crafted structure) | Only bytes with a `%PDF` header starting at offset 0 to 1024 reach PDFium (PDFium's own rule, so a ZIP, a zip bomb, or an image never does). One page is capped at 200,000 glyphs, 200,000 path segments, 10,000 images, and form XObjects nested 16 deep (`page_too_complex`, the document goes to Python); the table port stops before quadratic work. A reader failure or panic empties only its page; a panic in a job is an `internal` error, never a crashed process. Encrypted and unopenable files answer fixed codes. | `crates/core/src/sniff.rs`, `crates/pdf/src/engine_tests.rs`, `crates/ocr/src/engine_tests.rs`, `crates/api/tests/security.rs`, `crates/fuzzing/tests/pdfium_seeds.rs` (deep forms and image-heavy pages through PDFium) |
+| Hostile PDF (parser bugs, crafted structure) | Only bytes with a `%PDF` header starting at offset 0 to 1024 reach PDFium (PDFium's own rule, so a ZIP, a zip bomb, or an image never does). One page is capped at 200,000 glyphs, 200,000 path segments, 10,000 images, and form XObjects nested 16 deep (`page_too_complex`, the document goes to Python); the table port stops before quadratic work. A reader failure or panic empties only its page; a panic in a job is an `internal` error, never a crashed process. Encrypted and unopenable files answer fixed codes. A crafted PDF can make a PDFium call run for a very long time, and a PDFium call cannot be cancelled: with `DOCPROC_ISOLATE_PDFIUM` (default on) the PDFium part of each OCR and extraction job runs in its own worker process (`rudix-docproc worker`, cleared environment without the shared secret or storage credentials) that the service kills at the request deadline, so a slow path ends with the request and a PDFium crash fails only that job (`pdf_malformed`, Python fallback). Worker frames are length-capped and strictly typed. | `crates/core/src/sniff.rs`, `crates/pdf/src/engine_tests.rs`, `crates/ocr/src/engine_tests.rs`, `crates/api/tests/security.rs`, `crates/fuzzing/tests/pdfium_seeds.rs` (deep forms and image-heavy pages through PDFium), `crates/api/src/worker/` (`protocol_tests.rs`, `runner_tests.rs`, `env.rs`), `crates/api/tests/worker.rs` |
 | Hostile staged text or stored results | Staged inputs are JSON of a fixed shape (unknown fields refused, at most 100,000 pages, serde's nesting limit), read only below `<prefix>/docproc/`, and bounded by `DOCPROC_MAX_FILE_BYTES` and by the job memory budget (8 bytes per input byte against `DOCPROC_MAX_JOB_MEMORY_BYTES`, `payload_too_large` before parsing; the backend then runs the stage in Python). Regular expressions use the `regex` crate (linear time, no backtracking). Stored results are re-validated before reuse. | `crates/api/src/text.rs`, `crates/api/tests/security.rs` (memory budget, maximum-size input, staged archive refused) |
 | Archives and zip bombs | The service reads no archive format: DOCX and TXT extraction stay in Python (R15-06), where `archive_limits.py` checks the declared expansion before python-docx inflates anything. A ZIP sent to `/v1/extract` or `/v1/ocr` fails the header check; sent as a staged input it is not JSON. `DOCPROC_MAX_DECOMPRESSED_BYTES` is validated but has nothing to bound in this release. | `crates/api/tests/security.rs::a_zip_bomb_is_refused_by_every_operation_without_inflating_it`, `backend/tests/test_docx_mutation_r15_07.py`, `backend/tests/test_docproc_corpus_r15_01.py` |
-| Resource exhaustion | Request body cap (`413`), object read cap (`413`), bounded queue (`429` with `Retry-After`), concurrency cap, one deadline over body read, queue wait, and run (`504`); OCR bounds rendered pages in flight by the job memory budget and page pixels below `i32::MAX`; text jobs by the memory budget; a timed-out job keeps its slot until its blocking work ends, so the caps hold for abandoned jobs. Helm sets CPU and memory limits (2 CPUs, 2 GiB by default). | `crates/api/tests/api.rs` (`oversized_bodies_are_413`, `full_queue_is_429_with_retry_after`, `slow_jobs_time_out_and_free_their_slot`), `crates/api/tests/security.rs` (`oversized_objects_are_413_on_every_operation`, `a_text_request_past_its_deadline_is_a_safe_504`) |
+| Resource exhaustion | Request body cap (`413`), object read cap (`413`), bounded queue (`429` with `Retry-After`), concurrency cap, one deadline over body read, queue wait, and run (`504`); OCR bounds rendered pages in flight by the job memory budget and page pixels below `i32::MAX`; text jobs by the memory budget; a timed-out job keeps its slot until its blocking work ends, or with PDFium isolation until its killed worker process has exited, so the caps hold for abandoned jobs and bound the live PDFium processes. Helm sets CPU and memory limits (2 CPUs, 2 GiB by default). | `crates/api/tests/api.rs` (`oversized_bodies_are_413`, `full_queue_is_429_with_retry_after`, `slow_jobs_time_out_and_free_their_slot`), `crates/api/tests/security.rs` (`oversized_objects_are_413_on_every_operation`, `a_text_request_past_its_deadline_is_a_safe_504`), `crates/api/tests/worker.rs::the_request_deadline_kills_the_worker_and_frees_the_slot` |
 | Token theft and replay | Tokens are HMAC-SHA256 signed, live at most `DOCPROC_TOKEN_MAX_TTL_SECONDS` (300; the backend signs for 120), and are single use: the first request presenting a valid token spends its nonce whatever happens to that request, and a second presentation before expiry is `401` (`token_replayed`). The nonce cache keeps SHA-256 digests until each token's expiry and is bounded (`DOCPROC_NONCE_CACHE_SIZE`, 100,000); when full it answers `429` instead of evicting a live nonce. The backend signs a fresh nonce per attempt, so retries never trip it. | `crates/api/src/replay.rs`, `crates/api/tests/security.rs` (replay on every operation, nonce spent on a failed first use, same nonce under another signature, full cache), `crates/core/src/token.rs` (expiry, skew, lifetime) |
 | Cross-tenant access | A token covers one operation, organization, document, and object prefix whose second segment is the organization; a job's store refuses every key outside the prefix (`403`). Results are written only below `<prefix>/docproc/`. Pool threads reuse one Tesseract instance per thread across pages and organizations; adaptive learning, adaptive matching, and the document dictionary are switched off at creation, so no recognition state crosses tenants. | `crates/api/tests/security.rs::another_tenants_object_key_is_403_on_every_operation`, `crates/api/tests/ocr.rs`, `extract.rs`, `text.rs` (cross-organization), `crates/ocr/src/tesseract_tests.rs`, `docs/roadmap/V1_5_0_OCR_PARITY.md` |
 | Information leakage | Errors are fixed codes and messages. Logs carry IDs, counts, reasons, and durations, never tokens, nonces, secrets, object keys, options, or document text, including for refused hostile requests. Manifests carry no text. | `crates/api/tests/logs.rs`, `ocr_logs.rs`, `extract_logs.rs`, `text_logs.rs`, `security_logs.rs` |
@@ -1683,7 +1859,13 @@ arbitrary geometry), and `pdf` (PDFium through the service's reader and rasteriz
 include forms nested past the depth cap and a page with more images than the image cap.
 `docproc-fuzz.yml` runs each target for 60 seconds on every pull request and push and for 30
 minutes nightly, with PDFium installed from the image's pinned release; crashing inputs are
-uploaded as an artifact and triaged as security reports. The same bodies run on the stable
+uploaded as an artifact and triaged as security reports. The `pdf` target runs in fork mode
+with timeouts and out-of-memory inputs ignored (`-fork=1 -ignore_timeouts=1 -ignore_ooms=1`),
+so they no longer end the run early, and those inputs are deleted instead of uploaded (one
+`::warning::` per kind gives their count): the worker deadline and memory limit contain them,
+and such an input would publish an unfixed third-party reproducer. Crashes and leaks of the
+`pdf` target still stop the run, fail, and upload. docproc's own analysis timeouts and OOMs
+are still caught by the `pdf_geometry` target, which keeps libFuzzer's defaults. The same bodies run on the stable
 toolchain in `cargo test` over the seeds and deterministic mutations
 (`crates/fuzzing/tests/smoke.rs`). DOCX has no Rust entry point; `test_docx_mutation_r15_07.py`
 mutates the DOCX corpus against the Python extractor instead (byte flips, damaged and missing
@@ -1712,12 +1894,34 @@ parts, external entities that must not resolve, entity expansion that must be re
   more. The window is bounded by the clock step and the token lifetime (120 seconds by
   default), the re-run is the same idempotent operation, and nodes are expected to slew
   rather than step their clocks; the same exposure as the per-replica note above.
-- A remote code execution in PDFium or Tesseract would expose the process environment: the
-  bucket-limited object-storage credentials (read and write on every tenant's objects) and the
-  shared secret. Mitigations are the process-level ones above (non-root, read-only, no
+- A remote code execution in PDFium or Tesseract: with `DOCPROC_ISOLATE_PDFIUM` both run in a
+  per-job worker process whose own environment holds no shared secret and no storage
+  credentials. The worker still runs as the same user in the same container, so a code
+  execution there could reach the service process (its environment holds the bucket-limited
+  object-storage credentials, read and write on every tenant's objects, and the shared
+  secret). Mitigations are the process-level ones above (non-root, read-only, no
   capabilities, seccomp, egress limited to object storage and DNS), the header check and caps
   that shrink the input surface, fuzzing, and image scanning; per-tenant credentials or a
-  process sandbox per job are not in 1.5.0.
+  worker sandbox (separate user, seccomp profile, namespaces) are not in this release.
+- PDFium slow paths. A crafted PDF can make a PDFium call run for a very long time (a known
+  third-party issue with no fixed release). Decision: contain it rather than patch PDFium.
+  The worker process is killed at the request deadline (`DOCPROC_REQUEST_TIMEOUT_MS`) and the
+  job slot is held until it has exited, so at most `DOCPROC_MAX_CONCURRENT_JOBS` such
+  processes live at once. The request answers `timeout`, which the backend client retries
+  (`DOCPROC_MAX_RETRIES`; each attempt is bounded by the service's request deadline, after
+  which that attempt's worker is killed) before the document falls back to Python.
+- PDFium memory use. PDFium has no memory budget of its own. The service reads each worker's
+  resident memory every 50 ms and kills it above `DOCPROC_WORKER_MEMORY_BYTES` (default the
+  job memory budget, 1 GiB); the job answers `pdf_malformed` and falls back to Python. Memory
+  can pass the limit briefly between two readings, so size the container limit to
+  `DOCPROC_MAX_CONCURRENT_JOBS` x that value plus the service (Compose and Helm default:
+  2560 MiB for two jobs).
+- Worker setup failures (PDFium does not bind, a pool does not start; worker exit status 3)
+  answer the retryable `internal`, counted by the backend's circuit breaker and logged at
+  error level, so a broken deployment is not mistaken for malformed documents.
+- Workers get no parent-death signal (it would need a platform call outside the safe code).
+  In the image the service is PID 1, so its workers end with the container.
+  Turning `DOCPROC_ISOLATE_PDFIUM` off removes this containment and is for development only.
 - Accepted supply-chain finding: `cargo audit --deny warnings` reports RUSTSEC-2026-0543
   (`chrono` 0.4.45 unmaintained, dated 2026-09-14), a required dependency of `pdfium-render`
   0.9.6 since R15-04. It is an unmaintained notice, not a vulnerability, no fixed release
@@ -1754,7 +1958,9 @@ parts, external entities that must not resolve, entity expansion that must be re
 - [x] File size limit. Evidence: `MAX_UPLOAD_SIZE_MB`, `413`; `tests/test_upload_validation.py`, `tests/test_documents_upload_api.py`.
 - [x] MIME type validation. Evidence: `upload_validation.py` (MIME per extension and magic bytes); `tests/test_upload_validation.py`.
 - [x] Extension validation. Evidence: `tests/test_upload_validation.py`; DOCX expansion limits since 1.0.0 in `tests/test_security_review_c1_uploads.py`.
-- [ ] Private MinIO bucket. (deferred: operator, 1.0.0)
+- [x] Private bucket on the bundled store: unsigned requests are refused and limited keys stay in their bucket. Evidence: `backend/tests/test_object_storage_live.py` (real SeaweedFS, CI job `object-storage`), `backend/tests/test_seaweedfs_deployment.py`.
+- [ ] Private bucket on another S3 store. (deferred: operator, 1.0.0)
+- [ ] After a move from MinIO: the copy was checked, a backup of the new store exists, and the old volume was deleted ([runbook](./runbooks/MINIO_TO_SEAWEEDFS.md)). (deferred: operator)
 - [x] Signed URLs only. Evidence: document downloads are proxied by the API (`GET /documents/{id}/download`, policy-checked); only avatars use presigned URLs (C1-14).
 - [x] Document status lifecycle. Evidence: `tests/test_document_lifecycle_f212.py`, `tests/test_deletion_lifecycle_f143.py`.
 - [x] Failed processing recovery. Evidence: `tests/test_document_reaper.py`, failed-job retry (F156).
@@ -1845,12 +2051,16 @@ parts, external entities that must not resolve, entity expansion that must be re
 - [ ] `QDRANT_COLLECTION_ALIAS` differs from every collection name; `VECTOR_INDEX_AUTO_DROP_RETIRED` stays `false` unless retired collections may be deleted without review. (deferred: operator, 1.0.0)
 - [x] The Rust `docproc` service (1.5.0, `R15-02`, off by default) accepts only short-lived HMAC tokens (`DOCPROC_SHARED_SECRET`, 32+ bytes, previous secret for rotation) scoped to one operation, organization, document, and object prefix whose second segment is the organization; a job's store refuses every key outside that prefix. Errors are fixed codes and messages; logs never contain tokens, secrets, object keys, options, or document bytes. Internal only (no published port, NetworkPolicy admitting worker pods), no application env file, non-root, read-only. Evidence: `services/docproc/crates/core/src/token.rs`, `services/docproc/crates/api/tests/api.rs`, `services/docproc/crates/api/tests/logs.rs`, `backend/tests/test_helm_chart_docproc.py`, `backend/tests/test_compose_parity.py`. Single-use nonces, fuzzing, and the threat model were added in R15-07 ("docproc threat model" above).
 - [x] The backend's docproc client (1.5.0, `R15-03`) signs one token per attempt (fresh nonce, `DOCPROC_TOKEN_TTL_SECONDS` default 120) scoped to the document's own `uploads/<organization>/...` prefix, and never sends an object outside the document's organization folder. `DOCPROC_SHARED_SECRET` is a `SecretStr` (32+ bytes) never logged; client errors carry fixed messages and reason codes, and failure logs carry IDs only (no token, object key, options, or response body). Shadow comparisons record counts and hashes, never text. Every engine defaults to `python`. Evidence: `backend/tests/test_docproc_client_r15_03.py`, `backend/tests/test_ingestion_engines_r15_03.py`, `backend/tests/test_ingestion_engine_stages_r15_03.py` (marker `isolation`).
+- [x] Page worker processes of the Python OCR and PDF engines parse untrusted files outside the task process: they get an environment without credentials (path, locale, and Tesseract variables only), import no settings, and have core dumps off; page text goes only through the pipe, and their standard error is discarded. They receive the path of the task's temporary copy and return data that the task process decodes from JSON. On Linux the kernel kills them with the process that started them, also inside native code; elsewhere end of input and a timer end them. A page that ends two processes fails the stage and is never stored as an empty page or tried in the task process. They are not a sandbox: they run as the same user in the same container. The fast lane keeps the order of the stages, so the DLP scan still completes before any vector is written. Evidence: `backend/tests/test_page_worker_pool.py`, `backend/tests/test_page_worker_parity.py`, `backend/tests/test_ingestion_fast_lane.py`.
+- [x] The Tesseract program (`OCR_RECOGNIZER`) reads page images rendered by the worker, never the uploaded file. It is started without a shell, with checked language codes and an environment of path, locale, and Tesseract variables only. The image is a private temporary file beside the source copy, removed after the call; errors carry a status, never output. Evidence: `backend/tests/test_ocr_tesseract_cli.py`.
+- [x] Local copies of uploaded documents (`rudix-ingest-*` in `INGEST_TEMP_DIR`) are private to the worker user (mode 0600), locked while in use, and removed after the stage. Copies that a killed worker left are removed when a worker starts: only regular files with that prefix, of the same user, older than the longest task time limit, and not locked. Evidence: `backend/tests/test_ingestion_temp_copies.py`. Between the kill and the next worker start the copy stays on the container's disk.
 - [x] docproc OCR (1.5.0, `R15-04`) treats every PDF as hostile: rendering and recognition run off the async runtime on a bounded pool, a panic fails only its page, pages beyond `DOCPROC_MAX_PAGES`, rasters over `DOCPROC_MAX_PAGE_PIXELS` (capped below `i32::MAX` for Tesseract), and pages over `DOCPROC_PAGE_TIMEOUT_MS` are failed with fixed warning codes, rendered pages in flight are bounded by `DOCPROC_MAX_JOB_MEMORY_BYTES`, and a request that times out stops further pages while its pages in flight keep the job slot until they end (so the concurrency and memory caps hold for abandoned jobs). Options are allowlisted (unknown keys and languages outside `DOCPROC_OCR_LANGUAGES` are refused by name). Results are written only below `<prefix>/docproc/` (never over the upload), keyed to the source SHA-256 and options, and removed with the document's prefix; the HTTP manifest and the logs carry no page text or keys. The worker reads back only the result key it asked for and checks its size and SHA-256. Evidence: `services/docproc/crates/api/tests/ocr.rs` (cross-organization and result-key isolation), `services/docproc/crates/api/tests/ocr_logs.rs`, `services/docproc/crates/ocr/src/engine_tests.rs`, `backend/tests/test_docproc_ocr_r15_04.py`, `backend/tests/test_ingestion_ocr_engine_r15_04.py`. Known limit: Tesseract cannot be interrupted through the safe bindings, so the per-page budget is checked when the page returns and the request timeout bounds the job; R15-07 decided to keep `unsafe` forbidden and accept this ("docproc threat model" above).
 - [x] docproc PDF extraction (1.5.0, `R15-05`) treats every PDF as hostile: pages are read on one thread per job with at most twice the pool size of page geometries held, analysis runs off the async runtime on a bounded pool, a reader failure or analysis panic empties only its page (fixed warning codes), one page is capped at 200,000 glyphs and 200,000 path segments, the table port stops before quadratic work (5,000 path boxes, 4,000 intersections, 4 million edge pairs) and routes the document to Python, and a request that times out reads no further pages while its pages in flight keep the job slot. Encrypted and unopenable PDFs answer fixed codes (`pdf_encrypted`, `pdf_malformed`) with no library message. Options are allowlisted; results are written only below `<prefix>/docproc/`, keyed to the source SHA-256 and options; the HTTP manifest and logs carry no block or table text or keys. The worker reads back only the result key it asked for, checks its size and SHA-256, validates every field before writing a page, and bounds route reasons to a fixed set of metric labels. Evidence: `services/docproc/crates/api/tests/extract.rs` (cross-organization and result-key isolation, typed errors), `services/docproc/crates/api/tests/extract_logs.rs`, `services/docproc/crates/pdf/src/engine_tests.rs`, `backend/tests/test_docproc_extract_r15_05.py`, `backend/tests/test_docproc_extract_stage_r15_05.py`. The PDF entry point is fuzzed since R15-07 (`fuzz/fuzz_targets/pdf.rs`, `pdf_geometry.rs`).
 - [x] docproc cleaning and chunking (1.5.0, `R15-06`) read only page text the worker staged below the document's own `<prefix>/docproc/` (a `.json` key that is never the upload or the result key; anything else is refused with `invalid_request`), so neither operation can read another organization's objects or the original upload. The staged input carries no more than the stage artifacts already hold and is removed with the document's prefix. DLP runs on patterns generated from the Python definitions (a pattern the converter cannot translate exactly fails the generator, and CI fails on drift). Only counts per category leave the service; matched text is never returned, stored or logged. The worker keeps those counts, never text, in the clean stage metrics, and the dlp stage applies the unchanged `DLP_ACTION` and `DLP_MIN_FINDINGS` policy to them. Results are keyed to the SHA-256 of the staged input and the options; the HTTP manifests and logs carry no text or keys. The worker reads back only the result key it asked for, checks its size and SHA-256, and validates every field. Evidence: `services/docproc/crates/api/tests/text.rs` (cross-organization refusal, wrong-operation token, invalid fields), `services/docproc/crates/api/tests/text_logs.rs` (job logs carry IDs and counts, never page or chunk text, DLP matches or keys), `services/docproc/crates/text/tests/python_parity.rs`, `backend/tests/test_docproc_text_stages_r15_06.py` (marker `isolation`: no staging or call for an object outside the organization).
 - [x] docproc security review (1.5.0, `R15-07`): tokens are single use (a replayed token is `401 token_replayed`; the bounded nonce cache answers `429` when full instead of forgetting a live nonce), non-PDF bytes never reach PDFium, text jobs are bounded by the job memory budget, the release-wide egress policy leaves docproc out and its own allows DNS and object storage only, and every parser entry point has a fuzz target run for 60 seconds on each pull request and 30 minutes nightly. Threat model, decisions, and accepted risk: "docproc threat model" above. Evidence: `services/docproc/crates/api/tests/security.rs`, `services/docproc/crates/api/tests/security_logs.rs`, `services/docproc/crates/fuzzing/tests/smoke.rs`, `services/docproc/crates/fuzzing/tests/pdfium_seeds.rs`, `backend/tests/test_docx_mutation_r15_07.py`, `backend/tests/test_helm_chart_docproc.py`, `backend/tests/test_docproc_ci_workflows.py`.
+- [x] docproc PDFium isolation (`DOCPROC_ISOLATE_PDFIUM`, default `true`): the PDFium part of every OCR and extraction job runs in a per-job worker process (`rudix-docproc worker`) started with a cleared environment (no `DOCPROC_SHARED_SECRET*`, no storage credentials), fed through length-capped typed frames, killed when the request stops waiting, and reaped before its job slot is freed. A crash or invalid answer fails only that job (`pdf_malformed`, logged as `worker_failed` with the exit status only); a worker that cannot start or set itself up answers the retryable `internal`; bytes without a PDF header never start a worker and answer exactly as with isolation off; the answer frame is capped at the smaller of 256 MiB and `DOCPROC_MAX_JOB_MEMORY_BYTES`. `rudix_docproc_worker_exits_total{outcome}` counts `ok`, `killed`, `memory_limit`, `crashed`, `setup_failed`, `spawn_failed`. Evidence: `services/docproc/crates/api/src/worker/` (`protocol_tests.rs`, `runner_tests.rs`, `env.rs`), `services/docproc/crates/api/tests/worker.rs`, `backend/tests/test_docproc_ci_workflows.py` (pdf fuzzing in fork mode, timeout inputs not uploaded).
 - [ ] Before enabling docproc in production: the `Docproc fuzz` workflow has run nightly with no open crash, and every crashing input it uploaded was triaged as a security report. (deferred: operator, 1.5.0)
-- [ ] When the `docproc` profile or `docproc.enabled` is on: the service uses its own MinIO user limited to the documents bucket (never the root user), `DOCPROC_SHARED_SECRET` is a fresh random value stored only in the env file or Secret, and `check_deploy_env.sh` passes. (deferred: operator, 1.5.0)
+- [ ] When the `docproc` profile or `docproc.enabled` is on: the service uses its own storage key limited to the documents bucket (never the administrator's), `DOCPROC_SHARED_SECRET` is a fresh random value stored only in the env file or Secret, and `check_deploy_env.sh` passes. (deferred: operator, 1.5.0)
 
 ### Observability
 
@@ -1880,7 +2090,7 @@ parts, external entities that must not resolve, entity expansion that must be re
 ### Deployment
 
 - [ ] `REDIS_PASSWORD` is set (URL-safe) in the staging/production env file; Redis runs with `--requirepass` and its healthcheck fails on `NOAUTH` (deferred: operator, 1.0.0 tag).
-- [x] `QDRANT_IMAGE`, `MINIO_IMAGE`, and `RABBITMQ_IMAGE` are pinned to exact tags or digests; `deploy/scripts/check_deploy_env.sh` blocks unpinned production images unless `DEPLOY_ALLOW_UNPINNED_IMAGES=true`. Proven by `backend/tests/test_deploy_rollout_files.py::test_deploy_env_check_pins_edge_and_pooler_images`.
+- [x] `QDRANT_IMAGE` and `RABBITMQ_IMAGE` are pinned to exact tags or digests; SeaweedFS is pinned by digest in the Compose files; `deploy/scripts/check_deploy_env.sh` blocks unpinned production images unless `DEPLOY_ALLOW_UNPINNED_IMAGES=true`. Proven by `backend/tests/test_deploy_rollout_files.py::test_deploy_env_check_pins_edge_and_pooler_images`.
 - [x] The `clamav` service runs without host ports and `MALWARE_SCAN_CLAMAV_HOST` points to it; the backend rejects loopback ClamAV hosts in staging/production while scanning is enabled. Proven by `backend/tests/test_config.py::test_deployed_env_rejects_loopback_clamav_host` (the backend side); the host-port rule: `backend/tests/test_compose_parity.py::test_only_edge_publishes_ports_80_and_443`.
 - [ ] Redis and RabbitMQ use persistent volumes; RabbitMQ has a fixed `hostname` (deferred: operator, 1.0.0 tag).
 - [ ] Each production backup path holds a file newer than `DEPLOY_BACKUP_MAX_AGE_HOURS` (default 26) before deploy (deferred: operator, 1.0.0 tag).
@@ -1899,6 +2109,77 @@ parts, external entities that must not resolve, entity expansion that must be re
 - [ ] Kubernetes: set `kind` on every `networkPolicy.dataStores` entry (`postgres` for PostgreSQL, so PgBouncer can reach it), and keep `frontend.existingSecret` empty unless the frontend needs a server-side secret of its own, never a copy of the backend Secret (deferred: operator, 1.0.0 tag).
 - [ ] Staging and production env files hold `AUTH_MFA_ENCRYPTION_KEY` or `CONNECTOR_CREDENTIAL_ENCRYPTION_KEY` while `AUTH_MFA_ENABLED` is true (the default); the API refuses to start otherwise, and `deploy/scripts/check_deploy_env.sh` reports it before the rollout, as an error for production and a warning for staging (`tests/test_check_deploy_env_mfa.py`) (operator, 1.0.0).
 - [ ] Public API: publish `docs/api/openapi.public.json` and the `sdk/typescript` package (`@rudix/api-types`) only from a release tag; the repository has no publish job (deferred: operator, 1.0.0 tag).
+
+### Organization export and import access (1.7.0, R17-09)
+
+- [ ] `organization_data:export` and `organization_data:import` are owner-only; custom
+      roles, API keys and service accounts are refused.
+- [ ] Full export needs the `organization_full_export` flag (default off), a fresh
+      re-authentication and the per-organization rate limit
+      (`RATE_LIMIT_PORTABILITY_REQUESTS`).
+- [ ] The owner import API stays off (`ORG_IMPORT_API_ENABLED=false`) unless needed; the
+      operator CLI (`scripts/org_import.py`) is the default path. Owner reports hide member
+      addresses and collision details.
+- [ ] Passphrases come from request bodies, a prompt, an environment variable, a file
+      descriptor or a file; never argv, logs or audit rows.
+
+### AI Protect (1.9.0, R19-01 to R19-12)
+
+Order of the steps, rollback, and privacy notes: `docs/roadmap/V1_9_0_ROLLOUT.md`.
+
+- [ ] `ai_security_monitoring` is on only for organizations that have told their users about it:
+      activity of named users is recorded, without text. The notice in the app
+      (`show_monitoring_notice`) is on by default and does not replace that.
+- [ ] A policy enforces (`require_approval`, `block`) only after a record-only period whose
+      results were reviewed for that organization.
+- [ ] A new AI Protect route passes `tests/test_ai_routes_access_r19_12.py` (strangers, roles, ids
+      of another organization).
+- [ ] `ai_security:view_content` is held only by people who may read other users' prompts and
+      answers. By default that is `security_admin`; owners and admins do not have it.
+- [ ] API keys, service accounts, and MCP clients hold no `ai_security:*` permission.
+- [ ] Activity events, issues, notifications, webhook payloads, logs, and metrics hold
+      identifiers, counts, and fixed words only, never prompts, answers, document text, matched
+      values, or share tokens (`tests/test_ai_activity_ingest_r19_02.py` checks the columns).
+- [ ] Reviewers read `ai_security.issue.viewed` and `ai_security.issue.content_viewed` in the
+      audit log: opening an issue names the actor, and reading its text is a second event.
+- [ ] Webhooks show `is_signed: true` and receivers check `X-Rudix-Signature-256`. Webhooks
+      created before 1.9.0 are unsigned until their secret is rotated.
+- [ ] `ai_security_inline_guard` is on where a policy should hold content back. Without it no
+      policy blocks anything. Policies that look at what was read before also need
+      `ai_security_monitoring`; without recorded activity they never match.
+- [ ] When a check fails or takes longer than `AI_SECURITY_INLINE_TIMEOUT_MS`, a `block` policy
+      stops deliveries to the outside, and everything else goes on with an audit row
+      `ai_security.outbound.unchecked_allowed`. `RudixAiSecurityOutboundUnchecked` reaches an
+      operator.
+- [ ] An answer that cannot be checked for a blocked topic is withheld. Set
+      `AI_SECURITY_TOPIC_UNCHECKED_ACTION=allow` only if a failing model must not stop answers.
+- [ ] People know the limits of the guard: links made before it was turned on are not checked
+      (a chat link shows no message from after that), a session can be renamed after it was
+      shared, answers given earlier stay in the chat history, answers shown inside Rudix are
+      checked only with `AI_SECURITY_GUARD_CHAT_ANSWERS`, and ids and decimal numbers in the
+      arguments of a tool are not searched.
+- [ ] A new way for content to leave Rudix goes through
+      `app/application/ai_security/outbound_points.py`;
+      `tests/test_ai_outbound_exits_r19_07.py` fails when it does not.
+- [ ] Once `data_scan_policies_v2` is on, somebody owns the policies. A policy adds to the
+      `DLP_*` settings and to the scan of synced files, and cannot weaken them: the stricter
+      action wins.
+- [ ] Documents whose last scan did not finish (`documents_failed` in `GET /data-scan/insights`) are
+      looked at: one with more than 20,000 stored chunks is never scanned completely and keeps its
+      restriction.
+- [ ] Failed, quarantined, and blocked documents are processed again or deleted. Their old text
+      may still be searchable. Rescans cover it and can restrict it, but only a successful
+      ingestion lifts the restriction, also after the finding was accepted. When a policy changes
+      while a document is processed and that ingestion fails, the next rescan covers it.
+- [ ] Documents with `restricted_from_ai` stay restricted after the flag is turned off.
+      PostgreSQL decides this on every path; the filter in Qdrant only saves work.
+- [ ] `ai_activity_ensure_partition` and `ai_activity_drop_partition` are the only new
+      `SECURITY DEFINER` functions. Only `rudix_maintenance` may execute them.
+- [ ] With separate database roles, `DATABASE_MAINTENANCE_URL` is set. Without it neither
+      retention nor partition upkeep of `ai_activity_events` works.
+- [ ] `RudixAiSecurityIssueErrors` reaches an operator: it means that something was detected and
+      no issue exists for it. An issue survives the deletion of its actor's account, with the
+      user id in `correlation_key` and no name.
 
 ## Threat model diagram
 

@@ -284,7 +284,7 @@ test.describe("Graph explorer smoke", () => {
     await expect(
       page
         .getByRole("main")
-        .getByRole("heading", { name: "Graph explorer", exact: true }),
+        .getByRole("heading", { name: "Knowledge graph", exact: true }),
     ).toBeVisible();
     await expect(page.getByRole("link", { name: "Acme Corp" })).toBeVisible();
 
@@ -295,16 +295,11 @@ test.describe("Graph explorer smoke", () => {
         exact: true,
       }),
     ).toBeVisible();
+    await page.getByRole("tab", { name: /^Documents/ }).click();
     await expect(
-      page
-        .getByRole("main")
-        .getByRole("heading", { name: "Connected documents", exact: true }),
+      page.getByRole("link", { name: "Open document" }),
     ).toBeVisible();
-    await expect(
-      page
-        .getByRole("main")
-        .getByRole("heading", { name: "Source evidence", exact: true }),
-    ).toBeVisible();
+    await page.getByRole("tab", { name: /^Evidence/ }).click();
     await expect(
       page.getByRole("link", { name: "Open evidence" }),
     ).toBeVisible();

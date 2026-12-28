@@ -1,6 +1,7 @@
 "use client";
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { X } from "lucide-react";
 import { useTranslations } from "next-intl";
 
 import {
@@ -15,17 +16,19 @@ import { queryKeys } from "@/lib/api/query";
 // Email categories grouped for display (R09-06, v090-C1). Types the API returns that are not
 // listed here still show, under "other", so a new server category is never hidden.
 const PREFERENCE_GROUPS: ReadonlyArray<{
-  labelKey: "documents" | "teamSecurity" | "account";
+  labelKey: "documents" | "automations" | "teamSecurity" | "account";
   keys: readonly EmailEventType[];
 }> = [
   {
     labelKey: "documents",
     keys: ["upload_indexed", "upload_failed", "connector_sync_failed"],
   },
+  { labelKey: "automations", keys: ["automation_result"] },
   {
     labelKey: "teamSecurity",
     keys: [
       "invite_received",
+      "invitation_accepted",
       "security_alert",
       "quota_warning",
       "billing_warning",
@@ -33,7 +36,22 @@ const PREFERENCE_GROUPS: ReadonlyArray<{
   },
   {
     labelKey: "account",
-    keys: ["onboarding_reminder", "email_verification", "password_reset"],
+    keys: [
+      "account_welcome",
+      "onboarding_reminder",
+      "email_verification",
+      "password_reset",
+      "password_changed",
+      "mfa_changed",
+      "account_locked",
+      "api_key_created",
+      "email_changed",
+      "role_changed",
+      "account_deactivated",
+      "account_reactivated",
+      "member_removed",
+      "account_deleted",
+    ],
   },
 ];
 
@@ -55,7 +73,7 @@ function PreferenceRow({
   const label = known ? t(`emailEvents.${item.event_type}`) : item.event_type;
   return (
     <label
-      className={`flex items-center gap-2 rounded px-2 py-1 text-xs text-[#2f2a46] ${
+      className={`text-app-ink flex items-center gap-2 rounded px-2 py-1 text-xs ${
         item.mandatory ? "cursor-not-allowed opacity-70" : "cursor-pointer"
       }`}
     >
@@ -67,11 +85,11 @@ function PreferenceRow({
           item.mandatory ? "notification-mandatory-hint" : undefined
         }
         onChange={(event) => onToggle(item, event.target.checked)}
-        className="accent-[#3525cd]"
+        className="accent-app-accent"
       />
       <span className="flex-1">{label}</span>
       {item.mandatory ? (
-        <span className="text-[10px] font-semibold text-[#5d58a8]">
+        <span className="text-app-accent text-xs font-semibold">
           {t("mandatoryBadge")}
         </span>
       ) : null}
@@ -133,30 +151,30 @@ export function NotificationPreferences({ onClose }: { onClose: () => void }) {
   return (
     <div className="space-y-3 p-1">
       <div className="flex items-center justify-between">
-        <p className="text-sm font-semibold text-[#2f2a46]">
-          {t("preferences")}
-        </p>
+        <p className="text-app-ink text-sm font-semibold">{t("preferences")}</p>
         <button
           type="button"
           onClick={onClose}
-          className="rounded p-0.5 text-[#7c78a0] hover:bg-[#ede9ff]"
+          className="app-focus text-app-ink-subtle hover:bg-app-subtle rounded p-1"
           aria-label={t("closePreferences")}
         >
-          <span className="material-symbols-outlined text-[16px]">close</span>
+          <X aria-hidden="true" className="h-4 w-4" />
         </button>
       </div>
-      <p className="text-xs text-[#7c78a0]">{t("preferencesDescription")}</p>
+      <p className="text-app-ink-subtle text-xs">
+        {t("preferencesDescription")}
+      </p>
       {query.isLoading ? (
-        <p className="text-xs text-[#7c78a0]">{t("preferencesLoading")}</p>
+        <p className="text-app-ink-subtle text-xs">{t("preferencesLoading")}</p>
       ) : query.isError ? (
         <div className="space-y-1">
-          <p role="alert" className="text-xs text-red-700">
+          <p role="alert" className="text-app-danger text-xs">
             {t("preferencesLoadError")}
           </p>
           <button
             type="button"
             onClick={() => void query.refetch()}
-            className="rounded px-2 py-1 text-xs font-semibold text-[#5d58a8] hover:bg-[#f0ecff]"
+            className="text-app-accent hover:bg-app-subtle rounded px-2 py-1 text-xs font-semibold"
           >
             {t("retry")}
           </button>
@@ -164,7 +182,7 @@ export function NotificationPreferences({ onClose }: { onClose: () => void }) {
       ) : (
         groups.map((group) => (
           <div key={group.labelKey}>
-            <p className="mb-1 text-[10px] font-bold tracking-[0.12em] text-[#5d58a8] uppercase">
+            <p className="text-app-ink-muted mb-1 text-xs font-medium">
               {t(`groups.${group.labelKey}`)}
             </p>
             <div className="space-y-1">
@@ -181,14 +199,14 @@ export function NotificationPreferences({ onClose }: { onClose: () => void }) {
         ))
       )}
       {mutation.isError ? (
-        <p role="alert" className="text-xs text-red-700">
+        <p role="alert" className="text-app-danger text-xs">
           {t("preferencesSaveError")}
         </p>
       ) : null}
       {items.some((item) => item.mandatory) ? (
         <p
           id="notification-mandatory-hint"
-          className="rounded-md bg-[#faf9ff] px-3 py-2 text-[10px] text-[#7c78a0]"
+          className="bg-app-subtle text-app-ink-subtle rounded-md px-3 py-2 text-xs"
         >
           {t("mandatoryHint")}
         </p>

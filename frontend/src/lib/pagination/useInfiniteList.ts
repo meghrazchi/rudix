@@ -80,6 +80,8 @@ export type UseInfiniteListOptions<TPage extends PageLike<TItem>, TItem> = {
     | ((data: InfiniteData<TPage, PageParam> | undefined) => number | false);
   refetchIntervalInBackground?: boolean;
   retry?: boolean | ((failureCount: number, error: Error) => boolean);
+  /** Left out: the client's default. */
+  refetchOnReconnect?: boolean;
   keepPreviousPages?: boolean;
 };
 
@@ -105,7 +107,11 @@ export function useInfiniteList<TPage extends PageLike<TItem>, TItem>(
         ? (current) => refetchInterval(current.state.data)
         : refetchInterval,
     refetchIntervalInBackground: options.refetchIntervalInBackground,
-    retry: options.retry,
+    // An explicit `undefined` would replace the client's own rule.
+    ...(options.retry === undefined ? {} : { retry: options.retry }),
+    ...(options.refetchOnReconnect === undefined
+      ? {}
+      : { refetchOnReconnect: options.refetchOnReconnect }),
     placeholderData: options.keepPreviousPages
       ? (previous) => previous
       : undefined,

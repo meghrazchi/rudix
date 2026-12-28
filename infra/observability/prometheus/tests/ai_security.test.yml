@@ -1,0 +1,248 @@
+# promtool unit tests (1.9.0, R19-04). CI runs them in the deploy-config job:
+#   promtool test rules infra/observability/prometheus/tests/*.yml
+# They are not run on a development machine.
+rule_files:
+- ../rules/ai_security.yml
+evaluation_interval: 1m
+tests:
+- name: healthy detection raises nothing
+  interval: 1m
+  input_series:
+  - series: rudix_ai_security_lag_seconds
+    values: 5x40
+  - series: rudix_ai_activity_ingest_total{outcome="stored"}
+    values: 0+3x40
+  alert_rule_test:
+  - eval_time: 35m
+    alertname: RudixAiSecurityDetectionLagHigh
+    exp_alerts: []
+  - eval_time: 35m
+    alertname: RudixAiSecurityDetectorErrors
+    exp_alerts: []
+  - eval_time: 35m
+    alertname: RudixAiSecurityActivityLost
+    exp_alerts: []
+- name: a stuck worker fires the lag alert
+  interval: 1m
+  input_series:
+  - series: rudix_ai_security_lag_seconds
+    values: 1000x40
+  alert_rule_test:
+  - eval_time: 30m
+    alertname: RudixAiSecurityDetectionLagHigh
+    exp_alerts:
+    - exp_labels:
+        severity: warning
+        service: ai-security
+      exp_annotations:
+        summary: 'AI Protect detection is behind'
+        description: 'The oldest activity waits for more than 15 minutes, so issues open late. No activity is lost: it waits in outbox_messages. Check that worker-default runs, then its ai_security.activity.process failures. See docs/12_EVALUATION_AND_MONITORING.md.'
+- name: a failing detector fires
+  interval: 1m
+  input_series:
+  - series: rudix_ai_security_detector_errors_total{detector="data_harvesting"}
+    values: 0x10 1x30
+  alert_rule_test:
+  - eval_time: 15m
+    alertname: RudixAiSecurityDetectorErrors
+    exp_alerts:
+    - exp_labels:
+        severity: warning
+        service: ai-security
+        detector: data_harvesting
+      exp_annotations:
+        summary: 'AI Protect detector data_harvesting fails'
+        description: 'The detector raised an error and skipped the event, which is not evaluated again by it. Search the worker logs for ai_security.detector_failed.'
+- name: a rejected payload fires
+  interval: 1m
+  input_series:
+  - series: rudix_ai_activity_ingest_total{outcome="rejected"}
+    values: 0x10 1x30
+  alert_rule_test:
+  - eval_time: 15m
+    alertname: RudixAiSecurityActivityLost
+    exp_alerts:
+    - exp_labels:
+        severity: warning
+        service: ai-security
+      exp_annotations:
+        summary: 'AI Protect could not record some activity'
+        description: 'User actions went on, but their events are missing, so detection has a gap. Search the logs for ai_security.emit_failed (API and workers) and ai_security.activity_rejected (worker-default).'
+- name: an issue that cannot be written fires
+  interval: 1m
+  input_series:
+  - series: rudix_ai_security_issue_errors_total{detector="broad_sharing", step="write"}
+    values: 0x10 1x30
+  alert_rule_test:
+  - eval_time: 15m
+    alertname: RudixAiSecurityIssueErrors
+    exp_alerts:
+    - exp_labels:
+        severity: critical
+        service: ai-security
+        detector: broad_sharing
+        step: write
+      exp_annotations:
+        summary: 'AI Protect found something and could not write the issue'
+        description: 'step write: a match of broad_sharing has no issue, and it is not evaluated again. step announce: the issue exists, but nobody was told. Search the worker-default logs for ai_security.issue_step_failed, which names the organization and the event.'
+- name: a capped window fires
+  interval: 1m
+  input_series:
+  - series: rudix_ai_security_window_caps_total{detector="cross_scope_exposure"}
+    values: 0x10 1x30
+  alert_rule_test:
+  - eval_time: 15m
+    alertname: RudixAiSecurityWindowCapped
+    exp_alerts:
+    - exp_labels:
+        severity: warning
+        service: ai-security
+        detector: cross_scope_exposure
+      exp_annotations:
+        summary: 'AI Protect detector cross_scope_exposure did not read a whole history'
+        description: 'One run, session, or user touched more scope labels than a detector reads (500). The newest were used, so a match may be missing. Search the worker-default logs for ai_security.window_capped.'
+- name: a failing partition step fires
+  interval: 1m
+  input_series:
+  - series: rudix_ai_security_retention_errors_total{step="drop_partition"}
+    values: 0x10 1x30
+  alert_rule_test:
+  - eval_time: 15m
+    alertname: RudixAiSecurityRetentionFailing
+    exp_alerts:
+    - exp_labels:
+        severity: warning
+        service: ai-security
+        step: drop_partition
+      exp_annotations:
+        summary: 'AI Protect partition upkeep fails: drop_partition'
+        description: 'The row deletes of the day ran, but a monthly partition was not created or dropped. The log line ai_security.partition_step_failed names the reason: a lock that stayed taken, or a database role without the right (set DATABASE_MAINTENANCE_URL).'
+- name: unchecked answers fire
+  interval: 1m
+  input_series:
+  - series: rudix_ai_security_answer_topic_checks_total{stage="answer",outcome="unconfirmed"}
+    values: 0x10 10x30
+  alert_rule_test:
+  - eval_time: 5m
+    alertname: RudixAiSecurityAnswersUnchecked
+    exp_alerts: []
+  - eval_time: 15m
+    alertname: RudixAiSecurityAnswersUnchecked
+    exp_alerts:
+    - exp_labels:
+        severity: critical
+        service: ai-security
+      exp_annotations:
+        summary: 'Answers cannot be checked for restricted topics'
+        description: 'People get the message that their answer could not be checked, or, with AI_SECURITY_TOPIC_UNCHECKED_ACTION=allow, answers pass unchecked. Search the API logs for ai_security.answer_topic_check_incomplete: outcome timeout or failed points to the utility or embedding model, unconfirmed to used-up confirmation calls.'
+- name: used-up confirmation calls fire
+  interval: 1m
+  input_series:
+  - series: rudix_ai_security_topic_confirmations_total{outcome="over_daily_limit"}
+    values: 0x10 1x30
+  alert_rule_test:
+  - eval_time: 5m
+    alertname: RudixAiSecurityTopicCallsUsedUp
+    exp_alerts: []
+  - eval_time: 15m
+    alertname: RudixAiSecurityTopicCallsUsedUp
+    exp_alerts:
+    - exp_labels:
+        severity: warning
+        service: ai-security
+        outcome: over_daily_limit
+      exp_annotations:
+        summary: 'Restricted topic confirmations are refused: over_daily_limit'
+        description: 'over_daily_limit: an organization used its calls of the day (AI_SECURITY_TOPIC_ANSWER_CONFIRM_MAX_PER_DAY for answers, AI_SECURITY_TOPIC_CONFIRM_MAX_PER_DAY for scans and activity). over_user_limit: one user did. no_counter: Redis is not reachable, so no call is made. Answers with a medium match are withheld meanwhile.'
+- name: failing topic checks fire
+  interval: 1m
+  input_series:
+  - series: rudix_ai_security_topic_errors_total{reason="timeout"}
+    values: 0x10 10x30
+  alert_rule_test:
+  - eval_time: 5m
+    alertname: RudixAiSecurityTopicChecksFailing
+    exp_alerts: []
+  - eval_time: 15m
+    alertname: RudixAiSecurityTopicChecksFailing
+    exp_alerts:
+    - exp_labels:
+        severity: warning
+        service: ai-security
+        reason: timeout
+      exp_annotations:
+        summary: 'Restricted topic checks do not finish: timeout'
+        description: 'The embedding or utility model fails or is slow. Detection goes on, but new activity gets no topics. Search for ai_security.topic_check_failed and ai_security.topic_confirm_failed.'
+- name: given up topic checks fire
+  interval: 1m
+  input_series:
+  - series: rudix_ai_security_topic_events_total{outcome="given_up"}
+    values: 0x10 1x60
+  alert_rule_test:
+  - eval_time: 5m
+    alertname: RudixAiSecurityTopicsBehind
+    exp_alerts: []
+  - eval_time: 30m
+    alertname: RudixAiSecurityTopicsBehind
+    exp_alerts:
+    - exp_labels:
+        severity: warning
+        service: ai-security
+      exp_annotations:
+        summary: 'Restricted topics of recorded activity are missing or late'
+        description: 'Too many events wait for their topics, or their checks failed until AI_SECURITY_TOPIC_TAG_RETRY_MINUTES had passed. The other detectors are not affected. Check ai_security.activity.tag_topics on worker-default and the log line ai_security.topic_tagging_incomplete.'
+- name: a broken content detector fires
+  interval: 1m
+  input_series:
+  - series: rudix_ai_security_content_detector_failures_total
+    values: 0x10 1x30
+  alert_rule_test:
+  - eval_time: 5m
+    alertname: RudixAiSecurityContentDetectorFailing
+    exp_alerts: []
+  - eval_time: 15m
+    alertname: RudixAiSecurityContentDetectorFailing
+    exp_alerts:
+    - exp_labels:
+        severity: warning
+        service: ai-security
+      exp_annotations:
+        summary: 'A content detector cannot run'
+        description: 'A pattern ran out of time, or a stored configuration is not valid. The other detectors ran. The log lines ai_security.content_detector_failed and ai_security.content_detector_timeout name the detector; open it, test it, and save it again.'
+- name: a failed rescan fires
+  interval: 1m
+  input_series:
+  - series: rudix_ai_security_rescan_runs_total{outcome="failed"}
+    values: 0x10 1x30
+  alert_rule_test:
+  - eval_time: 5m
+    alertname: RudixAiSecurityRescanFailing
+    exp_alerts: []
+  - eval_time: 15m
+    alertname: RudixAiSecurityRescanFailing
+    exp_alerts:
+    - exp_labels:
+        severity: warning
+        service: ai-security
+      exp_annotations:
+        summary: 'A rescan of documents had errors'
+        description: 'Documents were not checked against changed data scan policies and keep their earlier result. Search the worker-default logs for ai_security.rescan, then start a new rescan with POST /data-scan/rescan.'
+- name: outbound checks that do not finish fire
+  interval: 1m
+  input_series:
+  - series: rudix_ai_security_outbound_checks_total{point="bot",outcome="unchecked_blocked"}
+    values: 0x10 6x30
+  alert_rule_test:
+  - eval_time: 5m
+    alertname: RudixAiSecurityOutboundUnchecked
+    exp_alerts: []
+  - eval_time: 15m
+    alertname: RudixAiSecurityOutboundUnchecked
+    exp_alerts:
+    - exp_labels:
+        severity: critical
+        service: ai-security
+        outcome: unchecked_blocked
+      exp_annotations:
+        summary: 'Outgoing content is not checked: unchecked_blocked'
+        description: 'unchecked_blocked: answers, share links, and webhooks are held back because a policy with the action block could not be decided. unchecked_allowed: content left without a finished check. Search for ai_security.outbound_check_failed; reason timeout means that the database or the utility model is slower than AI_SECURITY_INLINE_TIMEOUT_MS.'

@@ -10,6 +10,10 @@ from uuid import UUID
 from fastapi import APIRouter, Depends, HTTPException, Query, Request, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.application.ai_security.activity_sources import SharedContent, emit_share
+from app.application.ai_security.outbound_points import check_share
+from app.application.ai_security.outbound_texts import shared_answer
+from app.application.chat.citation_places import load_sections, stored_page
 from app.application.chat.pipeline.deps import default_deps
 from app.application.chat.pipeline.request_helpers import (
     _principal_user_and_org,
@@ -34,7 +38,10 @@ from app.domains.chat.schemas.answer_share import (
     SharedAnswerResponse,
 )
 from app.domains.chat.services.confidence_calibration import _confidence_category_from_score
-from app.interfaces.http.chat_feedback import _get_assistant_message_for_org
+from app.domains.chat.services.sentence_sources import numbered, read_ranges
+from app.interfaces.http.chat_feedback import _get_own_assistant_message
+from app.interfaces.http.outbound_refusal import refuse_or_continue
+from app.models.ai_activity import AudienceKind, DestinationType
 from app.models.enums import OrganizationRole
 
 router = APIRouter()
@@ -109,8 +116,8 @@ async def create_answer_share(
         ) from exc
 
     # Verify the message belongs to an assistant turn in this org.
-    await _get_assistant_message_for_org(
-        db_session, message_id=msg_id, organization_id=organization_id
+    await _get_own_assistant_message(
+        db_session, message_id=msg_id, organization_id=organization_id, user_id=user_id
     )
 
     active_count = await answer_share_repository.count_active_answer_shares(
@@ -131,6 +138,24 @@ async def create_answer_share(
             detail="allowed_user_ids must not be empty when access_mode is 'specific_users'.",
         )
 
+    allowed_ids = payload.allowed_user_ids if payload.access_mode == "specific_users" else None
+    shared = SharedContent(
+        actor_user_id=user_id,
+        auth_provider=principal.auth_provider,
+        destination=DestinationType.answer_share,
+        audience=AudienceKind.organization if allowed_ids is None else AudienceKind.users,
+        audience_size=None if allowed_ids is None else len(set(allowed_ids)),
+        chat_message_id=msg_id,
+    )
+    verdict = await check_share(
+        db_session,
+        organization_id=organization_id,
+        shared=shared,
+        texts=shared_answer(db_session, organization_id, msg_id),
+        request_id=request_id,
+    )
+    await refuse_or_continue(db_session, verdict)
+
     from datetime import UTC, timedelta
 
     expires_at = (
@@ -141,7 +166,6 @@ async def create_answer_share(
     password_hash = (
         hash_password(payload.password, _answer_share_password_hasher) if payload.password else None
     )
-    allowed_ids = payload.allowed_user_ids if payload.access_mode == "specific_users" else None
 
     token = secrets.token_urlsafe(32)
     share = await answer_share_repository.create_answer_share(
@@ -169,6 +193,13 @@ async def create_answer_share(
             "has_password": password_hash is not None,
             "expires_at": expires_at.isoformat() if expires_at else None,
         },
+    )
+    await emit_share(
+        db_session,
+        organization_id=organization_id,
+        share_id=share.id,
+        shared=shared,
+        checked=verdict.event if verdict is not None else None,
     )
     await db_session.commit()
     await db_session.refresh(share)
@@ -208,8 +239,8 @@ async def list_answer_shares(
             status_code=status.HTTP_404_NOT_FOUND, detail="Message not found"
         ) from exc
 
-    await _get_assistant_message_for_org(
-        db_session, message_id=msg_id, organization_id=organization_id
+    await _get_own_assistant_message(
+        db_session, message_id=msg_id, organization_id=organization_id, user_id=user_id
     )
 
     shares = await answer_share_repository.list_active_answer_shares(
@@ -378,6 +409,7 @@ async def get_shared_answer(
     )
     trust_map = _source_freshness_service.build_trust_map(trust_docs)
     trust_docs_by_id = {str(doc.id): doc for doc in trust_docs}
+    sections = await load_sections(db_session, [citation.chunk_id for citation in citation_rows])
     safe_citations: list[SharedAnswerCitationResponse] = []
     for citation in citation_rows:
         trust = trust_map.get(str(citation.document_id))
@@ -398,13 +430,17 @@ async def get_shared_answer(
             warning = False
 
         source_doc = trust_docs_by_id.get(str(citation.document_id))
+        filename = source_doc.filename if source_doc is not None else None
         safe_citations.append(
             SharedAnswerCitationResponse(
                 document_id=str(citation.document_id),
                 chunk_id=str(citation.chunk_id),
-                filename=source_doc.filename if source_doc is not None else None,
-                page_number=citation.page_number,
+                filename=filename,
+                page_number=stored_page(citation.page_number, filename),
+                source_section=sections.get(citation.chunk_id),
                 text_snippet=citation.text_snippet,
+                start_offset=citation.start_offset,
+                end_offset=citation.end_offset,
                 source_trust_status=effective_status,
                 source_freshness_warning=warning,
                 source_freshness_warning_reason=(
@@ -412,6 +448,7 @@ async def get_shared_answer(
                     if warning
                     else None
                 ),
+                source_freshness_warning_code="source_not_current" if warning else None,
             )
         )
 
@@ -442,6 +479,11 @@ async def get_shared_answer(
         question=question_text,
         answer=assistant_msg.content,
         citations=safe_citations,
+        sentence_sources=numbered(
+            read_ranges(assistant_msg.content, assistant_msg.trust_metadata_json),
+            [citation.chunk_id for citation in safe_citations],
+        ),
+        not_found=(assistant_msg.trust_metadata_json or {}).get("not_found") is True,
         confidence_score=assistant_msg.confidence_score,
         confidence_category=_confidence_category_from_score(assistant_msg.confidence_score),
         shared_at=share.created_at,

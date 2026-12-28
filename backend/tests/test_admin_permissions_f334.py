@@ -28,10 +28,10 @@ os.environ.setdefault(
 )
 os.environ.setdefault("QDRANT_URL", "http://localhost:6333")
 os.environ.setdefault("QDRANT_COLLECTION", "documents")
-os.environ.setdefault("MINIO_ENDPOINT", "http://localhost:9000")
-os.environ.setdefault("MINIO_ACCESS_KEY", "minioadmin")
-os.environ.setdefault("MINIO_SECRET_KEY", "minioadmin")
-os.environ.setdefault("MINIO_BUCKET", "documents")
+os.environ.setdefault("OBJECT_STORAGE_ENDPOINT", "http://localhost:9000")
+os.environ.setdefault("OBJECT_STORAGE_ACCESS_KEY", "storageadmin")
+os.environ.setdefault("OBJECT_STORAGE_SECRET_KEY", "storageadmin")
+os.environ.setdefault("OBJECT_STORAGE_BUCKET", "documents")
 os.environ.setdefault("RABBITMQ_URL", "amqp://admin:admin123@localhost:5672//")
 os.environ.setdefault("REDIS_URL", "redis://localhost:6379/0")
 os.environ.setdefault("OPENAI_API_KEY", "sk-test")
@@ -101,6 +101,20 @@ async def _seed(db_session: AsyncSession, *, role: OrganizationRole) -> tuple[Us
     )
     await db_session.commit()
     return user, org
+
+
+async def _member_id(db_session: AsyncSession, org: Organization) -> str:
+    """The id of another, ordinary member of the organization."""
+    member = User(
+        organization_id=org.id,
+        external_auth_id=f"member-{uuid4().hex[:8]}",
+        email=f"member-{uuid4().hex[:8]}@example.com",
+    )
+    db_session.add(member)
+    await db_session.flush()
+    db_session.add(OrganizationMember(organization_id=org.id, user_id=member.id, role="member"))
+    await db_session.commit()
+    return str(member.id)
 
 
 def _headers(user: User, org: Organization) -> dict[str, str]:
@@ -319,14 +333,13 @@ class TestResourceGrants:
         self, perm_client: AsyncClient, db_session: AsyncSession
     ) -> None:
         user, org = await _seed(db_session, role=OrganizationRole.admin)
-        target_user_id = str(uuid4())
+        target_user_id = await _member_id(db_session, org)
         resp = await perm_client.post(
             "/api/v1/admin/permissions/resource-grants",
             json={
                 "principal_type": "user",
                 "principal_value": target_user_id,
                 "resource_type": "document",
-                "resource_id": str(uuid4()),
                 "action": "read_only",
                 "reason": "Test grant",
             },
@@ -346,10 +359,10 @@ class TestResourceGrants:
             "/api/v1/admin/permissions/resource-grants",
             json={
                 "principal_type": "user",
-                "principal_value": str(uuid4()),
+                "principal_value": await _member_id(db_session, org),
                 "resource_type": "collection",
                 "resource_id": None,
-                "action": "manage",
+                "action": "export",
             },
             headers=_headers(user, org),
         )
@@ -380,7 +393,7 @@ class TestResourceGrants:
             "/api/v1/admin/permissions/resource-grants",
             json={
                 "principal_type": "user",
-                "principal_value": str(uuid4()),
+                "principal_value": await _member_id(db_session, org),
                 "resource_type": "document",
                 "action": "read_only",
             },
@@ -396,7 +409,7 @@ class TestResourceGrants:
             "/api/v1/admin/permissions/resource-grants",
             json={
                 "principal_type": "user",
-                "principal_value": str(uuid4()),
+                "principal_value": await _member_id(db_session, org),
                 "resource_type": "document",
                 "action": "read_only",
             },
@@ -406,7 +419,7 @@ class TestResourceGrants:
             "/api/v1/admin/permissions/resource-grants",
             json={
                 "principal_type": "user",
-                "principal_value": str(uuid4()),
+                "principal_value": await _member_id(db_session, org),
                 "resource_type": "collection",
                 "action": "read_only",
             },
@@ -439,14 +452,14 @@ class TestResourceDenies:
         self, perm_client: AsyncClient, db_session: AsyncSession
     ) -> None:
         user, org = await _seed(db_session, role=OrganizationRole.admin)
-        target = str(uuid4())
+        target = await _member_id(db_session, org)
         resp = await perm_client.post(
             "/api/v1/admin/permissions/resource-denies",
             json={
                 "principal_type": "user",
                 "principal_value": target,
                 "resource_type": "connector",
-                "action": "manage",
+                "action": "read_only",
                 "reason": "Revocation test",
             },
             headers=_headers(user, org),
@@ -464,7 +477,7 @@ class TestResourceDenies:
             "/api/v1/admin/permissions/resource-denies",
             json={
                 "principal_type": "user",
-                "principal_value": str(uuid4()),
+                "principal_value": await _member_id(db_session, org),
                 "resource_type": "document",
                 "action": "read_only",
             },
@@ -485,7 +498,7 @@ class TestResourceDenies:
             "/api/v1/admin/permissions/resource-denies",
             json={
                 "principal_type": "user",
-                "principal_value": str(uuid4()),
+                "principal_value": await _member_id(db_session, org),
                 "resource_type": "document",
                 "action": "read_only",
             },
@@ -503,7 +516,7 @@ class TestResourceDenies:
             "/api/v1/admin/permissions/resource-denies",
             json={
                 "principal_type": "user",
-                "principal_value": str(uuid4()),
+                "principal_value": await _member_id(db_session, org_a),
                 "resource_type": "document",
                 "action": "read_only",
             },

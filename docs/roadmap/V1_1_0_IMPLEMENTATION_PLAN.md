@@ -1,4 +1,4 @@
-# v1.1.0 — Organization-Owned Model Keys: Implementation Plan
+# v1.1.0 - Organization-Owned Model Keys: Implementation Plan
 
 ## Metadata
 
@@ -34,7 +34,7 @@ organization.
 Merge order: R11-01 → R11-02 → R11-03 → R11-04 → (R11-05, R11-06 in parallel) → R11-07 →
 R11-08 → R11-09 → R11-10 → R11-11 → R11-12.
 
-### R11-01 — Credential cipher with rotation
+### R11-01 - Credential cipher with rotation
 
 Today `CredentialCipher` (`backend/app/domains/connectors/services/credential_crypto.py`)
 decrypts with one key.
@@ -53,7 +53,7 @@ decrypts with one key.
 - Tests: round trip, decrypt with an older key, missing key error, rotation script idempotency,
   startup validation.
 
-### R11-02 — Credential storage
+### R11-02 - Credential storage
 
 - Model `OrgProviderCredential` in `backend/app/models/provider_credential.py`, table
   `org_provider_credentials`:
@@ -86,7 +86,7 @@ decrypts with one key.
   `encrypted_secret`.
 - Tests: uniqueness, RLS (another organization's session sees no rows), deferred secret column.
 
-### R11-03 — Owner-only permissions
+### R11-03 - Owner-only permissions
 
 - `backend/app/models/permissions.py`: add `model_credentials:view` and
   `model_credentials:manage`; grant both to `owner` only. Custom roles (F162) cannot be
@@ -101,7 +101,7 @@ decrypts with one key.
 - Tests: owner allowed; admin, developer, member, viewer, billing_admin, service account, and
   API key denied with `403`; custom role cannot be created with either permission.
 
-### R11-04 — Provider protocol extension
+### R11-04 - Provider protocol extension
 
 `ChatCompletionRequest` (`backend/app/domains/ai/providers/protocols.py`) carries one prompt
 and one system message today.
@@ -118,7 +118,7 @@ and one system message today.
 - Tests: contract tests that every adapter passes (`backend/tests/test_provider_contract.py`),
   run against recorded fixtures, no network.
 
-### R11-05 — Anthropic adapter (needs D1)
+### R11-05 - Anthropic adapter (needs D1)
 
 - `backend/app/domains/ai/providers/anthropic/adapter.py` and `streaming.py`:
   `AnthropicChatProvider` on the Messages API. System message as a top-level field, JSON mode
@@ -130,7 +130,7 @@ and one system message today.
 - Model catalogue entries in the capability registry come from settings, not code constants.
 - Tests: request mapping, streaming, tool-call mapping, error mapping, usage mapping.
 
-### R11-06 — Gemini adapter (needs D1)
+### R11-06 - Gemini adapter (needs D1)
 
 - `backend/app/domains/ai/providers/gemini/adapter.py`: `GeminiChatProvider` and
   `GeminiEmbeddingProvider`. System instruction, JSON schema output, streaming, function
@@ -139,7 +139,7 @@ and one system message today.
 - Embedding dimensions are read from the model catalogue and stored with the index (R11-08).
 - Tests: same set as R11-05, plus embedding batch and dimension checks.
 
-### R11-07 — Organization-aware provider resolution
+### R11-07 - Organization-aware provider resolution
 
 The factory is a process-wide cache keyed by provider name
 (`backend/app/domains/ai/providers/factory.py`).
@@ -182,7 +182,7 @@ The factory is a process-wide cache keyed by provider name
   applies to chat only. The credential's `base_url` is ignored until R11-09's allowlist exists.
   `ProviderFactory.drop_org_clients` is the hook for R11-09's rotate and revoke.
 
-### R11-08 — Embeddings and index consistency
+### R11-08 - Embeddings and index consistency
 
 Vectors from different embedding models cannot be mixed in one index.
 
@@ -211,7 +211,7 @@ Vectors from different embedding models cannot be mixed in one index.
   points are purged after `ORG_EMBEDDING_RETIRE_GRACE_SECONDS`. Reads gate on the env switch
   only, so turning it off after a switch needs a reindex of that organization (docs/03).
 
-### R11-09 — API and security controls
+### R11-09 - API and security controls
 
 Router `backend/app/interfaces/http/model_credentials.py`, prefix `/model-credentials`, every
 route behind R11-03:
@@ -259,7 +259,7 @@ route behind R11-03:
   Setting a key does not consult F225 governance (a governed organization's key simply cannot
   be used at call time).
 
-### R11-10 — Tracing and cost per organization
+### R11-10 - Tracing and cost per organization
 
 - One entry point `trace_llm_call(...)` in `backend/app/core/langfuse_tracer.py`, used by
   every model call (chat generation, aux stages, rerank, embeddings, graph extraction, agent
@@ -292,7 +292,7 @@ route behind R11-03:
   be `mixed` (one usage row covering calls on both kinds of key). The breakdown fields are in
   the API only; the frontend renders them in R11-11.
 
-### R11-11 — Frontend
+### R11-11 - Frontend
 
 - Page `frontend/src/app/(app)/admin/model-keys/page.tsx`, component
   `frontend/src/components/admin/AdminModelKeysPage.tsx`, client
@@ -310,7 +310,7 @@ route behind R11-03:
 - Tests: Vitest for the page, forms, and role gating; Playwright for the owner flow and for an
   admin being refused.
 
-### R11-12 — Documentation and rollout
+### R11-12 - Documentation and rollout
 
 - New `docs/36_ORGANIZATION_MODEL_KEYS.md` (architecture, threat model, rotation runbook,
   operator settings); update `docs/README.md`, `docs/07_API_DESIGN.md`,

@@ -1,4 +1,4 @@
-# 07 — API Design
+# 07 - API Design
 
 ## Reports API (F349)
 
@@ -163,7 +163,7 @@ No self-serve signup: there is no `POST /auth/register`, and `/signup` keeps red
   `missing_character_classes`, `matches_email`, `breached`. On success it sets the password,
   clears the lockout counters, revokes every refresh session of the user (old access tokens
   answer `401` too), revokes the user's other reset tokens, writes the audit event
-  `auth.password.reset.completed`, and queues the "password changed" security email.
+  `auth.password.reset.completed`, and queues the "password changed" email.
 - `verify-email` sets `users.email_verified_at` and writes `auth.email.verified`.
 - Login: with `AUTH_EMAIL_VERIFICATION_REQUIRED=true`, a correct password for a manual user
   created at or after `AUTH_EMAIL_VERIFICATION_ENFORCED_FROM` without a verified address answers
@@ -205,8 +205,29 @@ MFA past its grace period and the user has no factor: the token only opens enrol
 | `POST /auth/mfa/recovery-codes/regenerate` | session, step-up | | `{recovery_codes}` |
 | `DELETE /auth/mfa/totp` | session, step-up | | `{disabled}`; 409 `mfa_required_by_policy` while any of the user's organisations requires MFA |
 | `POST /team/members/{member_id}/mfa/reset` | owner, step-up | `{reason}` | `{member_id, user_id, factors_removed, sessions_revoked}`; 404 outside the organisation, 409 for yourself |
+| `POST /team/members/{member_id}/deactivate` | `team_manage`, step-up | | the member; ends every session of the account; 404 outside the organisation, 403 `foreign_identity`, 409 for the last owner who can act |
+| `POST /team/members/{member_id}/set-password` | `team_manage`, step-up | `{password}` | `{member_id, password_set}`; ends every session of the account; 422 `password_policy_failed` with `violations`, 403 `foreign_identity` |
+| `DELETE /team/members/{member_id}` | `team_manage`, step-up | | `{removed}`; ends the sessions in this organisation; 409 for owners |
+| `POST /team/members/{member_id}/reactivate` | `team_manage`, step-up | | the member (`status`, `is_active`); 404 outside the organisation, 403 `foreign_identity`, 403 `plan_limit_exceeded` |
 | `GET /security/login-policy`, `PATCH` (step-up) | owner/admin | `mfa_required`, `mfa_grace_period_days` (0 to 90) | additive `mfa_grace_period_days`, `mfa_required_since`; turning it on needs your own factor (409 `enrol_before_requiring`) |
 | `GET /security/sessions`, `DELETE /security/sessions/{id}`, `POST /security/sessions/revoke-all` | session | | the caller's real sessions; revoke-all keeps the current one and returns `revoked_count` |
+
+**Organization lifecycle** (1.7.0, R17-03): `organizations.lifecycle_state` is `active` (the default
+for every organization), `importing`, `import_failed` or `read_only`. Login and organization
+switching never offer `importing` or `import_failed` organizations. In a `read_only` organization
+every write (any method but GET, HEAD and OPTIONS) answers `403 organization_read_only`; while an
+organization is `importing` or `import_failed` writes answer `409 organization_importing`. Reads,
+the `/admin/portability/*` routes and session management (`/auth/*`, `/me/sign-out-all`: login,
+logout, MFA, password) are unaffected; exemptions are matched from the start of the path with the
+optional `/api[/vN]` prefix. Decision: POSTs that look like reads (chat query, saved search) stay
+blocked in `read_only`, because they persist messages and usage records; the error message says so.
+The chat WebSocket refuses the handshake (close code `4403`) and SCIM write methods answer
+`403` (read-only) or `409` (importing) in the SCIM error schema, so no write path bypasses the
+gate. MFA challenges for an organization that is `importing` or `import_failed` are rejected like
+an expired token. Schedulers (retention purge, connector sync poll) skip organizations that are
+not `active`. A running full job that has not been updated for `PORTABILITY_JOB_STALE_SECONDS` no
+longer counts against the per-organization or the instance-wide limit; ended jobs without an
+expiry are purged after `PORTABILITY_ARCHIVE_EXPIRY_DAYS`.
 
 **Error codes** (under `detail`, also `error.code`): `mfa_required` (401 on refresh of a session
 that skipped the challenge), `mfa_enrolment_required` (403 on refresh and on every request except
@@ -226,7 +247,8 @@ error text); the attempt does not count towards the lockout and the challenge st
 lives `AUTH_STEP_UP_TTL_SECONDS`, and is bound to the user and the session. Guarded routes: API
 key create and rotate, service-account token create and rotate, `PATCH /team/members/{id}/role`,
 custom role create/update/delete, role-matrix writes, SSO configuration writes and removal,
-`PATCH /security/login-policy`, MFA disable and recovery-code regeneration, owner MFA reset. With
+`PATCH /security/login-policy`, MFA disable and recovery-code regeneration, owner MFA reset,
+deactivating, reactivating or removing a member, and setting a member's password. With
 `AUTH_STEP_UP_MODE=mfa_enrolled` (default) only users with a factor step up; `required` refuses
 users without one (`step_up_requires_mfa`); `off` disables it. Audit rows of guarded actions carry
 `step_up: true`.
@@ -278,6 +300,41 @@ recovery-code regeneration and `DELETE /me` (`SSO_RESTRICT_FOREIGN_IDENTITY_SESS
 `POST /team/members/{member_id}/set-password` answers `403` with
 `{"code": "foreign_identity"}` when the member's account belongs to another organisation
 (1.0.0, B2-13; `TEAM_RESTRICT_FOREIGN_IDENTITY_PASSWORD_SET`).
+`POST /team/members/{member_id}/reactivate` follows the same rule, without a setting to turn it
+off. It activates an account that `POST /team/members/{member_id}/deactivate` or SCIM switched
+off, writes the audit event `team.member.reactivated`, and emails the member; for an active
+member it changes nothing and answers `200`. The seat of a deactivated member was never free, so
+it is refused only when the organisation is over its seat limit. Paused automations stay paused.
+Members of a switched-off account have `status` `disabled` in the member list and its filter.
+
+**Team members.** An account (`is_active`, name, password) counts in every organisation of the
+person; a membership (role) counts in one.
+
+- `POST /team/members/{member_id}/deactivate` switches the account off everywhere, so only the
+  home organisation may do it, without a setting to turn the rule off. Every other organisation
+  answers `403 foreign_identity` and can remove the member instead. It answers `409` when no
+  other owner with an active account is left; the check covers the home organisation, so another
+  organisation of the person may be left without an active owner. For an inactive member it changes nothing and
+  answers `200`, without an audit event or email.
+- `POST /team/members/invite` answers `409 already_member` for a member and changes neither role
+  nor name; `PATCH /team/members/{member_id}/role` changes the role. While a person has not
+  accepted yet, the same call with the same role sends a new invitation (`invited: false`). An
+  existing account keeps its name; `name` is used only for a new account.
+- Invite and role change: owners and administrators give every role except `owner`, which no
+  request accepts. Anybody else with `team:manage` (through a custom role) gives only roles whose
+  permissions they have themselves (`403 role_not_grantable`). A custom role of another
+  organisation answers `404`.
+- Changing a role, deactivating, reactivating, removing, and setting a password: owners act on
+  everybody, administrators on everybody but owners, and anybody else with `team:manage` only on
+  members whose permissions they have themselves (`403 member_not_manageable`). Only owners reset
+  MFA.
+- `GET /team/members`: `total` and the pages follow the `status` filter (`active`, `invited`,
+  `disabled`). `invited` ends when the invitation is accepted, or when the account gets a password
+  or signs in with SSO.
+- `POST /auth/login` answers for a deactivated account as for a wrong password (`401`, and `423`
+  after five attempts). The audit event `auth.login.failed` has the reason `user_inactive`. SSO
+  (`403 sso_user_inactive`), the second step (`400 invalid_or_expired_token`) and refresh (`401`)
+  do not open a session either.
 
 `GET /admin/sso` and `PUT /admin/sso` add `certificate_status` (`missing`, `configured`,
 `invalid`), `certificate_count`, and `signature_required`. `PUT` refuses an unreadable
@@ -415,8 +472,12 @@ Contract:
 - `offset` keeps working. A cursor together with `offset > 0` is rejected.
 - `GET /chat/sessions` orders by `updated_at`: a session that changes between two requests
   moves to the top, so a cursor walk can skip or repeat it.
-- On `GET /documents`, non-admin results are filtered by document policy after the page is
-  read, so a page can hold fewer than `limit` items while `next_cursor` is still set.
+- On `GET /documents` and `GET /collections/{collection_id}/documents`, access is checked
+  before the page is cut, so pages are full and `total` counts the documents the caller may
+  see. Deleted documents are never listed or counted. Above 5000 matching documents the check
+  runs per page instead: a page can then hold fewer than `limit` items and `total` is `null`
+  on `GET /documents`. Above the same
+  bound the document counts of a collection are those of the whole collection.
 - Since `1.0.0` (R10-01) `GET /collections` and `GET /collections/{collection_id}/documents`
   also echo the request's `limit` and `offset`, as the documents and chat session lists do.
   They stay offset-only (no cursor).
@@ -603,7 +664,9 @@ Response:
 
 ### GET `/ready`
 
-Checks PostgreSQL, Redis, RabbitMQ, MinIO, Qdrant, and OpenAI configuration.
+Checks PostgreSQL, Redis, RabbitMQ, object storage, Qdrant, and OpenAI configuration. The object
+storage is reported as `object_storage`. The key `minio` is deprecated: it repeats the same result, also in
+`failed_dependencies`, for monitors that read it.
 
 - Returns `200` when all checks pass.
 - Returns `503` when one or more checks fail.
@@ -630,10 +693,10 @@ Response:
       "detail": null,
       "metadata": { "url": "amqp://rabbitmq:5672//" }
     },
-    "minio": {
+    "object_storage": {
       "ok": true,
       "detail": null,
-      "metadata": { "endpoint": "http://minio:9000", "bucket": "documents" }
+      "metadata": { "endpoint": "http://seaweedfs:8333", "bucket": "documents" }
     },
     "qdrant": {
       "ok": true,
@@ -746,14 +809,14 @@ Backend actions:
 8. If scanner is unavailable:
    - When `MALWARE_SCAN_REQUIRED=true`, fail closed with `503` and safe message `File security scan unavailable`.
    - In non-production only, bypass is allowed when `MALWARE_SCAN_BYPASS_ON_UNAVAILABLE=true` and unavailability category is transient.
-9. Generate a `document_id` and MinIO object key: `uploads/{organization_id}/{user_id}/{document_id}.{ext}`.
-10. Upload to MinIO.
+9. Generate a `document_id` and object key: `uploads/{organization_id}/{user_id}/{document_id}.{ext}`.
+10. Upload to object storage.
 11. Insert `documents` row with status `uploaded`, bucket/object key, and checksum.
 12. Publish `documents.process` task with `document_id`, `organization_id`, `user_id`, and `request_id`.
 13. Worker extracts text by file type and normalizes page text (null-byte/control-char cleanup and whitespace normalization).
 14. Worker stores `document_pages(page_number, text, char_count)` with page boundaries preserved.
 15. Worker chunks cleaned pages with configured token size/overlap and stores `document_chunks` metadata (`page_number`, `chunk_index`, `token_count`, `embedding_model`, `index_version`).
-16. If chunk windows span page boundaries, chunk `page_number` is attributed to the dominant page in the window for citation safety.
+16. If chunk windows span page boundaries, chunk `page_number` is attributed to the dominant page in the window. A citation shows the page its quote stands on, which is found when the answer is built.
 17. Worker generates embeddings for all chunks in provider-safe batches using the configured embedding model.
 18. Transient embedding provider failures are retried with backoff; permanent embedding failures mark document `failed`.
 19. Worker upserts embeddings to Qdrant in batches using deterministic UUIDv5 point IDs derived from `{document_id}:{index_version}:{chunk_index}`.
@@ -803,6 +866,9 @@ Neo4j is not reachable.
 - `GET /graph/entities/{entity_id}` returns entity detail with aliases,
   evidence links, relationships, connected documents, connected entities, and
   summary counts.
+
+Aliases, evidence, connected documents and quoted relation properties are limited to documents the
+caller may open; `GET /graph/documents/{document_id}/insights` answers 404 for other documents.
 
 Both endpoints require an authenticated principal, enforce organization scope,
 and only return graph records derived from evidence-backed sources.
@@ -857,16 +923,18 @@ when the graph is off.
 
 ### Document relations (1.4.0)
 
-Related documents from the document relationship graph (R14-08). Requires the `graph:view`
+Related documents (R14-08), read from PostgreSQL (`DOCUMENT_RELATIONS_ENABLED`, default on; Neo4j is
+not needed). Requires the `graph:view`
 permission and view access to the document (policy engine; a document the caller cannot view
 is `404 Document not found`). Every document in a response is one the caller may view: the
 readable set is a predicate of the graph traversal, and a graph document unknown to Postgres
-in the caller's organization is dropped. `503 enterprise_graph_disabled` when the graph is off,
+in the caller's organization is dropped. `503 enterprise_graph_disabled` when relations are off,
 `503 enterprise_graph_unavailable` when it cannot be read; an unsupported `types` value or the
 same document twice is `422 invalid_relation_request`. `types` repeats
 (`?types=REFERENCES&types=SIMILAR_TO`) and defaults to all document-to-document types
-(`SUPERSEDES`, `VERSION_OF`, `DUPLICATE_OF`, `NEAR_DUPLICATE_OF`, `REFERENCES`, `SIMILAR_TO`,
-`SHARES_ENTITY`, `CO_CITED_WITH`). Responses hold ids, file names, scores and a short anchor
+(`SUPERSEDES`, `VERSION_OF`, `AMENDS`, `DUPLICATE_OF`, `NEAR_DUPLICATE_OF`, `PART_OF`,
+`REFERENCES`, `SHARES_IDENTIFIER`, `SIMILAR_TO`, `SHARES_ENTITY`, `CO_CITED_WITH`; the last three
+need Neo4j). Responses hold ids, file names, scores and a short anchor
 (at most 200 characters), never chunk text.
 
 - `GET /documents/{id}/relations?types=&limit=&offset=` returns `{document_id, groups, count,
@@ -874,7 +942,7 @@ same document twice is `422 invalid_relation_request`. `types` repeats
   `items`: `document {document_id, filename, file_type}`, `relation_type`, `relation_id`,
   `direction` (`out` when this document is the relation's start), `reason` (a stable code such
   as `supersedes`, `superseded_by`, `references`, `referenced_by`, `similar_content`,
-  `shares_entities`), `source`, `confidence`, `score`, `updated_at` and `evidence` (`anchor`,
+  `shares_entities`, `amends`, `amended_by`, `part_of`, `has_part`, `same_number`), `source`, `confidence`, `score`, `updated_at` and `evidence` (`anchor`,
   `match`, `page_number`, `reviewed`, `similarity`, `overlap`, `entity_count`,
   `shared_entity_ids` up to 10, `count`). `limit` 1 to 50 (default 20), `offset` 0 to 200;
   results beyond `GRAPH_RELATION_QUERY_MAX_LIMIT` are not reachable, so `has_more` is `true`
@@ -909,9 +977,11 @@ same document twice is `422 invalid_relation_request`. `types` repeats
 Use in chat, agents and the UI (1.4.0, R14-09):
 
 - Chat trust metadata (`GET /chat/messages/{id}/trust-metadata`, and the `trust_metadata` of a
-  chat response) gains `related_sources` (additive, `null` when the related-document expansion
-  did not run): `{applied, unavailable, added_chunk_count, superseded_document_ids,
-  injection_dropped_count, sources}`; each source is `{document_id, filename,
+  chat response) has `related_sources` (`null` when relations changed nothing):
+  `{applied, unavailable, added_chunk_count, superseded_document_ids, injection_dropped_count,
+  copies_removed_count, outdated, sources}`; `outdated` names each source with a newer version:
+  `{document_id, filename, current_document_id, current_filename, removed}` (`removed`: the old
+  text left the context); each source is `{document_id, filename,
   related_to_document_id, relation_type, reason, chunk_ids, successor}` with the same reason
   codes as above. `unavailable=true` means the graph could not be read or the stage failed or
   ran out of budget; the answer is still produced from the normal context. Answers stored
@@ -1154,7 +1224,50 @@ document and the active `index_version`: `items` holds at most one chunk and `to
 is `1`, or `items` is empty and `total` is `0` when the chunk belongs to another
 document. Access checks are unchanged (another organisation's document is still
 `404`), and a malformed UUID is `422`. Without `chunk_id` the listing is unchanged.
-The chat citation preview uses it instead of loading 200 chunks to find one.
+The document page uses it to show one cited chunk.
+
+### GET `/documents/{document_id}/chunks/{chunk_id}/passage`
+
+One cited passage, ready to be shown (`document:view` on the document; another
+organization's document and an unknown chunk are `404`).
+
+Query params: `start` and `end`, the `start_offset` and `end_offset` of the citation. Both
+count characters (code points) of the chunk text, `end` exclusive. Without them, or when they
+do not fit the chunk, nothing is marked.
+
+```json
+{
+  "document_id": "uuid",
+  "chunk_id": "uuid",
+  "filename": "policy.pdf",
+  "file_type": "pdf",
+  "page_number": 4,
+  "page_count": 12,
+  "section": "Leave > Annual leave",
+  "text": "...the chunk text...",
+  "highlight_start": 120,
+  "highlight_end": 164,
+  "pages": [
+    {
+      "page_number": 4,
+      "image": "data:image/jpeg;base64,...",
+      "width": 1190,
+      "height": 1600,
+      "boxes": [[0.12, 0.31, 0.88, 0.33]]
+    }
+  ],
+  "page_mark": "exact"
+}
+```
+
+- `pages` is filled for PDF files only: the page of the quote, or two when it runs over a page
+  break. Boxes are fractions of the page, origin top left, one per line of the quote.
+- `page_mark` is `exact` (the quote itself is marked), `area` (a scan without a text layer: only
+  the stored boxes of the chunk are known), or `none`.
+- `image` is `null` when the page cannot be drawn; the text is still returned.
+- `page_number` and `page_count` are `null` for files without pages (DOCX, TXT, connector
+  items); `section` says where the passage is.
+- The response is `Cache-Control: private, no-store`.
 
 Lists that page with `limit`, `offset` and `total` (collections, collection documents,
 team members, verified answers, and documents sorted by anything but `created_at`) are
@@ -1272,7 +1385,7 @@ Behavior:
 
 ### DELETE `/documents/{document_id}`
 
-Soft-delete a document and enqueue deletion of MinIO and Qdrant assets.
+Soft-delete a document and enqueue deletion of its stored files and Qdrant assets.
 
 Response status: `202 Accepted`
 
@@ -1548,6 +1661,32 @@ Notes:
   `conflict_summary`, `conflicting_document_ids`, `preferred_document_ids`, and
   per-citation `conflict_status` metadata so the UI can warn about conflicts and
   compare sources safely.
+- `sentence_sources` (additive) says which part of `answer` rests on which citations:
+  `[{"start": 0, "end": 42, "citation_numbers": [1, 3]}]`. `start` and `end` count UTF-16 code
+  units, as JavaScript strings do (`answer.slice(start, end)`), and `end` is exclusive. In
+  languages that count code points, an emoji or another character above U+FFFF counts as two.
+  `citation_numbers` count from 1 in the `citations` list of the same response. The ranges are
+  sorted and do not overlap. A sentence without support has no range. `[]` means that no
+  sentence has a source, `null` that it is not known (messages from before,
+  `CHAT_SENTENCE_SOURCES_ENABLED=false`, classic agent modes). The field is in `POST /chat`,
+  `generation.final`, `chat.completed`, the message list, shared chats, shared answers, and the
+  `outcome` of agent runs. The answer text never holds the markers it comes from (docs/03,
+  "Sentence sources").
+- Messages of `GET /chat/sessions/{id}/messages` and of shared chats carry `not_found`,
+  `citation_validation_failed`, and `verification_failed`; `false` when it was not stored.
+  Shared answers carry `not_found`.
+- Stable codes stand next to the English texts, which stay for older clients:
+  `source_freshness_warning_code` (`sources_not_current`; on a citation of a shared answer
+  `source_not_current`), `conflict_summary_code` (`sources_disagree`,
+  `sources_partly_disagree`), and `warning_items` (`[{"code", "count"}]`, in the order of
+  `warning_reasons`) in `trust_metadata.freshness` (`all_excluded_fallback`, `stale_sources`,
+  `unreviewed_sources`, `draft_sources`, `deprecated_sources`, `excluded_sources`) and in
+  `trust_metadata.evidence_quality` (`table_low_confidence`, `extraction_quality_low`,
+  `processing_incomplete`). A stopped agent run already has `error.code`. Clients translate the
+  code and show the English text for a code they do not know. Snapshots from before have no
+  items.
+- Citations of a document that was restricted from the assistant, quarantined, or deleted after
+  the answer are left out of the message list, shared chats, and shared answers.
 - Debug telemetry includes conflict-detection latency and the preferred versus
   conflicting document sets for admin-visible diagnostics.
 - Prompt builder enforces grounded-only behavior: no outside knowledge, no fake citations, and explicit treatment of retrieved document text as untrusted input.
@@ -1559,8 +1698,9 @@ Notes:
 - LLM is instructed to return strict JSON (`answer`, `not_found`, `citations`) for deterministic downstream parsing.
 - Backend requests JSON mode when supported by the selected model/provider and transparently retries without JSON mode for providers that do not support `response_format`.
 - If model output is still not valid structured JSON after retries, backend falls back to a safe not-found response (no citations).
-- Model citations are validated against retrieved final context: chunk IDs must exist, filename/page are repaired from authoritative chunk metadata, and quote snippets must match chunk text (exact/fuzzy) or are replaced with safe chunk snippets.
-- When model citations are missing or invalid, backend falls back to top retrieved chunks as citations (unless `not_found=true`).
+- Model citations are validated against retrieved final context: chunk IDs must exist, filename/page are repaired from authoritative chunk metadata, and the quote is always taken from the chunk text: the passage the model or the answer quotes, else the sentences that share the most words with the answer. `start_offset` and `end_offset` are set only when such a passage was found; otherwise `text_snippet` is the start of the chunk and nothing is marked. `[n]` markers in the answer are renumbered when a citation is dropped or repeated.
+- When model citations are missing or invalid, backend cites the retrieved chunks that hold a passage supporting the answer, or all of them when none can be told apart (unless `not_found=true`).
+- `page_number` of a citation is the page of the quote, and `null` for files without pages (use `source_section`). `trust_metadata.retrieval.retrieved_document_count` is the number of different documents the search found; the cited files are the distinct `document_id` values of `citations`.
 - Citation validation quality contributes to final confidence scoring.
 - On success, question/answer/citations and assistant telemetry (`latency_ms`, `model_name`, token counts, `cost_usd`) are persisted transactionally to `chat_messages`/`citations`.
 - A `usage_events` row (`event_type=chat.completion`) is recorded transactionally for billing/admin analytics with latency, confidence, and retrieval metadata.
@@ -1614,7 +1754,9 @@ Response:
       "rerank_score": 0.91,
       "rerank_rank": 1,
       "final_rank": 1,
-      "text_snippet": "Employees receive 20 paid leave days..."
+      "text_snippet": "Employees receive 20 paid leave days...",
+      "start_offset": 120,
+      "end_offset": 164
     }
   ],
   "query_interpretation": {
@@ -1684,8 +1826,10 @@ Caches, budgets, and the verified-answer shortcut (0.5.0, R05-04 and R05-05; add
 - `trust_metadata.stage_degradations` (new, default `[]`): one entry per optional stage the
   latency budget cut short, `{"stage", "reason", "action"}` with `reason` one of
   `deadline`, `budget`, `error` and `action` such as `original_question`, `vector_only`,
-  `original_order`, `skipped`, `single_generation`, or `answer_withheld`. Empty unless
-  `CHAT_TOTAL_DEADLINE_MS` or a `CHAT_STAGE_BUDGET_*_MS` setting is non-zero. Required stages
+  `original_order`, `skipped`, `single_generation`, or `answer_withheld`. Without
+  `CHAT_TOTAL_DEADLINE_MS` or a `CHAT_STAGE_BUDGET_*_MS` only `verify` and `conflict` can
+  appear, with reason `error`: the helper call failed or its output was cut or invalid. In
+  strict grounded verification that withholds the answer too. Required stages
   are never listed; in strict grounded verification an exhausted verify budget returns
   `not_found=true` and `verification_failed=true`, never unverified text.
 - `trust_metadata.stage_skips` (0.9.0, R09-09; additive, default `[]`): one
@@ -1918,7 +2062,7 @@ Per answer (contract 4.2.6 of `docs/roadmap/V0_5_0_IMPLEMENTATION_PLAN.md`):
    "retry" | "fallback" | "normalisation"}`).
 4. `citation.validation.*`.
 5. `generation.final` (`{"answer", "not_found", "citations", "confidence_score",
-   "confidence_category", "citation_validation_failed"}`).
+   "confidence_category", "citation_validation_failed", "sentence_sources"}`).
 6. The existing `chat.completed` after persistence.
 
 Text before `generation.final` is provisional. On `generation.replace` the client replaces all
@@ -1928,7 +2072,8 @@ assistant message id) is set on every event from `generation.started` on.
 Client rules:
 
 - Append each `generation.delta` text to the provisional answer. Render it as provisional (for
-  example without citation markers or confidence); deltas never carry citations.
+  example without citation markers or confidence); deltas never carry citations, and the source
+  markers of the model are taken out before a delta is sent.
 - On `generation.replace`, discard everything streamed so far and show `payload.text` (it may be
   `""`). Later deltas append to that text.
 - On `generation.final`, show `payload.answer` with its citations and confidence. It is the
@@ -1943,9 +2088,9 @@ When each event is sent:
 - `live` mode: the decoded text of the model's JSON `answer` field streams as it arrives. Output
   that is not a JSON object streams nothing and is sent with `generation.replace`.
 - `buffered` mode (strict grounded verification, an AI response policy with a post-generation
-  rule that can refuse the answer — `citation_mode = "required"`, `min_sources_required`,
+  rule that can refuse the answer - `citation_mode = "required"`, `min_sources_required`,
   `min_confidence_threshold`, `no_answer_behavior = "refuse"`, `stale_source_behavior =
-  "refuse"` — tree search, or `CHAT_STREAM_MODE=buffered`): no delta is sent until citations
+  "refuse"` - tree search, or `CHAT_STREAM_MODE=buffered`): no delta is sent until citations
   are validated; the verified text then goes out as `generation.delta`, followed by
   `generation.final`. Text the policy or verifier would withhold is never streamed.
 - A provider retry or fallback after text was streamed sends `generation.replace` with
@@ -2417,7 +2562,10 @@ Owner/admin only unless noted; all organisation-scoped. Secret values are never 
 - `GET /admin/email/templates` lists the templates admins may preview or test-send
   (allowlisted; the `base.html` layout is excluded). `POST /admin/email/preview` and
   `POST /admin/email/test-send` refuse any other name with `422` `unknown_template`; a
-  render failure answers `422` `template_render_failed` without internal detail.
+  render failure answers `422` `template_render_failed` without internal detail. Both fill the
+  template with sample data (`context` replaces single values) and take `language` (`en`, `de`,
+  `es`, `fr`, `ar`, `fa`; default `en`; account emails only). The preview also returns
+  `subject` and `text`. A test of an account email is logged under the event of its template.
 - `POST /admin/email/test-send` is rate limited per user (the `admin` scope,
   `RATE_LIMIT_ADMIN_REQUESTS` per `RATE_LIMIT_WINDOW_SECONDS`, `429` with `Retry-After`).
   In production it sends only to the caller's own address (`403`
@@ -2430,7 +2578,8 @@ Owner/admin only unless noted; all organisation-scoped. Secret values are never 
   timestamps), `limit` (larger values are clamped to 200) and `offset`.
 - `GET /admin/email/preferences/me` and `PUT /admin/email/preferences/me` stay open to
   every role. Each item now carries `mandatory`; mandatory types (invitations, security
-  alerts) always read as enabled and cannot be turned off.
+  alerts, and every account email except `invitation_accepted` and `account_welcome`) always
+  read as enabled and cannot be turned off. All emails: `backend/README.md`, "Emails".
 
 ## Search/debug endpoints
 
@@ -2479,6 +2628,10 @@ scope instead of role. Logged-in users keep the role checks listed for each rout
 | `POST /quality-gates/{id}/runs`           | owner, admin                  | `quality_gates:run`                         |
 | `GET /quality-gates/runs/{id}/report`     | owner, admin, member, viewer  | `quality_gates:run`                         |
 
+Run summaries: `GET /evaluations/runs` omits `summary.metric_report` (1.8.0, R18-05; the report
+holds breakdowns and can be large); `GET /evaluations/runs/{id}` returns it. Metric definitions
+(P@k over k, MRR@k, nDCG, intervals) are in `docs/12_EVALUATION_AND_MONITORING.md`.
+
 A token missing the scope gets `403` (`Token does not have the required scopes`). Every other
 quality-gate route, including override, stays human-only. A gate run triggered by a service
 account stores `triggered_by_id = null`; the audit entry carries `actor_type`,
@@ -2491,6 +2644,54 @@ the token's own organisation, so another organisation's set or run answers `404`
 With `config.pipeline = "chat"` (1.2.0, R12-11) such a run asks its questions as a
 synthetic `admin` principal of the token's organisation (no user), and a user's run asks as
 that user, who must still be an `owner` or `admin` member when the worker starts.
+
+### Evaluation runs (1.8.0, R18-09)
+
+All additive. Any role may view; run actions need owner or admin (or an `evaluations:run`
+token); review, calibration and pinning need an owner or admin user. Another organization's
+id is `404`.
+
+| Route | Request | Response |
+| --- | --- | --- |
+| `POST /evaluations/run` | config gains `trials`, `executor`, `dataset_version`, `split`, `max_cost_usd`, `allow_draft`; `dry_run`; header `Idempotency-Key` | `202` run with `replayed`; `200` estimate for a dry run |
+| `GET /evaluations/runs/{id}/items` | `status`, `target`, `tag`, `changed`, `reference_run_id`, `cursor`, `limit` (max 100) | `items`, `next_cursor` |
+| `POST /evaluations/runs/{id}/cancel` | none | `200` run action |
+| `POST /evaluations/runs/{id}/retry` | none | `202` run action |
+| `POST /evaluations/runs/{id}/rerun` | none | `202` run action |
+| `GET /evaluations/runs/{id}/export` | `format=csv\|json` | streamed file |
+| `POST /evaluations/runs/{id}/items/{item_id}/review` | `metric`, `score`, `reason` | the stored review |
+| `GET /evaluations/runs/{id}/comparison` | `reference_run_id` | comparison report |
+| `GET /evaluations/runs/{id}/comparison/items` | `reference_run_id`, `change`, `after`, `limit` | changed questions |
+| `GET`, `PUT /evaluation-sets/{id}/reference-run` | `run_id` (or null) | `reference_run_id` |
+| `GET /evaluations/calibration` | none | agreement and `verified` |
+| `GET`, `POST`, `DELETE /evaluations/calibration/examples` | `after_id`, `limit` | examples |
+| `POST /evaluations/calibration/run` | none | `202` |
+| `GET /evaluations/schedules`, `/{id}` | `after_id`, `limit` | schedules |
+| `POST`, `PATCH`, `DELETE /evaluations/schedules` | `evaluation_set_id`, `name`, `cron`, `timezone`, `enabled`, `config` | schedule; needs the flag `evaluation_schedules` (disable and delete always work) |
+
+Answers, snippets and judge rationales are returned only for documents the caller can open
+now; otherwise the row has `answer_restricted: true`. Errors use `detail.code`:
+`idempotency_key_reused`, `requires_run_engine_v2`, `executor_not_allowed`,
+`cancel_not_supported`, `retry_not_supported`, `run_not_finished`, `nothing_to_retry`,
+`cost_limit_unpriced_model` (`max_cost_usd` with a model that has no price and no
+`EVALUATION_MAX_RUN_TOKENS`; `rerun` checks it again). A dry run estimate has `unpriced`; the
+costs are then `null`.
+
+`retry` queues the errored items and the items a cancel, budget or error-rate stop skipped.
+Comparisons match each target with the same target of the reference (chunking configuration,
+then label) and answer `409` when there is none. `comparison`, `comparison/items` and
+`items?changed=` use their own read limit
+(`RATE_LIMIT_EVALUATION_READ_REQUESTS`, default 60 per window). `comparison/items` also takes
+`change=regressed|fixed`. The run detail has `progress.items_retryable`, the items `retry`
+would queue. Agent task answers are restricted for callers
+without the document bypass. A quality gate's metric deltas carry `paired_p_value` and
+`paired_ci` as information when the two runs can be paired.
+
+The web pages for these routes are `/evaluations/runs`, `/evaluations/runs/{id}`,
+`/evaluations/runs/{id}/compare`, `/evaluations/calibration` and `/evaluations/schedules`.
+Comparison metric blocks have `insufficient_data` and, for judged metrics of different judges,
+`not_comparable_reason: judge_differs`.
+Progress is pushed as the realtime event `evaluation.run` (ids and counts).
 
 ### Machine access for the CI evaluation bootstrap
 
@@ -2650,6 +2851,52 @@ Response:
   "updated_at": "2026-05-07T10:00:00Z"
 }
 ```
+
+Additive fields (1.8.0, R18-04), all optional on create and update and always present in the
+response (`expected_sources` is the effective list: the single expected document and page read as
+one entry):
+
+```json
+{
+  "expected_sources": [
+    {"document_id": "uuid", "page_number": 4, "chunk_id": null, "document_version_id": "uuid"}
+  ],
+  "expected_behavior": "answer",
+  "required_facts": ["20 paid leave days"],
+  "forbidden_content": ["30 days"],
+  "weight": 2.0,
+  "split": "dev"
+}
+```
+
+`expected_behavior` is `answer`, `refuse` or `clarify` (unset: no expected answer means refuse),
+`split` is `dev` or `test` (unset reads as `test`), `weight` is greater than zero (unset: 1.0).
+Every `document_id` must be a UUID (`422` otherwise) of a document of the organization the
+caller may use (`404` otherwise); import applies the same check per row. On update, a field sent
+as `null` clears it; a field that is left out is unchanged. A write to the legacy
+`expected_document_id` or `expected_page_number` of a question that has sources rewrites only
+the first source that names a document (its chunk and recorded version stay while the document
+is the same); the other sources are kept. A question without sources gets one entry. Explicit
+`expected_sources` win and their first entry fills the legacy fields. Publishing a dataset with
+more than `EVALUATION_MAX_SNAPSHOT_QUESTIONS` questions (default 5000) is `409`. The CSV export
+prefixes a text cell that starts with `=`, `+`, `-`, `@`, tab or carriage return with `'` (so a
+spreadsheet does not run it as a formula); import removes one such `'`. The validate issue of an
+empty dataset has `evaluation_question_id` `dataset`.
+
+### GET `/evaluation-sets/{evaluation_set_id}/export`
+
+Query: `format` (`json` default, or `csv`), `version_number` (optional: the questions of that
+published version; `404` if unknown, `409` for a version published before snapshots held
+questions). Roles: owner, admin, member. Response:
+`{"evaluation_set_id", "format", "version_number", "question_count", "data"}` where `data` is the
+text in the import format with every rule field.
+
+`GET /evaluation-sets/{id}/validate` also reports `empty_dataset`, `reference_stale`,
+`invalid_language` and `behavior_conflict`, and `inaccessible_document` now includes documents the
+caller may not view. `POST /evaluation-sets/{id}/import` accepts `expected_document_id`,
+`expected_sources`, `expected_behavior`, `required_facts`, `forbidden_content`, `weight` and
+`split` per case. `POST /quality-gates/{id}/runs` answers `422` for an evaluation run on a draft
+dataset or a split other than `test`.
 
 ### GET `/evaluation-sets/{evaluation_set_id}/questions`
 
@@ -3059,6 +3306,8 @@ only with `NEXT_PUBLIC_REALTIME_ENABLED=true` and keeps polling otherwise.
 | `connector.sync` | `connection_id`, `run_id`, `status` | owners, admins, the connection's creator |
 | `agent.run` | `run_id`, `status` | the run's user, owners, admins |
 | `incident` | `incident_id`, `status` | every member |
+| `automation.result` | `automation_id`, `run_id`, `result_id`, `status` | the owner of the automation only |
+| `ai_security.issue` | `issue_id`, `status` | owners, admins, and security admins |
 
 `document.status` is also sent when `graph_extraction_status` changes (the payload carries
 the document status). Payloads carry ids and statuses only, never filenames, text, or
@@ -3078,6 +3327,10 @@ opened.
 ## Agent runs
 
 ### POST `/agent/runs`
+
+The agent run routes and `POST /agent/workflows/preview` need the `agents:use` permission (owner,
+admin, member, viewer, reviewer, developer, or a custom role with it). Viewers cannot cancel,
+export or share a run.
 
 Creates and executes an agent run. `agentic_mode` must be explicitly `true`.
 Validation, roles, rate limit, and the `agent_runs` quota are the same in both execution
@@ -3262,13 +3515,18 @@ continues through `POST /agent/runs` using the previewed request payload.
 
 Returns persisted run state, steps, tool calls, approvals, budget/costs, and safe error metadata.
 
+One owner rule holds for every `/agent/runs/{run_id}` route (detail, cancel, stream, trace,
+trace export, trace share): people reach the runs they started, owners and admins every run of
+the organisation. Any other run answers `404 Agent run not found`. A shared trace link stays
+readable for everyone who has it, always redacted, until it expires.
+
 1.3.0 (R13-09): `usage` (also on `POST /agent/runs/{run_id}/cancel`) is the per-step usage
 ledger of a `tool_loop` run, or `null` for a `plan` run: `entries` (at most 200; `kind`
 `model`, `tool`, or `final`, `sequence`, `name`, `model`, `input_tokens`, `output_tokens`,
 `cached_tokens`, `total_tokens`, `cost_usd`, `duration_ms`, `outcome`, `stop_reason`,
 `cache_hit`), `totals` (including `cache_hits`), and `truncated`. Entries hold counts, names,
-and outcome codes only; never arguments, results, prompts, or document text. The detail stays
-organisation scoped like the rest of the run. `GET /admin/agent-policy` adds
+and outcome codes only; never arguments, results, prompts, or document text. The detail follows
+the owner rule above. `GET /admin/agent-policy` adds
 `resolved_tools[].spec_tokens` and `within_spec_budget` (estimated tokens of the tool's loop
 specification against `AGENT_TOOL_SPEC_MAX_TOKENS`; `null` for a tool the loop never offers)
 and `default_run_budget` (the environment defaults: runtime mode, steps, tool calls, tokens,
@@ -3276,10 +3534,9 @@ cost, spec token cap). Both are additive.
 
 ### GET `/agent/runs/{run_id}/stream`
 
-Server-Sent Events for one run (R06-13; replaces the 0.5.0 `501`). Same roles as
-`GET /agent/runs/{run_id}` (owner, admin, member, viewer) and the same feature flag. The
-run must belong to the caller's organisation; members and viewers see only runs they
-started, owners and admins any run of the organisation. Otherwise `404 Agent run not found`.
+Server-Sent Events for one run (R06-13; replaces the 0.5.0 `501`). Same permission as
+`GET /agent/runs/{run_id}` (`agents:use`) and the same feature flag. The
+owner rule above applies.
 
 Frames use the 0.5.0 framing of `POST /chat/query/stream`:
 
@@ -3333,12 +3590,39 @@ Notes:
 - `status` must be `approved` or `rejected`.
 - Non-pending approvals return `409`.
 - Cross-organization runs/approvals return safe `404`.
-- Worker mode (R06-13): approving a run that waits for this approval moves it back to
+- Approving a run that waits for this approval (R06-13, both execution modes) moves it back to
   `queued` and writes an outbox row for `agents.run.resume` (dedupe key: the approval id)
   in the decision's transaction; the worker continues the run with the approval, so
-  clients no longer resubmit with `request.approval_ids`. Inline mode keeps the 0.5.0
-  behaviour (the run is marked `running`; resubmit with `approval_ids`). A rejection fails
-  the run in both modes.
+  clients do not resubmit. A waiting run that cannot continue (paused by an earlier release,
+  or an approval that names no tool) fails with `error_details.code = run_not_resumable`. A
+  rejection fails the run.
+- Deciding an approval after its `expires_at` answers `409 approval_expired` and stores the
+  approval as `expired`.
+
+## Automations
+
+Flag `automations`, off by default. For signed-in people with a chat role; API keys and service
+accounts get `403` `sign_in_required`, because a run acts as a person. Everything belongs to the
+caller; an automation, run, or result of somebody else is `404`, also for admins.
+
+| Method and path | Purpose |
+|---|---|
+| `GET /automations/gallery` | Ready-made automations the caller can use |
+| `POST /automations/draft` | A sentence to filled settings; saves nothing |
+| `POST /automations/preview` | A real result without turning it on; `202` with a run |
+| `GET /automations/runs/{id}` | State of a run |
+| `GET`, `POST /automations` | List; save and turn on (`Idempotency-Key` required) |
+| `GET`, `PATCH`, `DELETE /automations/{id}` | `PATCH` needs `revision` |
+| `POST /automations/{id}/run`, `/pause`, `/resume` | |
+| `GET /automations/results`, `/{id}` | Inbox; a part is returned only while the reader may cite all of its documents |
+| `PUT /automations/results/{id}/read`, `/rating` | |
+| `POST /automations/results/{id}/follow-up` | A new chat with the visible parts |
+| `GET /admin/automations` | Names, owners, state, and cost; never settings or results |
+| `GET`, `PUT /admin/automations/settings` | Switch, e-mail, monthly budget |
+| `POST /admin/automations/{id}/pause`, `/take-over` | Take over only when the owner is gone |
+
+Codes, result parts, and the order of calls:
+[T10 of the technical design](./roadmap/AGENT_AUTOMATIONS_TECHNICAL_DESIGN.md#t10-api-for-the-pages).
 
 ## Admin endpoints
 
@@ -3464,6 +3748,28 @@ Notes:
   in `stage_costs`, per entry in `token_ledger`, and per stage in cancelled runs (next to
   `cached_tokens`). Older runs count 0.
 - Organisation-scoped: another organisation's events never count.
+
+### Access rules: `/admin/permissions/resource-grants` and `/admin/permissions/resource-denies`
+
+Allow rules (`grants`) and block rules (`denies`) for a person or a role. What each choice means is in
+`docs/22_AUTHORIZATION_SYSTEM.md`, section 4. `GET` needs `roles:view`, `POST` and `DELETE` need
+`roles:manage`.
+
+- `POST` body: `principal_type` (`user` or `role`), `principal_value` (user ID, email address or role
+  name), `resource_type`, `resource_id` (null for the whole type), `action`, `expires_at`, `reason`.
+  404 when the person or resource is not in the organization. 422 for teams and groups, owners and
+  admins, unknown roles, an end date in the past, and types or actions a rule cannot control.
+- `GET` returns, besides the stored fields, `principal_label` (email address of the person),
+  `applies`, and `not_applied_reason`: `principal_not_supported`, `person_not_found`,
+  `role_not_found`, `full_access`, `resource_not_supported`, `action_not_supported` or null.
+  A rule past its end date has the status `expired`, also in the `status` filter.
+- `DELETE /{id}` revokes the rule; it stops applying with the next request.
+
+Rules decide in the document and collection routes, too: `GET /documents/{id}/download` checks the
+action `export`, the metadata routes of a document check `view`,
+`GET /admin/metadata/filter-documents` and `GET /collections/{id}/documents` leave out documents the
+caller may not see (`total` of the latter still counts all documents), and
+`GET /connectors/available` leaves out blocked sources.
 
 ### GET `/admin/audit-logs`
 
@@ -3594,6 +3900,69 @@ Downloads the export artifact or import report for a completed/validated job.
 Cross-organization downloads return `404`, and unavailable or expired artifacts
 return `409`.
 
+### Full organization export and import (1.7.0, R17-09)
+
+Additive routes under `/admin/portability`; the F186 routes and shapes above are unchanged
+(job responses only gain optional fields: `kind`, `stage`, `progress`, `cancel_requested_at`,
+`archive_sha256`, `format_version`, `target_organization_id`; `kind` is `metadata_v1` for F186
+jobs). Errors use `detail: {"code", "message", ...}`; passphrases never appear in responses,
+logs or audit rows.
+
+Access: the owner only. The permissions `organization_data:export` and
+`organization_data:import` are owner-only: custom roles, API keys and service accounts cannot
+hold them and are refused (`403`).
+
+- `POST /exports` with `{"kind": "full", "passphrase", "options"?}` (`options`: `strict`,
+  `freeze`, `include_objects`, `include_vectors`, `include_graph`,
+  `exclude_evaluation_results`, `date_from`, `date_to`, `date_scopes`). Needs the owner, the
+  feature flag `organization_full_export` (default off, `403 feature_disabled`), a fresh
+  re-authentication (`X-Rudix-Reauth` from `POST /auth/reauthenticate`, or the MFA step-up
+  header; `403 reauth_required`) and is rate limited per organization
+  (`RATE_LIMIT_PORTABILITY_REQUESTS`, `429`). The passphrase needs at least
+  `PORTABILITY_MIN_PASSPHRASE_LENGTH` characters (`422 passphrase_invalid`); the body checks
+  (passphrase, date range) run before the single-use token is consumed, so a `422` never uses
+  it up. The audit rows carry `step_up: true`. Upload chunk requests have their own per
+  organization limit (`RATE_LIMIT_PORTABILITY_CHUNK_REQUESTS`, default 600). Validation
+  errors never echo the passphrase. `201` with the
+  job; `409 job_already_running` (with `job_id`) while another job of the organization runs;
+  `503 queue_unavailable` when the task could not be queued.
+- `GET /jobs`, `GET /jobs/{job_id}`: status, `stage` and `progress` of the worker.
+- `GET /exports/{job_id}/download`: proxied archive download (`application/octet-stream`),
+  `Range` supported (`206`, `416` with `Content-Range: bytes */size`). `409` until completed,
+  `410 archive_expired`, `404` for another organization's job. Audited.
+- `POST /jobs/{job_id}/cancel`: sets `cancel_requested_at` for a queued or running job
+  (`202`, `409 job_not_cancellable`).
+
+Import routes exist only while `ORG_IMPORT_API_ENABLED=true` (default false, else `404`) and
+need the owner. The import always creates a NEW organization; its members and owner come from
+the archive (matched by email, adjustable with `mapping`). Existing platform users are
+enrolled only when listed in `allow_existing`, never as owner. The operator CLI
+(`backend/scripts/org_export.py`, `org_import.py`) works without the API.
+
+- `POST /imports/uploads` `{"total_size"}` -> `201` upload status (`job_id`, `received`,
+  `total`, `complete`, `sha256`, `max_chunk_bytes`, `min_part_bytes`).
+- `PUT` or `POST /imports/{job_id}/chunks?offset=N` with a raw `application/octet-stream`
+  body: `409 upload_offset_mismatch` with `expected_offset`; `413 upload_too_large`;
+  `422 upload_chunk_invalid` (parts below `min_part_bytes` except the last).
+- `POST /imports/{job_id}/finalize` `{"total_size", "sha256"}`; a checksum mismatch resets the
+  upload (`422 upload_checksum_mismatch`).
+- `POST /imports/{job_id}/validate` `{"passphrase"}` -> `202` (`409 import_not_validatable`).
+- `GET /imports/{job_id}` -> `{job, upload, report}`. The report is the owner view: no member
+  addresses, no id collision counts, no domain conflict names.
+- `POST /imports/{job_id}/apply` `{"passphrase", "mapping"?, "allow_existing"?,
+  "send_set_password_emails"?}` -> `202`; `409 import_not_applicable` unless the job is
+  validated (or a failed apply with a checkpoint, which resumes); `422 mapping_invalid`.
+
+Job views gain `download_available` (a completed, unexpired full export) and
+`parameters.apply` (`send_set_password_emails`, `mapped_members`) for import jobs. Archive
+format, the operator CLI, and troubleshooting by error code are in
+`docs/38_ORGANIZATION_EXPORT_IMPORT.md`.
+
+Audit actions: `organization_data.export.requested`, `.export.downloaded`,
+`.import.upload_started`, `.import.upload_finalized`, `.import.validate_requested`,
+`.import.apply_requested`, `.import.rolled_back`, `.job.cancel_requested`, `.job.failed`
+(actor, sizes, counts, archive checksum, `surface` api or cli; no content).
+
 ### GET `/admin/governance`
 
 Returns organization-scoped governance policy for agent and MCP controls.
@@ -3626,11 +3995,61 @@ organization-scoped:
 - `POST /connectors/oauth/callback`: validates state, exchanges the code through
   the provider token endpoint, stores encrypted credentials, and returns safe
   connection metadata only.
+- `POST /connectors/key/connect` (connector rate limit) with `provider_key`, `credentials`, and
+  optionally `config`, `display_name`, `collection_id`: connects a source that takes a key instead of
+  an OAuth sign-in. `sign_in` of `GET /connectors/providers` names the `credentials` it wants. The key
+  is tried at the source once and stored encrypted. 201 with the connection, never with a value.
+- `PUT /connectors/{connection_id}/key` (connector rate limit) with `credentials`: replaces the key;
+  settings, schedule, and documents stay, and the next sync is a full pass.
+- Both answer an error with `code` and `message`: 422 `fields_not_valid`, `settings_not_valid`,
+  `no_key_sign_in`, `key_refused`, `key_not_allowed`, `key_check_failed`; 404 `provider_not_found`,
+  `connection_not_found`, `collection_not_found`; 429 `source_busy`; 502 `source_unavailable`.
+- `POST /connectors/connections` refuses these sources with 400: its `config` is not encrypted.
 - `POST /connectors/{connection_id}/refresh`: refreshes expired OAuth tokens
   through the shared lifecycle service and records safe audit metadata.
+- `GET /connectors/{connection_id}/setup` (owner/admin): the settings with their step (`connect`,
+  `choose`, `advanced`), JSON schema definition, and current value, what is `missing`, and the
+  permission review's `warnings`. 404 when nobody is signed in.
+- `PUT /connectors/{connection_id}/setup` (owner/admin) with `{"settings": {...}}`: stores the given
+  settings, confirms the permission review, and, once nothing is missing, starts a full sync
+  (`sync_run_id`; null when a sync already runs, the next one is then a full pass). 422 for an
+  unknown or wrong setting, or for an address that needs a new sign-in.
+- `GET /connectors/{connection_id}/sources` (owner/admin; `query`, `cursor`, `page_size` up to 200):
+  what can be chosen. 409 when signing in again or more rights are needed, 429 with `Retry-After`
+  when the source is busy, 502 when it does not answer.
+- `POST /connectors/{connection_id}/check` (owner/admin, connector rate limit): signs in with the
+  stored credential, lists one page, and reads one item. Answers `ok` and `steps` (`sign_in`, `list`,
+  `read`), each with `status` (`ok`, `failed`, `skipped`), `code`, and one plain `message`. A step
+  ends after `CONNECTOR_CHECK_TIMEOUT_SECONDS`; steps after a failed one are skipped. Nothing is
+  stored except a renewed token, and no title, text, or token is returned. `404` for a connection
+  of another organization.
+- `GET /connectors/{connection_id}/source-access` (owner/admin): the source access policy,
+  documents by access mode, people and groups with how many match a member, the oldest group
+  read, and per member (`limit` up to 100, `offset`) how many documents the source shows them.
+  `offers_links` and `people_linked` say whether members can link their own account and how many did.
+- `PUT /connectors/{connection_id}/source-access` (owner/admin) with
+  `{"policy": "record_only" | "enforced" | "open"}`: changes the policy and is audited. A
+  connection of another organization answers `404`.
+- `GET /connectors/account-links` (any member): the connected sources where the caller linked their
+  own account or can (only sources they may see): `linked_at`, `matched_by_email`, `can_link`; `sees_everything` for owners and
+  admins. Nothing about other people.
+- `POST /connectors/{connection_id}/account-link` (any member): `authorization_url` and `expires_at`
+  of a sign-in at the provider. The provider returns to `/connectors/oauth/callback`, which hands the
+  result to the profile page.
+- `POST /connectors/account-links/complete` with `state` and `code`: finishes the sign-in; only the
+  member who started it can. Answers `connection_id`. `not_needed` also means that the account is the one a
+  connection uses.
+- `DELETE /connectors/{connection_id}/account-link`: removes the caller's link (204, also when there
+  is none).
+- These four use the connector rate limit and refuse API keys and service accounts (403). Errors have
+  a `code`: 404 `connection_not_found`; 400 `invalid_state`, `sign_in_cancelled`, `sign_in_failed`;
+  409 `not_offered`, `not_needed`, `already_linked`, `account_not_usable`, `account_taken`; 429
+  `source_busy`; 502 `source_unavailable`.
 - `POST /connectors/{connection_id}/disconnect`: revokes remote tokens when the
   provider supports revocation, marks the local credential revoked, disables
-  connector sync jobs, and writes an audit event.
+  connector sync jobs, and writes an audit event. A provider that does not answer
+  no longer stops this: the answer then has `remote_revoke_failed: true`, and an
+  admin should remove the access in the provider's own settings.
 - `GET /connectors/{connection_id}/diagnostics`: returns status, scopes,
   credential version, expiry, fingerprint, and sanitized metadata only.
 - `POST /connectors/{connection_id}/sync-jobs`, `PATCH /connectors/{connection_id}/sync-jobs/{job_id}`, `POST /connectors/{connection_id}/sync/now`, and `POST /connectors/sync-runs/{run_id}/cancel` are owner/admin-only and rate-limited with connector-specific throttles.
@@ -3638,7 +4057,13 @@ organization-scoped:
   original cursor snapshot, respects connector rate limits and permission checks,
   and returns the same safe sync-queue response shape as a manual trigger.
 - `GET /connectors/{connection_id}` includes source permission snapshots so the UI can surface access-review hooks without exposing raw credentials.
-- Connector sync run responses (`GET /connectors/sync-runs/{run_id}`, `GET /connectors/{connection_id}/sync-runs`, `POST /connectors/sync-runs/{run_id}/cancel`) carry the additive 0.6.0 fields `checkpoint_at` (ISO timestamp of the last committed page, or `null`) and `pages_committed` (integer, default `0`). Both stay set on cancelled and interrupted runs. A run can stay `running` with no progress while it waits for a provider Retry-After; it is not failed for a rate limit (R06-11).
+- Connector sync run responses (`GET /connectors/sync-runs/{run_id}`, `GET /connectors/{connection_id}/sync-runs`, `POST /connectors/sync-runs/{run_id}/cancel`) carry the additive 0.6.0 fields `checkpoint_at` (ISO timestamp of the last committed page, or `null`) and `pages_committed` (integer, default `0`). Both stay set on cancelled and interrupted runs. A run can stay `running` while it waits for a provider Retry-After.
+- The same responses carry `progress`: `state` (`queued`, `waiting_for_other_syncs`, `syncing`,
+  `waiting_for_source`, `retrying`, `confirming`, `interrupted`, `completed`, `failed`, `cancelled`),
+  one plain English `message`, `items_seen`, `items_skipped` (left out or not readable),
+  `deletions_held` (missing items kept until a second full pass), `last_progress_at`, `resume_at`,
+  `attempt` and `max_attempts`, `reason_code`, and `next_step`. `trigger_type` can be `confirm`: the
+  second full pass before many items are removed.
 - Connector sync completion and failure paths emit audit-safe lifecycle events for start, success, failure, source selection, and permission changes.
 
 Safe-output guarantees:
@@ -3784,6 +4209,19 @@ Errors (`detail` is the code): `422` `embeddings_not_supported` (Anthropic),
 allowed platform key for the provider), `change_in_progress` (a concurrent switch). The
 re-embed job runs on the reindex queue; the current index serves queries until it completes
 (docs/03 "Organization embedding generations").
+
+### /model-provider-settings: token profile
+
+`PATCH /model-provider-settings` (owner or admin) accepts `token_profile`: `standard`,
+`balanced`, `economy`, or `inherit` (back to the deployment's `TOKEN_PROFILE`); anything else is
+`422`. Settings responses return `token_profile` (`null` when inherited). The change is written
+to the audit log and applies from the next question, agent run, or extraction.
+`GET /model-provider-settings/effective-policy` adds:
+
+- `token_profile`: the profile in force;
+- `token_settings`: every setting a profile covers, with its effective value;
+- `token_settings_held_by_deployment`: settings the profile would change but the deployment
+  sets explicitly (docs/03, "Token profiles").
 
 ### /model-credentials: organization model keys
 
@@ -4082,6 +4520,149 @@ Responses: `204` accepted; `404` disabled; `422` invalid body; `429` more than
 and `RATE_LIMIT_REDIS_FAILURE_MODE` behaviour as the contact form: `closed` answers `503` when
 Redis is unavailable, `open` lets the request through). Metrics and dashboards:
 `docs/12_EVALUATION_AND_MONITORING.md` "Frontend Web Vitals (R07-11)".
+
+## AI Protect (1.9.0)
+
+Security review of assistant and agent activity: scope labels, detection policies, and issues
+with a timeline. Collection of activity is off until the feature flag `ai_security_monitoring`
+is on; the routes work either way. Errors use `detail: {"code", "message"}`. A record of another
+organization answers `404`, like a missing one. No API key, service account, or MCP client can
+hold these permissions.
+
+| Method and path | Permission | Purpose |
+|---|---|---|
+| `GET /ai-security/issues` | `ai_security:view` | Issues, newest activity first. Filters `status`, `severity` (both repeatable), `threat_type`, `policy_id`, `source` (`assistant`, `agent`, `mcp`), `seen_from`, `seen_to`; keyset `cursor`, `limit` 1 to 100 |
+| `GET /ai-security/issues/{id}` | `ai_security:view` | Detail with the actor's name, `agent_run_id`, documents, counts, notes; audited |
+| `GET /ai-security/issues/{id}/timeline` | `ai_security:view` | Steps, oldest first; keyset `cursor`, `limit` 1 to 50. `include_content=true` also needs `ai_security:view_content` and is audited |
+| `PATCH /ai-security/issues/{id}` | `ai_security:manage` | `status`, `severity`, `assignee_user_id`, `resolution_note`; only the fields sent change, and an empty body is `422`. The answer is the detail, so it is audited like one |
+| `POST /ai-security/issues/{id}/notes` | `ai_security:manage` | Add a triage note |
+| `GET /ai-security/policies` | `ai_security:view` | All policies, the detectors with their threshold schema and the `actions` each can take, and `inline_guard_enabled` |
+| `POST /ai-security/policies` | `ai_security:manage` | Create a policy |
+| `PUT /ai-security/policies/{id}` | `ai_security:manage` | Replace a policy; `version` is the version the change is based on (`409 policy_changed` when it is old) |
+| `GET, PUT /ai-security/settings` | view, manage | Retention days of events and issues; `null` returns to the default. `show_monitoring_notice` (default true); `PUT` replaces all three |
+| `GET /ai-security/notice` | any member | `show`: monitoring is on and the notice is not switched off; `event_retention_days` |
+| `GET /ai-security/insights/trends` | `ai_security:view` | Issues by the day they were opened and by `threat_type` |
+| `GET /ai-security/insights/topics` | `ai_security:view` | Restricted topics in answers and outgoing content by day and confidence (`high`, `medium`), and the 20 most frequent topics |
+| `GET /ai-security/insights/agents` | `ai_security:view` | Issues by `source` with the policies each violated |
+| `GET, POST /data-scopes`, `GET, PUT /data-scopes/{id}` | view, manage | Scope labels, their connector sources, and metadata rules |
+| `GET, PUT /collections/{id}/scope-labels` | view, manage | Labels of a collection |
+
+- Insights cover the last `days` days (7 to 365, default 30), today included, in UTC. Every
+  answer has `first_day`, `last_day`, `total`, and `days_without_data`. A day with `state:
+  "no_data"` was not watched, and its counts are `null`; a zero means that nothing was found. An
+  answer about two topics counts once for each. `agent_id` is always `null`, because agents are
+  not records of their own yet. A `name` is `null` when the policy or topic is gone.
+- The list never names a person: `actor_label` is a pseudonym that is stable inside the
+  organization. The list has no `agent_run_id`, because a run names its user to anyone who may
+  open agent runs. `assignee` is a name, because the assignee is a reviewer.
+- Documents are listed by title only when the caller may open them. The others are counted in
+  `hidden_resource_count`.
+- Timeline steps hold no text. With `include_content=true`, `content` carries the prompt, the
+  answer, or the tool arguments and output, redacted and cut to 2000 characters per field.
+- `available: false` marks a step whose event is past its retention.
+- Actions are `record`, `alert`, `require_approval`, and `block`. The last two need the flag
+  `ai_security_inline_guard` and a detector that can judge one action before it happens (every
+  one except `data_harvesting`); else `422 action_unavailable`. A policy that already has such an
+  action can still be changed or switched off while the flag is off.
+- Other codes: `422 invalid_thresholds`, `agents_not_listable`, `assignee_not_found`;
+  `409 policy_exists`, `policy_limit`, `note_limit`, `issue_superseded` (a newer unresolved issue
+  exists for the same activity).
+
+Webhook event `ai_security.issue_opened` (Admin, Webhooks): `data` holds `issue_id`, `detector`,
+`threat_type`, `severity`, and `opened_at`. It is sent at least once, with the same
+`X-Rudix-Delivery-ID` on a repeat. Failed deliveries follow the webhook's retry policy (at most
+5 attempts).
+
+**Signature.** A webhook answers `is_signed`. When it is true, every delivery and every test has
+`X-Rudix-Signature-256: sha256=<hex>`, the HMAC-SHA256 of `{X-Rudix-Timestamp}.{raw body}` with
+the signing secret. Compare it in constant time and refuse an old timestamp. A webhook created
+before 1.9.0, imported, or created while `MODEL_CREDENTIAL_ENCRYPTION_KEYS` is empty has
+`is_signed: false` and no such header until `POST /admin/webhooks/{id}/rotate-secret` is called
+with a key ring configured. Treat an unsigned event as a hint and read the issue through the API.
+
+### Content detectors
+
+A detector finds something in text: personal data, a pattern, words, or a topic. Data scans, the
+restricted topics of answers, and the checks before content leaves Rudix use the same detectors.
+Permissions are `ai_security:view` to read and `ai_security:manage` for the rest.
+
+| Method and path | Purpose |
+|---|---|
+| `GET /content-detectors` | `items`: `id`, `kind`, `name`, `config`, `enabled`, `blocks_answers`, `version`, times. The built-in one is created on first use |
+| `POST /content-detectors` | Create (`201`). `converted_from_blocked_topic` names an entry of `blocked_topics` of the AI response policy; the entry itself stays |
+| `PUT /content-detectors/{id}` | Replace; `version` is the version the change is based on (`409 detector_changed`). The kind never changes |
+| `POST /content-detectors/{id}/test` | Run it on `text` (at most 20,000 characters). Answers `matched`, `count`, `confidence`, `categories`, `error`; never the matched text, and nothing is stored |
+
+| Kind | `config` | Matches |
+|---|---|---|
+| `builtin_pii` | empty | The patterns of the DLP scan: email address, US phone number, SSN, credit card, IBAN |
+| `regex` | `pattern`, `ignore_case`, 1 to 20 `positive_examples` and `negative_examples` | Tried on the examples in a thread before it is saved; a pattern that is too slow or fails an example is `422` |
+| `keywords` | `terms` (1 to 200), `min_count`, `within_words` | Case, Unicode form, invisible characters, and Arabic and Persian letter variants do not matter. In scripts without spaces, and in Korean, a term matches inside a word |
+| `topic` | `description`, 3 to 20 `examples` | By meaning. `blocks_answers` keeps the topic out of answers |
+
+- A topic match is `high` or `medium`. `medium` is confirmed by the organization's utility model.
+  The similarity thresholds are not tuned: the replay set of 1.9.0 may not call a real model.
+- With `blocks_answers` and `ai_security_inline_guard` on, the question, the selected context, and
+  the answer are checked in the chat and in agent answers. A match gives the refusal message of
+  the AI response policy. A text that could not be checked is withheld with "could not be
+  checked, try again" and is not cached; `AI_SECURITY_TOPIC_UNCHECKED_ACTION=allow` lets it pass.
+- Codes: `422 invalid_config`, `invalid_pattern`, `pattern_test_failed`, `pattern_too_slow`,
+  `blocks_answers_needs_topic`, `blocked_topic_not_found`,
+  `builtin_detector`; `409 detector_exists`, `detector_limit`; `404 detector_not_found`.
+
+### Data scans
+
+Policies say what happens to a document in which detectors find something. They apply while the
+flag `data_scan_policies_v2` is on, in addition to the `DLP_*` settings of the installation: the
+stricter action wins, so a policy never weakens them.
+
+| Method and path | Purpose |
+|---|---|
+| `GET /data-scan/policies` | `items`, and `enforced`: whether the flag is on |
+| `POST, PUT /data-scan/policies` | `name`, `enabled`, `detector_ids`, `scope` (`all`, `collections` with `collection_ids`, `connector_sources` with `source_ids`), `action`, `min_findings`, `min_confidence`; `PUT .../{id}` also `version`. A change starts a rescan |
+| `GET /data-scan/findings` | Filters `status`, `detector_id`, `document_id`, `confidence`, `over_shared`; keyset `cursor`, `limit` 1 to 100. Counts and places (page, chunk), never the matched text. `document_name` is null when the caller may not open the document |
+| `PATCH /data-scan/findings/{id}` | `status` `open` or `accepted`. Policies ignore an accepted finding until it grows. `remediated` is set by a scan that finds nothing any more |
+| `GET /data-scan/insights` | Coverage, restricted and over-shared documents, open findings by detector and by the 20 most affected collections, the running rescan. `documents_failed`: documents the last complete rescan could not scan to the end, null before the first one |
+| `POST /data-scan/rescan` | Scan every document with stored text again (`202`). Needs `Idempotency-Key`; the same key returns the same run. `409 rescan_running`, `data_scan_disabled` |
+
+- Actions, from weak to strong: `allow`, `warn`, `restrict_from_ai`, `quarantine`, `reject`; the
+  strongest one wins. With `restrict_from_ai` people who may open the document still find and
+  read it, and the assistant and agents never do, also after the flag is turned off.
+- A rescan does not quarantine or reject a document that is in use: it restricts it and records
+  `warn`. It passes over a document that ended its worker three times. `documents_failed` counts
+  these and the documents that could not be scanned to the end; `documents_scanned` includes them.
+- A rescan covers indexed documents, and `failed`, `quarantined`, and `blocked` ones with stored
+  text, because the assistant may still read the text from before a failed reindex. For those it
+  may restrict the document and open or raise a finding. It never lifts a restriction, ends a
+  finding, touches an accepted one, or changes the status. The next ingestion that succeeds does.
+- A new version of a document is scanned before it is indexed. A restriction that the new text
+  does not need ends when the new text replaces the old one, not before.
+- A document that joins or leaves a collection is scanned again when a policy covers
+  collections. More than 50 documents at once start one rescan of the organization.
+- A document that could not be scanned completely does not count as scanned, and its restriction
+  is not lifted.
+
+### Checks before content leaves Rudix
+
+With `ai_security_inline_guard` on, a policy with `require_approval` or `block` is asked before
+content leaves: a bot answer, an answer, chat, or trace link, a webhook that carries content, a
+tool with side effects, and every tool of an external MCP server, also one that only reads.
+
+| Exit | Refused | Not checked in time, with a `block` policy |
+|---|---|---|
+| `POST` of an answer, chat, or trace share | `403` `content_blocked` or `content_needs_approval` | `503 content_unchecked` |
+| Bot answer | The reply says so; `error.code` as above | the same with `content_unchecked` |
+| Webhook delivery | `failed`, no retry | retried under the retry policy |
+| Agent tool, inside Rudix | `authorization_failed`; `require_approval` waits for an approval | runs, recorded as not checked |
+| Agent tool of an external MCP server | the same | `tool_unavailable`, may be retried |
+
+- `detail` is `{"code", "message"}`; it names no policy and repeats no text.
+- An approval covers exactly the arguments that were checked. Other arguments need another one.
+- `POST /agent/runs/{id}/trace/share` answers `409 run_not_finished` while the guard is on and
+  the run still works. A chat link made with the guard on shows the messages that existed then.
+  One from before shows no message from after the organization switched the guard on; when it is
+  on by the installation's default, the first visit sets the limit.
+- Object keys count as content. A number counts as a card number only with a valid check digit.
 
 ## Status codes
 

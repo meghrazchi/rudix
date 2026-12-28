@@ -17,7 +17,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.application.graph.relation_events import request_relation_sync
 from app.models.document_version import DocumentVersion
-from app.models.enums import DocumentVersionChangeReason
+from app.models.enums import DocumentIngestionSource, DocumentVersionChangeReason
 
 if TYPE_CHECKING:
     from app.models.document import Document
@@ -128,6 +128,50 @@ async def mark_version_indexed(
         version.extraction_hash = extraction_hash
     version.status = document.status
     await db_session.flush()
+
+
+async def record_version_indexed(
+    db_session: AsyncSession,
+    *,
+    document: Document,
+    chunk_count: int | None,
+    embedding_model: str | None,
+    embedding_vector_dimension: int | None,
+    index_version: str | None,
+) -> None:
+    """Write when the document's current version was indexed (AU-01); the finalize stage calls
+    it in the commit that sets ``indexed``.
+
+    Repeating it changes nothing: a version keeps the time it was indexed first. A document
+    from before versions were kept gets its first one here.
+    """
+    found = await db_session.execute(
+        select(DocumentVersion).where(
+            DocumentVersion.document_id == document.id, DocumentVersion.is_current.is_(True)
+        )
+    )
+    version = found.scalars().first()
+    if version is None:
+        version = await create_document_version(
+            db_session, document=document, change_reason=_first_version_reason(document)
+        )
+    if version.indexed_at is not None:
+        return
+    await mark_version_indexed(
+        db_session,
+        version=version,
+        document=document,
+        chunk_count=chunk_count,
+        embedding_model=embedding_model,
+        embedding_vector_dimension=embedding_vector_dimension,
+        index_version=index_version,
+    )
+
+
+def _first_version_reason(document: Document) -> DocumentVersionChangeReason:
+    if document.ingestion_source == DocumentIngestionSource.connector.value:
+        return DocumentVersionChangeReason.connector_sync
+    return DocumentVersionChangeReason.initial_upload
 
 
 async def get_document_versions(

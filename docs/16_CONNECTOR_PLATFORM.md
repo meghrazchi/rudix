@@ -1,8 +1,8 @@
-# 16 — Connector Platform
+# 16 - Connector Platform
 
 ## Objective
 
-The connector platform gives Confluence, Google Drive, and future providers
+The connector platform gives [every connector](./CONNECTORS.md)
 one shared source model, lifecycle, ingestion handoff, and security boundary.
 Provider adapters are responsible for fetching and normalizing external data;
 RAG, document lifecycle, chat, and citation services consume provider-neutral
@@ -40,9 +40,8 @@ Each provider registers:
 - JSON object config schema
 - optional rate-limit and export-format descriptors
 
-The default registry includes Confluence and Google Drive. New providers
-can be registered by constructing a `ProviderRegistration` and calling
-`ProviderRegistry.register()` or `ConnectorPlatformService.register_provider()`.
+[Connectors](./CONNECTORS.md) lists the default registry. A new provider is a package that is found
+by itself, see [Building a connector](./39_BUILDING_A_CONNECTOR.md).
 
 ## Credential Vault and OAuth Lifecycle
 
@@ -60,6 +59,10 @@ Connector credentials are separated from normal connection metadata:
 - `ConnectorOAuthLifecycleService` owns OAuth state validation, callback handling,
   shared token refresh, revoke/disconnect, and safe diagnostics for all OAuth
   providers.
+- `KeySignInService` does the same for sources that take a key or token (`sign_in` of the
+  registration): it checks the declared fields, tries the key once within
+  `CONNECTOR_CHECK_TIMEOUT_SECONDS`, and stores it in the vault. There is nothing to refresh; a new
+  key is entered with "Reconnect".
 - `ConnectorCredentialVault` owns encryption/decryption and returns plaintext
   only to connector adapter code that is about to call the provider.
 
@@ -70,12 +73,7 @@ identifies the active key for future rotation. `CONNECTOR_OAUTH_CLIENTS` stores
 provider OAuth client metadata as a JSON array; config snapshots expose only
 presence booleans, never client secrets.
 
-Default least-privilege OAuth scope policy:
-
-| Provider | Required scopes | Optional/default refresh scopes |
-| --- | --- | --- |
-| Confluence | `read:confluence-content.all` | `read:confluence-space.summary`, `offline_access` |
-| Google Drive | `https://www.googleapis.com/auth/drive.readonly` | `https://www.googleapis.com/auth/drive.metadata.readonly` |
+The scopes of each provider are in its registration and on its page in `docs/connectors/`.
 
 Requested scopes must include required scopes and must be a subset of the
 provider allowlist. Unsupported broad scopes are rejected before an OAuth state
@@ -97,7 +95,7 @@ Adapters must emit `NormalizedExternalItem` records with:
 
 The same contract represents:
 
-- Confluence pages, comments, and attachments
+- Confluence pages and comments (comments are stored as items only, never as searchable documents)
 - Google Drive files and folders
 
 Comments and attachments must include `provider_parent_id`. Collection-visible
@@ -159,6 +157,25 @@ stale-run sweep), and `scope` (transaction scopes).
    deletes and permission revocations are tombstoned as they arrive. Completion writes
    `cursor_after`, `job.cursor_json`, and the success audit.
 
+   Some listings are no complete inventory (the search of Notion). Such an adapter sets
+   `listing_may_omit`: each missing item is read by id (`find_gone`), only what is gone is removed,
+   and the rest counts as seen. One run asks, those asked about longest ago first, until
+   `CONNECTOR_SYNC_MISSING_CHECKS_PER_RUN` items turned out to be still there; the others stay until
+   the next full pass. Items that are gone do not count, so a deleted table leaves in one run.
+
+   Before that, downloads that failed or had to wait are tried again (see below).
+
+**Waiting downloads.** An item whose download or ingestion failed keeps
+`external_items.ingest_pending_at` and counts `ingest_attempts`. The end of every run tries it
+again, up to `CONNECTOR_INGEST_MAX_ATTEMPTS` runs. When the provider refuses a download because of
+its rate limit or an expired sign-in, the page stores its items without more downloads and the end
+of the same run fetches them. A file that cannot be read is not tried again until it changes.
+
+**Full passes.** Change lists leave out some removals and permission changes, so a scheduled sync is
+a full pass every `CONNECTOR_SYNC_FULL_PASS_DAYS` days (default 7, 0 = never), after settings were
+changed, and when the adapter asks for one (`DeltaPage.full_pass_needed`). A job limited to one
+source only removes items of that source. A removed item that returns is ingested again.
+
 **Resume.** A `running` run with a checkpoint continues from `checkpoint_cursor` with its
 persisted counters: after a worker restart (broker redelivery, or the
 `connectors.sync.reap` sweep, which re-enqueues running runs with a stale heartbeat every
@@ -176,8 +193,18 @@ has done, frees the lease, and stops. Committed pages and the checkpoint stay.
 heartbeat at least every 15 seconds, and the same page is retried up to
 `CONNECTOR_SYNC_MAX_INLINE_RETRIES` times (default 5). A longer one (or exhausted retries)
 keeps the checkpoint, leaves the run `running` with no lease owner and `heartbeat_at` set to
-the resume time, and re-enqueues `connectors.sync.run` with `countdown = retry_after`. The
-run is not failed.
+the resume time, and re-enqueues `connectors.sync.run` with `countdown = retry_after` (at most
+`CONNECTOR_SYNC_MAX_WAIT_SECONDS`). Only `CONNECTOR_SYNC_MAX_DEFERRALS` waits in a row without
+progress fail the run.
+
+**No run stalls.** `pulse` writes the heartbeat beside the work and stops a run without a committed
+step for `CONNECTOR_SYNC_STALL_SECONDS`; `deadline` ends a provider call that takes too long;
+`paging` ends a listing that goes in circles; `errors` tells temporary from permanent errors by
+type; `releases` gives a run back with its checkpoint (rate limit, temporary error, used up task
+time) and counts tries without progress; `deletions` holds removals back when far too many items are
+missing until a second full pass confirms them; `status` puts all of it in one sentence. A bad item
+is undone with its savepoint, counted in `items_skipped`, and the page goes on. Limits:
+`docs/17_CONNECTOR_OPERATIONS_RUNBOOK.md`, "A sync makes no progress".
 
 **Caps.** `CONNECTOR_SYNC_MAX_CONCURRENT_PER_ORG` and
 `CONNECTOR_SYNC_MAX_CONCURRENT_PER_CONNECTION` (default 0, no cap) limit runs per
@@ -199,11 +226,8 @@ is deprecated; documents are dispatched through the outbox.
 
 Known limits: file downloads and the ingestion bridge (malware scan, object storage
 upload) still run inside the page transaction, as in 0.5, so a page of large files holds a
-database connection for the whole page. The heartbeat moves only when a page commits (and
-during Retry-After sleeps): a page that takes longer than `CONNECTOR_SYNC_STALE_SECONDS`
-is released by `connectors.sync.reap`, rolled back, and fetched again by the new owner.
-Keep `CONNECTOR_SYNC_PAGE_SIZE` small enough for file-heavy providers that a page commits
-well within that window. Real provider rate limits are a staging check.
+database connection for up to `CONNECTOR_SYNC_PAGE_DOWNLOAD_SECONDS`; the rest of its files follow at
+the end of the run, each in a transaction of its own. Real provider rate limits are a staging check.
 
 ## Observability and Rollout Controls
 
@@ -241,6 +265,35 @@ Confluence, Google Drive, and the fake provider used in CI.
 Provider-specific code must stay in connector adapters. Shared ingestion and
 chat services should depend only on `documents`, chunks, citations, and
 provider-neutral source references.
+
+## Setup
+
+An admin signs in, picks what to sync from a list, and saves. Everything else has a default.
+`GET /connectors/{id}/setup` sorts the settings into three steps: `connect` (the customer's own
+address, only for providers that need it), `choose` (`source_field`), and `advanced`. Saving with
+`PUT` also confirms the permission review, whose warnings the setup answer contains, and starts a
+full sync once nothing is missing. No sync starts before that. The address cannot be changed after
+signing in: the stored sign-in would go to another host.
+
+## Separate Customers
+
+- Every query names the organization and the connection, and row-level security backs that up.
+- Items an adapter returns for another organization or connection are dropped.
+- One adapter object serves all organizations, so it may keep data in memory only in
+  `sdk.memory.ScopedMemory`, whose keys start with the organization and connection.
+- `backend/tests/test_connector_registry_contract.py` checks this, and that setup asks for nothing
+  else, for every connector in the repository.
+
+## Source Access
+
+A connector can report who may open an item (`NormalizedExternalItem.access`) and who is in a
+group (`fetch_group_members`). The sync stores access in the page transaction, also for items whose
+text did not change, and reads the groups before the run completes, those read longest ago first. A
+short rate limit is waited for; after a long one the next sync goes on with the groups that are left.
+For a source that does not report every changed permission (`rechecks_access`), each incremental run
+also reads the access of `CONNECTOR_ACCESS_CHECKS_PER_RUN` (200) stored items again, longest unchecked
+first. An error ends these checks, not the run. `docs/22` describes how the
+policy of the connection enforces it, `docs/39` how a connector reports it.
 
 ## Security Boundaries
 

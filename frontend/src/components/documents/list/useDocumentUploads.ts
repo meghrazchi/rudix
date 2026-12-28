@@ -190,7 +190,7 @@ export function useDocumentUploads({
     })();
   }
 
-  function handlePageUploadDragOver(event: DragEvent<HTMLButtonElement>): void {
+  function handlePageUploadDragOver(event: DragEvent<HTMLElement>): void {
     event.preventDefault();
     event.stopPropagation();
     if (!capabilities.canUpload || isUploading) {
@@ -199,16 +199,18 @@ export function useDocumentUploads({
     setIsPageDropActive(true);
   }
 
-  function handlePageUploadDragLeave(
-    event: DragEvent<HTMLButtonElement>,
-  ): void {
+  function handlePageUploadDragLeave(event: DragEvent<HTMLElement>): void {
     event.preventDefault();
     event.stopPropagation();
+    // Moving over a child of the page is not leaving it.
+    if (event.currentTarget.contains(event.relatedTarget as Node | null)) {
+      return;
+    }
     setIsPageDropActive(false);
   }
 
   async function handlePageUploadDrop(
-    event: DragEvent<HTMLButtonElement>,
+    event: DragEvent<HTMLElement>,
   ): Promise<void> {
     event.preventDefault();
     event.stopPropagation();

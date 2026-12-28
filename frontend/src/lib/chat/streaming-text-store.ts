@@ -12,6 +12,11 @@
  * that never paint) the flush falls back to a 16 ms timer.
  */
 
+import type {
+  ChatCitationResponse,
+  SentenceSourceResponse,
+} from "@/lib/api/chat";
+
 export type StreamingTextSnapshot = {
   /** Text published to subscribers at the last flush. */
   readonly text: string;
@@ -20,15 +25,24 @@ export type StreamingTextSnapshot = {
    * is provisional: it may still be replaced by verification or policy.
    */
   readonly final: boolean;
+  /** Sent with the final text, so its numbers appear before the turn is saved. */
+  readonly sources: SentenceSourceResponse[] | null;
+  readonly citations: ChatCitationResponse[];
   /** Increments on every published change; useful for scroll side effects. */
   readonly version: number;
+};
+
+export type FinalAnswer = {
+  final: true;
+  sources?: SentenceSourceResponse[] | null;
+  citations?: ChatCitationResponse[];
 };
 
 export type StreamingTextStore = {
   /** Append a `generation.delta` increment. */
   append: (text: string) => void;
   /** Replace all streamed text (`generation.replace`, or the final answer). */
-  replace: (text: string, options?: { final?: boolean }) => void;
+  replace: (text: string, options?: FinalAnswer) => void;
   /** Clear text and the final flag; subscribers are notified synchronously. */
   reset: () => void;
   /** The live text, including writes not yet flushed to subscribers. */
@@ -45,9 +59,14 @@ export type FrameScheduler = {
 
 export const FALLBACK_FLUSH_MS = 16;
 
+// One list for every flush: a new one would render all closed blocks again.
+const NO_CITATIONS: ChatCitationResponse[] = [];
+
 const EMPTY_SNAPSHOT: StreamingTextSnapshot = Object.freeze({
   text: "",
   final: false,
+  sources: null,
+  citations: NO_CITATIONS,
   version: 0,
 });
 
@@ -78,15 +97,21 @@ export function createStreamingTextStore(
   scheduler: FrameScheduler = defaultFrameScheduler(),
 ): StreamingTextStore {
   let text = "";
-  let final = false;
+  let final: FinalAnswer | null = null;
   let snapshot: StreamingTextSnapshot = EMPTY_SNAPSHOT;
   let handle: unknown = null;
   const listeners = new Set<() => void>();
 
   const publish = () => {
     handle = null;
-    if (snapshot.text === text && snapshot.final === final) return;
-    snapshot = Object.freeze({ text, final, version: snapshot.version + 1 });
+    if (snapshot.text === text && snapshot.final === (final !== null)) return;
+    snapshot = Object.freeze({
+      text,
+      final: final !== null,
+      sources: final?.sources ?? null,
+      citations: final?.citations ?? NO_CITATIONS,
+      version: snapshot.version + 1,
+    });
     for (const listener of Array.from(listeners)) listener();
   };
 
@@ -109,13 +134,13 @@ export function createStreamingTextStore(
     },
     replace(next, options) {
       text = next;
-      if (options?.final) final = true;
+      if (options) final = options;
       scheduleFlush();
     },
     reset() {
       cancelFlush();
       text = "";
-      final = false;
+      final = null;
       publish();
     },
     getText: () => text,

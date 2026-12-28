@@ -156,12 +156,12 @@ export async function detectKnowledgeGaps(
 
 // ── Export ─────────────────────────────────────────────────────────────────────
 
-export function buildQueryAnalyticsExportUrl(
+/** CSV of the questions in the window, with the session of the caller. */
+export async function exportQueryAnalytics(
   query: QueryAnalyticsSummaryQuery = {},
-): string {
-  const params = new URLSearchParams();
-  if (query.from) params.set("from", query.from);
-  if (query.to) params.set("to", query.to);
-  const qs = params.toString();
-  return `/api/admin/query-analytics/export${qs ? `?${qs}` : ""}`;
+): Promise<Blob> {
+  return apiRequest<Blob>("/admin/query-analytics/export", {
+    query,
+    responseType: "blob",
+  });
 }

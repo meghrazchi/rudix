@@ -60,7 +60,6 @@ export function SiteBreadcrumb({
  */
 export function SiteSplitHero({
   id,
-  badge,
   title,
   description,
   actions,
@@ -69,7 +68,7 @@ export function SiteSplitHero({
   className = "",
 }: {
   id: string;
-  badge: string;
+  badge?: string;
   title: ReactNode;
   description: string;
   actions?: ReactNode;
@@ -105,13 +104,9 @@ export function SiteSplitHero({
             centered ? "mx-auto max-w-3xl text-center" : ""
           }`}
         >
-          <p className="border-site-border bg-site-surface text-site-ink-muted inline-flex items-center gap-2 rounded-full border px-3.5 py-1 text-xs font-medium">
-            <span className="bg-site-accent h-1.5 w-1.5 rounded-full" />
-            {badge}
-          </p>
           <h1
             id={id}
-            className="text-site-ink mt-6 text-4xl font-semibold tracking-[-0.03em] text-balance break-words hyphens-auto sm:text-5xl lg:hyphens-manual"
+            className="text-site-ink text-4xl font-semibold tracking-[-0.03em] text-balance break-words hyphens-auto sm:text-5xl lg:hyphens-manual"
           >
             {title}
           </h1>

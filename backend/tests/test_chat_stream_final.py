@@ -38,7 +38,11 @@ def _ctx(*, answer: str = "Final.", transport: str = "ws") -> Any:
         ids=SimpleNamespace(assistant_message_id=uuid4()),
         stream=StreamState(),
         generation=SimpleNamespace(
-            answer=answer, not_found=False, citations=[], drafting_started=False
+            answer=answer,
+            not_found=False,
+            citations=[],
+            source_ranges=None,
+            drafting_started=False,
         ),
         verification=SimpleNamespace(
             ai_policy_result=PolicyEvaluationResult(),

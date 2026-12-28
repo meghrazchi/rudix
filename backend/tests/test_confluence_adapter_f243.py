@@ -30,7 +30,7 @@ import pytest
 from app.domains.connectors.providers.confluence.adapter import (
     _ATLASSIAN_API_BASE,
     ConfluenceConnectorAdapter,
-    _build_cql,
+    _Body,
     _resolve_space_keys,
 )
 from app.domains.connectors.providers.confluence.normalizer import (
@@ -40,9 +40,11 @@ from app.domains.connectors.providers.confluence.normalizer import (
     normalize_comment,
     normalize_page,
 )
+from app.domains.connectors.providers.confluence.search import build_cql
 from app.domains.connectors.sdk.testing import run_adapter_contract_suite
 from app.domains.connectors.services.provider_adapter import (
     ConnectorAuthError,
+    ConnectorPermissionError,
     ConnectorProviderUnavailableError,
     ConnectorRateLimitError,
     ItemPage,
@@ -61,6 +63,7 @@ _SITE_URL = "https://mysite.atlassian.net"
 _API_BASE = f"{_ATLASSIAN_API_BASE}/{_CLOUD_ID}/wiki/rest/api"
 
 _BASE_CRED = {
+    "connection_scope": f"{_ORG_ID}:{_CONN_ID}",
     "auth_type": "oauth2",
     "access_token": "test-token-abc",
     "cloud_id": _CLOUD_ID,
@@ -109,6 +112,7 @@ _SAMPLE_PAGE = {
 _SAMPLE_COMMENT = {
     "id": "789012",
     "type": "comment",
+    "container": {"id": "123456", "type": "page", "title": "Getting Started Guide"},
     "title": "Re: Getting Started Guide",
     "status": "current",
     "body": {
@@ -459,32 +463,31 @@ def test_normalize_attachment_download_url_fallback() -> None:
 
 
 def test_build_cql_no_filters() -> None:
-    cql = _build_cql(None, None)
+    cql = build_cql(None, None)
     assert 'type = "page"' in cql
     assert "ORDER BY lastModified ASC" in cql
     assert "space.key" not in cql
 
 
 def test_build_cql_single_space() -> None:
-    cql = _build_cql(["DOCS"], None)
+    cql = build_cql(["DOCS"], None)
     assert '"DOCS"' in cql
     assert "space.key in" in cql
 
 
 def test_build_cql_multiple_spaces() -> None:
-    cql = _build_cql(["DOCS", "ENG"], None)
+    cql = build_cql(["DOCS", "ENG"], None)
     assert '"DOCS"' in cql
     assert '"ENG"' in cql
 
 
 def test_build_cql_with_since() -> None:
-    cql = _build_cql(["DOCS"], None, since="2024-01-01T00:00:00+00:00")
-    assert "lastModified >= " in cql
-    assert "2024-01-01T00:00:00+00:00" in cql
+    cql = build_cql(["DOCS"], None, since="2024-01-01T00:00:00+00:00")
+    assert 'lastModified >= "2023-12-31 00:00"' in cql
 
 
 def test_build_cql_with_extra_filter() -> None:
-    cql = _build_cql(["DOCS"], 'label = "docs"')
+    cql = build_cql(["DOCS"], 'label = "docs"')
     assert 'label = "docs"' in cql
 
 
@@ -553,8 +556,9 @@ async def test_list_items_empty_result() -> None:
         )
 
     assert page.items == []
-    assert not page.has_more
-    assert page.next_cursor is None
+    # One more, empty page follows: its cursor is where the next delta starts.
+    assert page.has_more
+    assert set(page.next_cursor or {}) == {"since", "scope"}
 
 
 @pytest.mark.asyncio
@@ -565,7 +569,7 @@ async def test_list_items_pagination_has_more() -> None:
         "start": 0,
         "limit": 2,
         "size": 2,
-        "_links": {"next": "/wiki/rest/api/content/search?cql=...&start=2"},
+        "_links": {"next": "/wiki/rest/api/content/search?cql=...&cursor=abc"},
     }
     mock_response = _make_httpx_response(page1_data)
 
@@ -584,7 +588,7 @@ async def test_list_items_pagination_has_more() -> None:
 
     assert page.has_more
     assert page.next_cursor is not None
-    assert page.next_cursor["start"] == 2
+    assert page.next_cursor["cursor"] == "abc"
 
 
 @pytest.mark.asyncio
@@ -669,16 +673,16 @@ async def test_list_items_uses_api_atlassian_url() -> None:
 
 
 @pytest.mark.asyncio
-async def test_list_items_with_comments_fetches_comment_endpoint() -> None:
+async def test_list_items_with_comments_searches_them_after_the_pages() -> None:
     adapter = ConfluenceConnectorAdapter()
     search_resp = _make_httpx_response(_SEARCH_RESPONSE_SINGLE)
     comment_resp = _make_httpx_response(_COMMENT_RESPONSE)
 
-    urls_called: list[str] = []
+    queries: list[str] = []
 
     async def fake_get(url, *, params=None, headers=None):
-        urls_called.append(url)
-        if "comment" in url:
+        queries.append(params["cql"])
+        if "comment" in params["cql"]:
             return comment_resp
         return search_resp
 
@@ -690,20 +694,24 @@ async def test_list_items_with_comments_fetches_comment_endpoint() -> None:
         mock_client_cls.return_value = mock_client
 
         cred = {**_BASE_CRED, "include_comments": True}
-        page = await adapter.list_items(
-            organization_id=_ORG_ID,
-            connection_id=_CONN_ID,
-            external_source_id=None,
-            provider_source_id=None,
-            decrypted_credential=cred,
-            cursor={},
-            page_size=50,
-        )
+        items, cursor = [], {}
+        while cursor is not None:
+            page = await adapter.list_items(
+                organization_id=_ORG_ID,
+                connection_id=_CONN_ID,
+                external_source_id=None,
+                provider_source_id=None,
+                decrypted_credential=cred,
+                cursor=cursor,
+                page_size=50,
+            )
+            items += page.items
+            cursor = page.next_cursor
 
-    comment_items = [i for i in page.items if i.item_type == ExternalItemType.comment]
+    comment_items = [i for i in items if i.item_type == ExternalItemType.comment]
     assert len(comment_items) == 1
     assert comment_items[0].provider_parent_id == "123456"
-    assert any("comment" in u for u in urls_called)
+    assert len(queries) == 2
 
 
 @pytest.mark.asyncio
@@ -768,7 +776,7 @@ async def test_list_items_401_raises_auth_error() -> None:
 
 
 @pytest.mark.asyncio
-async def test_list_items_403_raises_auth_error() -> None:
+async def test_list_items_403_is_missing_access_not_a_broken_sign_in() -> None:
     adapter = ConfluenceConnectorAdapter()
     mock_response = _make_httpx_error_response(status=403)
 
@@ -779,7 +787,7 @@ async def test_list_items_403_raises_auth_error() -> None:
         mock_client.get = AsyncMock(return_value=mock_response)
         mock_client_cls.return_value = mock_client
 
-        with pytest.raises(ConnectorAuthError):
+        with pytest.raises(ConnectorPermissionError):
             await adapter.list_items(
                 organization_id=_ORG_ID,
                 connection_id=_CONN_ID,
@@ -924,7 +932,8 @@ async def test_delta_sync_uses_since_in_cql() -> None:
 
     assert "cql" in captured_params
     assert "lastModified >=" in captured_params["cql"]
-    assert "2024-06-01" in captured_params["cql"]
+    # A day further back, in a form that CQL knows: its dates have no time zone.
+    assert '"2024-05-31 00:00"' in captured_params["cql"]
 
 
 @pytest.mark.asyncio
@@ -1077,9 +1086,10 @@ async def test_confluence_adapter_passes_contract_suite() -> None:
 async def test_download_file_content_uses_cache_no_http_call() -> None:
     """Normal production path: body already in cache from list_items, no HTTP call."""
     adapter = ConfluenceConnectorAdapter()
-    adapter._page_body_cache["123456"] = (
-        "Welcome to the platform. Read carefully.",
-        "Getting Started Guide",
+    adapter._page_body_cache.put(
+        _BASE_CRED,
+        "123456",
+        _Body("Welcome to the platform. Read carefully.", "Getting Started Guide"),
     )
 
     http_called = False
@@ -1109,7 +1119,7 @@ async def test_download_file_content_uses_cache_no_http_call() -> None:
     assert "Getting Started Guide" in filename
     assert "Welcome to the platform" in content_bytes.decode("utf-8")
     # cache entry must be consumed
-    assert "123456" not in adapter._page_body_cache
+    assert adapter._page_body_cache.get(_BASE_CRED, "123456") is None
 
 
 @pytest.mark.asyncio
@@ -1126,7 +1136,7 @@ async def test_download_file_content_falls_back_to_http_on_cache_miss() -> None:
             }
         },
     }
-    mock_response = _make_httpx_response(page_response)
+    mock_response = _make_httpx_response({"results": [page_response]})
 
     with patch("httpx.AsyncClient") as mock_client_cls:
         mock_client = AsyncMock()
@@ -1170,10 +1180,14 @@ async def test_list_items_populates_page_body_cache() -> None:
             page_size=50,
         )
 
-    assert "123456" in adapter._page_body_cache
-    body_text, title = adapter._page_body_cache["123456"]
+    cached = adapter._page_body_cache.get(_BASE_CRED, "123456")
+    assert cached is not None
+    body_text, title, _ = cached
     assert "Welcome to the platform" in body_text
     assert title == "Getting Started Guide"
+    # Page IDs repeat between sites: another connection must not get this text.
+    other = {**_BASE_CRED, "connection_scope": "another-org:another-connection"}
+    assert adapter._page_body_cache.get(other, "123456") is None
 
 
 @pytest.mark.asyncio
@@ -1184,7 +1198,7 @@ async def test_download_file_content_empty_body_returns_none() -> None:
         "title": "Empty Page",
         "body": {"storage": {"value": "", "representation": "storage"}},
     }
-    mock_response = _make_httpx_response(page_response)
+    mock_response = _make_httpx_response({"results": [page_response]})
 
     with patch("httpx.AsyncClient") as mock_client_cls:
         mock_client = AsyncMock()

@@ -19,17 +19,16 @@ os.environ.setdefault(
 )
 os.environ.setdefault("QDRANT_URL", "http://localhost:6333")
 os.environ.setdefault("QDRANT_COLLECTION", "documents")
-os.environ.setdefault("MINIO_ENDPOINT", "http://localhost:9000")
-os.environ.setdefault("MINIO_ACCESS_KEY", "minioadmin")
-os.environ.setdefault("MINIO_SECRET_KEY", "minioadmin")
-os.environ.setdefault("MINIO_BUCKET", "documents")
+os.environ.setdefault("OBJECT_STORAGE_ENDPOINT", "http://localhost:9000")
+os.environ.setdefault("OBJECT_STORAGE_ACCESS_KEY", "storageadmin")
+os.environ.setdefault("OBJECT_STORAGE_SECRET_KEY", "storageadmin")
+os.environ.setdefault("OBJECT_STORAGE_BUCKET", "documents")
 os.environ.setdefault("RABBITMQ_URL", "amqp://admin:admin123@localhost:5672//")
 os.environ.setdefault("REDIS_URL", "redis://localhost:6379/0")
 os.environ.setdefault("OPENAI_API_KEY", "sk-test")
 os.environ.setdefault("AUTH_PROVIDER", "app")
 os.environ.setdefault("APP_AUTH_SECRET", "test-secret")
 
-import app.workers.email_tasks as email_tasks
 from app.auth.factory import get_auth_provider
 from app.auth.token_codec import create_app_access_token
 from app.core.config import AuthProvider, settings
@@ -45,6 +44,7 @@ from app.models.organization import Organization
 from app.models.organization_invitation import OrganizationInvitation
 from app.models.organization_member import OrganizationMember
 from app.models.user import User
+from tests.account_email_support import published  # noqa: F401
 
 BASE = "/api/v1/team/invitations"
 
@@ -65,13 +65,6 @@ async def client(monkeypatch: pytest.MonkeyPatch, db_session: AsyncSession) -> A
     async with AsyncClient(transport=ASGITransport(app=app), base_url="http://testserver") as c:
         yield c
     app.dependency_overrides.clear()
-
-
-@pytest.fixture
-def emails(monkeypatch: pytest.MonkeyPatch) -> list[dict[str, Any]]:
-    sent: list[dict[str, Any]] = []
-    monkeypatch.setattr(email_tasks, "dispatch_email", lambda **kw: sent.append(kw))
-    return sent
 
 
 async def _admin(
@@ -99,6 +92,13 @@ def _h(user: User, org: Organization) -> dict[str, str]:
     return {"Authorization": f"Bearer {token}", "X-Organization-ID": str(org.id)}
 
 
+async def _invited_user(db: AsyncSession, org: Organization, email: str) -> User:
+    user = User(organization_id=org.id, external_auth_id=f"invite::{uuid4()}", email=email)
+    db.add(user)
+    await db.commit()
+    return user
+
+
 async def _invitation(
     db: AsyncSession, org: Organization, **fields: Any
 ) -> tuple[str, OrganizationInvitation]:
@@ -120,7 +120,9 @@ async def _invitation(
 
 @pytest.mark.asyncio
 async def test_resend_is_rate_limited_after_a_recent_send(
-    client: AsyncClient, db_session: AsyncSession, emails: list[dict[str, Any]]
+    client: AsyncClient,
+    db_session: AsyncSession,
+    published: list[dict[str, Any]],  # noqa: F811
 ) -> None:
     admin, org = await _admin(db_session)
     _, inv = await _invitation(db_session, org, last_sent_at=datetime.now(UTC))
@@ -128,16 +130,19 @@ async def test_resend_is_rate_limited_after_a_recent_send(
     response = await client.post(f"{BASE}/{inv.id}/resend", headers=_h(admin, org))
     assert response.status_code == 429
     assert response.json()["detail"] == "Please wait before resending this invitation"
-    assert emails == []
+    assert published == []
     await db_session.refresh(inv)
     assert inv.resend_count == 0
 
 
 @pytest.mark.asyncio
 async def test_resend_sends_email_to_invitee_after_cooldown(
-    client: AsyncClient, db_session: AsyncSession, emails: list[dict[str, Any]]
+    client: AsyncClient,
+    db_session: AsyncSession,
+    published: list[dict[str, Any]],  # noqa: F811
 ) -> None:
     admin, org = await _admin(db_session)
+    invited = await _invited_user(db_session, org, "late@example.com")
     _, inv = await _invitation(
         db_session,
         org,
@@ -148,10 +153,9 @@ async def test_resend_sends_email_to_invitee_after_cooldown(
 
     response = await client.post(f"{BASE}/{inv.id}/resend", headers=_h(admin, org))
     assert response.status_code == 200, response.text
-    assert len(emails) == 1
-    assert emails[0]["recipient_email"] == "late@example.com"
-    assert emails[0]["event_type"] == "invite_received"
-    assert "accept-invite?token=" in emails[0]["template_context"]["accept_url"]
+    assert [call["kind"] for call in published] == ["invite"]
+    assert published[0]["user_id"] == str(invited.id)
+    assert published[0]["details"] == {"invitation_id": str(inv.id)}
     await db_session.refresh(inv)
     assert inv.token_hash != before
     assert inv.resend_count == 1
@@ -159,7 +163,9 @@ async def test_resend_sends_email_to_invitee_after_cooldown(
 
 @pytest.mark.asyncio
 async def test_resend_and_revoke_reject_unknown_foreign_and_closed_invitations(
-    client: AsyncClient, db_session: AsyncSession, emails: list[dict[str, Any]]
+    client: AsyncClient,
+    db_session: AsyncSession,
+    published: list[dict[str, Any]],  # noqa: F811
 ) -> None:
     admin, org = await _admin(db_session)
     _, other_org = await _admin(db_session)
@@ -179,7 +185,7 @@ async def test_resend_and_revoke_reject_unknown_foreign_and_closed_invitations(
     revoke_closed = await client.post(f"{BASE}/{revoked.id}/revoke", headers=_h(admin, org))
     assert revoke_closed.status_code == 409
     assert revoke_closed.json()["detail"] == "Invitation is already revoked"
-    assert emails == []
+    assert published == []
     await db_session.refresh(foreign)
     assert foreign.status == "pending"
 

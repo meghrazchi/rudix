@@ -205,7 +205,7 @@ def record_sso_session_scope_refusal(surface: SsoSessionScopeSurface) -> None:
 
 
 # B2-13: an administrator action on an identity whose home is another organisation, refused.
-TeamForeignIdentityAction = Literal["set_password"]
+TeamForeignIdentityAction = Literal["set_password", "deactivate", "reactivate"]
 
 TEAM_FOREIGN_IDENTITY_REFUSALS_TOTAL = Counter(
     "rudix_team_foreign_identity_refusals_total",

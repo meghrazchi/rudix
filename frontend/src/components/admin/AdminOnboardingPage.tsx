@@ -1,160 +1,107 @@
 "use client";
 
+import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useTranslations } from "next-intl";
 
+import { RelativeDate } from "@/components/admin/insights/RelativeDate";
+import { Section } from "@/components/admin/insights/Section";
+import { Button } from "@/components/ui/Button";
+import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
+import { SectionState } from "@/components/ui/SectionState";
+import { Switch } from "@/components/ui/Switch";
+import { getApiErrorMessage } from "@/lib/api/errors";
 import {
   getOnboardingConfig,
   patchOnboardingConfig,
   resetOnboarding,
+  type OnboardingConfig,
 } from "@/lib/api/onboarding";
 import { ONBOARDING_QUERY_KEY } from "@/lib/onboarding";
-import { getApiErrorMessage } from "@/lib/api/errors";
-import { LoadingState } from "@/components/states/LoadingState";
-import { ErrorState } from "@/components/states/ErrorState";
 
+/** Sample documents and the "Getting started" list for new people. */
 export function AdminOnboardingPage() {
+  const t = useTranslations("adminOnboarding");
   const queryClient = useQueryClient();
-
-  const configQuery = useQuery({
+  const [asking, setAsking] = useState(false);
+  const query = useQuery({
     queryKey: ONBOARDING_QUERY_KEY,
     queryFn: getOnboardingConfig,
   });
-
-  const patchMutation = useMutation({
-    mutationFn: patchOnboardingConfig,
-    onSuccess: (data) => {
-      queryClient.setQueryData(ONBOARDING_QUERY_KEY, data);
-    },
+  const store = (config: OnboardingConfig) =>
+    queryClient.setQueryData(ONBOARDING_QUERY_KEY, config);
+  const samples = useMutation({
+    mutationFn: (enabled: boolean) =>
+      patchOnboardingConfig({ sample_docs_enabled: enabled }),
+    onSuccess: store,
   });
-
-  const resetMutation = useMutation({
+  const reset = useMutation({
     mutationFn: resetOnboarding,
-    onSuccess: (data) => {
-      queryClient.setQueryData(ONBOARDING_QUERY_KEY, data);
+    onSuccess: (config) => {
+      store(config);
+      setAsking(false);
     },
   });
-
-  if (configQuery.isLoading) {
-    return <LoadingState />;
-  }
-
-  if (configQuery.isError) {
-    return (
-      <ErrorState
-        error={configQuery.error}
-        description={getApiErrorMessage(configQuery.error)}
-        onRetry={() => void configQuery.refetch()}
-      />
-    );
-  }
-
-  const config = configQuery.data!;
-  const resetAt = config.reset_at
-    ? new Date(config.reset_at).toLocaleString()
-    : null;
-
-  function handleToggleSampleDocs() {
-    patchMutation.mutate({
-      sample_docs_enabled: !config.sample_docs_enabled,
-    });
-  }
-
-  function handleReset() {
-    if (
-      !window.confirm(
-        "Reset onboarding for all users in this organization? They will see the Getting Started checklist again on next load.",
-      )
-    ) {
-      return;
-    }
-    resetMutation.mutate();
-  }
-
+  const config = query.data;
   return (
-    <div className="mx-auto max-w-2xl space-y-8 px-4 py-8">
-      <div>
-        <h1 className="text-xl font-bold text-[#2a2640]">
-          Onboarding Settings
-        </h1>
-        <p className="mt-1 text-sm text-[#6b6895]">
-          Control the Getting Started checklist and sample dataset for this
-          workspace.
-        </p>
-      </div>
-
-      {/* Sample dataset toggle */}
-      <section className="rounded-xl border border-[#e4e1f2] bg-white p-6">
-        <h2 className="mb-1 text-base font-semibold text-[#2a2640]">
-          Sample dataset
-        </h2>
-        <p className="mb-4 text-sm text-[#6b6895]">
-          When enabled, new users can load pre-indexed sample documents from the
-          Getting Started checklist without uploading files. Ideal for demo and
-          evaluation workspaces.
-        </p>
-        <div className="flex items-center gap-3">
-          <button
-            type="button"
-            role="switch"
-            aria-checked={config.sample_docs_enabled}
-            onClick={handleToggleSampleDocs}
-            disabled={patchMutation.isPending}
-            className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors focus-visible:ring-2 focus-visible:ring-[#3525cd] focus-visible:outline-none disabled:opacity-50 ${
-              config.sample_docs_enabled ? "bg-[#3525cd]" : "bg-[#d7d4e8]"
-            }`}
-          >
-            <span
-              className={`inline-block h-4 w-4 transform rounded-full bg-white shadow-sm transition-transform ${
-                config.sample_docs_enabled ? "translate-x-6" : "translate-x-1"
-              }`}
-            />
-          </button>
-          <span className="text-sm font-medium text-[#2a2640]">
-            {config.sample_docs_enabled ? "Enabled" : "Disabled"}
-          </span>
-          {patchMutation.isError ? (
-            <span className="text-xs text-rose-600">
-              {getApiErrorMessage(patchMutation.error)}
-            </span>
-          ) : null}
-        </div>
-      </section>
-
-      {/* Reset onboarding */}
-      <section className="rounded-xl border border-[#e4e1f2] bg-white p-6">
-        <h2 className="mb-1 text-base font-semibold text-[#2a2640]">
-          Reset onboarding
-        </h2>
-        <p className="mb-1 text-sm text-[#6b6895]">
-          Force all users in this organization to see the Getting Started
-          checklist again on their next page load — useful after onboarding a
-          new cohort or enabling new features.
-        </p>
-        {resetAt ? (
-          <p className="mb-4 text-xs text-[#8b88a0]">Last reset: {resetAt}</p>
+    <div className="px-4 py-6 lg:px-8">
+      <SectionState
+        isLoading={query.isPending}
+        error={query.error}
+        onRetry={() => void query.refetch()}
+      >
+        {config ? (
+          <div className="max-w-2xl space-y-8">
+            <div>
+              <Switch
+                label={t("samples.label")}
+                description={t("samples.description")}
+                checked={config.sample_docs_enabled}
+                disabled={samples.isPending}
+                onCheckedChange={(enabled) => samples.mutate(enabled)}
+              />
+              {samples.error ? (
+                <p role="alert" className="text-app-danger mt-2 text-sm">
+                  {getApiErrorMessage(samples.error)}
+                </p>
+              ) : null}
+            </div>
+            <Section
+              title={t("reset.title")}
+              description={t("reset.description")}
+            >
+              <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+                <Button onClick={() => setAsking(true)}>
+                  {t("reset.action")}
+                </Button>
+                <p role="status" className="text-app-ink-muted text-sm">
+                  {config.reset_at ? (
+                    <>
+                      {t("reset.last")} <RelativeDate value={config.reset_at} />
+                    </>
+                  ) : (
+                    t("reset.never")
+                  )}
+                </p>
+              </div>
+            </Section>
+          </div>
         ) : null}
-        <button
-          type="button"
-          onClick={handleReset}
-          disabled={resetMutation.isPending}
-          className="rounded-lg border border-[#d7d4e8] bg-white px-4 py-2 text-sm font-semibold text-[#3525cd] transition hover:bg-[#f5f3ff] disabled:cursor-not-allowed disabled:opacity-50"
-        >
-          {resetMutation.isPending
-            ? "Resetting…"
-            : "Reset onboarding for all users"}
-        </button>
-        {resetMutation.isError ? (
-          <p className="mt-2 text-xs text-rose-600">
-            {getApiErrorMessage(resetMutation.error)}
-          </p>
-        ) : null}
-        {resetMutation.isSuccess ? (
-          <p className="mt-2 text-xs text-emerald-600">
-            Onboarding reset successfully. Users will see the checklist on next
-            load.
-          </p>
-        ) : null}
-      </section>
+      </SectionState>
+      <ConfirmDialog
+        open={asking}
+        title={t("reset.confirmTitle")}
+        description={t("reset.confirmBody")}
+        confirmLabel={t("reset.action")}
+        destructive={false}
+        pending={reset.isPending}
+        error={reset.error ? getApiErrorMessage(reset.error) : null}
+        onConfirm={() => reset.mutate()}
+        onClose={() => {
+          setAsking(false);
+          reset.reset();
+        }}
+      />
     </div>
   );
 }

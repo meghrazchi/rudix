@@ -97,11 +97,6 @@ export const FLAG_LABELS: Record<FeatureFlagName, string> = {
   chat_tool_orchestration: "Chat tool orchestration",
 };
 
-/** Flags shown with an "experimental" tag (0.9.0 decision table, docs/03). */
-export const EXPERIMENTAL_FLAGS: ReadonlySet<string> = new Set([
-  "chat_tool_orchestration",
-]);
-
 export type FeatureFlagDetail = Served<Schemas["FeatureFlagDetail"]>;
 
 export type FeatureFlagsResponse = Served<Schemas["FeatureFlagsResponse"]>;

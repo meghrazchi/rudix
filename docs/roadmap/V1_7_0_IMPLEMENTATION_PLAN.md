@@ -1,10 +1,10 @@
-# v1.7.0 — Organization Export and Import: Implementation Plan
+# v1.7.0 - Organization Export and Import: Implementation Plan
 
 ## Metadata
 
 - `Owner`: Rudix maintainers
-- `Status`: Planned
-- `Last Updated`: 2026-12-02
+- `Status`: Implemented on `feat/v1.7.0-org-portability` (pending merge to `develop`; full export flag and import API off by default)
+- `Last Updated`: 2026-12-15
 - `Baseline`: `develop` at `852dcb93`
 - `Related Docs`: [V1_X_ROADMAP_OVERVIEW.md](./V1_X_ROADMAP_OVERVIEW.md),
   [../07_API_DESIGN.md](../07_API_DESIGN.md),
@@ -48,7 +48,7 @@ keeps its endpoints and artifact format working.
 | D13 Passwords and MFA | Not exported; imported users set a password through the reset email and re-enrol MFA | Export Argon2id hashes inside the encrypted archive |
 | D14 Vectors | Exported; reused when the target's embedding model, size, and distance match, otherwise re-embedded from the imported chunks | Always re-embed |
 | D15 Archive encryption | Required. Passphrase-derived key, existing AES-256-GCM stream format | Operator key file |
-| D16 Billing | Subscription and customer records are not exported; the target assigns a plan | — |
+| D16 Billing | Subscription and customer records are not exported; the target assigns a plan | - |
 
 ## 4. Archive format
 
@@ -97,7 +97,7 @@ One file, streamed in both directions, never held in memory.
 Merge order: R17-01 → R17-02 → R17-03 → (R17-04, R17-05, R17-06 in parallel) → R17-07 →
 R17-08 → R17-09 → R17-10 → R17-11 → R17-12.
 
-### R17-01 — Portability registry
+### R17-01 - Portability registry
 
 - `backend/app/domains/portability/registry.py`: one typed entry per table.
 
@@ -124,7 +124,7 @@ R17-08 → R17-09 → R17-10 → R17-11 → R17-12.
   explicitly nullable on import. A new table without an entry fails the build.
 - Generated reference `docs/api/PORTABILITY_COVERAGE.md` from the registry.
 
-### R17-02 — Archive library
+### R17-02 - Archive library
 
 - `backend/app/domains/portability/archive/`: streaming writer and reader, manifest schema
   (Pydantic), checksums, encryption, codec.
@@ -134,7 +134,7 @@ R17-08 → R17-09 → R17-10 → R17-11 → R17-12.
 - Tests: round trip, truncation, tampering, wrong passphrase, oversize entry, path traversal,
   malformed manifest; property-based tests for row encoding.
 
-### R17-03 — Job model and storage
+### R17-03 - Job model and storage
 
 - Additive migration on `workspace_portability_jobs`: `kind` (`metadata_v1`, `full`),
   `stage`, `progress` (JSON, per-stage counts), `archive_object_key`, `archive_sha256`,
@@ -149,7 +149,7 @@ R17-08 → R17-09 → R17-10 → R17-11 → R17-12.
 - New queue `portability` on the existing Celery workers; one running job per organization;
   settings for size caps, concurrency, and expiry under `backend/app/core/settings/`.
 
-### R17-04 — Export: relational data
+### R17-04 - Export: relational data
 
 - Rows are read in one repeatable-read, read-only transaction with the tenant bound, in
   keyset-paginated batches, from the read replica when one is configured. Snapshot time goes
@@ -160,7 +160,7 @@ R17-08 → R17-09 → R17-10 → R17-11 → R17-12.
   history; exclude evaluation results) are recorded in the manifest so the importer knows the
   archive is partial.
 
-### R17-05 — Export: files, vectors, graph
+### R17-05 - Export: files, vectors, graph
 
 - Files: every `documents.storage_object_key` and member avatar is streamed from object
   storage, hashed, and stored once. A missing or mismatching object is a reported warning,
@@ -173,7 +173,7 @@ R17-08 → R17-09 → R17-10 → R17-11 → R17-12.
   snapshot time is listed in `report.json`. A "freeze" option sets the organization to
   `read_only` (R17-03) for the export, for migrations that must be exact.
 
-### R17-06 — Import: validation and dry run
+### R17-06 - Import: validation and dry run
 
 - Stages: upload (resumable, chunked) → decrypt and verify checksums → validate → plan →
   report. Nothing is written to tenant tables in this stage.
@@ -185,7 +185,7 @@ R17-08 → R17-09 → R17-10 → R17-11 → R17-12.
 - The report states what will be created, skipped, re-issued, and re-embedded, and every
   action the owner must take afterwards.
 
-### R17-07 — Import: apply
+### R17-07 - Import: apply
 
 - Creates a new organization with `lifecycle_state = importing` (R17-03), invisible to logins and background
   schedulers until activation.
@@ -208,7 +208,7 @@ R17-08 → R17-09 → R17-10 → R17-11 → R17-12.
   graph count, a sample of citations resolving to chunks. Failure leaves the organization in
   `import_failed`; rollback is the existing organization deletion lifecycle (F143).
 
-### R17-08 — Identity mapping
+### R17-08 - Identity mapping
 
 - Members are matched to existing users on the target by normalized email; unmatched users
   are created with `password_state = unset` and no MFA, and receive the set-password email
@@ -220,7 +220,7 @@ R17-08 → R17-09 → R17-10 → R17-11 → R17-12.
 - No existing user on the target gains a role they did not have, except membership of the
   imported organization as listed in the report.
 
-### R17-09 — Access, API, and CLI
+### R17-09 - Access, API, and CLI
 
 - Permissions `organization_data:export` (owner only by default) and
   `organization_data:import`; custom roles cannot be granted them; service accounts and API
@@ -235,7 +235,7 @@ R17-08 → R17-09 → R17-10 → R17-11 → R17-12.
 - Audit events for request, download, validate, apply, cancel, and failure, with actor,
   sizes, counts, and archive checksum; no content.
 
-### R17-10 — Frontend
+### R17-10 - Frontend
 
 - Extend `AdminWorkspacePortabilityPage`: full export with options and passphrase, progress
   by stage, download, expiry; import wizard (upload, validation report, required follow-up
@@ -244,7 +244,7 @@ R17-08 → R17-09 → R17-10 → R17-11 → R17-12.
 - Post-import checklist for the owner: rotate API keys, reconnect connectors, re-enter model
   keys, re-verify domains, re-enable SSO.
 
-### R17-11 — Tests
+### R17-11 - Tests
 
 - Round trip: seed an organization that touches every exported table, export, import into
   an empty database, export again, and compare the two archives after normalization.
@@ -260,7 +260,7 @@ R17-08 → R17-09 → R17-10 → R17-11 → R17-12.
 - Scale: export and import of a large seeded organization within a fixed memory limit;
   duration recorded as the baseline.
 
-### R17-12 — Documentation and rollout
+### R17-12 - Documentation and rollout
 
 - New document under `docs/` (format specification, compatibility policy, operator runbook,
   what is not transferred), added to `docs/README.md`; updates to `docs/07_API_DESIGN.md`,
@@ -300,3 +300,56 @@ Stated in the archive report and in the UI before export.
 | Embedding model differs on the target | Compatibility check and re-embedding path |
 | Long export holds a database snapshot open | Read replica, batch limits, optional freeze, snapshot age metric |
 | Half-imported organization becomes visible | `importing` state until verification passes |
+
+## 10. Implementation notes
+
+What was built, per package. Format, runbook, and troubleshooting are in
+[../38_ORGANIZATION_EXPORT_IMPORT.md](../38_ORGANIZATION_EXPORT_IMPORT.md).
+
+| Package | Built |
+|---|---|
+| R17-01 | Table registry (`app/domains/portability/registry/`): scope, policy, per-column rules (`export`, `drop`, `reissue`, `redact`, `remap_user`, `object_ref`, `json_refs`), membership paths for identity rows, forced status values for secret-bearing rows, load order with deferred foreign keys; CI tests for full coverage |
+| R17-02 | Archive library (`app/domains/portability/archive/`): encrypted stream (magic `RUDIXOA1`, scrypt), gzip, safe tar writer and reader with caps, manifest and report schemas, stable row encoding |
+| R17-03 | Job columns on `workspace_portability_jobs` (migration `20261215_0001`; `20261215_0002` adds the import `plan` column), organization lifecycle state (`active`, `read_only`, `importing`, `import_failed`), job guard, archive storage under a private prefix, retention task, `portability` queue |
+| R17-04 | Relational export: one REPEATABLE READ snapshot, keyset batches in registry order, progress, cancellation, passphrase envelope, `ExportOptions` |
+| R17-05 | Export of stored files (once per content hash), object reference table, vectors, graph, `report.json` with rows changed after the snapshot |
+| R17-06 | Resumable upload, validation job and report (`ImportValidationReport`), compatibility checks, upcasters, planner, malware scan, owner and operator report views |
+| R17-07 | Apply: new organization, idempotent batches with checkpoint, resume, verification, activation, follow-ups, rollback |
+| R17-08 | Identity mapping: match by email, mapping file, owner and operator audiences, `allow_existing`, owner assignment |
+| R17-09 | Owner-only permissions, API routes, re-authentication, rate limits, audit actions, CLI scripts `org_export.py` and `org_import.py` |
+| R17-10 | Full export section and import wizard on the existing portability admin page |
+| R17-11 | Round trip, isolation, secret-absence, and failure tests over a generic seeder |
+| R17-12 | This document, doc updates, metrics `rudix_portability_*`, alert `RudixPortabilityJobsFailing`, `.env.example` completeness |
+
+Decisions taken during implementation:
+
+- Compression is gzip only (standard library); no zstd and no other new dependency. The codec
+  is named in the stream header, so another codec can be added later.
+- `hypothesis` is not installed; property-style tests are parametrized over seeded
+  `random.Random` inputs.
+- Two audiences. The operator (CLI) is trusted: members matching existing users are enrolled,
+  reports are complete, an owner must remain (`--owner` names one). The owner (API) enrols an
+  existing platform user only when listed in `allow_existing` and never as owner, sees a
+  redacted report, and becomes the owner of the new organization.
+- A partial archive cannot leave dangling references: a row whose parent row is missing from
+  a present table is a validation error.
+- A document whose stored file is unavailable, including external `http`, `https`, and `data`
+  keys, is imported as status `failed` with a safe message; external keys are not preserved.
+- A cancelled job is status `failed` with stage `cancelled`.
+- `workspace_portability_jobs.artifact_size_bytes` is a 32-bit integer; an archive of 2 GiB
+  or more stores NULL there and reports its size from the object.
+- The browser download of an archive is held in memory; the CLI or a Range client is the way
+  to fetch archives of several GiB.
+- MCP has no write path for portability, so there is no lifecycle gate for it.
+- Metrics are recorded in the process that runs the job; CLI runs are not scraped.
+
+Deferred:
+
+- A CI job that exports with the previous release image and imports with the current one.
+  The in-repo half exists: the golden archive `backend/tests/fixtures/archives/v1.7.0.rxa`
+  is imported by `test_portability_golden_r1711.py` on every run.
+- Playwright end-to-end tests of the export and import UI.
+- Verification against real PostgreSQL, Qdrant, Neo4j, and MinIO (the tests use fakes and
+  SQLite); a large-organization soak.
+- A dedicated portability worker pool (jobs share the ingest pool today).
+- `BigInteger` for `artifact_size_bytes` (needs a migration).

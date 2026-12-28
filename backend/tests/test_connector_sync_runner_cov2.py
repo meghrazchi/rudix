@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from types import SimpleNamespace
+from typing import Any
 from unittest.mock import AsyncMock, MagicMock
 from uuid import uuid4
 
@@ -11,7 +11,7 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.domains.connectors.services.sync import lease
-from app.domains.connectors.services.sync.context import LoopState
+from app.domains.connectors.services.sync.context import LoopState, RunContext
 from app.domains.connectors.services.sync.scope import SharedSessionScope
 from app.domains.connectors.services.sync_engine import ConnectorSyncEngine
 from app.models.connector_credential import ConnectorCredential
@@ -106,11 +106,20 @@ async def test_undecryptable_credential_fails_without_leaking_the_payload(
     assert "dummy" not in (result.error_message or "")
 
 
-def _runner_ctx(run, owner: str):  # type: ignore[no-untyped-def]
-    return SimpleNamespace(
+def _runner_ctx(run: Any, owner: str) -> RunContext:
+    return RunContext(
         run_id=run.id,
         organization_id=run.organization_id,
+        connection_id=run.connection_id,
+        sync_job_id=run.sync_job_id,
         owner=owner,
+        adapter=None,
+        decrypted={},
+        provider_key="stub",
+        provider_source_id=None,
+        external_source_id=None,
+        incremental=False,
+        has_credential=False,
         state=LoopState(cursor={}, items_seen=3, pages_committed=1),
     )
 

@@ -41,12 +41,22 @@ export function keysForEvent(event: RealtimeEvent): QueryKey[] {
         queryKeys.realtime.agentRuns,
         queryKeys.realtime.agentApprovals,
       ];
+    case "evaluation.run":
+      return [
+        queryKeys.evaluations.run(event.payload.run_id),
+        queryKeys.evaluations.runs(),
+      ];
     case "incident":
       return [
         queryKeys.statusBanner,
         queryKeys.admin.statusSnapshot,
         queryKeys.realtime.adminIncidents,
       ];
+    case "ai_security.issue":
+      // The open issue is not refetched: every read of it is audited.
+      return [queryKeys.protect.issueLists];
+    case "automation.result":
+      return [queryKeys.automations.all];
     default:
       return [];
   }
@@ -64,6 +74,10 @@ export const RESYNC_KEYS: readonly QueryKey[] = [
   queryKeys.statusBanner,
   queryKeys.admin.statusSnapshot,
   queryKeys.realtime.adminIncidents,
+  ["evaluations", "runs"],
+  ["evaluations", "run"],
+  queryKeys.protect.issueLists,
+  queryKeys.automations.all,
 ];
 
 export class RealtimeInvalidator {

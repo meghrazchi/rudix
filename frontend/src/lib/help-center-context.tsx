@@ -12,6 +12,7 @@ export type HelpTopic =
   | "rag-pipeline"
   | "manage-connectors"
   | "agent-workspace"
+  | "automations"
   | "manage-users"
   | "billing"
   | "security";

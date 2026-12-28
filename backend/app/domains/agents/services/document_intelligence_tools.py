@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from collections.abc import Sequence
 from dataclasses import asdict, dataclass
 from time import perf_counter
 from typing import Any
@@ -7,6 +8,8 @@ from uuid import UUID
 
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
+from app.application.ai_security.answer_topics import load_answer_guard, topic_grounding
+from app.application.ai_security.gate import data_scan
 from app.auth.errors import AuthorizationError
 from app.auth.models import AuthenticatedPrincipal
 from app.auth.policy_engine import Action
@@ -21,6 +24,7 @@ from app.domains.agents.services.document_access import (
     filter_chunks_by_document_access,
     is_document_authorized,
 )
+from app.domains.agents.services.document_relevance import DocumentRelevanceSearch
 from app.domains.agents.services.rerank_usage import rerank_usage
 from app.domains.agents.services.tool_registry import ToolRegistry
 from app.domains.ai.profile.schemas import ResolvedTaskProfile, TaskType
@@ -28,6 +32,7 @@ from app.domains.ai.profile.service import (
     resolve_task_profile_cached,
     resolve_utility_profile_cached,
 )
+from app.domains.ai_security.schemas.activity import as_uuid
 from app.domains.chat.services.aux_stage_routing import profile_for_stage
 from app.domains.chat.services.citation_service import CitationService
 from app.domains.chat.services.confidence_service import (
@@ -55,6 +60,10 @@ from app.domains.chat.services.rerank_service import (
     RerankService,
 )
 from app.domains.documents.repositories.documents import DocumentRepository
+from app.domains.documents.services.ai_restriction import (
+    excluded_from_search,
+    load_search_exclusions,
+)
 from app.models.document import Document
 from app.models.enums import DocumentStatus
 
@@ -204,6 +213,12 @@ class DocumentIntelligenceToolService:
         self._llm_service = llm_service or LLMService()
         self._session_factory = session_factory or SessionLocal
         self._qdrant_client = qdrant_client
+        self._relevance = DocumentRelevanceSearch(
+            documents=self._document_repository,
+            retrieval=self._query_retrieval_service,
+            session_factory=self._session_factory,
+            qdrant_client=qdrant_client,
+        )
 
     async def search_documents(
         self,
@@ -236,6 +251,29 @@ class DocumentIntelligenceToolService:
         offset = _coerce_int(
             arguments.get("offset"), field_name="offset", default=0, minimum=0, maximum=100000
         )
+        question = _coerce_optional_string(arguments.get("question"), field_name="question")
+        if question is not None:
+            relevant = await self._relevance.find(
+                principal=principal,
+                organization_id=organization_id,
+                question=question,
+                name_query=query,
+                limit=limit,
+            )
+            # Without any match the most recent documents follow, as without a question.
+            query = None
+            if relevant.documents:
+                async with self._session_factory() as session:
+                    items = await self._search_rows(session, relevant.documents)
+                return {
+                    "status": DocumentStatus.indexed.value,
+                    "sort_by": "relevance",
+                    "limit": limit,
+                    "total": len(items),
+                    "has_more": False,
+                    "items": items,
+                    "debug": {"usage": self._embedding_usage(relevant.embedding_tokens)},
+                }
 
         async with self._session_factory() as session:
             documents = await self._document_repository.list_documents(
@@ -262,38 +300,17 @@ class DocumentIntelligenceToolService:
 
             # C1 (R10-04): the same policy filter as ``GET /documents`` (Action.list); for
             # members the total counts this page's visible rows, as that route does.
+            documents = await filter_authorized_documents(
+                session,
+                principal=principal,
+                organization_id=organization_id,
+                documents=documents,
+                action=Action.list,
+            )
             if not bypasses_document_policy(principal):
-                documents = await filter_authorized_documents(
-                    session,
-                    principal=principal,
-                    organization_id=organization_id,
-                    documents=documents,
-                    action=Action.list,
-                )
                 total = len(documents)
 
-            items: list[dict[str, Any]] = []
-            for document in documents:
-                chunk_count = await self._document_repository.count_document_chunks(
-                    session,
-                    document_id=document.id,
-                    index_version=settings.document_index_version,
-                )
-                safe_error_message, safe_error_details = _safe_document_error(document)
-                items.append(
-                    {
-                        "document_id": str(document.id),
-                        "filename": document.filename,
-                        "file_type": document.file_type,
-                        "status": document.status,
-                        "page_count": document.page_count,
-                        "chunk_count": chunk_count,
-                        "error_message": safe_error_message,
-                        "error_details": safe_error_details,
-                        "created_at": _ensure_iso(document.created_at),
-                        "updated_at": _ensure_iso(document.updated_at),
-                    }
-                )
+            items = await self._search_rows(session, documents)
 
         return {
             "query": query,
@@ -307,6 +324,42 @@ class DocumentIntelligenceToolService:
             "next_offset": next_offset,
             "items": items,
         }
+
+    @staticmethod
+    def _embedding_usage(tokens: int) -> dict[str, Any]:
+        cost = tokens / 1_000_000 * settings.openai_embedding_cost_per_million_tokens_usd
+        return {
+            "embedding_prompt_tokens": tokens,
+            "total_tokens": tokens,
+            "total_cost_usd": cost,
+        }
+
+    async def _search_rows(
+        self, session: AsyncSession, documents: Sequence[Document]
+    ) -> list[dict[str, Any]]:
+        rows: list[dict[str, Any]] = []
+        for document in documents:
+            chunk_count = await self._document_repository.count_document_chunks(
+                session,
+                document_id=document.id,
+                index_version=settings.document_index_version,
+            )
+            safe_error_message, safe_error_details = _safe_document_error(document)
+            rows.append(
+                {
+                    "document_id": str(document.id),
+                    "filename": document.filename,
+                    "file_type": document.file_type,
+                    "status": document.status,
+                    "page_count": document.page_count,
+                    "chunk_count": chunk_count,
+                    "error_message": safe_error_message,
+                    "error_details": safe_error_details,
+                    "created_at": _ensure_iso(document.created_at),
+                    "updated_at": _ensure_iso(document.updated_at),
+                }
+            )
+        return rows
 
     async def get_document_detail(
         self,
@@ -483,6 +536,7 @@ class DocumentIntelligenceToolService:
             "confidence": result["confidence"],
             "citations": result["citations"],
             "debug": result["debug"],
+            **({"grounding": result["grounding"]} if "grounding" in result else {}),
         }
 
     async def compare_documents(
@@ -543,6 +597,7 @@ class DocumentIntelligenceToolService:
             "confidence": result["confidence"],
             "citations": result["citations"],
             "debug": result["debug"],
+            **({"grounding": result["grounding"]} if "grounding" in result else {}),
         }
 
     def _organization_uuid(self, principal: AuthenticatedPrincipal) -> UUID:
@@ -705,27 +760,38 @@ class DocumentIntelligenceToolService:
         except Exception:
             pass  # Fall back to LLMService defaults on resolution failure.
 
-        retrieval_result = await self._query_retrieval_service.embed_and_retrieve(
-            question=question,
-            organization_id=organization_id,
-            document_ids=document_ids,
-            initial_top_k=retrieval_top_k,
-            qdrant_client=self._qdrant_client,
-            index_versions=settings.active_index_versions,
-        )
+        async with self._session_factory() as restriction_session:
+            # R19-06: restricted documents take no places in the search result.
+            exclusions = (
+                await load_search_exclusions(restriction_session, organization_id=organization_id)
+                if await data_scan.enabled(restriction_session, organization_id)
+                else ()
+            )
+            topic_guard = await load_answer_guard(
+                restriction_session, organization_id, user_id=as_uuid(principal.user_id)
+            )
+        with excluded_from_search(exclusions):
+            retrieval_result = await self._query_retrieval_service.embed_and_retrieve(
+                question=question,
+                organization_id=organization_id,
+                document_ids=document_ids,
+                initial_top_k=retrieval_top_k,
+                qdrant_client=self._qdrant_client,
+                index_versions=settings.active_index_versions,
+            )
         retrieved_chunks = [
             _to_retrieved_chunk(candidate) for candidate in retrieval_result.candidates
         ]
-        if not bypasses_document_policy(principal):
-            # C1 review (R10-04): without ``document_ids`` the search spans the organisation;
-            # every chunk passes the ``cite`` policy before it reaches the prompt.
-            async with self._session_factory() as access_session:
-                retrieved_chunks = await filter_chunks_by_document_access(
-                    access_session,
-                    principal=principal,
-                    organization_id=organization_id,
-                    chunks=retrieved_chunks,
-                )
+        # C1 review (R10-04): without ``document_ids`` the search spans the organisation;
+        # every chunk passes the ``cite`` policy (and, for every role, the AI restriction of
+        # its document) before it reaches the prompt.
+        async with self._session_factory() as access_session:
+            retrieved_chunks = await filter_chunks_by_document_access(
+                access_session,
+                principal=principal,
+                organization_id=organization_id,
+                chunks=retrieved_chunks,
+            )
         rerank_diagnostics: list[RerankDiagnostics] = []
         selected_chunks = await self._rerank_chunks(
             query=question,
@@ -811,6 +877,7 @@ class DocumentIntelligenceToolService:
                     answer_profile=agentic_profile,
                     repair_profile=await self._repair_profile(organization_id, agentic_profile),
                     require_model_citations=False,
+                    topic_guard=topic_guard,
                     chunks=[
                         GroundedChunk(
                             document_id=str(chunk.document_id),
@@ -829,34 +896,36 @@ class DocumentIntelligenceToolService:
         except (TransientLLMServiceError, PermanentLLMServiceError) as exc:
             raise RuntimeError("LLM answer generation failed") from exc
 
+        # None: a restricted topic refused the question or its context before the model.
         llm_result = generated.llm_result
-        assert llm_result is not None
+        llm_tokens = llm_result.total_tokens if llm_result is not None else 0
+        llm_cost_usd = float(llm_result.approximate_cost_usd) if llm_result is not None else 0.0
         usage = {
             "embedding_prompt_tokens": embedding_tokens,
-            "llm_prompt_tokens": llm_result.prompt_tokens,
-            "llm_completion_tokens": llm_result.completion_tokens,
+            "llm_prompt_tokens": llm_result.prompt_tokens if llm_result is not None else 0,
+            "llm_completion_tokens": llm_result.completion_tokens if llm_result is not None else 0,
             **rerank_totals.as_debug(),
-            "total_tokens": embedding_tokens + llm_result.total_tokens + rerank_totals.total_tokens,
+            "total_tokens": embedding_tokens + llm_tokens + rerank_totals.total_tokens,
             "embedding_cost_usd": embedding_cost_usd,
-            "llm_cost_usd": float(llm_result.approximate_cost_usd),
-            "total_cost_usd": embedding_cost_usd
-            + float(llm_result.approximate_cost_usd)
-            + rerank_totals.cost_usd,
+            "llm_cost_usd": llm_cost_usd,
+            "total_cost_usd": embedding_cost_usd + llm_cost_usd + rerank_totals.cost_usd,
         }
         debug: dict[str, Any] = {
             "retrieval_count": len(retrieved_chunks),
             "selected_count": len(selected_chunks),
             "rerank_applied": rerank,
             "embedding_model": retrieval_result.embedding_model,
-            "llm_model": llm_result.model_name,
-            "provider_key": llm_result.provider_key,
+            "llm_model": llm_result.model_name if llm_result is not None else None,
+            "provider_key": llm_result.provider_key if llm_result is not None else None,
             "provider_type": agentic_profile.provider_type if agentic_profile is not None else None,
         }
         confidence_result = generated.confidence
         if generated.not_found:
+            refusal = generated.topic_refusal
             return {
-                "response": _NOT_FOUND_RESPONSE,
+                "response": generated.answer if refusal is not None else _NOT_FOUND_RESPONSE,
                 "not_found": True,
+                **({"grounding": topic_grounding(refusal)} if refusal is not None else {}),
                 "citations": [],
                 "confidence": {
                     "score": confidence_result.score,

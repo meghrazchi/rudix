@@ -1,0 +1,702 @@
+{
+  "note": "Offline token counts with canned model answers (cl100k_base). They measure tokens and calls, not answer quality.",
+  "units": 3,
+  "unit": "question",
+  "plans": {
+    "defaults": {
+      "total": {
+        "calls": 4,
+        "input_tokens": 14765,
+        "output_tokens": 394,
+        "cacheable_tokens": 0,
+        "breakpoint_tokens": 0,
+        "cache_write_tokens": 0,
+        "repeated_tokens": 32,
+        "truncated_outputs": 1,
+        "unread_write_tokens": 0
+      },
+      "stages": {
+        "answer": {
+          "calls": 3,
+          "input_tokens": 12264,
+          "output_tokens": 330,
+          "cacheable_tokens": 0,
+          "breakpoint_tokens": 0,
+          "cache_write_tokens": 0,
+          "repeated_tokens": 32,
+          "truncated_outputs": 0
+        },
+        "rerank": {
+          "calls": 1,
+          "input_tokens": 2501,
+          "output_tokens": 64,
+          "cacheable_tokens": 0,
+          "breakpoint_tokens": 0,
+          "cache_write_tokens": 0,
+          "repeated_tokens": 0,
+          "truncated_outputs": 1
+        }
+      }
+    },
+    "prompt_cache_layout_enabled": {
+      "total": {
+        "calls": 4,
+        "input_tokens": 15175,
+        "output_tokens": 394,
+        "cacheable_tokens": 0,
+        "breakpoint_tokens": 0,
+        "cache_write_tokens": 0,
+        "repeated_tokens": 989,
+        "truncated_outputs": 1,
+        "unread_write_tokens": 0
+      },
+      "stages": {
+        "answer": {
+          "calls": 3,
+          "input_tokens": 12603,
+          "output_tokens": 330,
+          "cacheable_tokens": 0,
+          "breakpoint_tokens": 0,
+          "cache_write_tokens": 0,
+          "repeated_tokens": 989,
+          "truncated_outputs": 0
+        },
+        "rerank": {
+          "calls": 1,
+          "input_tokens": 2572,
+          "output_tokens": 64,
+          "cacheable_tokens": 0,
+          "breakpoint_tokens": 0,
+          "cache_write_tokens": 0,
+          "repeated_tokens": 0,
+          "truncated_outputs": 1
+        }
+      }
+    },
+    "chat_lean_prompt_enabled": {
+      "total": {
+        "calls": 4,
+        "input_tokens": 13094,
+        "output_tokens": 181,
+        "cacheable_tokens": 0,
+        "breakpoint_tokens": 0,
+        "cache_write_tokens": 0,
+        "repeated_tokens": 33,
+        "truncated_outputs": 1,
+        "unread_write_tokens": 0
+      },
+      "stages": {
+        "answer": {
+          "calls": 3,
+          "input_tokens": 10593,
+          "output_tokens": 117,
+          "cacheable_tokens": 0,
+          "breakpoint_tokens": 0,
+          "cache_write_tokens": 0,
+          "repeated_tokens": 33,
+          "truncated_outputs": 0
+        },
+        "rerank": {
+          "calls": 1,
+          "input_tokens": 2501,
+          "output_tokens": 64,
+          "cacheable_tokens": 0,
+          "breakpoint_tokens": 0,
+          "cache_write_tokens": 0,
+          "repeated_tokens": 0,
+          "truncated_outputs": 1
+        }
+      }
+    },
+    "chat_near_duplicate_collapse_enabled": {
+      "total": {
+        "calls": 4,
+        "input_tokens": 14765,
+        "output_tokens": 394,
+        "cacheable_tokens": 0,
+        "breakpoint_tokens": 0,
+        "cache_write_tokens": 0,
+        "repeated_tokens": 33,
+        "truncated_outputs": 1,
+        "unread_write_tokens": 0
+      },
+      "stages": {
+        "answer": {
+          "calls": 3,
+          "input_tokens": 12264,
+          "output_tokens": 330,
+          "cacheable_tokens": 0,
+          "breakpoint_tokens": 0,
+          "cache_write_tokens": 0,
+          "repeated_tokens": 33,
+          "truncated_outputs": 0
+        },
+        "rerank": {
+          "calls": 1,
+          "input_tokens": 2501,
+          "output_tokens": 64,
+          "cacheable_tokens": 0,
+          "breakpoint_tokens": 0,
+          "cache_write_tokens": 0,
+          "repeated_tokens": 0,
+          "truncated_outputs": 1
+        }
+      }
+    },
+    "rerank_compact_prompt_enabled": {
+      "total": {
+        "calls": 6,
+        "input_tokens": 19284,
+        "output_tokens": 567,
+        "cacheable_tokens": 0,
+        "breakpoint_tokens": 0,
+        "cache_write_tokens": 0,
+        "repeated_tokens": 89,
+        "truncated_outputs": 0,
+        "unread_write_tokens": 0
+      },
+      "stages": {
+        "answer": {
+          "calls": 3,
+          "input_tokens": 12324,
+          "output_tokens": 330,
+          "cacheable_tokens": 0,
+          "breakpoint_tokens": 0,
+          "cache_write_tokens": 0,
+          "repeated_tokens": 33,
+          "truncated_outputs": 0
+        },
+        "rerank": {
+          "calls": 3,
+          "input_tokens": 6960,
+          "output_tokens": 237,
+          "cacheable_tokens": 0,
+          "breakpoint_tokens": 0,
+          "cache_write_tokens": 0,
+          "repeated_tokens": 56,
+          "truncated_outputs": 0
+        }
+      }
+    },
+    "rerank_skip_impossible_output_enabled": {
+      "total": {
+        "calls": 3,
+        "input_tokens": 12264,
+        "output_tokens": 330,
+        "cacheable_tokens": 0,
+        "breakpoint_tokens": 0,
+        "cache_write_tokens": 0,
+        "repeated_tokens": 33,
+        "truncated_outputs": 0,
+        "unread_write_tokens": 0
+      },
+      "stages": {
+        "answer": {
+          "calls": 3,
+          "input_tokens": 12264,
+          "output_tokens": 330,
+          "cacheable_tokens": 0,
+          "breakpoint_tokens": 0,
+          "cache_write_tokens": 0,
+          "repeated_tokens": 33,
+          "truncated_outputs": 0
+        }
+      }
+    },
+    "profile balanced": {
+      "total": {
+        "calls": 3,
+        "input_tokens": 10593,
+        "output_tokens": 117,
+        "cacheable_tokens": 0,
+        "breakpoint_tokens": 0,
+        "cache_write_tokens": 0,
+        "repeated_tokens": 33,
+        "truncated_outputs": 0,
+        "unread_write_tokens": 0
+      },
+      "stages": {
+        "answer": {
+          "calls": 3,
+          "input_tokens": 10593,
+          "output_tokens": 117,
+          "cacheable_tokens": 0,
+          "breakpoint_tokens": 0,
+          "cache_write_tokens": 0,
+          "repeated_tokens": 33,
+          "truncated_outputs": 0
+        }
+      }
+    },
+    "profile economy": {
+      "total": {
+        "calls": 3,
+        "input_tokens": 10593,
+        "output_tokens": 117,
+        "cacheable_tokens": 0,
+        "breakpoint_tokens": 0,
+        "cache_write_tokens": 0,
+        "repeated_tokens": 34,
+        "truncated_outputs": 0,
+        "unread_write_tokens": 0
+      },
+      "stages": {
+        "answer": {
+          "calls": 3,
+          "input_tokens": 10593,
+          "output_tokens": 117,
+          "cacheable_tokens": 0,
+          "breakpoint_tokens": 0,
+          "cache_write_tokens": 0,
+          "repeated_tokens": 34,
+          "truncated_outputs": 0
+        }
+      }
+    },
+    "profile balanced + rerank_compact_prompt_enabled": {
+      "total": {
+        "calls": 6,
+        "input_tokens": 17553,
+        "output_tokens": 354,
+        "cacheable_tokens": 0,
+        "breakpoint_tokens": 0,
+        "cache_write_tokens": 0,
+        "repeated_tokens": 88,
+        "truncated_outputs": 0,
+        "unread_write_tokens": 0
+      },
+      "stages": {
+        "answer": {
+          "calls": 3,
+          "input_tokens": 10593,
+          "output_tokens": 117,
+          "cacheable_tokens": 0,
+          "breakpoint_tokens": 0,
+          "cache_write_tokens": 0,
+          "repeated_tokens": 32,
+          "truncated_outputs": 0
+        },
+        "rerank": {
+          "calls": 3,
+          "input_tokens": 6960,
+          "output_tokens": 237,
+          "cacheable_tokens": 0,
+          "breakpoint_tokens": 0,
+          "cache_write_tokens": 0,
+          "repeated_tokens": 56,
+          "truncated_outputs": 0
+        }
+      }
+    },
+    "all_stages": {
+      "total": {
+        "calls": 13,
+        "input_tokens": 25937,
+        "output_tokens": 802,
+        "cacheable_tokens": 0,
+        "breakpoint_tokens": 0,
+        "cache_write_tokens": 0,
+        "repeated_tokens": 671,
+        "truncated_outputs": 1,
+        "unread_write_tokens": 0
+      },
+      "stages": {
+        "answer": {
+          "calls": 3,
+          "input_tokens": 12264,
+          "output_tokens": 330,
+          "cacheable_tokens": 0,
+          "breakpoint_tokens": 0,
+          "cache_write_tokens": 0,
+          "repeated_tokens": 41,
+          "truncated_outputs": 0
+        },
+        "conflict": {
+          "calls": 3,
+          "input_tokens": 3549,
+          "output_tokens": 81,
+          "cacheable_tokens": 0,
+          "breakpoint_tokens": 0,
+          "cache_write_tokens": 0,
+          "repeated_tokens": 44,
+          "truncated_outputs": 0
+        },
+        "rerank": {
+          "calls": 1,
+          "input_tokens": 2501,
+          "output_tokens": 64,
+          "cacheable_tokens": 0,
+          "breakpoint_tokens": 0,
+          "cache_write_tokens": 0,
+          "repeated_tokens": 0,
+          "truncated_outputs": 1
+        },
+        "rewrite": {
+          "calls": 3,
+          "input_tokens": 858,
+          "output_tokens": 96,
+          "cacheable_tokens": 0,
+          "breakpoint_tokens": 0,
+          "cache_write_tokens": 0,
+          "repeated_tokens": 542,
+          "truncated_outputs": 0
+        },
+        "verifier": {
+          "calls": 3,
+          "input_tokens": 6765,
+          "output_tokens": 231,
+          "cacheable_tokens": 0,
+          "breakpoint_tokens": 0,
+          "cache_write_tokens": 0,
+          "repeated_tokens": 44,
+          "truncated_outputs": 0
+        }
+      }
+    },
+    "all_stages + chat_adaptive_rewrite_enabled": {
+      "total": {
+        "calls": 12,
+        "input_tokens": 25655,
+        "output_tokens": 774,
+        "cacheable_tokens": 0,
+        "breakpoint_tokens": 0,
+        "cache_write_tokens": 0,
+        "repeated_tokens": 302,
+        "truncated_outputs": 1,
+        "unread_write_tokens": 0
+      },
+      "stages": {
+        "answer": {
+          "calls": 3,
+          "input_tokens": 12264,
+          "output_tokens": 330,
+          "cacheable_tokens": 0,
+          "breakpoint_tokens": 0,
+          "cache_write_tokens": 0,
+          "repeated_tokens": 32,
+          "truncated_outputs": 0
+        },
+        "conflict": {
+          "calls": 3,
+          "input_tokens": 3549,
+          "output_tokens": 81,
+          "cacheable_tokens": 0,
+          "breakpoint_tokens": 0,
+          "cache_write_tokens": 0,
+          "repeated_tokens": 44,
+          "truncated_outputs": 0
+        },
+        "rerank": {
+          "calls": 1,
+          "input_tokens": 2501,
+          "output_tokens": 64,
+          "cacheable_tokens": 0,
+          "breakpoint_tokens": 0,
+          "cache_write_tokens": 0,
+          "repeated_tokens": 0,
+          "truncated_outputs": 1
+        },
+        "rewrite": {
+          "calls": 2,
+          "input_tokens": 576,
+          "output_tokens": 68,
+          "cacheable_tokens": 0,
+          "breakpoint_tokens": 0,
+          "cache_write_tokens": 0,
+          "repeated_tokens": 182,
+          "truncated_outputs": 0
+        },
+        "verifier": {
+          "calls": 3,
+          "input_tokens": 6765,
+          "output_tokens": 231,
+          "cacheable_tokens": 0,
+          "breakpoint_tokens": 0,
+          "cache_write_tokens": 0,
+          "repeated_tokens": 44,
+          "truncated_outputs": 0
+        }
+      }
+    },
+    "all_stages + chat_adaptive_verifier_enabled": {
+      "total": {
+        "calls": 10,
+        "input_tokens": 19172,
+        "output_tokens": 571,
+        "cacheable_tokens": 0,
+        "breakpoint_tokens": 0,
+        "cache_write_tokens": 0,
+        "repeated_tokens": 627,
+        "truncated_outputs": 1,
+        "unread_write_tokens": 0
+      },
+      "stages": {
+        "answer": {
+          "calls": 3,
+          "input_tokens": 12264,
+          "output_tokens": 330,
+          "cacheable_tokens": 0,
+          "breakpoint_tokens": 0,
+          "cache_write_tokens": 0,
+          "repeated_tokens": 42,
+          "truncated_outputs": 0
+        },
+        "conflict": {
+          "calls": 3,
+          "input_tokens": 3549,
+          "output_tokens": 81,
+          "cacheable_tokens": 0,
+          "breakpoint_tokens": 0,
+          "cache_write_tokens": 0,
+          "repeated_tokens": 43,
+          "truncated_outputs": 0
+        },
+        "rerank": {
+          "calls": 1,
+          "input_tokens": 2501,
+          "output_tokens": 64,
+          "cacheable_tokens": 0,
+          "breakpoint_tokens": 0,
+          "cache_write_tokens": 0,
+          "repeated_tokens": 0,
+          "truncated_outputs": 1
+        },
+        "rewrite": {
+          "calls": 3,
+          "input_tokens": 858,
+          "output_tokens": 96,
+          "cacheable_tokens": 0,
+          "breakpoint_tokens": 0,
+          "cache_write_tokens": 0,
+          "repeated_tokens": 542,
+          "truncated_outputs": 0
+        }
+      }
+    },
+    "all_stages + chat_adaptive_conflict_enabled": {
+      "total": {
+        "calls": 13,
+        "input_tokens": 25937,
+        "output_tokens": 802,
+        "cacheable_tokens": 0,
+        "breakpoint_tokens": 0,
+        "cache_write_tokens": 0,
+        "repeated_tokens": 670,
+        "truncated_outputs": 1,
+        "unread_write_tokens": 0
+      },
+      "stages": {
+        "answer": {
+          "calls": 3,
+          "input_tokens": 12264,
+          "output_tokens": 330,
+          "cacheable_tokens": 0,
+          "breakpoint_tokens": 0,
+          "cache_write_tokens": 0,
+          "repeated_tokens": 42,
+          "truncated_outputs": 0
+        },
+        "conflict": {
+          "calls": 3,
+          "input_tokens": 3549,
+          "output_tokens": 81,
+          "cacheable_tokens": 0,
+          "breakpoint_tokens": 0,
+          "cache_write_tokens": 0,
+          "repeated_tokens": 43,
+          "truncated_outputs": 0
+        },
+        "rerank": {
+          "calls": 1,
+          "input_tokens": 2501,
+          "output_tokens": 64,
+          "cacheable_tokens": 0,
+          "breakpoint_tokens": 0,
+          "cache_write_tokens": 0,
+          "repeated_tokens": 0,
+          "truncated_outputs": 1
+        },
+        "rewrite": {
+          "calls": 3,
+          "input_tokens": 858,
+          "output_tokens": 96,
+          "cacheable_tokens": 0,
+          "breakpoint_tokens": 0,
+          "cache_write_tokens": 0,
+          "repeated_tokens": 542,
+          "truncated_outputs": 0
+        },
+        "verifier": {
+          "calls": 3,
+          "input_tokens": 6765,
+          "output_tokens": 231,
+          "cacheable_tokens": 0,
+          "breakpoint_tokens": 0,
+          "cache_write_tokens": 0,
+          "repeated_tokens": 43,
+          "truncated_outputs": 0
+        }
+      }
+    },
+    "all_stages + profile balanced": {
+      "total": {
+        "calls": 8,
+        "input_tokens": 14718,
+        "output_tokens": 266,
+        "cacheable_tokens": 0,
+        "breakpoint_tokens": 0,
+        "cache_write_tokens": 0,
+        "repeated_tokens": 256,
+        "truncated_outputs": 0,
+        "unread_write_tokens": 0
+      },
+      "stages": {
+        "answer": {
+          "calls": 3,
+          "input_tokens": 10593,
+          "output_tokens": 117,
+          "cacheable_tokens": 0,
+          "breakpoint_tokens": 0,
+          "cache_write_tokens": 0,
+          "repeated_tokens": 32,
+          "truncated_outputs": 0
+        },
+        "conflict": {
+          "calls": 3,
+          "input_tokens": 3549,
+          "output_tokens": 81,
+          "cacheable_tokens": 0,
+          "breakpoint_tokens": 0,
+          "cache_write_tokens": 0,
+          "repeated_tokens": 42,
+          "truncated_outputs": 0
+        },
+        "rewrite": {
+          "calls": 2,
+          "input_tokens": 576,
+          "output_tokens": 68,
+          "cacheable_tokens": 0,
+          "breakpoint_tokens": 0,
+          "cache_write_tokens": 0,
+          "repeated_tokens": 182,
+          "truncated_outputs": 0
+        }
+      }
+    },
+    "all_stages + profile economy": {
+      "total": {
+        "calls": 8,
+        "input_tokens": 14718,
+        "output_tokens": 266,
+        "cacheable_tokens": 0,
+        "breakpoint_tokens": 0,
+        "cache_write_tokens": 0,
+        "repeated_tokens": 257,
+        "truncated_outputs": 0,
+        "unread_write_tokens": 0
+      },
+      "stages": {
+        "answer": {
+          "calls": 3,
+          "input_tokens": 10593,
+          "output_tokens": 117,
+          "cacheable_tokens": 0,
+          "breakpoint_tokens": 0,
+          "cache_write_tokens": 0,
+          "repeated_tokens": 33,
+          "truncated_outputs": 0
+        },
+        "conflict": {
+          "calls": 3,
+          "input_tokens": 3549,
+          "output_tokens": 81,
+          "cacheable_tokens": 0,
+          "breakpoint_tokens": 0,
+          "cache_write_tokens": 0,
+          "repeated_tokens": 42,
+          "truncated_outputs": 0
+        },
+        "rewrite": {
+          "calls": 2,
+          "input_tokens": 576,
+          "output_tokens": 68,
+          "cacheable_tokens": 0,
+          "breakpoint_tokens": 0,
+          "cache_write_tokens": 0,
+          "repeated_tokens": 182,
+          "truncated_outputs": 0
+        }
+      }
+    },
+    "hierarchical": {
+      "total": {
+        "calls": 4,
+        "input_tokens": 11056,
+        "output_tokens": 394,
+        "cacheable_tokens": 0,
+        "breakpoint_tokens": 0,
+        "cache_write_tokens": 0,
+        "repeated_tokens": 33,
+        "truncated_outputs": 1,
+        "unread_write_tokens": 0
+      },
+      "stages": {
+        "answer": {
+          "calls": 3,
+          "input_tokens": 9750,
+          "output_tokens": 330,
+          "cacheable_tokens": 0,
+          "breakpoint_tokens": 0,
+          "cache_write_tokens": 0,
+          "repeated_tokens": 33,
+          "truncated_outputs": 0
+        },
+        "rerank": {
+          "calls": 1,
+          "input_tokens": 1306,
+          "output_tokens": 64,
+          "cacheable_tokens": 0,
+          "breakpoint_tokens": 0,
+          "cache_write_tokens": 0,
+          "repeated_tokens": 0,
+          "truncated_outputs": 1
+        }
+      }
+    },
+    "hierarchical + chat_parent_context_dedupe_enabled": {
+      "total": {
+        "calls": 4,
+        "input_tokens": 9565,
+        "output_tokens": 394,
+        "cacheable_tokens": 0,
+        "breakpoint_tokens": 0,
+        "cache_write_tokens": 0,
+        "repeated_tokens": 32,
+        "truncated_outputs": 1,
+        "unread_write_tokens": 0
+      },
+      "stages": {
+        "answer": {
+          "calls": 3,
+          "input_tokens": 8259,
+          "output_tokens": 330,
+          "cacheable_tokens": 0,
+          "breakpoint_tokens": 0,
+          "cache_write_tokens": 0,
+          "repeated_tokens": 32,
+          "truncated_outputs": 0
+        },
+        "rerank": {
+          "calls": 1,
+          "input_tokens": 1306,
+          "output_tokens": 64,
+          "cacheable_tokens": 0,
+          "breakpoint_tokens": 0,
+          "cache_write_tokens": 0,
+          "repeated_tokens": 0,
+          "truncated_outputs": 1
+        }
+      }
+    }
+  }
+}

@@ -28,7 +28,10 @@ from app.application.chat.pipeline.partial_usage import (
 from app.application.chat.pipeline.request_helpers import _principal_user_and_org
 from app.application.chat.pipeline.runner import Stage, StageRunner
 from app.application.chat.pipeline.sessions import ChatSessionScope
-from app.application.chat.pipeline.stages.answer_cache import AnswerCacheStage
+from app.application.chat.pipeline.stages.answer_cache import (
+    AnswerCacheStage,
+    release_uncacheable_flight,
+)
 from app.application.chat.pipeline.stages.authorize import AuthorizeStage
 from app.application.chat.pipeline.stages.condense import CondenseStage
 from app.application.chat.pipeline.stages.direct_answers import DirectAnswersStage
@@ -47,6 +50,7 @@ from app.application.chat.pipeline.stages.shortcut import ShortcutStage
 from app.application.chat.pipeline.stages.verify import VerifyStage
 from app.auth.models import AuthenticatedPrincipal
 from app.core.llm_call_context import llm_task, llm_usage_ledger
+from app.core.token_profile import token_profile_scope
 from app.db.tenant_context import tenant_context_scope
 from app.domains.chat.schemas.chat import ChatQueryRequest
 
@@ -54,7 +58,8 @@ from app.domains.chat.schemas.chat import ChatQueryRequest
 READ_PHASE_LAST_STAGE = ShortcutStage.name
 
 
-async def _end_read_phase(stage: Stage, ctx: ChatContext) -> None:
+async def after_pipeline_stage(stage: Stage, ctx: ChatContext) -> None:
+    release_uncacheable_flight(ctx, answer_final=stage.name == VerifyStage.name)
     if stage.name == READ_PHASE_LAST_STAGE:
         await ctx.sessions.end_read()
 
@@ -95,7 +100,7 @@ class ChatPipeline:
         self._cancelled_usage = cancelled_usage
         self._runner = runner or StageRunner(
             stages if stages is not None else default_stages(),
-            after_stage=_end_read_phase,
+            after_stage=after_pipeline_stage,
             degradation_hook=record_runner_degradation,
         )
 
@@ -138,6 +143,8 @@ class ChatPipeline:
             tenant_context_scope(organization_id),
             llm_task(user_id=user_id),
             llm_usage_ledger(),
+            # The organization's token profile is filled in by the resolve_config stage.
+            token_profile_scope(),
         ):
             try:
                 return await self._runner.run(ctx)
@@ -146,4 +153,5 @@ class ChatPipeline:
                 await record_cancelled_usage(ctx, target=self._cancelled_usage)
                 raise
             finally:
+                ctx.cache.release_flight()
                 await scope.close()

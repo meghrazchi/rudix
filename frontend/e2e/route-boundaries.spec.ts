@@ -75,21 +75,21 @@ test("a render error in an admin page keeps the shell usable", async ({
   await page.goto("/admin/error-probe");
 
   await expect(
-    page.getByRole("heading", { name: "Unable to render this page" }),
+    page.getByRole("heading", { name: "This page could not be shown" }),
   ).toBeVisible({ timeout: 30_000 });
   await expect(
-    page.getByRole("alert").filter({ hasText: "Unable to render this page" }),
+    page.getByRole("alert").filter({ hasText: "This page could not be shown" }),
   ).toBeVisible();
 
   const primaryNav = page.getByRole("navigation", {
-    name: "Primary navigation",
+    name: "Admin navigation",
   });
   await expect(primaryNav).toBeVisible();
 
-  await primaryNav.getByRole("link", { name: "Dashboard" }).click();
-  await expect(page).toHaveURL(/\/dashboard$/);
+  await page.getByRole("link", { name: "Back to chat" }).first().click();
+  await expect(page).toHaveURL(/\/chat$/);
   await expect(
-    page.getByRole("heading", { name: "Unable to render this page" }),
+    page.getByRole("heading", { name: "This page could not be shown" }),
   ).toHaveCount(0);
 });
 
@@ -109,7 +109,9 @@ test("the segment fallback is translated with the locale cookie", async ({
   await page.goto("/admin/error-probe");
 
   await expect(
-    page.getByRole("heading", { name: "Seite kann nicht angezeigt werden" }),
+    page.getByRole("heading", {
+      name: "Diese Seite konnte nicht angezeigt werden",
+    }),
   ).toBeVisible({ timeout: 30_000 });
   await expect(
     page.getByRole("button", { name: "Erneut versuchen" }),

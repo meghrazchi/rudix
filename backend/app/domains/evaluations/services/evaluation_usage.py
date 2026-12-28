@@ -13,20 +13,27 @@ from typing import Any
 
 EVALUATION_USAGE_PREFIX = "evaluation."
 EVALUATION_CHAT_COMPLETION_EVENT = "evaluation.chat_completion"
+# 1.8.0 (R18-08): the model calls of the run engine and of judge calibrations.
+EVALUATION_MODEL_CALL_EVENT = "evaluation.model_call"
+_RUN_EVENTS = (EVALUATION_CHAT_COMPLETION_EVENT, EVALUATION_MODEL_CALL_EVENT)
 
 
 def evaluation_run_key(event_type: str | None, metadata: Any, fallback: str) -> str | None:
     """Return the key that identifies the run an evaluation usage event belongs to.
 
-    ``None`` when the event is not an evaluation event. Events of one chat-pipeline run share
-    the key ``run:<id>``; any other evaluation event gets its own key from ``fallback``.
+    ``None`` when the event is not an evaluation run's (judge calibration calls included).
+    Events of one run share the key ``run:<id>`` (chat completions and, since 1.8.0, the
+    model calls of the run engine); any other evaluation event gets its own key from
+    ``fallback``.
     """
     if not (event_type or "").startswith(EVALUATION_USAGE_PREFIX):
         return None
-    if event_type == EVALUATION_CHAT_COMPLETION_EVENT and isinstance(metadata, dict):
+    if event_type in _RUN_EVENTS and isinstance(metadata, dict):
         run_id = metadata.get("evaluation_run_id")
         if isinstance(run_id, str) and run_id:
             return f"run:{run_id}"
+        if event_type == EVALUATION_MODEL_CALL_EVENT and metadata.get("calibration_id"):
+            return None
     return f"event:{fallback}"
 
 

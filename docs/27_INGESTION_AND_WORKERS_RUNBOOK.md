@@ -55,6 +55,9 @@ run, and dispatch the first stage that is not completed. Each stage task:
    another message returns `lease_held`), runs, marks the row completed, and publishes the
    next stage **before** it returns, so the broker keeps the message until the hand-off is out.
 
+With `INGEST_FAST_LANE=true` (default) step 4 usually continues with the next stage in the same
+task instead of publishing it (see "Ingestion throughput").
+
 `finalize` is the only writer of `indexed` and of the embedding usage event; its task then
 writes the completion audit and notification once, and dispatches `documents.graph_extract`.
 `INGEST_PIPELINE_MODE=inline` runs the same stages in the claiming task.
@@ -181,13 +184,103 @@ task carries over to the next one. A thread cannot be interrupted, so the call i
 (one Tesseract or PyMuPDF page, or a whole chunking run) keeps using CPU until it returns,
 and may overlap with the next task on that worker; per-page granularity bounds this. The
 stage cleanup waits for that call before closing the document or the page iterator.
-Results, artifacts, and metrics are unchanged. No setting controls it
-and there is no extra concurrency: a task still processes one document, and the threads
-run one call at a time. OCR through PyMuPDF holds the GIL for one page at a time, so a
-short stall per page remains until OCR moves out of process (R15-04). The per-stage cost
+Results, artifacts, and metrics are unchanged. No setting controls it: a task still processes
+one document, and the threads run one call at a time. OCR through PyMuPDF holds the GIL for
+one page at a time, so a short stall per page remains when OCR runs in the task process
+(one page, `INGEST_PAGE_WORKERS=1`, or a CPU budget of 1); page workers avoid it. The per-stage cost
 baseline and the parity corpus for that move are in
 [roadmap/V1_5_0_INGEST_BASELINE.md](./roadmap/V1_5_0_INGEST_BASELINE.md) and
 `backend/tests/fixtures/docproc_corpus/README.md`.
+
+### Ingestion throughput
+
+Measurements, decisions, and rejected options are in
+[roadmap/INGESTION_THROUGHPUT_PLAN.md](./roadmap/INGESTION_THROUGHPUT_PLAN.md). None of these
+settings changes extracted text, chunks, or vectors, except a page time limit, which is off by
+default; each one can be turned off alone.
+
+**Page workers** (`app/workers/ingestion/page_workers/`). The Python OCR engine spreads the
+candidate pages of a document over child processes, and the Python PDF engine does so from
+`INGEST_PDF_PARALLEL_MIN_PAGES` pages on, in batches of `INGEST_PDF_BATCH_PAGES`.
+
+- A task uses at most `INGEST_PAGE_WORKERS` processes. All ingestion tasks of one container
+  share `INGEST_CPU_BUDGET` slots (lock files in `INGEST_TEMP_DIR`, freed by the kernel when a
+  process dies). A task never waits for a slot to make progress: its first process always
+  runs, and the others return their slot after every batch. Unset, the budget is the CPU limit
+  of the container, reduced to what its memory limit holds at `INGEST_MEMORY_CEILING_MB` per
+  process after the same amount for each process of the worker's pool (its real size, also
+  when the worker was started without a pool name and has one process per CPU). With the default
+  limits (2 CPUs, 4 GiB, concurrency 2) that is 2: raise the CPU limit to gain more.
+- A small memory limit turns page workers off: with 2 GiB and concurrency 4 the budget is 1, so
+  pages are processed one at a time in the task process. The size of a process is checked only
+  after each page, so a dense large page can exceed `INGEST_MEMORY_CEILING_MB`: two processes on
+  A2 pages used 1,197 MB together. Leave headroom when documents have large, dense scans.
+- A task that has used an extra process for one second gives its slot to a waiting task, so a
+  second large document gets its share of the budget within a few seconds.
+- A child gets a minimal environment without credentials, reads page numbers from a pipe, and
+  ends when the pipe closes. On Linux the kernel also kills it together with the process that
+  started it, even inside native code. Elsewhere an orphan can finish its batch, and a hung one
+  ends after the longest task time limit. Worker containers run an init process (`init: true`
+  in Compose, `workers.shareProcessNamespace` in the chart) that reaps ended orphans.
+- A child that crashes is replaced and its pages run again one by one. A page that ends its
+  process runs once more alone in a new one; if that ends too, the stage fails with
+  `PAGE_WORKER_LOST` and the normal retries apply. A crash never stores an empty page.
+- There is no time limit per page: the stage's task limit bounds a slow page, as before page
+  workers existed. `INGEST_OCR_PAGE_TIMEOUT_SECONDS` and `INGEST_PDF_PAGE_TIMEOUT_SECONDS` set
+  one (seconds for one page, not for a batch). A page over it is stored as a failed page
+  WITHOUT text, with a warning in the snapshot, and the document is still indexed: use it only
+  when an incomplete document is better than a failed one. `OCR_PAGE_TIMEOUT_SECONDS` applies to
+  the docproc engine only.
+- With the Tesseract program (`OCR_RECOGNIZER`) each page process starts one `tesseract`
+  process at a time, about 60 to 100 MB beside the page process. When a page time limit ends the
+  page process, the `tesseract` process it started still finishes its one image.
+- Pages beyond `OCR_MAX_PAGES` are not recognized. The OCR quality snapshot of the document
+  has a warning with their number.
+- To go back to the engine and tables of before: `OCR_RECOGNIZER=pymupdf`,
+  `OCR_READ_PICTURES=false`, and `PDF_EXTRACTION_ALIGNED_TABLES=false`.
+- A child whose peak memory passed `INGEST_MEMORY_CEILING_MB` is replaced after its batch.
+  Only the child's own memory counts (`VmHWM` on Linux), not that of the worker that started it.
+- A cancelled or time-limited stage kills its children at once.
+- When no child can start, the pages run in the task process, one at a time.
+- Off: `INGEST_PAGE_WORKERS=1`. The `rust` engines do not use page workers.
+
+**Local copies.** The extract stage works on a private copy of the stored file
+(`rudix-ingest-*` in `INGEST_TEMP_DIR`) and removes it at the end. A worker killed with SIGKILL
+leaves the copy behind. Every worker start removes copies that belong to the same user, are
+older than the longest task time limit, and are not locked by a running task (log
+`ingestion.stale_copies_removed`, counts only).
+
+**Fast lane.** With `INGEST_FAST_LANE=true` the message that finished a stage runs the next
+one in the same task. Stage rows, leases, artifacts, the DLP scan before any vector is
+written, and the claim checks are the same; a redelivered message skips the completed stages
+and resumes the one it was running. The next stage is published as its own message when it is
+a graph stage, when it routes to another queue (a separate `CELERY_QUEUE_DOCUMENTS_EMBEDDING`), when
+its engine is not `python`, when `embed` has more than `INGEST_FAST_LANE_MAX_CHUNKS` chunks
+to embed (the large document goes to the back of the queue), or when the task used half of its
+soft time limit. The retries of one message (`CELERY_TASK_MAX_RETRIES`) then cover all
+stages it runs. `FailedJob.metadata.stage` names the stage that failed.
+
+**Embedding requests.** One worker process sends at most `EMBEDDING_MAX_CONCURRENT_BATCHES`
+requests at a time. A rate limit halves that number, down to 1; a run of successful requests
+as long as the current limit raises it by one. The provider sees at most worker processes
+times this setting; there is no limit across processes and no per-organization share.
+
+**Rows.** The chunk stage writes pages and chunks in batches of 500 rows per round trip.
+
+| Signal | Meaning and action |
+|---|---|
+| `RudixPageWorkersUnavailable`, log `ingestion.page_workers_unavailable` | Children cannot start (process limit, memory, broken image). Ingestion continues one page at a time. |
+| `RudixPageWorkersLost`, log `ingestion.page_worker_lost` (`reason`, `first_page`) | `crashed`: usually the container's memory limit; lower `INGEST_CPU_BUDGET` or raise the limit. The pages ran again. |
+| `RudixPagesLost`, log `ingestion.page_lost` (`page`, `reason`, document, organization, run) | `crashed`: the page ended two processes and the stage failed (`PAGE_WORKER_LOST`); when the retries fail too, raise the memory limit or inspect the file. `timed_out` with a page time limit set: the page has no text in the index; raise or remove the limit and reindex the document. |
+| Log `ingestion.page_workers_open_failed` | The file cannot be opened (damaged or encrypted). Nothing to operate: the task process reports it on the document. |
+| Log `ingestion.page_slots_unavailable` | The slot directory cannot be used (owner, read-only volume): every task runs one page at a time. |
+| `RudixEmbeddingRateLimited` | Provider quota below what the workers ask for: lower `EMBEDDING_MAX_CONCURRENT_BATCHES` or the ingest replicas, or raise the quota. |
+
+Measure with a throwaway PostgreSQL (the database name must contain `bench` or `test`); no
+provider, Qdrant, object storage, or broker is contacted:
+
+    python scripts/ingest_e2e_benchmark.py --label before \
+      --database-url postgresql+asyncpg://...@127.0.0.1:5432/rudix_bench
 
 ### Stage engines: Python, docproc, or shadow (1.5.0, R15-03)
 
@@ -259,8 +352,12 @@ OCR on the service (`INGEST_OCR_ENGINE`, R15-04):
   result that does not match, falls back with reason `bad_manifest`. `shadow` compares the
   manifest's fingerprint (page counts and hashes of page numbers, statuses, and text) with
   the Python result's.
-- The page confidence that F299 classifies is the Python character-density value, computed
-  identically by the service; the service also reports Tesseract's own mean word confidence,
+- The service reproduces the `pymupdf` recognizer and has no layout, tables, line places, or
+  picture reading. For a shadow or rust soak set `OCR_RECOGNIZER=pymupdf`,
+  `OCR_READ_PICTURES=false`, and `PDF_EXTRACTION_ALIGNED_TABLES=false`; otherwise the
+  fingerprints differ by design, and `rust` loses that accuracy.
+- The page confidence that F299 classifies is the character-density value of the `pymupdf`
+  recognizer, computed identically by the service; the service also reports Tesseract's own mean word confidence,
   stored as `tesseract_confidence` per page and `avg_tesseract_confidence` in the document's
   OCR quality snapshot (only when the service produced the result).
 - A request naming a language the service does not have (`DOCPROC_OCR_LANGUAGES`, checked
@@ -291,6 +388,12 @@ PDF extraction on the service (`INGEST_PDF_ENGINE`, R15-05):
   pages with PDFium (one thread per job), analyses them on a pool
   (`DOCPROC_EXTRACT_THREADS`), writes the result (blocks, tables, image boxes, page
   statistics) to the job's `result_key`, and answers with a manifest without text.
+- With `DOCPROC_ISOLATE_PDFIUM` (default on) the PDFium part of each OCR and extraction job
+  runs in a worker process the service kills at its deadline. A crafted PDF that keeps
+  PDFium busy shows up as a `timeout` fallback and `rudix_docproc_worker_exits_total{outcome="killed"}`;
+  a PDFium crash as a `pdf_malformed` fallback, `outcome="crashed"`, and a `worker_failed`
+  service log with the exit status; one that needs more than `DOCPROC_WORKER_MEMORY_BYTES` as
+  a `pdf_malformed` fallback, `outcome="memory_limit"`, and a `worker_memory_limit` log. Either way only that document falls back to Python.
 - When the service is not sure about a document it says so in the manifest's `route`, and
   the stage runs the Python path with that reason (`table_low_confidence`,
   `table_too_complex`, `rotated_page`, `page_too_complex`, `form_content`, `page_limit`;
@@ -336,7 +439,7 @@ Cleaning and chunking on the service (`INGEST_CLEAN_ENGINE`, `INGEST_CHUNK_ENGIN
 - Chunk (`/v1/chunk`): the worker sends the strategy, sizes, `min_tokens`, and the encoding
   it resolves from the embedding model. `token_recursive`, `token_fixed`,
   `paragraph_recursive`, `sentence_window`, `page_aware`, and `heading_aware` run on the
-  service; `hierarchical` and `adaptive_hybrid` fall back (`unsupported`) without a call.
+  service; `structured` (the default), `hierarchical`, and `adaptive_hybrid` fall back (`unsupported`) without a call.
   The worker computes `chunk_hash` from the returned text, so embedding reuse is unchanged.
 - `rust` reads the result object (only the key it asked for, size and SHA-256 checked) and
   checks pages, statistics, language, DLP counts, strategy, encoding, and chunk indexes;
@@ -412,7 +515,10 @@ operator steps: `docs/17_CONNECTOR_OPERATIONS_RUNBOOK.md`.
   `connectors.sync.schedule_poll` (beat) claims due jobs with one `FOR UPDATE SKIP LOCKED`
   query on `connector_sync_jobs.next_run_at`; `connectors.sync.reap` (beat, every
   `CONNECTOR_SYNC_REAP_INTERVAL_SECONDS`, `maintenance_session()`) releases and re-enqueues
-  `running` runs whose heartbeat is older than `CONNECTOR_SYNC_STALE_SECONDS`.
+  `running` runs whose heartbeat is older than `CONNECTOR_SYNC_STALE_SECONDS`, runs whose wait is
+  over and that nobody continued, and `queued` runs no worker took (after
+  `CONNECTOR_SYNC_QUEUED_RESEND_SECONDS`, then after twice as long each time). A second message is
+  harmless: the lease lets one run.
 - **Transactions.** A lease transaction, then one transaction per provider page; no
   transaction is open during the provider call. Each page commit carries its checkpoint, its
   counters, the heartbeat, and the outbox rows of the documents it created, and is published
@@ -428,8 +534,17 @@ operator steps: `docs/17_CONNECTOR_OPERATIONS_RUNBOOK.md`.
   `CONNECTOR_SYNC_MAX_CONCURRENT_PER_ORG` and `_PER_CONNECTION` (0 = off),
   `CONNECTOR_SYNC_CAP_RETRY_SECONDS` (60), `CONNECTOR_SYNC_MAX_INLINE_BACKOFF_SECONDS` (60),
   `CONNECTOR_SYNC_MAX_INLINE_RETRIES` (5), `CONNECTOR_SYNC_TOMBSTONE_BATCH_SIZE` (500),
-  `CONNECTOR_SYNC_REAP_INTERVAL_SECONDS` (120). Set the stale threshold above the longest
-  page (provider call plus downloads), or a slow page is taken over and rolled back.
+  `CONNECTOR_SYNC_REAP_INTERVAL_SECONDS` (120), `CONNECTOR_SYNC_FULL_PASS_DAYS` (7, 0 = never),
+  `CONNECTOR_INGEST_MAX_ATTEMPTS` (5).
+- **Time.** The heartbeat is written every 15 seconds beside the work, so a slow call keeps its
+  lease. One call ends after `CONNECTOR_SYNC_CALL_TIMEOUT_SECONDS` (300), a run without a committed
+  step after `CONNECTOR_SYNC_STALL_SECONDS` (900). A task takes no new page after
+  `CONNECTOR_SYNC_RUN_BUDGET_SECONDS` (700, less when its soft time limit is lower) and hands the
+  run to a new task. The soft time limit inside a page gives the run back at its checkpoint.
+- **Limits without progress.** `CONNECTOR_SYNC_MAX_RESUMES` (5), `CONNECTOR_SYNC_MAX_RETRIES` (6,
+  pauses from `CONNECTOR_SYNC_RETRY_BASE_SECONDS` 60 to `_MAX_SECONDS` 1800),
+  `CONNECTOR_SYNC_MAX_DEFERRALS` (24, each at most `CONNECTOR_SYNC_MAX_WAIT_SECONDS` 3600). Every
+  committed step sets the counts back to 0.
 - **Tenancy.** The task runs bound to its `organization_id`; every query is scoped by the
   run's organization and connection; adapter items naming another organization or
   connection are skipped and counted in `rudix_worker_tenant_mismatch_total`.
@@ -439,7 +554,8 @@ operator steps: `docs/17_CONNECTOR_OPERATIONS_RUNBOOK.md`.
 | Run `running`, `checkpoint_at` not moving, `lease_owner` empty | Waiting for a provider Retry-After (`heartbeat_at` is the resume time) | None; it is re-enqueued with the countdown. |
 | Run `running`, heartbeat old, `lease_owner` set | Worker died | `connectors.sync.reap` re-enqueues it; check beat and the connector sync worker. |
 | Run `queued`, `rudix_connector_sync_deferred_total{reason=~".*_cap"}` rising | Concurrency cap | Wait, or raise the cap. |
-| `connector.sync.lease_lost` | A slow page outlived `CONNECTOR_SYNC_STALE_SECONDS` and another worker took over | Raise the stale threshold; the page is rolled back and done again by the new owner. |
+| `connector.sync.lease_lost` | The worker could not write its heartbeat for `CONNECTOR_SYNC_STALE_SECONDS` and another worker took over | Check the database connection of the worker; the page is rolled back and done again by the new owner. |
+| Run `failed`, `error_details.code` `worker_lost` | The worker died `CONNECTOR_SYNC_MAX_RESUMES` times at the same page | Check the worker's memory limit and its last log lines. |
 | Documents of a sync stay `pending_scan` | Outbox rows pending (broker outage) | `outbox.relay` publishes them (`rudix_outbox_messages_total{task="documents.process"}`). |
 
 Rollback: none is needed for data (no migration in R06-11; the columns came with
@@ -542,7 +658,7 @@ are in [10_DEPLOYMENT_DOCKER.md](./10_DEPLOYMENT_DOCKER.md#worker-pools-and-rabb
 - Check a pool: `celery -A app.workers.celery_app:celery_app inspect ping -d ingest@<host>`
   and `inspect active_queues -d ingest@<host>`.
 - Uploads waiting behind something: `rudix_celery_queue_wait_seconds{queue}` p95 per queue
-  (dashboard `07 — Rudix Worker Pools & Queues`). A long wait on one queue with idle others
+  (dashboard `07 - Rudix Worker Pools & Queues`). A long wait on one queue with idle others
   means that pool needs concurrency or replicas, not the others.
 - A queue that no pool lists keeps its messages: `rudix_celery_queue_consumers{queue} == 0`
   with depth above zero raises `RudixCeleryQueueWithoutConsumers`. Fix
@@ -555,7 +671,7 @@ clean up) and a hard limit (the child process is killed). Built-in values:
 
 | Task | Soft / hard (s) |
 |---|---|
-| `documents.ingest.extract`, `documents.graph_extract`, `documents.process`, `documents.reindex`, `documents.graph_reindex`, `evaluations.run`, `safety_evals.run`, `connectors.sync.run`, `maintenance.retention.purge` | 1500 / 1620 |
+| `documents.ingest.extract`, `documents.graph_extract`, `documents.process`, `documents.reindex`, `documents.graph_reindex`, `evaluations.run`, `safety_evals.run`, `connectors.sync.run`, `maintenance.retention.purge`, `agents.traces.purge` | 1500 / 1620 |
 | `documents.ingest.embed` | 900 / 960 |
 | `documents.ingest.clean_detect`, `.dlp`, `.chunk`, `documents.delete`, `documents.backfill` | 600 / 660 |
 | `documents.ingest.index`, `.finalize` | 300 / 360 |
@@ -839,8 +955,9 @@ as `queued` with `request_snapshot` and an outbox row for `agents.run.execute`, 
 Approval: approving a `waiting_approval` run moves it to `queued` and writes an outbox row
 for `agents.run.resume` (dedupe key: the approval id). The resume task adds the approval to
 the snapshot's `approval_ids` and continues like `agents.run.execute`. Rejected and expired
-approvals fail the run as in 0.5.0. Runs submitted inline (no `request_snapshot`) are never
-picked up by a worker, even after the setting changes.
+approvals fail the run as in 0.5.0. A run submitted inline stores its `request_snapshot` when
+it pauses for an approval, so the same task continues it; with `inline` too, the pool that
+consumes `CELERY_QUEUE_AGENTS` must run. Other inline runs are never picked up by a worker.
 
 ### Reaper
 
@@ -868,7 +985,7 @@ fails the run with `worker_lost`. Inline runs never hold a lease and are never r
 | Runs stay `queued` | No worker consumes `CELERY_QUEUE_AGENTS`, or the outbox row is pending | Start the pool; check `outbox_messages` for `agents.run.execute` rows and `outbox.relay` logs. |
 | Runs fail with `worker_lost` | The task died `AGENT_RUN_MAX_RESUMES` times (time limit, OOM) | Check worker logs for the run id; raise the task time limit (`CELERY_TASK_TIME_LIMITS`, below the consumer timeout) if steps are slow. |
 | Runs fail with `principal_revoked` | The user was removed, deactivated, or downgraded before the task ran | Expected; the user (or an admin) starts a new run. |
-| `waiting_approval` runs do not continue after approval | Run submitted inline, or the approval was decided while the setting was `inline` | Resubmit with `request.approval_ids`, as in 0.5.0. |
+| A run fails with `run_not_resumable` after its approval | An earlier release paused it inline without storing its request, or the approval names no tool | Start the run again. |
 | Stream clients only get updates every second | Redis unavailable (`agent.stream.redis_fallback`) or `publish_failed` | Fix Redis; the database fallback keeps the stream correct meanwhile. |
 
 Not verified here (no broker or Redis in CI): a real worker restart mid-run and live Redis
@@ -935,3 +1052,118 @@ latency during a full evaluation run" is a staging load-test check; it has not b
 | Eval vectors still appear in the production collection | Setting not set on the worker that ran the evaluation | Set it on every worker; purge the leftovers with the script. |
 | Run fails with `EvaluationCollectionMismatchError` | Vector size changed (model change) | Finish the generation swap, drop the evaluation collection, rerun. |
 | Many questions fail with provider rate-limit errors | Bound too high | Lower `EVALUATION_MAX_CONCURRENT_QUESTIONS`. |
+
+## Evaluation run engine v2 (1.8.0, R18-02)
+
+Behind the F159 flag `evaluation_run_engine_v2` (env `FEATURE_ENABLE_EVALUATION_RUN_ENGINE_V2`,
+organization override over the environment default, default off). A run keeps the engine it
+started on (`config.run_engine`, written by the first delivery of the queued run), so flipping
+the flag never moves a run in flight. Agent-task datasets stay on the single task path until
+R18-03. With the flag off nothing changes: one task per run, `_clear_stale_results` on retry.
+
+### How a run proceeds
+
+The entry point is still the task `evaluations.run` (queue `CELERY_QUEUE_EVALUATIONS`).
+
+1. Start: a queued run moves to `running` (conditional update). If the organization already has
+   `EVALUATION_MAX_CONCURRENT_RUNS_PER_ORG` runs in `running` or `cancelling`, the run stays
+   `queued` and the task re-enqueues itself after `EVALUATION_RUN_DEFER_SECONDS` (a soft limit:
+   two runs starting at the same instant can both pass). A deferral writes the run heartbeat, so
+   a waiting run is not stuck and keeps one chain. Runs without a heartbeat inside
+   `EVALUATION_ACTIVE_RUN_WINDOW_SECONDS` (for example a dead run of the single task engine) do
+   not count toward the limit.
+2. Plan (once): pins the latest dataset version when versions exist (`dataset_version_id`),
+   otherwise records what the run measures in `config.engine_state.pinned`; creates one
+   `evaluation_run_items` row per target and question (re-planning creates nothing twice); fails
+   the run with `too_many_items` above `EVALUATION_MAX_ITEMS_PER_RUN`. The cost estimate is a
+   count of items until R18-08.
+3. Work: per target, prepare the corpus, then claim `EVALUATION_BATCH_SIZE` pending items at a
+   time with one conditional update (`status = 'pending'` to `running`, `SKIP LOCKED` on
+   PostgreSQL), evaluate them (`EVALUATION_RUN_MAX_CONCURRENT_ITEMS` at once) and write each
+   result as an upsert keyed by the item. A delivery stops after
+   `EVALUATION_BATCH_TIME_BUDGET_SECONDS` and enqueues the next one. Budget and error rate are
+   checked after every item. The evaluation index of a target is prepared once and kept for the
+   whole run; it is removed when the run finalizes, fails, is cancelled or is failed by
+   recovery (the purge service stays the safety net). The deadline is checked before the next
+   target is prepared.
+4. Finalize: when no item is pending or running, the summary is built from the stored items
+   and the status moves once (`running` or `cancelling` to its final status); only the winner
+   audits and notifies.
+
+Items: transient provider errors (rate limit, timeout, overload) retry in place with backoff
+and jitter up to `EVALUATION_ITEM_MAX_ATTEMPTS`; anything else errors the item with a safe
+code (`item_failed`, `provider_blocked`, `context_too_long`, ...), never the provider message.
+
+Final status and `outcome`: all items scored without error is `completed` / `passed`; some
+errors is `completed` / `completed_with_errors`; an error share above `EVALUATION_MAX_ERROR_RATE`
+(checked during the run once `EVALUATION_ERROR_RATE_MIN_ITEMS` items finished, and at the end)
+or no scored item is `failed` / `failed`; a reached `EVALUATION_MAX_RUN_COST_USD` or
+`EVALUATION_MAX_RUN_TOKENS` is `failed` / `budget_exceeded`; a cancel is `cancelled`. Pending
+items of a stopped run become `skipped`.
+
+### Run lease and submitter
+
+- One delivery works a run at a time. The lease (`config.engine_state.lease`, owner token plus
+  expiry, taken and renewed under a row lock) lasts `EVALUATION_RUN_LEASE_SECONDS` and is renewed
+  in the background every third of it, also during corpus preparation and long retries. A delivery
+  that does not get the lease returns `busy` and does not re-enqueue; a delivery that loses it
+  stops without touching items or the index. Recovery only takes a run over when the lease
+  has expired (checked again under the row lock). A slice that ends on its time budget releases
+  the lease before it enqueues the next one. A delivery that finds the lease held (for example
+  the redelivery after a worker kill, while the dead worker's lease is still live) re-enqueues
+  itself with a countdown of the remaining lease time (at most the lease length), so the run is
+  never left with nothing queued; a finished run is not re-enqueued. Progress resets the
+  recovery counter.
+- The keeper runs on the worker's event loop, so blocking calls are always run in a thread
+  (items, retrieval) and `EVALUATION_RUN_LEASE_SECONDS` must exceed twice `REQUEST_TIMEOUT_SECONDS`
+  (checked at startup). A delivery that lost the lease during corpus preparation stops and does
+  not delete the index. A task out of time (soft limit) stops renewing.
+- Items carry the claim token `attempt`: a result or status write from a delivery whose claim
+  was released and re-taken matches no row.
+- The submitting user and request id are stored when the run is planned and reused by every
+  slice and by recovery. A `chat` pipeline run without a stored user fails with `principal_missing`
+  instead of running as a synthetic admin.
+- `config.run_engine` is written only for v2; with the flag off no marker is written.
+
+### Resume, cancel, stuck runs
+
+- Resume: a redelivered or retried task continues with the pending items; nothing is deleted. An
+  infrastructure error inside a batch returns the unfinished items to `pending` and retries
+  the task. If the worker is killed, its `running` items are released when the next delivery
+  or the recovery task sees no heartbeat for `EVALUATION_STUCK_RUN_THRESHOLD_SECONDS`.
+- Cancel: `cancel_requested_at` is checked between items (service function
+  `RunControlRepository.request_cancel`; the API route is R18-09). A queued run is cancelled
+  at once; a running run becomes `cancelling`, running items finish, pending items are skipped.
+- Recovery: the beat task `evaluations.runs.recover` (every
+  `EVALUATION_STUCK_RUN_CHECK_INTERVAL_SECONDS`, default queue) re-enqueues v2 runs whose
+  heartbeat (else last update) is older than the threshold and releases their running items
+  (items out of attempts error as `worker_lost`). After `EVALUATION_STUCK_RUN_MAX_RECOVERIES`
+  it fails the run with `worker_lost`. Batches, items and the run heartbeat write
+  `heartbeat_at`.
+
+### Settings
+
+| Variable | Default | Meaning |
+|---|---|---|
+| `FEATURE_ENABLE_EVALUATION_RUN_ENGINE_V2` | `false` | Flag default (organization override wins) |
+| `EVALUATION_ITEM_MAX_ATTEMPTS` | `3` | Tries per item for transient errors |
+| `EVALUATION_ITEM_RETRY_BASE_SECONDS` / `_MAX_SECONDS` | `2` / `60` | Backoff base and cap (jitter up to 25% on top) |
+| `EVALUATION_RUN_MAX_CONCURRENT_ITEMS` | `1` | Items of one run at once |
+| `EVALUATION_MAX_CONCURRENT_RUNS_PER_ORG` | `2` | Running runs per organization |
+| `EVALUATION_RUN_DEFER_SECONDS` | `30` | Wait before a deferred run retries |
+| `EVALUATION_RUN_LEASE_SECONDS` | `120` | Run lease length (renewed every third) |
+| `EVALUATION_ACTIVE_RUN_WINDOW_SECONDS` | `3600` | A run counts toward the org limit while its heartbeat is this recent |
+| `EVALUATION_SEED`, `EVALUATION_MAX_TRIALS` | `20260101`, `10` | Base seed of evaluation items (trial n uses base + n); most trials per item |
+| `EVALUATION_METRICS_K` | `5` | Cut-off k of hit rate, recall, precision and nDCG at k |
+| `EVALUATION_BOOTSTRAP_RESAMPLES`, `EVALUATION_CONFIDENCE_LEVEL` | `1000`, `0.95` | Bootstrap intervals of the run summary (resamples 100 to 5000) |
+| `EVALUATION_BOOTSTRAP_GROUP_RESAMPLES`, `EVALUATION_BOOTSTRAP_MAX_WORK` | `200`, `10000000` | Resamples of breakdown groups; scopes with more questions x resamples than this get no intervals |
+| `EVALUATION_BOOTSTRAP_SEED` | `1801` | Fixed seed of the intervals (recorded in the summary, so a rebuilt summary is identical) |
+| `EVALUATION_CLAIM_SUPPORT_THRESHOLD` | `0.6` | Word overlap that makes an answer sentence supported by the selected chunks |
+| `EVALUATION_MAX_ITEMS_PER_RUN` | `5000` | Fail above this many items |
+| `EVALUATION_MAX_RUN_COST_USD`, `EVALUATION_MAX_RUN_TOKENS` | unset | Budget; unset is none |
+| `EVALUATION_MAX_ERROR_RATE`, `EVALUATION_ERROR_RATE_MIN_ITEMS` | `0.5`, `20` | Error rate limit and its early-check sample |
+| `EVALUATION_BATCH_SIZE`, `EVALUATION_BATCH_TIME_BUDGET_SECONDS` | `10`, `600` | Claim size; slice length (keep well below the 1500 s soft limit) |
+| `EVALUATION_STUCK_RUN_THRESHOLD_SECONDS`, `_CHECK_INTERVAL_SECONDS`, `_MAX_RECOVERIES` | `900`, `120`, `3` | Recovery task |
+
+Rollback: unset the flag. Runs on v2 finish on v2; new runs use the single task path. Rows
+written by v2 (items, results with `run_item_id`) are valid for the old readers.

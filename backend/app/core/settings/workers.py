@@ -7,7 +7,15 @@ from __future__ import annotations
 
 from typing import Any, Literal
 
-from pydantic import AnyHttpUrl, BaseModel, Field, SecretStr, field_validator, model_validator
+from pydantic import (
+    AnyHttpUrl,
+    BaseModel,
+    Field,
+    SecretStr,
+    ValidationInfo,
+    field_validator,
+    model_validator,
+)
 
 from app.core.settings.worker_platform import (
     QueueType,
@@ -67,13 +75,35 @@ class WorkersSettings(BaseModel):
     # TXT files are decoded in sections of at most this many characters (page-like
     # sections numbered 1..n); a file shorter than one section stays a single section.
     ingest_text_segment_chars: int = Field(default=200_000, ge=1_000, le=50_000_000)
-    # Documentation and test bound only: the peak memory one extract stage run is designed
-    # to stay under, independent of the file size. Nothing enforces it at runtime.
+    # The peak memory one process of an extract stage run is designed to stay under,
+    # independent of the file size. The task's own process is not limited at runtime; a page
+    # worker process that passed it is replaced, and the CPU budget counts it per process.
     ingest_memory_ceiling_mb: int = Field(default=512, ge=64, le=65_536)
     # R06-06: embed batches of one stage run (and provider batches inside one
-    # ``EmbeddingService.embed_chunks`` call) that run concurrently. 1 keeps the sequential
-    # behaviour of 0.5.0.
-    embedding_max_concurrent_batches: int = Field(default=1, ge=1, le=32)
+    # ``EmbeddingService.embed_chunks`` call) that run concurrently. 1 is sequential. The
+    # service halves its own limit when the provider reports a rate limit.
+    embedding_max_concurrent_batches: int = Field(default=4, ge=1, le=32)
+    # Ingestion throughput (docs/roadmap/INGESTION_THROUGHPUT_PLAN.md).
+    # Page worker processes one OCR or PDF extraction may use; 1 keeps the work in the task's
+    # own process, one page at a time.
+    ingest_page_workers: int = Field(default=4, ge=1, le=64)
+    # Processes of all ingestion tasks of one host (container) together, beyond which a task
+    # keeps only its first one. None: the CPU limit, reduced to what the memory limit holds
+    # at INGEST_MEMORY_CEILING_MB per process.
+    ingest_cpu_budget: int | None = Field(default=None, ge=1, le=1024)
+    # Structured PDF extraction uses page workers from this many pages on, in batches of
+    # INGEST_PDF_BATCH_PAGES.
+    ingest_pdf_parallel_min_pages: int = Field(default=64, ge=2, le=100_000)
+    ingest_pdf_batch_pages: int = Field(default=8, ge=1, le=256)
+    # Seconds one page may take in a page worker process before it is stored as a failed page
+    # without text. 0: no limit per page, only the time limit of the stage's task.
+    ingest_ocr_page_timeout_seconds: int = Field(default=0, ge=0, le=900)
+    ingest_pdf_page_timeout_seconds: int = Field(default=0, ge=0, le=900)
+    # Chain mode: a finished stage continues with the next one in the same message when it
+    # has the same queue, runs on the Python engine, and (for embed) the document has at most
+    # INGEST_FAST_LANE_MAX_CHUNKS embeddable chunks. False publishes every stage.
+    ingest_fast_lane: bool = True
+    ingest_fast_lane_max_chunks: int = Field(default=96, ge=0, le=10_000)
     # Scrolls of one reuse lookup: a further scroll for the still-missing hashes runs only
     # when the previous page came back full (copies of a text in other documents). 1 = one
     # scroll per batch.
@@ -160,6 +190,9 @@ class WorkersSettings(BaseModel):
     keyword_search_multilingual: bool = False
     keyword_search_tenant_column: Literal["auto", "on", "off"] = "auto"
     keyword_search_candidate_limit: int = Field(default=1000, ge=0, le=100_000)
+    # A question rarely shares every word with its answer: when fewer than top_k chunks hold
+    # all words, a second search fills the rest with chunks that hold any of them.
+    keyword_search_any_word_fallback: bool = False
     # R06-10: graph rows per UNWIND write transaction, and extraction LLM batches in flight
     # per document (1 keeps the sequential behaviour).
     graph_write_batch_size: int = Field(default=200, ge=1, le=10_000)
@@ -259,6 +292,8 @@ class WorkersSettings(BaseModel):
     agent_run_execution: Literal["inline", "worker"] = "inline"
     # Queue of agents.run.execute/resume (consumed by the default pool).
     celery_queue_agents: str = Field(default="default", min_length=1, max_length=64)
+    # Queue of automations.run.execute (consumed by the default pool).
+    celery_queue_automations: str = Field(default="default", min_length=1, max_length=64)
     # A task renews its lease after every step; agents.runs.reap re-queues a running run
     # whose lease expired, and fails it with worker_lost after AGENT_RUN_MAX_RESUMES.
     agent_run_lease_seconds: int = Field(default=300, ge=30, le=86_400)
@@ -271,12 +306,13 @@ class WorkersSettings(BaseModel):
     agent_stream_poll_interval_ms: int = Field(default=1000, ge=100, le=60_000)
     agent_stream_keepalive_seconds: int = Field(default=15, ge=1, le=300)
 
-    @field_validator("celery_queue_agents")
+    @field_validator("celery_queue_agents", "celery_queue_automations")
     @classmethod
-    def _validate_agents_queue(cls, value: str) -> str:
+    def _validate_agents_queue(cls, value: str, info: ValidationInfo) -> str:
         cleaned = value.strip()
         if not cleaned or not cleaned.replace(".", "").replace("-", "").replace("_", "").isalnum():
-            raise ValueError("CELERY_QUEUE_AGENTS may contain only letters, numbers, '.', '-', '_'")
+            name = str(info.field_name).upper()
+            raise ValueError(f"{name} may contain only letters, numbers, '.', '-', '_'")
         return cleaned
 
     # anchor: D1
@@ -300,6 +336,11 @@ class WorkersSettings(BaseModel):
     connector_sync_max_inline_retries: int = Field(default=5, ge=0, le=100)
     # Items tombstoned per transaction at the end of a full sync.
     connector_sync_tombstone_batch_size: int = Field(default=500, ge=1, le=100_000)
+    # A scheduled job repeats a full pass after this many days, because changes alone do not
+    # show every deletion. Unchanged items are not read or embedded again. 0 = never.
+    connector_sync_full_pass_days: int = Field(default=7, ge=0, le=365)
+    # Failed downloads are tried again by later runs up to this many times.
+    connector_ingest_max_attempts: int = Field(default=5, ge=1, le=100)
     # connectors.sync.reap beat interval.
     connector_sync_reap_interval_seconds: int = Field(default=120, ge=10, le=86_400)
 

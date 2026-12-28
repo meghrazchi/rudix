@@ -105,6 +105,15 @@ async def test_auth_failures_close_with_4401(monkeypatch, failure: str, reason: 
 
 
 @pytest.mark.asyncio
+async def test_unavailable_organization_closes_with_4403(monkeypatch) -> None:
+    _auth(monkeypatch, None, failure="organization_unavailable")
+    ws = _FakeWebSocket([])
+    await _connect(ws)
+    assert ws.closed == (4403, "Organization is read-only or importing")
+    assert ws.accepted is False
+
+
+@pytest.mark.asyncio
 async def test_principal_without_allowed_role_is_rejected(monkeypatch) -> None:
     _auth(monkeypatch, _principal(roles=["developer"]))
     ws = _FakeWebSocket([])

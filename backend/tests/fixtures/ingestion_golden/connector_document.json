@@ -136,7 +136,6 @@
     ]
   ],
   "graph_calls": [],
-  "minio_reads": 1,
   "ocr_calls": [],
   "outcome": {
     "chunk_count": 4,
@@ -144,9 +143,9 @@
     "document_id": "document",
     "embedding_batch_count": 1,
     "embedding_cost_usd": 8e-06,
-    "embedding_input_tokens": 135,
+    "embedding_input_tokens": 151,
     "embedding_retry_count": 0,
-    "embedding_total_tokens": 135,
+    "embedding_total_tokens": 151,
     "index_version": "v1",
     "page_count": 1,
     "status": "indexed"
@@ -342,11 +341,12 @@
       "reference_type": "connector_chunk"
     }
   ],
+  "storage_reads": 1,
   "usage_events": [
     {
       "cost_usd": "0.000008",
       "event_type": "document.embedding",
-      "input_tokens": 135,
+      "input_tokens": 151,
       "metadata": {
         "batch_count": 1,
         "chunk_count": 4,
@@ -356,7 +356,7 @@
         "qdrant_batch_count": 1,
         "qdrant_upserted_count": 4,
         "retry_count": 0,
-        "total_tokens": 135
+        "total_tokens": 151
       },
       "model_name": "text-embedding-3-small",
       "output_tokens": null

@@ -197,13 +197,13 @@ describe("SharedSessionPage content", () => {
     );
     renderPage();
 
-    expect(await screen.findByText("FILE")).toHaveClass("text-[#464555]");
-    expect(screen.getByText("DOCX")).toHaveClass("text-emerald-600");
-    expect(screen.getByText("XLSX")).toHaveClass("text-amber-600");
-    expect(screen.getByText("PNG")).toHaveClass("text-[#464555]");
-    expect(screen.getByText("PDF")).toHaveClass("text-[#3525cd]");
+    expect(await screen.findByText("FILE")).toHaveClass("text-app-ink");
+    expect(screen.getByText("DOCX")).toHaveClass("text-app-success");
+    expect(screen.getByText("XLSX")).toHaveClass("text-app-warning");
+    expect(screen.getByText("PNG")).toHaveClass("text-app-ink");
+    expect(screen.getByText("PDF")).toHaveClass("text-app-accent");
     expect(screen.getByText("JIRA")).toBeInTheDocument();
-    expect(screen.getByText("Stale")).toBeInTheDocument();
+    expect(screen.getByText("May be out of date")).toBeInTheDocument();
     expect(screen.getByText("Revoked")).toBeInTheDocument();
     expect(screen.getByText("Deleted")).toBeInTheDocument();
     expect(screen.queryByText("Trusted")).not.toBeInTheDocument();
@@ -230,7 +230,7 @@ describe("SharedSessionPage content", () => {
     ).toBeInTheDocument();
   });
 
-  it("opens a citation card with its siblings and closes it", async () => {
+  it("opens a citation card among all citations and closes it", async () => {
     mockedGetSharedSession.mockResolvedValue(
       session({
         messages: messages([
@@ -247,7 +247,7 @@ describe("SharedSessionPage content", () => {
     renderPage();
 
     fireEvent.click(await screen.findByRole("button", { name: /Beta/ }));
-    expect(screen.getByText("first,second@1")).toBeInTheDocument();
+    expect(screen.getByText("first,second,other@1")).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "close preview" }));
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
   });

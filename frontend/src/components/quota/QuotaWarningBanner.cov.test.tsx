@@ -59,7 +59,7 @@ describe("QuotaWarningBanner", () => {
     expect(alert).toHaveTextContent(
       "Hard limit reached for uploads, storage. Further actions are blocked until the limit resets.",
     );
-    expect(alert).toHaveClass("bg-red-50", "extra-class");
+    expect(alert).toHaveClass("bg-app-danger-soft", "extra-class");
   });
 
   it("shows a soft-limit warning, using the raw name for unknown types", async () => {
@@ -72,7 +72,7 @@ describe("QuotaWarningBanner", () => {
     expect(alert).toHaveTextContent(
       "Soft limit exceeded for chat questions, custom_quota. Contact your admin to increase limits.",
     );
-    expect(alert).toHaveClass("bg-amber-50");
+    expect(alert).toHaveClass("bg-app-warning-soft");
   });
 
   it("shows an approaching-limit warning", async () => {

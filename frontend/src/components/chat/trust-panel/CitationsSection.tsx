@@ -87,21 +87,21 @@ export function CitationsSection({
               return (
                 <div
                   key={`tp:${citation.document_id}:${citation.chunk_id}:${ci}`}
-                  className="flex items-start justify-between gap-2 rounded-lg border border-[#e2dff1] bg-white px-3 py-2"
+                  className="border-app-border bg-app-surface flex items-start justify-between gap-2 rounded-lg border px-3 py-2"
                   data-freshness-state={citExt.freshness_state ?? undefined}
                 >
                   <div className="min-w-0 flex-1">
-                    <p className="truncate text-[11px] font-medium text-[#1b1b24]">
+                    <p className="text-app-ink truncate text-xs font-medium">
                       {title}
                       {versionLabel ? (
-                        <span className="ml-1 text-[10px] font-normal text-[#9d98b5]">
+                        <span className="text-app-ink-subtle ms-1 text-xs font-normal">
                           v{versionLabel}
                         </span>
                       ) : null}
                     </p>
                     <div className="mt-1 flex flex-wrap items-center gap-1">
                       {pageRef ? (
-                        <span className="text-[10px] text-[#9d98b5]">
+                        <span className="text-app-ink-subtle text-xs">
                           {pageRef}
                         </span>
                       ) : null}
@@ -148,7 +148,7 @@ export function CitationsSection({
                       ) : null}
                     </div>
                     {lastUpdated || lastSynced ? (
-                      <p className="mt-0.5 text-[10px] text-[#9d98b5]">
+                      <p className="text-app-ink-subtle mt-0.5 text-xs">
                         {lastUpdated
                           ? t("sources.updated", { date: lastUpdated })
                           : null}
@@ -159,7 +159,7 @@ export function CitationsSection({
                       </p>
                     ) : null}
                     {typeof citation.score === "number" ? (
-                      <p className="mt-0.5 text-[10px] text-[#9d98b5]">
+                      <p className="text-app-ink-subtle mt-0.5 text-xs">
                         {t("sources.score", { score: score(citation.score) })}
                         {typeof citation.rerank_score === "number"
                           ? ` · ${t("sources.rerank", { score: score(citation.rerank_score) })}`
@@ -187,7 +187,7 @@ export function CitationsSection({
                       );
                       onOpenCitation(citation);
                     }}
-                    className="shrink-0 self-center rounded-md p-1 text-[#9d98b5] transition-colors hover:bg-[#ede9f9] hover:text-[#3525cd]"
+                    className="text-app-ink-subtle hover:bg-app-subtle hover:text-app-accent shrink-0 self-center rounded-md p-1 transition-colors"
                   >
                     <span
                       className="material-symbols-outlined text-[14px]"

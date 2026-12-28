@@ -1,6 +1,5 @@
 from __future__ import annotations
 
-import json
 from typing import Annotated
 from uuid import UUID
 
@@ -8,12 +7,14 @@ import httpx
 from fastapi import APIRouter, Depends, HTTPException, Query, Request, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.application.ai_security.activity_sources import emit_webhook_send
 from app.auth.dependencies import require_permission
 from app.auth.models import AuthenticatedPrincipal
 from app.core.egress_guard import EgressBlockedError, guarded_post
 from app.core.logging import get_logger
 from app.db.session import get_db_session
 from app.domains.admin.services.audit_service import AuditLogService
+from app.domains.ai_security.schemas.activity import as_uuid
 from app.domains.webhooks.repositories.webhooks import (
     DELIVERIES_PAGE_SIZE,
     DELIVERY_SORT_NAME,
@@ -26,6 +27,13 @@ from app.domains.webhooks.schemas.webhooks import (
     WebhookDeliveryListResponse,
     WebhookListResponse,
     WebhookResponse,
+)
+from app.domains.webhooks.services.signing import (
+    SigningUnavailableError,
+    protect_secret,
+    signed_request,
+    signing_secret,
+    store_secret,
 )
 from app.domains.webhooks.services.webhooks_service import WebhooksService
 from app.models.permissions import PermissionType
@@ -107,6 +115,7 @@ async def create_webhook(
     raw_secret = WebhooksService.generate_raw_secret()
     secret_hash = WebhooksService.hash_secret(raw_secret)
     secret_prefix = WebhooksService.secret_prefix(raw_secret)
+    protected = await protect_secret(raw_secret)
 
     webhook = await webhooks_repository.create_webhook(
         db_session,
@@ -119,6 +128,7 @@ async def create_webhook(
         event_types=payload.event_types,
         retry_policy=payload.retry_policy,
         created_by_id=actor_id,
+        protected=protected,
     )
     await audit_log_service.record(
         db_session,
@@ -316,6 +326,7 @@ async def rotate_webhook_secret(
     raw_secret = WebhooksService.generate_raw_secret()
     secret_hash = WebhooksService.hash_secret(raw_secret)
     secret_prefix = WebhooksService.secret_prefix(raw_secret)
+    store_secret(webhook, await protect_secret(raw_secret))
 
     webhook = await webhooks_repository.update_webhook(
         db_session,
@@ -399,21 +410,6 @@ async def test_webhook(
         payload=test_payload,
     )
 
-    body_bytes = json.dumps(test_payload, separators=(",", ":")).encode()
-    # Use the stored secret_hash as proxy — in a real Celery delivery the raw
-    # secret would be loaded from a secrets store. For the test endpoint we
-    # generate a one-time nonce signature so the receiver can verify the header
-    # format, but the hash won't match without the raw secret.
-    import time as _time
-
-    ts = int(_time.time())
-    headers = {
-        "Content-Type": "application/json",
-        "X-Rudix-Timestamp": str(ts),
-        "X-Rudix-Webhook-ID": str(webhook.id),
-        "X-Rudix-Event": "webhook.test",
-    }
-
     http_status_code: int | None = None
     response_body: str | None = None
     error_message: str | None = None
@@ -425,6 +421,7 @@ async def test_webhook(
     await db_session.commit()
 
     try:
+        body_bytes, headers = signed_request(test_payload, secret=signing_secret(webhook))
         # C1 (R10-04): resolve, check, and pin the receiver address; no redirects.
         resp = await guarded_post(
             webhook.url,
@@ -436,6 +433,8 @@ async def test_webhook(
         http_status_code = resp.status_code
         response_body = resp.text[:4096]
         final_status = "delivered" if 200 <= resp.status_code < 300 else "failed"
+    except SigningUnavailableError as exc:
+        error_message = str(exc)
     except EgressBlockedError as exc:
         error_message = f"Delivery blocked: {exc}"
     except httpx.TimeoutException:
@@ -451,6 +450,14 @@ async def test_webhook(
         response_body=response_body,
         error_message=error_message,
         attempt_count=1,
+    )
+    await emit_webhook_send(
+        db_session,
+        organization_id=organization_id,
+        webhook_id=webhook.id,
+        delivery_id=delivery.id,
+        actor_user_id=as_uuid(principal.user_id),
+        delivered=final_status == "delivered",
     )
     await db_session.commit()
     # Server-side timestamps are expired by the flush; load them before building the

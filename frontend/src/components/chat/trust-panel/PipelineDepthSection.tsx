@@ -28,7 +28,7 @@ export function PipelineDepthSection({
       record.decision === "capped"
         ? t("decision.capped", { count: record.max_sub_queries ?? 0 })
         : t(`decision.${record.decision}`);
-    return `${decision} — ${t(`reason.${record.reason}`)}`;
+    return `${decision} - ${t(`reason.${record.reason}`)}`;
   };
 
   return (

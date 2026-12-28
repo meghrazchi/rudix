@@ -75,7 +75,7 @@ const BRAND_SUFFIX = ` | ${PUBLIC_SITE_METADATA_DEFAULTS.siteName}`;
 /**
  * Page titles are stored without the brand: the root layout's title template
  * appends it to `<title>`. Social cards don't use that template, so they get
- * the brand added here — exactly once.
+ * the brand added here - exactly once.
  */
 export function withBrandSuffix(title: string): string {
   return title.endsWith(BRAND_SUFFIX) ? title : `${title}${BRAND_SUFFIX}`;

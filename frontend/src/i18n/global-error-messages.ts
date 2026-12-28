@@ -23,49 +23,46 @@ export const GLOBAL_ERROR_MESSAGES: Record<
   GlobalErrorMessages
 > = {
   en: {
-    title: "Unable to render this page",
-    description:
-      "A runtime error interrupted rendering. You can retry this view or go back to the homepage.",
+    title: "This page could not be shown",
+    description: "Something went wrong on our side. Try again, or go back.",
     retry: "Retry",
     home: "Back to homepage",
     reference: "Error reference",
   },
   de: {
-    title: "Seite kann nicht angezeigt werden",
+    title: "Diese Seite konnte nicht angezeigt werden",
     description:
-      "Ein Laufzeitfehler hat die Darstellung unterbrochen. Sie können es erneut versuchen oder zur Startseite zurückkehren.",
+      "Bei uns ist etwas schiefgelaufen. Versuchen Sie es erneut oder gehen Sie zurück.",
     retry: "Erneut versuchen",
     home: "Zur Startseite",
     reference: "Fehlerreferenz",
   },
   es: {
-    title: "No se puede mostrar esta página",
+    title: "No se pudo mostrar esta página",
     description:
-      "Un error en tiempo de ejecución interrumpió la carga. Puedes reintentar o volver al inicio.",
+      "Algo salió mal por nuestra parte. Inténtalo de nuevo o vuelve atrás.",
     retry: "Reintentar",
     home: "Volver al inicio",
     reference: "Referencia del error",
   },
   fr: {
-    title: "Impossible d’afficher cette page",
+    title: "Cette page n’a pas pu s’afficher",
     description:
-      "Une erreur d’exécution a interrompu l’affichage. Vous pouvez réessayer ou revenir à l’accueil.",
+      "Un problème est survenu de notre côté. Réessayez ou revenez en arrière.",
     retry: "Réessayer",
     home: "Retour à l’accueil",
     reference: "Référence de l’erreur",
   },
   ar: {
     title: "تعذّر عرض هذه الصفحة",
-    description:
-      "أدّى خطأ أثناء التشغيل إلى مقاطعة العرض. يمكنك إعادة المحاولة أو العودة إلى الصفحة الرئيسية.",
+    description: "حدث خطأ من جانبنا. حاول مرة أخرى أو ارجع.",
     retry: "إعادة المحاولة",
     home: "العودة إلى الصفحة الرئيسية",
     reference: "مرجع الخطأ",
   },
   fa: {
-    title: "نمایش این صفحه ممکن نیست",
-    description:
-      "یک خطای زمان اجرا نمایش را متوقف کرد. می‌توانید دوباره تلاش کنید یا به صفحه اصلی برگردید.",
+    title: "این صفحه نمایش داده نشد",
+    description: "مشکلی از سمت ما پیش آمد. دوباره تلاش کنید یا برگردید.",
     retry: "تلاش دوباره",
     home: "بازگشت به صفحه اصلی",
     reference: "شناسه خطا",

@@ -23,22 +23,18 @@ export function EmptyState({
       aria-label={t("empty.aria")}
       className={
         className ??
-        `rounded-lg border border-[#e4e1f2] bg-[#faf9ff] ${
-          compact ? "px-3 py-2" : "px-4 py-6 text-center"
+        `border-app-border rounded-lg border border-dashed ${
+          compact ? "px-3 py-3" : "px-6 py-10 text-center"
         }`
       }
     >
       <p
-        className={`${compact ? "text-sm" : "text-base"} font-semibold text-[#2a2640]`}
+        className={`${compact ? "text-sm" : "text-base"} text-app-ink font-medium`}
       >
         {title ?? t("empty.title")}
       </p>
       {description ? (
-        <p
-          className={`${compact ? "mt-1 text-xs" : "mt-1 text-sm"} text-[#68647b]`}
-        >
-          {description}
-        </p>
+        <p className={`text-app-ink-muted mt-1 text-sm`}>{description}</p>
       ) : null}
       {action ? (
         <div className={compact ? "mt-2" : "mt-4"}>{action}</div>

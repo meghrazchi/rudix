@@ -469,6 +469,7 @@ async def _grounded_run(
             completion_tokens=5,
             total_tokens=15,
             approximate_cost_usd=0.0,
+            source_marks=None,
             latency_ms=1,
             retry_count=0,
             used_fallback_parser=False,

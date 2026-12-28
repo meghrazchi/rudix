@@ -18,10 +18,23 @@ from app.domains.documents.extraction.models import (
     TextBlock,
 )
 from app.domains.documents.extraction.pdf_classifier import classify_document_profile
+from app.domains.documents.extraction.pdf_rtl import first_column_first, table_text
+from app.domains.documents.extraction.pdf_tables import (
+    find_aligned_tables,
+    is_drawing,
+    may_hold_ruled_table,
+    merged_down,
+    page_fraction,
+    tidy,
+)
+from app.domains.documents.extraction.pdf_text import ordered_text
 from app.domains.documents.services.text_extraction import DocumentSource
 
 _ENGINE_NAME = "pymupdf"
 _TABLE_OVERLAP_THRESHOLD = 0.60
+
+# A page and the warning its failed extraction adds to the document (None when it succeeded).
+PageOutcome = tuple[PageExtractionResult, str | None]
 
 
 class PdfExtractionStream:
@@ -40,12 +53,14 @@ class PdfExtractionStream:
         max_pages: int | None = None,
         enable_table_extraction: bool = True,
         enable_image_extraction: bool = True,
+        aligned_tables: bool = False,
     ) -> None:
         self._started_at = time.monotonic()
         self._min_chars_per_page = min_chars_per_page
         self._max_pages = max_pages
         self._enable_tables = enable_table_extraction
         self._enable_images = enable_image_extraction
+        self._aligned_tables = aligned_tables
         self._summaries: list[PageSummary] = []
         self._warnings: list[str] = []
         try:
@@ -74,22 +89,31 @@ class PdfExtractionStream:
                     f"Only {pages_to_process} of {self._page_count} pages extracted "
                     f"(limit: {self._max_pages})"
                 )
-        for page_idx in range(pages_to_process):
-            page_number = page_idx + 1
-            try:
-                page_result = _extract_page(
-                    self._doc[page_idx],
-                    page_number=page_number,
-                    min_chars_per_page=self._min_chars_per_page,
-                    enable_table_extraction=self._enable_tables,
-                    enable_image_extraction=self._enable_images,
-                )
-            except Exception as exc:
-                warning = f"Page {page_number} extraction failed: {exc}"
+        for page_result, warning in self._page_results(pages_to_process):
+            if warning is not None:
                 self._warnings.append(warning)
-                page_result = _empty_page_result(page_number, warning=warning)
             self._summaries.append(page_result.summary())
             yield page_result
+
+    def _page_results(self, count: int) -> Iterator[PageOutcome]:
+        """The first ``count`` pages in order (the page worker stream overrides this)."""
+        for page_number in range(1, count + 1):
+            yield self.extract_page(page_number)
+
+    def extract_page(self, page_number: int) -> PageOutcome:
+        """One page and its document-level warning, set when the extraction failed."""
+        try:
+            page_result = _extract_page(
+                self._doc[page_number - 1],
+                page_number=page_number,
+                min_chars_per_page=self._min_chars_per_page,
+                enable_table_extraction=self._enable_tables,
+                enable_image_extraction=self._enable_images,
+                aligned_tables=self._aligned_tables,
+            )
+        except Exception as exc:
+            return failed_page_outcome(page_number, str(exc))
+        return page_result, None
 
     def result(self) -> ExtractionResult:
         """Profile, totals, and page summaries of the pages yielded so far."""
@@ -167,6 +191,7 @@ def _extract_page(
     min_chars_per_page: int,
     enable_table_extraction: bool,
     enable_image_extraction: bool,
+    aligned_tables: bool = False,
 ) -> PageExtractionResult:
     warnings: list[str] = []
     page_rect = page.rect
@@ -177,17 +202,37 @@ def _extract_page(
     table_blocks: list[TableBlock] = []
     table_bboxes: list[fitz.Rect] = []
     if enable_table_extraction:
-        table_blocks, table_bboxes, table_warnings = _extract_tables(page, page_number)
-        warnings.extend(table_warnings)
+        if may_hold_ruled_table(page):
+            table_blocks, table_bboxes, table_warnings = _extract_tables(
+                page, page_number, readable=aligned_tables
+            )
+            warnings.extend(table_warnings)
+        if aligned_tables:
+            kept = [
+                (tidy(table), box)
+                for table, box in zip(table_blocks, table_bboxes, strict=True)
+                if not is_drawing(table)
+            ]
+            table_blocks = [table for table, _ in kept]
+            table_bboxes = [box for _, box in kept]
+            for table in find_aligned_tables(page, page_number, table_bboxes, len(table_blocks)):
+                table_blocks.append(table)
+                assert table.bbox is not None
+                box = table.bbox
+                table_bboxes.append(fitz.Rect(box.x0, box.y0, box.x1, box.y1))
 
     image_blocks: list[ImageBlock] = []
     image_area = 0.0
     if enable_image_extraction:
         image_blocks, image_area = _extract_images(page, page_number)
 
-    text_blocks, total_chars, text_area = _extract_text_blocks(
-        page, page_number, excluded_rects=table_bboxes
-    )
+    if aligned_tables:
+        text_blocks, table_blocks, text_area = ordered_text(page, page_number, table_blocks)
+        total_chars = sum(len(block.text) for block in text_blocks)
+    else:
+        text_blocks, total_chars, text_area = _extract_text_blocks(
+            page, page_number, excluded_rects=table_bboxes
+        )
 
     table_char_count = sum(len(cell.text) for tb in table_blocks for cell in tb.cells)
     char_count = total_chars + table_char_count
@@ -211,7 +256,10 @@ def _extract_page(
     )
 
 
-def text_blocks_of(page: fitz.Page) -> list[tuple[float, float, float, float, str, int, int]]:
+RawBlock = tuple[float, float, float, float, str, int, int]
+
+
+def text_blocks_of(page: fitz.Page) -> list[RawBlock]:
     """The text blocks of ``page.get_text("blocks")``, built from ``get_text("dict")``.
 
     Same flags, text (lines joined, each ending in a newline), and block bbox. PyMuPDF
@@ -220,7 +268,7 @@ def text_blocks_of(page: fitz.Page) -> list[tuple[float, float, float, float, st
     path frees them.
     """
     data = page.get_text("dict", flags=fitz.TEXTFLAGS_BLOCKS)
-    blocks: list[tuple[float, float, float, float, str, int, int]] = []
+    blocks: list[RawBlock] = []
     for block_no, block in enumerate(data.get("blocks", [])):
         if block.get("type") != 0:
             continue
@@ -239,18 +287,14 @@ def _extract_text_blocks(
     *,
     excluded_rects: list[fitz.Rect],
 ) -> tuple[list[TextBlock], int, float]:
-    raw_blocks = text_blocks_of(page)
+    """The blocks in file order, one mostly inside a table left out as a whole: the rules of
+    the docproc engine. ``ordered_text`` is the default path."""
     text_blocks: list[TextBlock] = []
     total_chars = 0
     text_area = 0.0
 
-    for block in raw_blocks:
-        if len(block) < 7:
-            continue
-        x0, y0, x1, y1, text, _block_no, block_type_code = block[:7]
-        if block_type_code != 0:
-            continue
-
+    for block in text_blocks_of(page):
+        x0, y0, x1, y1, text, _block_no, _type = block
         normalized = text.strip()
         if not normalized:
             continue
@@ -277,6 +321,8 @@ def _extract_text_blocks(
 def _extract_tables(
     page: fitz.Page,
     page_number: int,
+    *,
+    readable: bool = False,
 ) -> tuple[list[TableBlock], list[fitz.Rect], list[str]]:
     warnings: list[str] = []
     table_blocks: list[TableBlock] = []
@@ -287,6 +333,10 @@ def _extract_tables(
         for table_idx, table in enumerate(table_finder.tables):
             try:
                 extracted = table.extract()
+                if readable:
+                    boxes = [row.cells for row in table.rows]
+                    extracted = merged_down(table_text(page, extracted, boxes), boxes)
+                    extracted = first_column_first(extracted, boxes)
                 if not extracted:
                     continue
 
@@ -322,6 +372,10 @@ def _extract_tables(
                         confidence=0.9,
                         extraction_engine=_ENGINE_NAME,
                         bbox=BoundingBox(*table.bbox),
+                        page_box=page_fraction(page, table.bbox),
+                        row_boxes=tuple(
+                            page_fraction(page, row.bbox) for row in getattr(table, "rows", [])
+                        ),
                     )
                 )
             except Exception as exc:
@@ -409,6 +463,11 @@ def _is_substantially_covered(
             if intersection.get_area() / block_area >= threshold:
                 return True
     return False
+
+
+def failed_page_outcome(page_number: int, reason: str) -> PageOutcome:
+    warning = f"Page {page_number} extraction failed: {reason}"
+    return _empty_page_result(page_number, warning=warning), warning
 
 
 def _empty_page_result(page_number: int, *, warning: str) -> PageExtractionResult:

@@ -16,10 +16,12 @@ from app.core.settings.account_security import (
     AccountSecuritySettings,
     validate_account_security,
 )
+from app.core.settings.ai_content import AiContentSettings
 from app.core.settings.ai_providers import (
     AiProvidersSettings,
     validate_ai_providers,
 )
+from app.core.settings.ai_security import AiSecuritySettings
 from app.core.settings.app import (
     AppSettings,
     validate_app_settings,
@@ -30,6 +32,7 @@ from app.core.settings.auth import (
     validate_auth_cookies,
     validate_auth_provider,
 )
+from app.core.settings.automations import AutomationSettings, validate_automation_lease
 from app.core.settings.backup import BackupSettings
 from app.core.settings.billing import BillingSettings, validate_billing
 from app.core.settings.celery import CelerySettings
@@ -59,6 +62,7 @@ from app.core.settings.enums import (
     RlsEnforcement,
 )
 from app.core.settings.evaluation_pipeline import EvaluationPipelineSettings
+from app.core.settings.evaluation_runs import EvaluationRunSettings, validate_evaluation_lease
 from app.core.settings.features import (
     FeaturesSettings,
     validate_agents_default,
@@ -79,6 +83,7 @@ from app.core.settings.model_credentials import (
     validate_model_credentials,
 )
 from app.core.settings.observability import ObservabilitySettings
+from app.core.settings.portability import PortabilitySettings
 from app.core.settings.rag import (
     RagSettings,
     validate_rag_thresholds,
@@ -93,8 +98,10 @@ from app.core.settings.retrieval_quality import RetrievalQualitySettings
 from app.core.settings.snapshot import sanitized_snapshot as _sanitized_snapshot
 from app.core.settings.storage import (
     StorageSettings,
+    validate_object_storage,
     validate_upload_security,
 )
+from app.core.settings.token_efficiency import TokenEfficiencySettings
 from app.core.settings.tracing import TracingSettings
 from app.core.settings.workers import WorkersSettings
 
@@ -147,6 +154,9 @@ class Settings(
     RetrievalQualitySettings,
     # 1.2.0 (R12-11): evaluation through the chat pipeline.
     EvaluationPipelineSettings,
+    # 1.8.0 (R18-02): evaluation run engine v2.
+    AutomationSettings,
+    EvaluationRunSettings,
     GraphSettings,
     McpSettings,
     ConnectorsSettings,
@@ -162,6 +172,13 @@ class Settings(
     # Product completeness (0.9.0): A1-A3 and B1-B2 fill these.
     AccountSecuritySettings,
     BillingSettings,
+    # 1.7.0 (R17-02): organization archive limits.
+    PortabilitySettings,
+    # 1.9.0: AI Protect.
+    AiSecuritySettings,
+    AiContentSettings,
+    # Token efficiency: one profile over the token switches.
+    TokenEfficiencySettings,
     BaseSettings,
 ):
     model_config = SettingsConfigDict(
@@ -216,8 +233,11 @@ class Settings(
         validate_rag_thresholds(self)
         validate_rerank_adapters(self)
         validate_auth_cookies(self)
+        validate_object_storage(self)
         validate_upload_security(self)
         validate_timeouts(self)
+        validate_evaluation_lease(self)
+        validate_automation_lease(self)
         validate_auth_provider(self)
         validate_ai_providers(self)
         validate_gemini(self)

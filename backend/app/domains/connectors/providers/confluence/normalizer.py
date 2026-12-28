@@ -3,12 +3,13 @@
 from __future__ import annotations
 
 from datetime import UTC, datetime
-from html.parser import HTMLParser
 from typing import Any
 from uuid import UUID
 
+from app.domains.connectors.schemas.access import ItemAccess
 from app.domains.connectors.schemas.connectors import NormalizedExternalItem
 from app.domains.connectors.sdk.content_hash import hash_dict
+from app.domains.connectors.sdk.html_text import SafeHTMLParser
 from app.domains.connectors.sdk.metadata import build_metadata
 from app.models.enums import ExternalItemType, ExternalItemVisibility
 
@@ -27,7 +28,7 @@ def _parse_datetime(value: str | None) -> datetime:
         return datetime.now(UTC)
 
 
-class _HTMLTextExtractor(HTMLParser):
+class _HTMLTextExtractor(SafeHTMLParser):
     """Strips HTML tags and collects text nodes."""
 
     def __init__(self) -> None:
@@ -71,7 +72,7 @@ def _breadcrumb(page: dict[str, Any]) -> list[str]:
 
 
 def _page_content_hash(page: dict[str, Any]) -> str:
-    body_html = (page.get("body") or {}).get("storage", {}).get("value", "")
+    body_html = ((page.get("body") or {}).get("storage") or {}).get("value", "")
     body_text = _storage_html_to_text(body_html)
     version = page.get("version") or {}
     payload = {
@@ -85,7 +86,7 @@ def _page_content_hash(page: dict[str, Any]) -> str:
 
 
 def _comment_content_hash(comment: dict[str, Any]) -> str:
-    body_html = (comment.get("body") or {}).get("storage", {}).get("value", "")
+    body_html = ((comment.get("body") or {}).get("storage") or {}).get("value", "")
     body_text = _storage_html_to_text(body_html)
     version = comment.get("version") or {}
     payload = {
@@ -116,6 +117,7 @@ def normalize_page(
     external_source_id: UUID | None,
     site_url: str,
     sync_version: int,
+    access: ItemAccess | None = None,
 ) -> NormalizedExternalItem:
     """Convert a raw Confluence page dict into a NormalizedExternalItem."""
     page_id = page["id"]
@@ -166,6 +168,7 @@ def normalize_page(
         root_provider_item_id=ancestors[0]["id"] if ancestors else None,
         visibility=ExternalItemVisibility.org_wide,
         metadata=metadata,
+        access=access or ItemAccess.unknown(),
     )
 
 
@@ -178,12 +181,13 @@ def normalize_comment(
     connection_id: UUID,
     external_source_id: UUID | None,
     sync_version: int,
+    access: ItemAccess | None = None,
 ) -> NormalizedExternalItem:
     """Convert a raw Confluence comment dict into a NormalizedExternalItem."""
     comment_id = comment["id"]
     version = comment.get("version") or {}
     author = version.get("by") or {}
-    body_html = (comment.get("body") or {}).get("storage", {}).get("value", "")
+    body_html = ((comment.get("body") or {}).get("storage") or {}).get("value", "")
     body_text = _storage_html_to_text(body_html)
 
     author_name = author.get("displayName") or "Unknown"
@@ -217,6 +221,7 @@ def normalize_comment(
         root_provider_item_id=page_id,
         visibility=ExternalItemVisibility.org_wide,
         metadata=metadata,
+        access=access or ItemAccess.unknown(),
     )
 
 
@@ -229,6 +234,7 @@ def normalize_attachment(
     external_source_id: UUID | None,
     site_url: str,
     sync_version: int,
+    access: ItemAccess | None = None,
 ) -> NormalizedExternalItem:
     """Convert a raw Confluence attachment dict into a NormalizedExternalItem."""
     attachment_id = attachment["id"]
@@ -274,4 +280,5 @@ def normalize_attachment(
         mime_type=mime_type,
         visibility=ExternalItemVisibility.org_wide,
         metadata=metadata,
+        access=access or ItemAccess.unknown(),
     )

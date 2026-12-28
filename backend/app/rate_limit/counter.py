@@ -19,6 +19,7 @@ class RateLimitScope(StrEnum):
     upload = "upload"
     chat = "chat"
     evaluation = "evaluation"
+    evaluation_read = "evaluation_read"
     delete = "delete"
     admin = "admin"
     connector = "connector"
@@ -49,6 +50,7 @@ def _scope_limit(scope: RateLimitScope) -> int:
         RateLimitScope.upload: settings.rate_limit_upload_requests,
         RateLimitScope.chat: settings.rate_limit_chat_requests,
         RateLimitScope.evaluation: settings.rate_limit_evaluation_requests,
+        RateLimitScope.evaluation_read: settings.rate_limit_evaluation_read_requests,
         RateLimitScope.delete: settings.rate_limit_delete_requests,
         RateLimitScope.admin: settings.rate_limit_admin_requests,
         RateLimitScope.connector: settings.rate_limit_connector_requests,

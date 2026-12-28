@@ -158,6 +158,9 @@ def resolve_latest_evaluation_run(
             continue
         if str(item.get("evaluation_set_id", "")) != evaluation_set_id:
             continue
+        # ``outcome`` is absent on older servers, where ``status`` is all there is.
+        if item.get("outcome") not in {None, "passed", "completed_with_errors"}:
+            continue
         completed_at = _parse_timestamp(item.get("completed_at"))
         run_id = str(item.get("evaluation_run_id", "")).strip()
         if completed_at is None or not run_id:

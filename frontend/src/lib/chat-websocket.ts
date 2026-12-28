@@ -48,23 +48,6 @@ export type ChatWSEventType =
   | "chat.error"
   | "heartbeat.ping";
 
-export type ActivityStepState =
-  | "pending"
-  | "running"
-  | "success"
-  | "warning"
-  | "failed"
-  | "skipped";
-
-export type ActivityTimelineStep = {
-  stepKey: string;
-  sequence: number;
-  label: string;
-  state: ActivityStepState;
-  detail: string | null;
-  durationMs: number | null;
-};
-
 export type ChatWSEvent = {
   event: ChatWSEventType;
   request_id: string | null;

@@ -18,11 +18,10 @@ const controller = {
   removeDocMutation: { isPending: false, mutate: vi.fn() },
   docs: undefined,
   canLoadMore: false,
-  fileIcon: () => "draft",
 } as unknown as CollectionDrawerController;
 
 describe("CollectionDrawerDocuments before any documents arrive", () => {
-  it("reports a dynamic collection as empty and lists nothing", () => {
+  it("lists nothing, claims nothing and offers no change", () => {
     render(
       <CollectionDrawerDocuments
         ctl={controller}
@@ -31,9 +30,6 @@ describe("CollectionDrawerDocuments before any documents arrive", () => {
       />,
     );
 
-    expect(
-      screen.getByText(/This dynamic collection has no matching documents yet/),
-    ).toBeInTheDocument();
     expect(screen.queryByText("noDocumentsTitle")).toBeNull();
     expect(screen.queryByText("manageDocumentsButton")).toBeNull();
     expect(screen.queryByRole("link")).toBeNull();

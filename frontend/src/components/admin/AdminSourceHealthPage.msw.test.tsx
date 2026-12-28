@@ -169,7 +169,6 @@ describe("AdminSourceHealthPage MSW", () => {
   it("loads summary, charts, and the source table over the network", async () => {
     renderPage();
 
-    await screen.findByText("Source health");
     await screen.findByText("Total sources");
     await screen.findByText("handbook.pdf");
     expect(sourcesRequestCount).toBe(1);
@@ -180,7 +179,10 @@ describe("AdminSourceHealthPage MSW", () => {
     renderPage();
 
     await screen.findByText("handbook.pdf");
-    await user.click(await screen.findByText("Re-index"));
+    await user.click(
+      await screen.findByRole("button", { name: "Actions for handbook.pdf" }),
+    );
+    await user.click(screen.getByRole("button", { name: "Process again" }));
 
     await waitFor(() => {
       expect(reindexCallCount).toBe(1);

@@ -24,16 +24,7 @@ export default async function ForbiddenPage({
       className="rudix-public bg-site-canvas text-site-ink flex min-h-screen items-center justify-center bg-[radial-gradient(60%_45%_at_50%_0%,var(--site-accent-soft),transparent)] px-6"
     >
       <main className="w-full max-w-xl">
-        <ForbiddenState
-          title="Forbidden"
-          description="Your account does not currently have permission to view this resource."
-          requestId={requestId}
-          backHref="/dashboard"
-          backLabel="Back to dashboard"
-          eyebrow="Rudix Access Control"
-          ariaLabel="Forbidden state"
-          traceIdLabel="Trace ID:"
-        />
+        <ForbiddenState requestId={requestId} />
       </main>
     </div>
   );

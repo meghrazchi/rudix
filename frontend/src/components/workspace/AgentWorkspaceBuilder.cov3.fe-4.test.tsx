@@ -27,6 +27,10 @@ const mockApi = vi.hoisted(() => ({
   listDocuments: vi.fn(),
 }));
 
+vi.mock("next/navigation", async () =>
+  (await import("@/test/navigation")).buildLiveNavigationMock(),
+);
+
 vi.mock("@/lib/api/agent", () => ({
   listAgentRuns: (...args: unknown[]) => mockApi.listAgentRuns(...args),
   getAgentRun: (...args: unknown[]) => mockApi.getAgentRun(...args),
@@ -99,10 +103,20 @@ function renderPage() {
   );
 }
 
-function objectiveBox() {
-  return screen.getByPlaceholderText(
-    "Describe what the workflow should accomplish…",
+/** Without tasks the page opens with the form. */
+async function renderForm() {
+  renderPage();
+  await screen.findByRole("heading", { name: "New task" });
+}
+
+async function openSettings() {
+  await userEvent.click(
+    screen.getByRole("button", { name: "Way of working and limits" }),
   );
+}
+
+function objectiveBox() {
+  return screen.getByPlaceholderText("Describe the result you need…");
 }
 
 function scopeTrigger() {
@@ -110,13 +124,13 @@ function scopeTrigger() {
 }
 
 function previewButton() {
-  return screen.getByRole("button", { name: "Preview plan" });
+  return screen.getByRole("button", { name: "Show the plan" });
 }
 
 async function previewRequest(user: UserEvent): Promise<AgentRuntimeRequest> {
   const before = mockApi.previewWorkflowPlan.mock.calls.length;
   await user.click(previewButton());
-  await screen.findByText("Plan preview");
+  await screen.findByRole("heading", { name: "Plan" });
   expect(mockApi.previewWorkflowPlan).toHaveBeenCalledTimes(before + 1);
   const [payload] = mockApi.previewWorkflowPlan.mock.calls[before] as [
     PreviewPayload,
@@ -179,7 +193,7 @@ afterEach(() => {
 describe("AgentWorkspacePage source scope", () => {
   it("adds and removes selected documents", async () => {
     const user = userEvent.setup();
-    renderPage();
+    await renderForm();
     await user.type(objectiveBox(), "Summarise docs");
 
     await user.click(scopeTrigger());
@@ -198,7 +212,9 @@ describe("AgentWorkspacePage source scope", () => {
     await user.click(scopeTrigger());
     await user.click(screen.getByRole("button", { name: /policy\.pdf/ }));
     // toggling a source discards the stale preview
-    expect(screen.queryByText("Plan preview")).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("heading", { name: "Plan" }),
+    ).not.toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: "Cancel" }));
 
     expect(scopeTrigger()).toHaveTextContent("All accessible documents");
@@ -207,7 +223,7 @@ describe("AgentWorkspacePage source scope", () => {
 
   it("sends selected collections and drops the scope once emptied", async () => {
     const user = userEvent.setup();
-    renderPage();
+    await renderForm();
     await user.type(objectiveBox(), "Summarise collections");
 
     await user.click(scopeTrigger());
@@ -238,7 +254,7 @@ describe("AgentWorkspacePage source scope", () => {
 
   it("combines connector connections and provider sources", async () => {
     const user = userEvent.setup();
-    renderPage();
+    await renderForm();
     await user.type(objectiveBox(), "Summarise connectors");
 
     await user.click(scopeTrigger());
@@ -291,14 +307,14 @@ describe("AgentWorkspacePage source scope", () => {
 
   it("sends no sources when RAG is switched off", async () => {
     const user = userEvent.setup();
-    renderPage();
+    await renderForm();
     await user.type(objectiveBox(), "Answer directly");
 
     await user.click(scopeTrigger());
-    await user.click(screen.getByRole("button", { name: /No RAG/ }));
+    await user.click(screen.getByRole("button", { name: /Without documents/ }));
     await user.click(screen.getByRole("button", { name: "Apply" }));
 
-    expect(scopeTrigger()).toHaveTextContent("No RAG");
+    expect(scopeTrigger()).toHaveTextContent("Without documents");
     const request = await previewRequest(user);
     expect(request.source_scope).toBeUndefined();
     expect(request.document_ids).toBeUndefined();
@@ -308,26 +324,35 @@ describe("AgentWorkspacePage source scope", () => {
 describe("AgentWorkspacePage budget and mode controls", () => {
   it("applies slider and mode changes and discards stale previews", async () => {
     const user = userEvent.setup();
-    renderPage();
+    await renderForm();
     await user.type(objectiveBox(), "Check budget");
+    await openSettings();
     const [steps, toolCalls, cost] = screen.getAllByRole("slider");
 
     await previewRequest(user);
     fireEvent.change(steps, { target: { value: "3" } });
-    expect(screen.queryByText("Plan preview")).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("heading", { name: "Plan" }),
+    ).not.toBeInTheDocument();
 
     await previewRequest(user);
     fireEvent.change(toolCalls, { target: { value: "7" } });
-    expect(screen.queryByText("Plan preview")).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("heading", { name: "Plan" }),
+    ).not.toBeInTheDocument();
 
     await previewRequest(user);
     fireEvent.change(cost, { target: { value: "5" } });
-    expect(screen.queryByText("Plan preview")).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("heading", { name: "Plan" }),
+    ).not.toBeInTheDocument();
     expect(screen.getByText("$5.00")).toBeInTheDocument();
 
     await previewRequest(user);
-    await user.click(screen.getByRole("button", { name: "Answer" }));
-    expect(screen.queryByText("Plan preview")).not.toBeInTheDocument();
+    await user.selectOptions(screen.getByLabelText("Way of working"), "Answer");
+    expect(
+      screen.queryByRole("heading", { name: "Plan" }),
+    ).not.toBeInTheDocument();
 
     const request = await previewRequest(user);
     expect(request.mode).toBe("answer");
@@ -338,8 +363,9 @@ describe("AgentWorkspacePage budget and mode controls", () => {
     });
   });
 
-  it("caps the estimate by the cost limit and treats blank text as default size", () => {
-    renderPage();
+  it("caps the estimate by the cost limit and treats blank text as default size", async () => {
+    await renderForm();
+    await openSettings();
     const [steps, , cost] = screen.getAllByRole("slider");
 
     fireEvent.change(objectiveBox(), { target: { value: "   " } });
@@ -361,7 +387,7 @@ describe("AgentWorkspacePage budget and mode controls", () => {
 });
 
 describe("AgentWorkspacePage plan preview and execution", () => {
-  it("shows the approval warning and falls back to the preset label", async () => {
+  it("shows the approval warning and the planned steps", async () => {
     const user = userEvent.setup();
     mockApi.previewWorkflowPlan.mockImplementation(
       async (payload: PreviewPayload) =>
@@ -371,17 +397,18 @@ describe("AgentWorkspacePage plan preview and execution", () => {
           plan: [{ step_name: "publish_report", tool_name: "export_report" }],
         }),
     );
-    renderPage();
+    await renderForm();
     await user.type(objectiveBox(), "Export the report");
     await previewRequest(user);
 
     expect(
-      screen.getByText("This plan includes approval-gated actions."),
+      screen.getByText("Some steps of this plan need an approval."),
     ).toBeInTheDocument();
     expect(screen.getByText("publish_report")).toBeInTheDocument();
-    expect(screen.getByText("strategy comparison")).toBeInTheDocument();
-    // preset picker plus preview title
-    expect(screen.getAllByText("Audit evidence pack")).toHaveLength(2);
+    expect(screen.getByText("Strategy: comparison")).toBeInTheDocument();
+    expect(screen.getByLabelText("Kind of task")).toHaveDisplayValue(
+      "Audit evidence pack",
+    );
   });
 
   it("uses the preset objective when the text was cleared while previewing", async () => {
@@ -393,7 +420,7 @@ describe("AgentWorkspacePage plan preview and execution", () => {
           resolvePreview = resolve;
         }),
     );
-    renderPage();
+    await renderForm();
     await user.type(objectiveBox(), "First objective");
     await user.click(previewButton());
     expect(
@@ -421,30 +448,30 @@ describe("AgentWorkspacePage plan preview and execution", () => {
   it("shows a pending label while the run is starting", async () => {
     const user = userEvent.setup();
     mockApi.createAgentRun.mockReturnValue(new Promise(() => {}));
-    renderPage();
+    await renderForm();
     await user.type(objectiveBox(), "Start the run");
     await previewRequest(user);
-    await user.click(screen.getByRole("button", { name: "Execute workflow" }));
+    await user.click(screen.getByRole("button", { name: "Start the task" }));
 
     expect(
-      await screen.findByRole("button", { name: "Starting run…" }),
+      await screen.findByRole("button", { name: "Starting…" }),
     ).toBeDisabled();
   });
 
   it("reports an execution error and clears it on the next edit", async () => {
     const user = userEvent.setup();
     mockApi.createAgentRun.mockRejectedValue(new Error("Quota exceeded"));
-    renderPage();
+    await renderForm();
     await user.type(objectiveBox(), "Start the run");
     await previewRequest(user);
-    await user.click(screen.getByRole("button", { name: "Execute workflow" }));
+    await user.click(screen.getByRole("button", { name: "Start the task" }));
 
     expect(await screen.findByText("Quota exceeded")).toBeInTheDocument();
     await user.type(objectiveBox(), " again");
     expect(screen.queryByText("Quota exceeded")).not.toBeInTheDocument();
   });
 
-  it("selects the new run, resets the form and scrolls to the detail", async () => {
+  it("opens the new task in place of the form", async () => {
     const user = userEvent.setup();
     const scrollIntoView = vi.fn();
     HTMLElement.prototype.scrollIntoView = scrollIntoView;
@@ -452,19 +479,17 @@ describe("AgentWorkspacePage plan preview and execution", () => {
       run: { run_id: "run-new", status: "queued" },
     });
     mockApi.getAgentRun.mockReturnValue(new Promise(() => {}));
-    renderPage();
+    await renderForm();
     await user.type(objectiveBox(), "Start the run");
     await previewRequest(user);
-    await user.click(screen.getByRole("button", { name: "Execute workflow" }));
+    await user.click(screen.getByRole("button", { name: "Start the task" }));
 
     await waitFor(() =>
-      expect(scrollIntoView).toHaveBeenCalledWith({
-        behavior: "smooth",
-        block: "start",
-      }),
+      expect(scrollIntoView).toHaveBeenCalledWith({ block: "start" }),
     );
     expect(mockApi.getAgentRun).toHaveBeenCalledWith("run-new");
-    expect(objectiveBox()).toHaveValue("");
-    expect(screen.queryByText("Plan preview")).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("heading", { name: "New task" }),
+    ).not.toBeInTheDocument();
   });
 });

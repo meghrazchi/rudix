@@ -10,8 +10,13 @@ import {
   type AnswerShareResponse,
 } from "@/lib/api/answer-shares";
 import { normalizeApiError } from "@/lib/api/errors";
+import { listTeamMembers } from "@/lib/api/team";
 import { renderWithProviders } from "@/test/render";
 
+vi.mock("@/lib/api/team", async (original) => ({
+  ...(await original<object>()),
+  listTeamMembers: vi.fn(),
+}));
 vi.mock("@/lib/api/answer-shares", () => ({
   createAnswerShare: vi.fn(),
   listAnswerShares: vi.fn(),
@@ -51,6 +56,8 @@ function renderModal() {
 }
 
 beforeEach(() => {
+  vi.mocked(listTeamMembers).mockReset();
+  vi.mocked(listTeamMembers).mockRejectedValue(new Error("not allowed"));
   mockedCreate.mockReset();
   mockedList.mockReset();
   mockedRevoke.mockReset();
@@ -68,14 +75,16 @@ describe("AnswerShareModal payloads and links", () => {
   it("sends user ids, password and expiry, then clears the password", async () => {
     renderModal();
 
-    fireEvent.click(screen.getByRole("button", { name: "Specific users" }));
+    fireEvent.change(screen.getByLabelText("Access"), {
+      target: { value: "specific_users" },
+    });
     fireEvent.change(screen.getByLabelText(/User IDs/), {
       target: { value: " user-a, user-b\n user-c ," },
     });
     fireEvent.click(screen.getByRole("checkbox"));
-    const password = screen.getByPlaceholderText(/Enter link password/);
+    const password = screen.getByLabelText(/Enter link password/);
     fireEvent.change(password, { target: { value: "s3cret" } });
-    fireEvent.change(screen.getByLabelText("Expires:"), {
+    fireEvent.change(screen.getByLabelText("Expires"), {
       target: { value: "24h" },
     });
     fireEvent.click(screen.getByRole("button", { name: "Generate link" }));
@@ -90,11 +99,40 @@ describe("AnswerShareModal payloads and links", () => {
     await waitFor(() => expect(mockedList).toHaveBeenCalledTimes(2));
   });
 
+  it("picks people by name where the list of members is open", async () => {
+    vi.mocked(listTeamMembers).mockResolvedValue({
+      items: [
+        { user_id: "u-ada", name: "Ada" },
+        { user_id: "u-max", name: "Max" },
+      ],
+    } as never);
+    renderModal();
+    fireEvent.change(screen.getByLabelText("Access"), {
+      target: { value: "specific_users" },
+    });
+    const create = screen.getByRole("button", { name: "Generate link" });
+    expect(create).toBeDisabled();
+    fireEvent.click(await screen.findByRole("checkbox", { name: "Ada" }));
+    fireEvent.click(screen.getByRole("checkbox", { name: "Max" }));
+    fireEvent.click(screen.getByRole("checkbox", { name: "Ada" }));
+    fireEvent.click(create);
+    await waitFor(() =>
+      expect(mockedCreate).toHaveBeenCalledWith(
+        "msg-1",
+        expect.objectContaining({ allowed_user_ids: ["u-max"] }),
+      ),
+    );
+  });
+
   it("sends an organization link without password or expiry", async () => {
     renderModal();
 
-    fireEvent.click(screen.getByRole("button", { name: "Specific users" }));
-    fireEvent.click(screen.getByRole("button", { name: "Organization" }));
+    fireEvent.change(screen.getByLabelText("Access"), {
+      target: { value: "specific_users" },
+    });
+    fireEvent.change(screen.getByLabelText("Access"), {
+      target: { value: "org_only" },
+    });
     fireEvent.click(screen.getByRole("button", { name: "Generate link" }));
 
     await waitFor(() => expect(mockedCreate).toHaveBeenCalledTimes(1));
@@ -184,14 +222,14 @@ describe("AnswerShareModal payloads and links", () => {
     await act(async () => {
       fireEvent.click(copy);
     });
-    expect(copy).toHaveTextContent("check");
+    expect(copy).toHaveAccessibleName("Copied");
     expect(writeText).toHaveBeenCalledWith(
       `${window.location.origin}/chat/answer-shared/tok-1`,
     );
     act(() => {
       vi.advanceTimersByTime(2000);
     });
-    expect(copy).toHaveTextContent("content_copy");
+    expect(copy).toHaveAccessibleName("Copy link");
   });
 
   it("ignores an unavailable clipboard", async () => {
@@ -209,17 +247,16 @@ describe("AnswerShareModal payloads and links", () => {
     });
 
     expect(writeText).toHaveBeenCalledTimes(1);
-    expect(copy).toHaveTextContent("content_copy");
+    expect(copy).toHaveAccessibleName("Copy link");
   });
 
   it("closes on a backdrop click but not on a click inside", () => {
     const onClose = renderModal();
-    const dialog = screen.getByRole("dialog", { name: "Share answer" });
 
     fireEvent.click(screen.getByText("Access"));
     fireEvent.keyDown(document, { key: "Tab" });
     expect(onClose).not.toHaveBeenCalled();
-    fireEvent.click(dialog);
+    fireEvent.click(screen.getByTestId("overlay-backdrop"));
     expect(onClose).toHaveBeenCalledTimes(1);
   });
 });

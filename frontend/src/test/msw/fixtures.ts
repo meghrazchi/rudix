@@ -419,6 +419,7 @@ export const mockEvaluationRunDetail: EvaluationRunDetailResponse = {
   evaluation_run_id: "eval-run-1",
   evaluation_set_id: "eval-set-1",
   status: "completed",
+  engine: "v1",
   config: {
     top_k: 5,
     rerank: true,
@@ -437,6 +438,7 @@ export const mockEvaluationRunDetail: EvaluationRunDetailResponse = {
     items: [
       {
         evaluation_result_id: "result-1",
+        answer_restricted: false,
         evaluation_question_id: "eq-1",
         question: "What is the escalation policy?",
         status: "completed",
@@ -531,7 +533,7 @@ export const mockHealth: HealthResponse = {
     postgresql: { ok: true, detail: "Connected", metadata: {} },
     redis: { ok: true, detail: "Connected", metadata: {} },
     rabbitmq: { ok: true, detail: "Connected", metadata: {} },
-    minio: { ok: true, detail: "Connected", metadata: {} },
+    object_storage: { ok: true, detail: "Connected", metadata: {} },
     qdrant: { ok: true, detail: "Connected", metadata: {} },
     openai: { ok: true, detail: "Configured", metadata: {} },
   },

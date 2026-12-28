@@ -138,8 +138,11 @@ class DirectAnswersStage:
         await ctx.emit_step("searching_documents", "Searching knowledge base", state, detail)
         await ctx.emit_step("reranking_evidence", "Ranking evidence by relevance", "skipped")
         # The inventory text is built here, not by a model: one delta, as before streaming.
-        await start_drafting(ctx, "live")
-        await emit_delta(ctx, gen.answer)
+        # It names files, so a later check may withhold it as any other answer.
+        mode = resolve_stream_mode(ctx, verification=False)
+        await start_drafting(ctx, mode)
+        if mode == "live":
+            await emit_delta(ctx, gen.answer)
         ctx.stream.answer_after_generation = gen.answer
         await ctx.emit_step("drafting_answer", "Drafting answer", state)
         await ctx.emit(

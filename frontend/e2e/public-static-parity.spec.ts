@@ -15,6 +15,17 @@ import { buildLocalizedPublicPath } from "../src/lib/public-site/seo";
  * PUBLIC_PARITY_UPDATE=1 and is never re-recorded in 0.7.0: a change that
  * alters it has changed what a public page shows (metadata, SEO tags or DOM),
  * not only how it renders.
+ *
+ * Re-recorded for v1.0 (December 2026) after the public site redesign and the
+ * em-dash removal from public copy changed the page text, structure and
+ * descriptions on purpose.
+ *
+ * Only the /forbidden entries were re-recorded again in December 2026: the page
+ * got the shared design and a heading in plain words. For one page, run the
+ * update with a filter (`-g "/forbidden matches"`), so the others stay as they are.
+ *
+ * The text hashes of /legal/privacy and /legal/subprocessors were re-recorded when
+ * SeaweedFS replaced MinIO as the storage that these pages name (ADR 0002).
  */
 
 const BASELINE_PATH = path.join(

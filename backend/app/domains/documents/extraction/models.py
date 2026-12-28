@@ -30,6 +30,18 @@ class BoundingBox:
         return max(0.0, (self.x1 - self.x0) * (self.y1 - self.y0))
 
 
+# x0, y0, x1, y1 as fractions 0 to 1 of the displayed page, origin top left.
+PageBox = tuple[float, float, float, float]
+
+
+@dataclass(frozen=True)
+class TextLine:
+    """One line of a text block with its place on the page (citation highlighting)."""
+
+    text: str
+    box: PageBox
+
+
 @dataclass(frozen=True)
 class TextBlock:
     page_number: int
@@ -37,6 +49,7 @@ class TextBlock:
     bbox: BoundingBox | None
     block_type: str
     confidence: float = 1.0
+    lines: tuple[TextLine, ...] = ()
 
 
 @dataclass(frozen=True)
@@ -59,6 +72,11 @@ class TableBlock:
     confidence: float
     extraction_engine: str
     bbox: BoundingBox | None
+    # Places of the table and of the markdown rows on the displayed page.
+    page_box: PageBox | None = None
+    row_boxes: tuple[PageBox, ...] = ()
+    # Number of the page's text blocks before the table; None: after all of them.
+    position: int | None = None
 
 
 @dataclass(frozen=True)
@@ -104,6 +122,19 @@ class PageExtractionResult:
     def image_block_count(self) -> int:
         return len(self.image_blocks)
 
+    def reading_order(self) -> list[TextBlock | TableBlock]:
+        """The text blocks with each table at its position."""
+        items: list[TextBlock | TableBlock] = []
+        last = len(self.text_blocks)
+        for index in range(last + 1):
+            items += [
+                table
+                for table in self.table_blocks
+                if index == (last if table.position is None else min(table.position, last))
+            ]
+            items += self.text_blocks[index : index + 1]
+        return items
+
     def summary(self) -> PageSummary:
         return PageSummary(
             page_number=self.page_number,
@@ -138,20 +169,14 @@ class PageSummary:
 
 
 def page_to_section(page: PageExtractionResult) -> ExtractedSection:
-    """One page as an ExtractedSection: text blocks, table markdown, visual references."""
+    """One page as an ExtractedSection: text blocks and table markdown, visual references."""
     parts: list[str] = []
-    for block in page.text_blocks:
-        stripped = block.text.strip()
-        if stripped:
-            parts.append(stripped)
-    for table in page.table_blocks:
-        stripped = table.markdown.strip()
-        if stripped:
+    for item in page.reading_order():
+        text = item.text if isinstance(item, TextBlock) else item.markdown
+        if stripped := text.strip():
             parts.append(stripped)
     for img in page.image_blocks:
-        ref = _build_visual_reference(img)
-        if ref:
-            parts.append(ref)
+        parts.append(image_reference(img))
     combined = "\n\n".join(parts).strip()
     return ExtractedSection(page_number=page.page_number, text=combined, char_count=len(combined))
 
@@ -212,7 +237,7 @@ class ExtractionResult:
         }
 
 
-def _build_visual_reference(img: ImageBlock) -> str:
+def image_reference(img: ImageBlock) -> str:
     label = img.block_type.replace("_", " ").title()
     if img.caption:
         return f"[{label} on page {img.page_number} — {img.caption}]"

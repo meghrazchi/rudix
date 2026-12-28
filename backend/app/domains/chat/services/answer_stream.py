@@ -26,6 +26,7 @@ from app.domains.ai.providers.protocols import (
     ChatCompletionRequest,
     ChatCompletionResponse,
 )
+from app.domains.chat.services.source_markers import MarkerFilter, MarkerSpec
 
 TextCallback = Callable[[str], Awaitable[None]]
 
@@ -344,11 +345,13 @@ class AnswerStream:
         on_reset: ResetCallback | None,
         progress: StreamProgress,
         provider_key: str,
+        source_markers: MarkerSpec | None = None,
     ) -> None:
         self._on_text = on_text
         self._on_reset = on_reset
         self.progress = progress
         self.provider_key = provider_key
+        self._source_markers = source_markers
         self._emitted = False
 
     async def _emit(self, text: str) -> None:
@@ -363,7 +366,18 @@ class AnswerStream:
             request.model,
             len(request.prompt) + len(request.system_message),
         )
-        return await collect_stream(provider, request, on_text=self._emit, attempt=attempt)
+        if self._source_markers is None:
+            return await collect_stream(provider, request, on_text=self._emit, attempt=attempt)
+        markers = MarkerFilter(self._source_markers)
+
+        async def without_markers(text: str) -> None:
+            if clean := markers.feed(text):
+                await self._emit(clean)
+
+        response = await collect_stream(provider, request, on_text=without_markers, attempt=attempt)
+        if rest := markers.finish():
+            await self._emit(rest)
+        return response
 
     async def reset(self, reason: str) -> None:
         if not self._emitted:

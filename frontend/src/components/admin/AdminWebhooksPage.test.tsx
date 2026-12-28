@@ -1,422 +1,317 @@
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { render, screen, waitFor } from "@testing-library/react";
-import userEvent from "@testing-library/user-event";
+import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { AdminWebhooksPage } from "@/components/admin/AdminWebhooksPage";
-import { ApiClientError } from "@/lib/api/errors";
-import type { SessionState } from "@/lib/auth-session";
-import type {
-  Webhook,
-  WebhookCreated,
-  WebhookDelivery,
-  WebhookDeliveryListResponse,
-  WebhookListResponse,
-} from "@/lib/api/webhooks";
+import { apiError } from "@/test/api-error";
+import { renderWithProviders } from "@/test/render";
+import { chooseRowAction, openRowMenu } from "@/test/row-menu";
 
-const mockState = vi.hoisted(() => ({
-  authState: { status: "unauthenticated", session: null } as SessionState,
+const m = vi.hoisted(() => ({
+  permissions: new Set<string>(),
+  list: vi.fn(),
+  create: vi.fn(),
+  update: vi.fn(),
+  remove: vi.fn(),
+  rotate: vi.fn(),
+  test: vi.fn(),
+  deliveries: vi.fn(),
 }));
-
-const mockApi = vi.hoisted(() => ({
-  listWebhooks: vi.fn(),
-  createWebhook: vi.fn(),
-  updateWebhook: vi.fn(),
-  deleteWebhook: vi.fn(),
-  rotateWebhookSecret: vi.fn(),
-  testWebhook: vi.fn(),
-  listWebhookDeliveries: vi.fn(),
-}));
-
-vi.mock("@/lib/use-auth-session", () => ({
-  useAuthSession: () => ({
-    state: mockState.authState,
-    setAuthenticatedSession: vi.fn(),
-    signOut: vi.fn(),
+vi.mock("@/lib/use-permissions", () => ({
+  usePermissions: () => ({
+    hasPermission: (name: string) => m.permissions.has(name),
   }),
 }));
+vi.mock("@/lib/api/webhooks", async (original) => ({
+  WEBHOOK_EVENT_TYPES: (await original<typeof import("@/lib/api/webhooks")>())
+    .WEBHOOK_EVENT_TYPES,
+  listWebhooks: () => m.list(),
+  createWebhook: (request: unknown) => m.create(request),
+  updateWebhook: (...args: unknown[]) => m.update(...args),
+  deleteWebhook: (id: string) => m.remove(id),
+  rotateWebhookSecret: (id: string) => m.rotate(id),
+  testWebhook: (id: string) => m.test(id),
+  listWebhookDeliveries: (id: string) => m.deliveries(id),
+}));
 
-vi.mock("@/lib/api/webhooks", async (importOriginal) => {
-  const original = await importOriginal<typeof import("@/lib/api/webhooks")>();
-  return {
-    ...original,
-    listWebhooks: () => mockApi.listWebhooks(),
-    createWebhook: (req: unknown) => mockApi.createWebhook(req),
-    updateWebhook: (id: string, req: unknown) => mockApi.updateWebhook(id, req),
-    deleteWebhook: (id: string) => mockApi.deleteWebhook(id),
-    rotateWebhookSecret: (id: string) => mockApi.rotateWebhookSecret(id),
-    testWebhook: (id: string) => mockApi.testWebhook(id),
-    listWebhookDeliveries: (id: string) => mockApi.listWebhookDeliveries(id),
-  };
+const webhook = (over: Record<string, unknown> = {}) => ({
+  id: "w1",
+  name: "Ops",
+  description: "For the ops team",
+  url: "https://example.com/hook",
+  secret_prefix: "whsec_ab",
+  event_types: ["document.indexed", "moon.rise"],
+  status: "active",
+  retry_policy: { max_attempts: 3, backoff_seconds: 30 },
+  updated_at: "2026-06-01T00:00:00Z",
+  ...over,
 });
-
-function makeAdminSession(): SessionState {
-  return {
-    status: "authenticated",
-    session: {
-      userId: "user-1",
-      email: "admin@example.com",
-      organizationId: "org-1",
-      organizationName: "Org One",
-      role: "admin",
-    },
-  };
-}
-
-function makeWebhook(overrides: Partial<Webhook> = {}): Webhook {
-  return {
-    id: "wh-1",
-    organization_id: "org-1",
-    name: "Doc Events",
-    description: null,
-    url: "https://example.com/hook",
-    secret_prefix: "whsec_abc",
-    event_types: ["document.indexed"],
-    status: "active",
-    retry_policy: { max_attempts: 5, backoff_seconds: 60 },
-    created_by_id: "user-1",
-    created_at: "2026-06-13T10:00:00Z",
-    updated_at: "2026-06-13T10:00:00Z",
-    ...overrides,
-  };
-}
-
-function makeWebhookCreated(
-  overrides: Partial<WebhookCreated> = {},
-): WebhookCreated {
-  return {
-    ...makeWebhook(),
-    raw_secret: "whsec_supersecretvalue123",
-    ...overrides,
-  };
-}
-
-function makeDelivery(
-  overrides: Partial<WebhookDelivery> = {},
-): WebhookDelivery {
-  return {
-    id: "del-1",
-    webhook_id: "wh-1",
-    organization_id: "org-1",
-    event_type: "document.indexed",
-    payload: { event: "document.indexed" },
-    status: "delivered",
-    http_status_code: 200,
-    response_body: "OK",
-    attempt_count: 1,
-    next_retry_at: null,
-    error_message: null,
-    created_at: "2026-06-13T10:01:00Z",
-    updated_at: "2026-06-13T10:01:00Z",
-    ...overrides,
-  };
-}
-
-function makeQueryClient() {
-  return new QueryClient({ defaultOptions: { queries: { retry: false } } });
-}
-
-function renderPage() {
-  const qc = makeQueryClient();
-  render(
-    <QueryClientProvider client={qc}>
-      <AdminWebhooksPage />
-    </QueryClientProvider>,
-  );
-  return qc;
-}
-
-const emptyList: WebhookListResponse = { items: [], total: 0 };
+const delivery = (over: Record<string, unknown> = {}) => ({
+  id: "d1",
+  event_type: "document.indexed",
+  status: "delivered",
+  http_status_code: 200,
+  response_body: null,
+  attempt_count: 1,
+  next_retry_at: null,
+  error_message: null,
+  created_at: "2026-06-01T00:00:00Z",
+  ...over,
+});
+const press = (name: string) =>
+  fireEvent.click(screen.getByRole("button", { name }));
+const type = (label: RegExp, value: string) =>
+  fireEvent.change(screen.getByLabelText(label), { target: { value } });
+const closed = () =>
+  waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
 
 beforeEach(() => {
-  vi.clearAllMocks();
-  mockState.authState = makeAdminSession();
+  vi.resetAllMocks();
+  m.permissions = new Set([
+    "webhooks:list",
+    "webhooks:create",
+    "webhooks:delete",
+  ]);
+  m.list.mockResolvedValue({ items: [webhook()] });
 });
 
-describe("AdminWebhooksPage", () => {
-  it("shows loading state initially", () => {
-    mockApi.listWebhooks.mockReturnValue(new Promise(() => {}));
-    renderPage();
-    expect(screen.getByText(/Loading/i)).toBeInTheDocument();
+describe("webhook list", () => {
+  it("needs webhooks:list", () => {
+    m.permissions = new Set();
+    renderWithProviders(<AdminWebhooksPage />);
+    expect(screen.getByText(/webhooks:list permission/)).toBeInTheDocument();
+    expect(m.list).not.toHaveBeenCalled();
   });
 
-  it("shows forbidden when user lacks webhooks:list permission", async () => {
-    mockState.authState = {
-      status: "authenticated",
-      session: {
-        userId: "u2",
-        email: "viewer@example.com",
-        organizationId: "org-1",
-        organizationName: "Org One",
-        role: "viewer",
-      },
-    };
-    mockApi.listWebhooks.mockResolvedValue(emptyList);
-    renderPage();
-    await waitFor(() =>
-      expect(screen.getByText(/webhooks:list permission/i)).toBeInTheDocument(),
-    );
+  it("says when the server denies, with the request ID", async () => {
+    m.list.mockRejectedValue(apiError(403, "No", "req-5"));
+    renderWithProviders(<AdminWebhooksPage />);
+    expect(await screen.findByText("req-5")).toBeInTheDocument();
   });
 
-  it("shows empty state with add button for admin", async () => {
-    mockApi.listWebhooks.mockResolvedValue(emptyList);
-    renderPage();
-    await waitFor(() =>
-      expect(screen.getByText(/No active webhooks/i)).toBeInTheDocument(),
-    );
-    expect(
-      screen.getAllByRole("button", { name: /Add webhook/i }).length,
-    ).toBeGreaterThan(0);
+  it("shows an error with retry, then the empty list", async () => {
+    m.list.mockRejectedValueOnce(apiError(500, "Webhooks are down"));
+    m.list.mockResolvedValueOnce({});
+    renderWithProviders(<AdminWebhooksPage />);
+    expect(await screen.findByText("Webhooks are down")).toBeInTheDocument();
+    press("Retry");
+    expect(await screen.findByText("No webhooks")).toBeInTheDocument();
   });
 
-  it("renders webhook card when list has items", async () => {
-    mockApi.listWebhooks.mockResolvedValue({
-      items: [makeWebhook()],
-      total: 1,
-    });
-    renderPage();
-    await waitFor(() =>
-      expect(screen.getByText("Doc Events")).toBeInTheDocument(),
-    );
-    expect(
-      screen.getByText(/https:\/\/example\.com\/hook/i),
-    ).toBeInTheDocument();
-    expect(screen.getByText("document.indexed")).toBeInTheDocument();
-  });
-
-  it("shows error state on API failure", async () => {
-    mockApi.listWebhooks.mockRejectedValue(
-      new ApiClientError({
-        status: 500,
-        code: "unknown_error",
-        message: "Server error",
-        details: {},
-        requestId: null,
-        userMessage: "Server error",
-        actionMessage: "Try again.",
-        retryable: false,
-      }),
-    );
-    renderPage();
-    await waitFor(() =>
-      expect(screen.getByText(/Server error/i)).toBeInTheDocument(),
-    );
-  });
-
-  it("shows forbidden state on 403 response", async () => {
-    mockApi.listWebhooks.mockRejectedValue(
-      new ApiClientError({
-        status: 403,
-        code: "forbidden",
-        message: "Forbidden",
-        details: {},
-        requestId: null,
-        userMessage: "Forbidden",
-        actionMessage: "Switch organization or contact an administrator.",
-        retryable: false,
-      }),
-    );
-    renderPage();
-    await waitFor(() =>
-      expect(
-        screen.getByText(/do not have access|webhook management|forbidden/i),
-      ).toBeInTheDocument(),
-    );
-  });
-
-  it("opens create form panel on Add webhook click", async () => {
-    mockApi.listWebhooks.mockResolvedValue(emptyList);
-    const user = userEvent.setup();
-    renderPage();
-    await waitFor(() =>
-      expect(
-        screen.getByRole("button", { name: /\+ Add webhook/i }),
-      ).toBeInTheDocument(),
-    );
-    await user.click(screen.getByRole("button", { name: /\+ Add webhook/i }));
-    expect(screen.getByText("Create Webhook")).toBeInTheDocument();
-  });
-
-  it("calls createWebhook and shows secret banner on success", async () => {
-    const created = makeWebhookCreated();
-    mockApi.listWebhooks.mockResolvedValue(emptyList);
-    mockApi.createWebhook.mockResolvedValue(created);
-    const user = userEvent.setup();
-    renderPage();
-
-    await waitFor(() =>
-      expect(
-        screen.getByRole("button", { name: /\+ Add webhook/i }),
-      ).toBeInTheDocument(),
-    );
-    await user.click(screen.getByRole("button", { name: /\+ Add webhook/i }));
-
-    await user.type(
-      screen.getByPlaceholderText(/e\.g\. Document events/i),
-      "My hook",
-    );
-    await user.type(
-      screen.getByPlaceholderText(/https:\/\/your-server/i),
-      "https://recv.example.com/hook",
-    );
-    await user.click(screen.getByRole("button", { name: /Create webhook/i }));
-
-    await waitFor(() =>
-      expect(mockApi.createWebhook).toHaveBeenCalledWith(
-        expect.objectContaining({ name: "My hook" }),
-      ),
-    );
-    await waitFor(() =>
-      expect(
-        screen.getByText(/Signing secret — copy it now/i),
-      ).toBeInTheDocument(),
-    );
-    expect(screen.getByText(created.raw_secret)).toBeInTheDocument();
-  });
-
-  it("closes create form on Cancel", async () => {
-    mockApi.listWebhooks.mockResolvedValue(emptyList);
-    const user = userEvent.setup();
-    renderPage();
-
-    await waitFor(() =>
-      expect(
-        screen.getByRole("button", { name: /\+ Add webhook/i }),
-      ).toBeInTheDocument(),
-    );
-    await user.click(screen.getByRole("button", { name: /\+ Add webhook/i }));
-    expect(screen.getByText("Create Webhook")).toBeInTheDocument();
-    await user.click(screen.getByRole("button", { name: /Cancel/i }));
-    expect(screen.queryByText("Create Webhook")).toBeNull();
-  });
-
-  it("opens delete confirmation dialog", async () => {
-    mockApi.listWebhooks.mockResolvedValue({
-      items: [makeWebhook()],
-      total: 1,
-    });
-    const user = userEvent.setup();
-    renderPage();
-
-    await waitFor(() =>
-      expect(screen.getByText("Doc Events")).toBeInTheDocument(),
-    );
-    await user.click(screen.getByRole("button", { name: /Delete/i }));
-    expect(screen.getByText(/Delete.*Doc Events/i)).toBeInTheDocument();
-  });
-
-  it("calls deleteWebhook on confirmation", async () => {
-    mockApi.listWebhooks.mockResolvedValue({
-      items: [makeWebhook()],
-      total: 1,
-    });
-    mockApi.deleteWebhook.mockResolvedValue(undefined);
-    const user = userEvent.setup();
-    renderPage();
-
-    await waitFor(() =>
-      expect(screen.getByText("Doc Events")).toBeInTheDocument(),
-    );
-    await user.click(screen.getByRole("button", { name: /^Delete$/i }));
-    await user.click(screen.getByRole("button", { name: /Delete webhook/i }));
-
-    await waitFor(() =>
-      expect(mockApi.deleteWebhook).toHaveBeenCalledWith("wh-1"),
-    );
-  });
-
-  it("calls rotateWebhookSecret and shows new secret banner", async () => {
-    const rotated = makeWebhookCreated({
-      raw_secret: "whsec_newrotatedsecret",
-    });
-    mockApi.listWebhooks.mockResolvedValue({
-      items: [makeWebhook()],
-      total: 1,
-    });
-    mockApi.rotateWebhookSecret.mockResolvedValue(rotated);
-    const user = userEvent.setup();
-    renderPage();
-
-    await waitFor(() =>
-      expect(screen.getByText("Doc Events")).toBeInTheDocument(),
-    );
-    await user.click(screen.getByRole("button", { name: /Rotate secret/i }));
-
-    await waitFor(() =>
-      expect(mockApi.rotateWebhookSecret).toHaveBeenCalledWith("wh-1"),
-    );
-    expect(screen.getByText(rotated.raw_secret)).toBeInTheDocument();
-  });
-
-  it("calls testWebhook and shows success banner", async () => {
-    const deliveryResult: WebhookDeliveryListResponse = {
-      items: [makeDelivery()],
-      total: 1,
-      next_cursor: null,
-    };
-    mockApi.listWebhooks.mockResolvedValue({
-      items: [makeWebhook()],
-      total: 1,
-    });
-    mockApi.testWebhook.mockResolvedValue(deliveryResult);
-    const user = userEvent.setup();
-    renderPage();
-
-    await waitFor(() =>
-      expect(screen.getByText("Doc Events")).toBeInTheDocument(),
-    );
-    await user.click(screen.getByRole("button", { name: /Send test/i }));
-
-    await waitFor(() =>
-      expect(mockApi.testWebhook).toHaveBeenCalledWith("wh-1"),
-    );
-    await waitFor(() =>
-      expect(screen.getByText(/Test delivery succeeded/i)).toBeInTheDocument(),
-    );
-  });
-
-  it("shows delivery log drawer with deliveries", async () => {
-    const deliveries: WebhookDeliveryListResponse = {
+  it("lists webhooks with events in words and more on demand", async () => {
+    m.list.mockResolvedValue({
       items: [
-        makeDelivery(),
-        makeDelivery({ id: "del-2", status: "failed", http_status_code: 500 }),
+        webhook(),
+        webhook({
+          id: "w2",
+          name: "Quiet",
+          description: null,
+          event_types: [],
+          status: "disabled",
+        }),
       ],
-      total: 2,
-      next_cursor: null,
-    };
-    mockApi.listWebhooks.mockResolvedValue({
-      items: [makeWebhook()],
-      total: 1,
     });
-    mockApi.listWebhookDeliveries.mockResolvedValue(deliveries);
-    const user = userEvent.setup();
-    renderPage();
-
-    await waitFor(() =>
-      expect(screen.getByText("Doc Events")).toBeInTheDocument(),
+    renderWithProviders(<AdminWebhooksPage />);
+    const row = within((await screen.findByText("Ops")).closest("tr")!);
+    expect(row.getByText("https://example.com/hook")).toBeInTheDocument();
+    expect(row.getByText("Document ready, moon.rise")).toBeInTheDocument();
+    const quiet = within(screen.getByText("Quiet").closest("tr")!);
+    expect(quiet.getByText("None")).toBeInTheDocument();
+    expect(quiet.getByText("Off")).toBeInTheDocument();
+    for (const column of ["Name", "Status", "Changed"]) press(column);
+    press("Columns");
+    fireEvent.click(
+      screen.getByRole("checkbox", { name: "Secret starts with" }),
     );
-    await user.click(screen.getByRole("button", { name: /Delivery log/i }));
-
-    await waitFor(() =>
-      expect(mockApi.listWebhookDeliveries).toHaveBeenCalledWith("wh-1"),
-    );
-    await waitFor(() =>
-      expect(screen.getAllByText(/Delivered/i).length).toBeGreaterThan(0),
-    );
-    expect(screen.getByText(/Failed/i)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("checkbox", { name: "Description" }));
+    expect(screen.getAllByText("whsec_ab…")).toHaveLength(2);
+    expect(screen.getByText("For the ops team")).toBeInTheDocument();
+    // A webhook that is off cannot be tested.
+    await openRowMenu("Quiet");
+    expect(screen.queryByRole("button", { name: "Send test" })).toBeNull();
   });
 
-  it("renders disabled webhooks in separate section", async () => {
-    mockApi.listWebhooks.mockResolvedValue({
-      items: [
-        makeWebhook({ id: "wh-2", name: "Paused hook", status: "disabled" }),
-      ],
-      total: 1,
-    });
-    renderPage();
-    await waitFor(() =>
-      expect(screen.getByText("Disabled webhooks")).toBeInTheDocument(),
+  it("leaves only the log to people who may not manage", async () => {
+    m.permissions = new Set(["webhooks:list", "webhooks:create"]);
+    m.deliveries.mockResolvedValue({ items: [] });
+    renderWithProviders(<AdminWebhooksPage />);
+    fireEvent.click(
+      await screen.findByRole("button", { name: "Delivery log" }),
     );
-    expect(screen.getByText("Paused hook")).toBeInTheDocument();
+    expect(await screen.findByText("Nothing sent yet")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Add webhook" })).toBeNull();
+    press("Close");
+    await closed();
+  });
+});
+
+describe("webhook form", () => {
+  it("adds a webhook and shows its secret once", async () => {
+    m.create
+      .mockRejectedValueOnce(apiError(400, "Address not allowed"))
+      .mockResolvedValue({ ...webhook(), raw_secret: "whsec_full" });
+    renderWithProviders(<AdminWebhooksPage />);
+    press("Add webhook");
+    const drawer = within(screen.getByRole("dialog"));
+    const submit = drawer.getByRole("button", { name: "Add webhook" });
+    type(/^Name/, " Alerts ");
+    expect(submit).toBeDisabled();
+    type(/^Address/, " https://example.com/a ");
+    const deleted = drawer.getByRole("checkbox", { name: "Document deleted" });
+    fireEvent.click(deleted);
+    fireEvent.click(deleted);
+    fireEvent.click(drawer.getByRole("checkbox", { name: "Limit reached" }));
+    fireEvent.click(submit);
+    expect(await drawer.findByRole("alert")).toHaveTextContent(
+      "Address not allowed",
+    );
+    fireEvent.click(submit);
+    expect(await screen.findByText("whsec_full")).toBeInTheDocument();
+    expect(m.create).toHaveBeenLastCalledWith({
+      name: "Alerts",
+      description: null,
+      url: "https://example.com/a",
+      event_types: ["quota.reached"],
+      retry_policy: { max_attempts: 5, backoff_seconds: 60 },
+    });
+    press("I have saved it");
+    expect(screen.queryByText("whsec_full")).toBeNull();
+  });
+
+  it("changes a webhook, its state and its retries", async () => {
+    renderWithProviders(<AdminWebhooksPage />);
+    await chooseRowAction("Edit");
+    fireEvent.click(screen.getByRole("checkbox", { name: "Send events" }));
+    type(/^Description/, " new ");
+    type(/^Attempts/, "7");
+    type(/^Wait/, "90");
+    press("Save changes");
+    await closed();
+    expect(m.update).toHaveBeenCalledWith("w1", {
+      name: "Ops",
+      description: "new",
+      url: "https://example.com/hook",
+      event_types: ["document.indexed", "moon.rise"],
+      retry_policy: { max_attempts: 7, backoff_seconds: 90 },
+      status: "disabled",
+    });
+  });
+
+  it("keeps an active webhook active", async () => {
+    renderWithProviders(<AdminWebhooksPage />);
+    await chooseRowAction("Edit");
+    press("Save changes");
+    await closed();
+    expect(m.update).toHaveBeenCalledWith(
+      "w1",
+      expect.objectContaining({ status: "active" }),
+    );
+  });
+});
+
+describe("webhook actions", () => {
+  it("replaces the secret after a warning", async () => {
+    m.rotate
+      .mockRejectedValueOnce(apiError(500, "Not replaced"))
+      .mockResolvedValue({ ...webhook(), raw_secret: "whsec_new" });
+    renderWithProviders(<AdminWebhooksPage />);
+    await chooseRowAction("Replace secret");
+    expect(screen.getByText(/The receiver rejects them/)).toBeInTheDocument();
+    press("Replace secret");
+    expect(await screen.findByRole("alert")).toHaveTextContent("Not replaced");
+    press("Replace secret");
+    expect(await screen.findByText("whsec_new")).toBeInTheDocument();
+    press("I have saved it");
+    await closed();
+  });
+
+  it("deletes only with the typed name", async () => {
+    m.remove.mockRejectedValueOnce(apiError(500, "Not deleted"));
+    renderWithProviders(<AdminWebhooksPage />);
+    await chooseRowAction("Delete");
+    expect(
+      screen.getByRole("button", { name: "Delete webhook" }),
+    ).toBeDisabled();
+    type(/Type/, "Ops");
+    press("Delete webhook");
+    expect(await screen.findByRole("alert")).toHaveTextContent("Not deleted");
+    press("Delete webhook");
+    await closed();
+    expect(m.remove).toHaveBeenLastCalledWith("w1");
+    expect(m.list).toHaveBeenCalledTimes(2);
+  });
+
+  it.each([
+    [delivery(), "Test to Ops arrived. HTTP 200"],
+    [
+      delivery({ status: "failed", error_message: "Timed out" }),
+      "Test to Ops did not arrive. Timed out",
+    ],
+    [
+      delivery({ status: "failed", http_status_code: 500 }),
+      "Test to Ops did not arrive. HTTP 500",
+    ],
+    [
+      delivery({ status: "failed", http_status_code: null }),
+      "Test to Ops did not arrive.",
+    ],
+  ])("reports the test result %#", async (result, text) => {
+    m.test.mockResolvedValue({ items: [result] });
+    renderWithProviders(<AdminWebhooksPage />);
+    await chooseRowAction("Send test");
+    expect(await screen.findByText(text)).toBeInTheDocument();
+    expect(m.test).toHaveBeenCalledWith("w1");
+    press("Dismiss");
+    await waitFor(() => expect(screen.queryByText(text)).toBeNull());
+  });
+
+  it("says when a test could not be sent, and stays quiet without a result", async () => {
+    m.test
+      .mockRejectedValueOnce(apiError(500, "Not sent"))
+      .mockResolvedValueOnce({ items: [] });
+    renderWithProviders(<AdminWebhooksPage />);
+    await chooseRowAction("Send test");
+    expect(await screen.findByRole("alert")).toHaveTextContent("Not sent");
+    press("Dismiss");
+    await waitFor(() => expect(screen.queryByRole("alert")).toBeNull());
+    await chooseRowAction("Send test");
+    await waitFor(() => expect(m.list).toHaveBeenCalledTimes(2));
+    expect(screen.queryByText(/^Test to/)).toBeNull();
+  });
+
+  it("explains deliveries", async () => {
+    m.deliveries
+      .mockRejectedValueOnce(apiError(500, "Log is down"))
+      .mockResolvedValue({
+        items: [
+          delivery(),
+          delivery({
+            id: "d2",
+            status: "failed",
+            http_status_code: null,
+            error_message: "Timed out",
+            response_body: "busy",
+            attempt_count: 2,
+            next_retry_at: "2026-06-02T00:00:00Z",
+          }),
+          delivery({ id: "d3", status: "pending" }),
+        ],
+      });
+    renderWithProviders(<AdminWebhooksPage />);
+    await chooseRowAction("Delivery log");
+    expect(await screen.findByText("Log is down")).toBeInTheDocument();
+    press("Retry");
+    expect(await screen.findByText("Arrived")).toBeInTheDocument();
+    const drawer = within(screen.getByRole("dialog"));
+    for (const text of [
+      "Failed",
+      "Waiting",
+      "Timed out",
+      "busy",
+      "2 attempts",
+    ]) {
+      expect(drawer.getByText(text)).toBeInTheDocument();
+    }
+    expect(drawer.getByText(/Next attempt/)).toBeInTheDocument();
+    expect(drawer.getAllByText("HTTP 200")).toHaveLength(2);
   });
 });

@@ -1,6 +1,5 @@
 import { screen, within } from "@testing-library/react";
 import { fireEvent } from "@testing-library/react";
-import { createRef } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const mocks = vi.hoisted(() => ({
@@ -32,7 +31,7 @@ function session(
 
 function renderMenu(
   sessionOver: Partial<AuthenticatedSession> = {},
-  props: { isOpen?: boolean } = {},
+  props: { isOpen?: boolean; showAdminConsole?: boolean } = {},
 ) {
   const handlers = {
     onToggle: vi.fn(),
@@ -43,7 +42,7 @@ function renderMenu(
     <ProfileMenu
       session={session(sessionOver)}
       isOpen={props.isOpen ?? true}
-      menuRef={createRef<HTMLDivElement>()}
+      showAdminConsole={props.showAdminConsole ?? false}
       {...handlers}
     />,
   );
@@ -123,8 +122,7 @@ describe("ProfileMenu panel", () => {
     const menu = screen.getByRole("menu");
     expect(within(menu).getByText("jane.doe")).toBeInTheDocument();
     expect(within(menu).getByText("jane.doe@example.com")).toBeInTheDocument();
-    expect(within(menu).getByText(/Acme/)).toBeInTheDocument();
-    expect(within(menu).getByText("Member")).toBeInTheDocument();
+    expect(within(menu).getByText("Acme, Member")).toBeInTheDocument();
     expect(
       within(menu).getByRole("menuitem", { name: "Profile" }),
     ).toHaveAttribute("href", "/user/profile");
@@ -138,16 +136,15 @@ describe("ProfileMenu panel", () => {
     ["owner", "Owner"],
     ["admin", "Admin"],
     ["viewer", "Viewer"],
-  ] as const)("labels the %s role and gates admin links", (role, label) => {
-    renderMenu({ role });
-    const menu = screen.getByRole("menu");
-    expect(within(menu).getByText(label)).toBeInTheDocument();
-    const isAdmin = role === "owner" || role === "admin";
-    expect(
-      within(menu).queryByRole("menuitem", { name: "Settings" }) !== null,
-    ).toBe(isAdmin);
-    expect(menu.querySelector('a[href="/admin"]') !== null).toBe(isAdmin);
-  });
+  ] as const)(
+    "labels the %s role and has no admin link by itself",
+    (role, label) => {
+      renderMenu({ role });
+      const menu = screen.getByRole("menu");
+      expect(within(menu).getByText(`Acme, ${label}`)).toBeInTheDocument();
+      expect(menu.querySelector('a[href="/admin"]')).toBeNull();
+    },
+  );
 
   it("falls back for the organization label", () => {
     const { unmount } = renderMenu({ organizationName: null });
@@ -165,34 +162,20 @@ describe("ProfileMenu panel", () => {
     renderMenu({ email: null });
     expect(
       within(screen.getByRole("menu")).getByText("user-123", {
-        selector: "p.truncate.text-sm",
+        selector: "p:not(.font-medium)",
       }),
     ).toBeInTheDocument();
   });
 
   it("closes on navigation and on sign out", () => {
-    const { onClose, onSignOut } = renderMenu({ role: "admin" });
+    const { onClose, onSignOut } = renderMenu({}, { showAdminConsole: true });
     fireEvent.click(screen.getByRole("menuitem", { name: "Profile" }));
-    fireEvent.click(screen.getByRole("menuitem", { name: "Settings" }));
+    const admin = screen.getByRole("menuitem", { name: "Admin console" });
+    expect(admin).toHaveAttribute("href", "/admin");
+    fireEvent.click(admin);
     expect(onClose).toHaveBeenCalledTimes(2);
     fireEvent.click(screen.getByRole("menuitem", { name: /sign out/i }));
     expect(onClose).toHaveBeenCalledTimes(3);
     expect(onSignOut).toHaveBeenCalledTimes(1);
-  });
-
-  it("closes from the admin link and shows the avatar in the header", async () => {
-    mocks.getMe.mockResolvedValue({
-      name: "Jane",
-      avatarUrl: "https://cdn.example.com/a.png",
-    });
-    const { onClose } = renderMenu({ role: "owner" });
-    const menu = screen.getByRole("menu");
-    await vi.waitFor(() =>
-      expect(
-        within(menu).getByRole("img", { name: "Jane" }),
-      ).toBeInTheDocument(),
-    );
-    fireEvent.click(menu.querySelector('a[href="/admin"]')!);
-    expect(onClose).toHaveBeenCalledTimes(1);
   });
 });

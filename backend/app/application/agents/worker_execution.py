@@ -9,8 +9,8 @@
 3. takes the lease with one conditional ``UPDATE`` (``queued``, or ``running`` with an
    expired lease or this task id as owner) and commits;
 4. rebuilds the principal from the database: the user must be active and still a member
-   of the run's organisation, with a role that may start runs and that every planned tool
-   accepts. Otherwise the run fails with ``principal_revoked``;
+   of the run's organisation, with the ``agents:use`` permission (built-in or custom role)
+   and a role that every planned tool accepts. Otherwise the run fails with ``principal_revoked``;
 5. runs or resumes the run (``AgentRuntime.execute_queued``); every step commits and
    renews the lease; authorization, budgets, redaction, and safe errors stay inside the
    runtime and the tool executor exactly as inline;
@@ -33,7 +33,9 @@ from pydantic import ValidationError
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.application.agents.run_submission import approved_tool_name
 from app.auth.models import AuthenticatedPrincipal
+from app.auth.permission_service import PermissionService
 from app.core.config import settings
 from app.core.logging import get_logger
 from app.core.metrics_workers import record_agent_run_task
@@ -55,22 +57,13 @@ from app.domains.agents.services.run_stream import (
 from app.domains.agents.services.runtime import AgentRuntime
 from app.domains.agents.services.runtime_plan import build_plan
 from app.models.agent import AgentRun
-from app.models.enums import AgentApprovalStatus, OrganizationRole
+from app.models.enums import AgentApprovalStatus
 from app.models.organization_member import OrganizationMember
+from app.models.permissions import PermissionType
 from app.models.user import User
 from app.workers.base_task import TenantMismatchError, TransientTaskError
 
 logger = get_logger("agent.worker")
-
-# Roles that may start an agent run (POST /agent/runs).
-RUN_ROLES = frozenset(
-    {
-        OrganizationRole.owner.value,
-        OrganizationRole.admin.value,
-        OrganizationRole.member.value,
-        OrganizationRole.viewer.value,
-    }
-)
 
 
 def _default_session_factory() -> Any:
@@ -117,6 +110,7 @@ class AgentWorkerDeps:
 deps = AgentWorkerDeps()
 _runs = AgentRunRepository()
 _worker = AgentRunWorkerRepository()
+_permissions = PermissionService()
 
 
 def _uuid(value: Any) -> UUID | None:
@@ -146,16 +140,24 @@ async def rebuild_principal(
     user = (await session.execute(select(User).where(User.id == run.user_id))).scalar_one_or_none()
     if user is None or not user.is_active:
         return None
-    role = (
+    member = (
         await session.execute(
-            select(OrganizationMember.role).where(
+            select(OrganizationMember.role, OrganizationMember.custom_role_id).where(
                 OrganizationMember.organization_id == run.organization_id,
                 OrganizationMember.user_id == run.user_id,
             )
         )
-    ).scalar_one_or_none()
-    normalized = str(role or "").strip().lower()
-    if normalized not in RUN_ROLES:
+    ).one_or_none()
+    if member is None:
+        return None
+    normalized = str(member.role).strip().lower()
+    permissions = await _permissions.get_user_permissions(
+        session,
+        roles=[normalized],
+        custom_role_id=member.custom_role_id,
+        organization_id=run.organization_id,
+    )
+    if PermissionType.agents_use not in permissions:
         return None
     for selection in build_plan(request=request):
         spec = runtime._registry.get_spec(selection.tool_name)
@@ -178,9 +180,8 @@ async def _apply_approval(session: AsyncSession, run: AgentRun, approval_id: UUI
     )
     if approval is None or approval.status != AgentApprovalStatus.approved.value:
         return False
-    payload = approval.request_payload_json or {}
-    tool_name = payload.get("tool_name") or (run.observations_json or {}).get("pending_tool_name")
-    if not isinstance(tool_name, str) or not tool_name:
+    tool_name = approved_tool_name(run, approval)
+    if tool_name is None:
         return False
     snapshot = dict(run.request_snapshot or {})
     request = dict(snapshot.get("request") or {})
@@ -382,7 +383,7 @@ async def _run_in_session(
             raise TenantMismatchError()
         return "not_found"
     if not isinstance(run.request_snapshot, dict):
-        return "not_runnable"  # an inline run: nothing to execute here
+        return "not_runnable"  # an inline run that never paused: nothing to execute here
     if approval_id is not None and not await _apply_approval(session, run, approval_id):
         await session.rollback()
         return "not_runnable"

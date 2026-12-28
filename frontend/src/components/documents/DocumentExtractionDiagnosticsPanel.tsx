@@ -2,23 +2,15 @@
 
 import { useTranslations } from "next-intl";
 
+import { StatusText } from "@/components/documents/StatusText";
 import type { DocumentProfile, ExtractionSnapshot } from "@/lib/api/documents";
 
 type DocumentExtractionDiagnosticsPanelProps = {
   snapshot: ExtractionSnapshot;
 };
 
-const PROFILE_BADGE_CLASSES: Record<DocumentProfile, string> = {
-  text_based: "bg-green-100 text-green-800",
-  scanned: "bg-yellow-100 text-yellow-800",
-  mixed: "bg-blue-100 text-blue-800",
-  table_heavy: "bg-purple-100 text-purple-800",
-  figure_heavy: "bg-indigo-100 text-indigo-800",
-  form_like: "bg-orange-100 text-orange-800",
-  encrypted: "bg-red-100 text-red-800",
-  corrupted: "bg-red-100 text-red-800",
-  unsupported: "bg-gray-100 text-gray-600",
-};
+/** Files that cannot be read are the only profiles worth a mark. */
+const PROBLEM_PROFILES: DocumentProfile[] = ["encrypted", "corrupted"];
 
 function MetricRow({
   label,
@@ -28,9 +20,9 @@ function MetricRow({
   value: React.ReactNode;
 }) {
   return (
-    <div className="flex items-center justify-between border-b border-gray-100 py-1.5 last:border-0">
-      <span className="text-sm text-gray-500">{label}</span>
-      <span className="text-sm font-medium text-gray-800">{value}</span>
+    <div className="border-app-border flex items-center justify-between border-b py-1.5 last:border-0">
+      <span className="text-app-ink-subtle text-sm">{label}</span>
+      <span className="text-app-ink text-sm font-medium">{value}</span>
     </div>
   );
 }
@@ -38,16 +30,20 @@ function MetricRow({
 function ConfidenceBar({ value }: { value: number }) {
   const pct = Math.round(value * 100);
   const color =
-    pct >= 80 ? "bg-green-500" : pct >= 50 ? "bg-yellow-500" : "bg-red-500";
+    pct >= 80
+      ? "bg-app-success"
+      : pct >= 50
+        ? "bg-app-warning"
+        : "bg-app-danger";
   return (
     <div className="flex items-center gap-2">
-      <div className="h-2 w-24 overflow-hidden rounded-full bg-gray-200">
+      <div className="bg-app-muted h-2 w-24 overflow-hidden rounded-full">
         <div
           className={`h-full rounded-full ${color}`}
           style={{ width: `${pct}%` }}
         />
       </div>
-      <span className="text-sm font-medium text-gray-800">{pct}%</span>
+      <span className="text-app-ink text-sm font-medium">{pct}%</span>
     </div>
   );
 }
@@ -69,8 +65,6 @@ export function DocumentExtractionDiagnosticsPanel({
   };
   const profile = snapshot.document_profile;
   const profileLabel = profileLabels[profile] ?? profile;
-  const profileBadgeClass =
-    PROFILE_BADGE_CLASSES[profile] ?? "bg-gray-100 text-gray-600";
 
   const pagesWithOcr = snapshot.pages.filter((p) => p.requires_ocr).length;
   const pagesWithTables = snapshot.pages.filter(
@@ -83,19 +77,16 @@ export function DocumentExtractionDiagnosticsPanel({
   return (
     <div className="space-y-4">
       <div className="flex items-center gap-3">
-        <span
-          className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium ${profileBadgeClass}`}
-        >
-          {profileLabel}
-        </span>
-        {snapshot.is_encrypted && (
-          <span className="inline-flex items-center rounded-full bg-red-100 px-2.5 py-0.5 text-xs font-medium text-red-800">
-            {t("encryptedBadge")}
-          </span>
-        )}
+        <StatusText
+          label={profileLabel}
+          tone={PROBLEM_PROFILES.includes(profile) ? "danger" : "neutral"}
+        />
+        {snapshot.is_encrypted ? (
+          <StatusText label={t("encryptedBadge")} tone="danger" />
+        ) : null}
       </div>
 
-      <div className="divide-y divide-gray-100 rounded-lg border border-gray-200 bg-white">
+      <div className="divide-app-border border-app-border bg-app-surface divide-y rounded-lg border">
         <div className="px-4 py-3">
           <MetricRow label={t("pages")} value={snapshot.page_count} />
           <MetricRow
@@ -138,18 +129,18 @@ export function DocumentExtractionDiagnosticsPanel({
       </div>
 
       {snapshot.warnings.length > 0 && (
-        <div className="rounded-lg border border-yellow-200 bg-yellow-50 p-3">
-          <p className="mb-1 text-xs font-semibold text-yellow-800">
+        <div className="border-app-warning/25 bg-app-warning-soft rounded-lg border p-3">
+          <p className="text-app-warning mb-1 text-xs font-semibold">
             {t("warningsTitle", { count: snapshot.warnings.length })}
           </p>
           <ul className="space-y-1">
             {snapshot.warnings.slice(0, 5).map((w, i) => (
-              <li key={i} className="text-xs leading-snug text-yellow-700">
+              <li key={i} className="text-app-warning text-xs leading-snug">
                 {w}
               </li>
             ))}
             {snapshot.warnings.length > 5 && (
-              <li className="text-xs text-yellow-600 italic">
+              <li className="text-app-warning text-xs italic">
                 {t("moreWarnings", { count: snapshot.warnings.length - 5 })}
               </li>
             )}
@@ -159,36 +150,36 @@ export function DocumentExtractionDiagnosticsPanel({
 
       {snapshot.pages.length > 0 && (
         <div>
-          <p className="mb-2 text-xs font-semibold tracking-wide text-gray-500 uppercase">
+          <p className="text-app-ink-subtle mb-2 text-xs font-semibold">
             {t("pageBreakdown")}
           </p>
-          <div className="max-h-48 space-y-1 overflow-y-auto pr-1">
+          <div className="max-h-48 space-y-1 overflow-y-auto pe-1">
             {snapshot.pages.map((page) => (
               <div
                 key={page.page_number}
-                className="flex items-center gap-2 rounded bg-gray-50 px-2 py-1 text-xs text-gray-600"
+                className="bg-app-subtle text-app-ink-muted flex items-center gap-2 rounded px-2 py-1 text-xs"
               >
                 <span className="w-14 shrink-0 font-medium">
                   {t("pageLabel", { n: page.page_number })}
                 </span>
-                <span className="w-20 text-gray-500">
+                <span className="text-app-ink-subtle w-20">
                   {t("charCount", { n: page.char_count.toLocaleString() })}
                 </span>
                 {page.table_block_count > 0 && (
-                  <span className="text-purple-600">
+                  <span className="text-app-ink-muted">
                     {page.table_block_count}T
                   </span>
                 )}
                 {page.image_block_count > 0 && (
-                  <span className="text-indigo-600">
+                  <span className="text-app-accent">
                     {page.image_block_count}I
                   </span>
                 )}
                 {page.requires_ocr && (
-                  <span className="font-medium text-yellow-700">OCR</span>
+                  <span className="text-app-warning font-medium">OCR</span>
                 )}
                 {page.warnings.length > 0 && (
-                  <span className="text-red-500" title={page.warnings[0]}>
+                  <span className="text-app-danger" title={page.warnings[0]}>
                     ⚠
                   </span>
                 )}

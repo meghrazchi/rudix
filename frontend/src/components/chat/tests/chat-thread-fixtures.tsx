@@ -59,6 +59,9 @@ export function makeThreadProps(
     olderMessagesError?: unknown;
     loadOlderMessages?: () => Promise<boolean>;
     activeSessionId?: string | null;
+    selectedResponseMessageId?: string;
+    previewCitationSet?: ThreadProps["panel"]["previewCitationSet"];
+    lastAsked?: string;
   } = {},
 ): ThreadProps {
   const store = overrides.store ?? createStreamingTextStore();
@@ -73,6 +76,7 @@ export function makeThreadProps(
       error: null,
       refetch: vi.fn(),
     },
+    selectedResponseMessageId: overrides.selectedResponseMessageId ?? null,
     setSelectedResponseMessageId: vi.fn(),
     hasOlderMessages: overrides.hasOlderMessages ?? false,
     isLoadingOlder: overrides.isLoadingOlder ?? false,
@@ -82,6 +86,8 @@ export function makeThreadProps(
   return {
     session,
     panel: {
+      isKnowledgeHubOpen: false,
+      previewCitationSet: overrides.previewCitationSet ?? null,
       setIsKnowledgeHubOpen: vi.fn(),
       setPreviewCitationSet: vi.fn(),
     },
@@ -102,13 +108,15 @@ export function makeThreadProps(
     submit: {
       stream: {
         textStore: store,
-        timelineSteps: [],
-        phaseLabel: "Generating answer...",
+        phaseLabel: "Writing the answer...",
+        isFinishing: false,
       },
       regenerateDisabled: false,
+      lastAsked: overrides.lastAsked ?? null,
       submitQuestionText: vi.fn(async () => undefined),
     } as unknown as ThreadProps["submit"],
     selectedCollectionIds: [],
+    onEditQuestion: vi.fn(),
   };
 }
 

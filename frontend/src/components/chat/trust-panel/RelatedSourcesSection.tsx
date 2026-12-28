@@ -9,9 +9,8 @@ import {
 import type { RelatedSourcesRecord } from "@/lib/api/trust_metadata";
 
 /**
- * Related sources (R14-09): documents related to the top sources in the document
- * relationship graph that joined the answer context, each with the relation reason.
- * Hidden when the expansion did not run.
+ * Related sources (R14-09): documents related to the top sources that joined the
+ * answer context, each with the relation reason. Hidden when relations changed nothing.
  */
 export function RelatedSourcesSection({
   relatedSources,
@@ -33,21 +32,23 @@ export function RelatedSourcesSection({
       {relatedSources.unavailable ? (
         <WarningBanner tone="neutral">{t("unavailable")}</WarningBanner>
       ) : relatedSources.sources.length === 0 ? (
-        <p className="text-[11px] text-[#6a6780]">{t("none")}</p>
+        <p className="text-app-ink-muted text-xs">{t("none")}</p>
       ) : (
         <ul className="space-y-1">
           {relatedSources.sources.map((source) => (
             <li
               key={source.document_id}
-              className="flex flex-wrap items-center justify-between gap-2 text-[11px]"
+              className="flex flex-wrap items-center justify-between gap-2 text-xs"
             >
               <Link
                 href={`/documents/${encodeURIComponent(source.document_id)}`}
-                className="font-medium text-[#3525cd] hover:underline"
+                className="text-app-accent font-medium hover:underline"
               >
                 {source.filename}
               </Link>
-              <span className="text-[#6a6780]">{reason(source.reason)}</span>
+              <span className="text-app-ink-muted">
+                {reason(source.reason)}
+              </span>
             </li>
           ))}
         </ul>
@@ -63,6 +64,12 @@ export function RelatedSourcesSection({
           <StatRow
             label={t("superseded")}
             value={String(relatedSources.superseded_document_ids.length)}
+          />
+        ) : null}
+        {relatedSources.copies_removed_count ? (
+          <StatRow
+            label={t("copiesRemoved")}
+            value={String(relatedSources.copies_removed_count)}
           />
         ) : null}
         {relatedSources.injection_dropped_count ? (

@@ -60,13 +60,13 @@ describe("PipelineDepthSection (R12-07)", () => {
     expect(screen.getByText("Checks for this question")).toBeInTheDocument();
     expect(screen.getByText("Moderate")).toBeInTheDocument();
     expect(screen.getByText("Question refinement")).toBeInTheDocument();
-    expect(screen.getByText("Ran — moderate question")).toBeInTheDocument();
+    expect(screen.getByText("Ran - moderate question")).toBeInTheDocument();
     expect(
-      screen.getByText("Limited to 2 — moderate question"),
+      screen.getByText("Limited to 2 - moderate question"),
     ).toBeInTheDocument();
     expect(screen.getByText("Claim check")).toBeInTheDocument();
-    expect(screen.getByText("Skipped — high confidence")).toBeInTheDocument();
-    expect(screen.getByText("Skipped — sources agree")).toBeInTheDocument();
+    expect(screen.getByText("Skipped - high confidence")).toBeInTheDocument();
+    expect(screen.getByText("Skipped - sources agree")).toBeInTheDocument();
   });
 
   it("falls back to zero for a cap without a number", () => {
@@ -86,7 +86,7 @@ describe("PipelineDepthSection (R12-07)", () => {
       />,
     );
     expect(
-      screen.getByText("Limited to 0 — moderate question"),
+      screen.getByText("Limited to 0 - moderate question"),
     ).toBeInTheDocument();
   });
 });

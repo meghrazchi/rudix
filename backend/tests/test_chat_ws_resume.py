@@ -78,6 +78,21 @@ async def _start_and_drop(
     return connection, message_id, max(stream_sequences(seen))
 
 
+async def _start_drop_and_settle(world: Any, socket: DroppableSocket) -> str:
+    """Drop a run that has no grace window and wait until its task has ended.
+
+    The run and the test share one database session, so the test must not query it while the
+    run still records its partial usage.
+    """
+    before = asyncio.all_tasks()
+    _, message_id, _last = await _start_and_drop(world, socket)
+    running = asyncio.all_tasks() - before
+    if running:
+        _, pending = await asyncio.wait(running, timeout=5)
+        assert not pending
+    return message_id
+
+
 async def _usage_types(db: AsyncSession) -> list[str]:
     return [u.event_type for u in (await db.execute(select(UsageEvent))).scalars().all()]
 
@@ -217,10 +232,9 @@ async def test_grace_zero_cancels_on_drop(
     provider, world = await _world(db_session, monkeypatch, asyncio.Event())
     install_ws(monkeypatch, [principal_for(world)])
     before = counter_value(CHAT_WS_DROP_TOTAL, outcome="cancelled_no_grace")
-    await _start_and_drop(world, DroppableSocket())
-    await _until(lambda: provider.closed_streams == 1)
-    await _until_usage(db_session)
-    assert provider.finished_streams == 0
+    await _start_drop_and_settle(world, DroppableSocket())
+    assert provider.closed_streams == 1 and provider.finished_streams == 0
+    assert await _usage_types(db_session) == ["chat.completion.cancelled"]
     assert counter_value(CHAT_WS_DROP_TOTAL, outcome="cancelled_no_grace") == before + 1
 
 
@@ -272,9 +286,9 @@ async def test_without_redis_the_run_is_cancelled_on_drop_and_resume_is_unavaila
     install_ws(monkeypatch, [principal, principal])
     unavailable = counter_value(CHAT_WS_RESUME_TOTAL, outcome="redis_unavailable")
     first = DroppableSocket()
-    _, message_id, _last = await _start_and_drop(world, first)
-    await _until(lambda: provider.closed_streams == 1)
-    await _until_usage(db_session)
+    message_id = await _start_drop_and_settle(world, first)
+    assert provider.closed_streams == 1
+    assert await _usage_types(db_session) == ["chat.completion.cancelled"]
     assert stream_sequences(first.run_events())[0] == 1  # numbered without a buffer too
 
     second = DroppableSocket()
@@ -378,14 +392,6 @@ async def test_unknown_message_resume_and_tail_of_an_expiring_buffer(
 async def _until(condition: Any, timeout: float = 5.0) -> None:
     async def _wait() -> None:
         while not condition():
-            await asyncio.sleep(0.01)
-
-    await asyncio.wait_for(_wait(), timeout)
-
-
-async def _until_usage(db: AsyncSession, timeout: float = 5.0) -> None:
-    async def _wait() -> None:
-        while await _usage_types(db) != ["chat.completion.cancelled"]:
             await asyncio.sleep(0.01)
 
     await asyncio.wait_for(_wait(), timeout)

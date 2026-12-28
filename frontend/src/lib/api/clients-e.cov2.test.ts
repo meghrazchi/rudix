@@ -24,7 +24,6 @@ import * as pipeline from "@/lib/api/pipeline";
 import * as profile from "@/lib/api/profile";
 import * as promptTemplates from "@/lib/api/prompt-templates";
 import * as qualityGates from "@/lib/api/quality-gates";
-import * as queryAnalytics from "@/lib/api/query-analytics";
 
 type Call = [string, Record<string, unknown> | undefined];
 function last(): Call {
@@ -933,24 +932,15 @@ describe("quality gates and query analytics clients", () => {
     });
     await qualityGates.getQualityGateRun("r/1");
     expect(last()[0]).toBe("/quality-gates/runs/r%2F1");
-    await qualityGates.getQualityGateReport("r/1");
-    expect(last()[0]).toBe("/quality-gates/runs/r%2F1/report");
+    await qualityGates.downloadQualityGateReport("r/1");
+    expect(last()).toEqual([
+      "/quality-gates/runs/r%2F1/report/download",
+      { responseType: "blob" },
+    ]);
     await qualityGates.overrideQualityGateRun("r/1", { reason: "x" } as never);
     expect(last()).toEqual([
       "/quality-gates/runs/r%2F1/override",
       { method: "POST", json: { reason: "x" } },
     ]);
-  });
-
-  it("builds query analytics export URLs", () => {
-    expect(queryAnalytics.buildQueryAnalyticsExportUrl()).toBe(
-      "/api/admin/query-analytics/export",
-    );
-    expect(
-      queryAnalytics.buildQueryAnalyticsExportUrl({ from: "a", to: "b" }),
-    ).toBe("/api/admin/query-analytics/export?from=a&to=b");
-    expect(queryAnalytics.buildQueryAnalyticsExportUrl({ to: "b" })).toBe(
-      "/api/admin/query-analytics/export?to=b",
-    );
   });
 });

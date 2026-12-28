@@ -373,13 +373,13 @@ jobs:
           QDRANT_COLLECTION=documents
           QDRANT_VECTOR_SIZE=1536
           QDRANT_BOOTSTRAP_COLLECTION=true
-          MINIO_ENDPOINT=http://minio:9000
-          MINIO_ROOT_USER=minioadmin
-          MINIO_ROOT_PASSWORD=minioadmin
-          MINIO_ACCESS_KEY=minioadmin
-          MINIO_SECRET_KEY=minioadmin
-          MINIO_BUCKET=documents
-          MINIO_BOOTSTRAP_BUCKET=true
+          OBJECT_STORAGE_ENDPOINT=http://seaweedfs:8333
+          OBJECT_STORAGE_ROOT_USER=storageadmin
+          OBJECT_STORAGE_ROOT_PASSWORD=storageadmin
+          OBJECT_STORAGE_ACCESS_KEY=storageadmin
+          OBJECT_STORAGE_SECRET_KEY=storageadmin
+          OBJECT_STORAGE_BUCKET=documents
+          OBJECT_STORAGE_BOOTSTRAP_BUCKET=true
           RABBITMQ_DEFAULT_USER=admin
           RABBITMQ_DEFAULT_PASS=admin123
           RABBITMQ_URL=amqp://admin:admin123@rabbitmq:5672//
@@ -802,7 +802,7 @@ jobs:
           TF_VAR_docproc_image: ${{ needs.build-images.outputs.docproc_image }}
           TF_VAR_backup_check_enabled: "false"
           # Staging compose defines neo4j; production uses the variable default.
-          TF_VAR_infra_services: "postgres rabbitmq redis minio qdrant neo4j"
+          TF_VAR_infra_services: "postgres rabbitmq redis seaweedfs qdrant neo4j"
           # Compose profiles (R08-12): staging keeps running Neo4j.
           TF_VAR_compose_profiles: graph
           # Optional: creates the first admin account, but only when the
@@ -1086,7 +1086,7 @@ jobs:
             PRODUCTION_ENV_FILE \
             PRODUCTION_ENV_URL \
             PRODUCTION_POSTGRES_BACKUP_PATH \
-            PRODUCTION_MINIO_BACKUP_PATH \
+            PRODUCTION_OBJECT_STORAGE_BACKUP_PATH \
             PRODUCTION_QDRANT_BACKUP_PATH \
             GHCR_USERNAME \
             GHCR_TOKEN \
@@ -1115,7 +1115,8 @@ jobs:
           PRODUCTION_ENV_FILE: ${{ secrets.PRODUCTION_ENV_FILE }}
           PRODUCTION_ENV_URL: ${{ secrets.PRODUCTION_ENV_URL }}
           PRODUCTION_POSTGRES_BACKUP_PATH: ${{ secrets.PRODUCTION_POSTGRES_BACKUP_PATH }}
-          PRODUCTION_MINIO_BACKUP_PATH: ${{ secrets.PRODUCTION_MINIO_BACKUP_PATH }}
+          # The second secret is the name up to 1.9.
+          PRODUCTION_OBJECT_STORAGE_BACKUP_PATH: ${{ secrets.PRODUCTION_OBJECT_STORAGE_BACKUP_PATH || secrets.PRODUCTION_MINIO_BACKUP_PATH }}
           PRODUCTION_QDRANT_BACKUP_PATH: ${{ secrets.PRODUCTION_QDRANT_BACKUP_PATH }}
           GHCR_USERNAME: ${{ secrets.GHCR_USERNAME }}
           GHCR_TOKEN: ${{ secrets.GHCR_TOKEN }}
@@ -1126,7 +1127,7 @@ jobs:
           TF_STATE_SECRET_ACCESS_KEY: ${{ secrets.TF_STATE_SECRET_ACCESS_KEY }}
 
       - name: Check production env file
-        # Fails on a missing/unsafe REDIS_PASSWORD or unpinned QDRANT/MINIO/RABBITMQ
+        # Fails on a missing/unsafe REDIS_PASSWORD or unpinned QDRANT/RABBITMQ
         # images. Set the DEPLOY_ALLOW_UNPINNED_IMAGES variable to true to downgrade
         # the image checks to warnings.
         env:
@@ -1180,7 +1181,7 @@ jobs:
           DEPLOY_SSH_PRIVATE_KEY: ${{ secrets.PRODUCTION_SSH_PRIVATE_KEY }}
           PRODUCTION_SSH_KNOWN_HOSTS: ${{ secrets.PRODUCTION_SSH_KNOWN_HOSTS }}
           DEPLOY_POSTGRES_BACKUP_PATH: ${{ secrets.PRODUCTION_POSTGRES_BACKUP_PATH }}
-          DEPLOY_MINIO_BACKUP_PATH: ${{ secrets.PRODUCTION_MINIO_BACKUP_PATH }}
+          DEPLOY_OBJECT_STORAGE_BACKUP_PATH: ${{ secrets.PRODUCTION_OBJECT_STORAGE_BACKUP_PATH || secrets.PRODUCTION_MINIO_BACKUP_PATH }}
           DEPLOY_QDRANT_BACKUP_PATH: ${{ secrets.PRODUCTION_QDRANT_BACKUP_PATH }}
           DEPLOY_BACKUP_MAX_AGE_HOURS: ${{ vars.DEPLOY_BACKUP_MAX_AGE_HOURS || secrets.DEPLOY_BACKUP_MAX_AGE_HOURS || '26' }}
         run: |
@@ -1223,7 +1224,7 @@ jobs:
           TF_VAR_docproc_image: ${{ needs.verify-staged.outputs.docproc_image }}
           TF_VAR_backup_check_enabled: "true"
           TF_VAR_postgres_backup_path: ${{ secrets.PRODUCTION_POSTGRES_BACKUP_PATH }}
-          TF_VAR_minio_backup_path: ${{ secrets.PRODUCTION_MINIO_BACKUP_PATH }}
+          TF_VAR_object_storage_backup_path: ${{ secrets.PRODUCTION_OBJECT_STORAGE_BACKUP_PATH || secrets.PRODUCTION_MINIO_BACKUP_PATH }}
           TF_VAR_qdrant_backup_path: ${{ secrets.PRODUCTION_QDRANT_BACKUP_PATH }}
           # Compose profiles (R08-12): production keeps running Matomo.
           TF_VAR_compose_profiles: analytics

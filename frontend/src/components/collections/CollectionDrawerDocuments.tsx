@@ -1,15 +1,19 @@
 "use client";
 
+import { FileText, X } from "lucide-react";
 import Link from "next/link";
-
-import { EmptyState } from "@/components/states/EmptyState";
-import { ErrorState } from "@/components/states/ErrorState";
-import { LoadingState } from "@/components/states/LoadingState";
-import type { CollectionDetailResponse } from "@/lib/api/collections";
-import { getApiErrorMessage } from "@/lib/api/errors";
 
 import { type CollectionCapabilities } from "@/components/collections/collection-format";
 import type { CollectionDrawerController } from "@/components/collections/useCollectionDetailDrawer";
+import { statusTone } from "@/components/documents/list/documents-list-format";
+import { StatusText } from "@/components/documents/StatusText";
+import { EmptyState } from "@/components/states/EmptyState";
+import { ErrorState } from "@/components/states/ErrorState";
+import { LoadingState } from "@/components/states/LoadingState";
+import { Button } from "@/components/ui/Button";
+import { IconButton } from "@/components/ui/IconButton";
+import type { CollectionDetailResponse } from "@/lib/api/collections";
+import { getApiErrorMessage } from "@/lib/api/errors";
 
 /** Drawer document list with manage, remove, and load-more controls. */
 export function CollectionDrawerDocuments({
@@ -21,67 +25,34 @@ export function CollectionDrawerDocuments({
   detail: CollectionDetailResponse;
   capabilities: CollectionCapabilities;
 }) {
-  const {
-    tc,
-    loadMoreDocs,
-    isLoadingMoreDocs,
-    actionFeedback,
-    setIsDocumentPickerOpen,
-    setDocumentSaveError,
-    docsQuery,
-    removeDocMutation,
-    docs,
-    canLoadMore,
-    fileIcon,
-  } = ctl;
+  const { tc, docsQuery, docs } = ctl;
+  const canChange = capabilities.canManageDocuments && !detail.is_dynamic;
+  const hasDocuments = Boolean(docs && docs.items.length > 0);
+  const addButton = canChange ? (
+    <Button
+      size="sm"
+      onClick={() => {
+        ctl.setDocumentSaveError(null);
+        ctl.setIsDocumentPickerOpen(true);
+      }}
+    >
+      {tc("manageDocumentsButton")}
+    </Button>
+  ) : undefined;
   return (
-    <section className="space-y-3">
-      <div className="flex items-center justify-between">
-        <h5 className="text-[11px] font-semibold tracking-wider text-[#6a6780] uppercase">
-          {tc("indexedDocumentsTitle")}
-        </h5>
-        <span className="text-[12px] text-[#6a6780]">
-          {tc("docsTotal", { n: docs?.total ?? 0 })}
-        </span>
+    <section>
+      <div className="flex items-center justify-between gap-3">
+        <h3 className="text-app-ink text-base font-semibold">
+          {tc("tableDocuments")}{" "}
+          <span className="text-app-ink-muted text-sm font-normal">
+            {tc("docsTotal", { n: docs?.total ?? 0 })}
+          </span>
+        </h3>
+        {hasDocuments ? addButton : null}
       </div>
-
-      {actionFeedback ? (
-        <p
-          role="status"
-          className="rounded-xl border border-[#ddd7f6] bg-[#f3f1ff] px-3 py-2 text-sm text-[#3f3778]"
-        >
-          {actionFeedback}
-        </p>
-      ) : null}
-
-      {capabilities.canManageDocuments &&
-      !detail.is_dynamic &&
-      (docs?.items.length ?? 0) > 0 ? (
-        <div className="flex items-center justify-between gap-3 rounded-xl border border-[#e4e1ee] bg-white px-3 py-2">
-          <div className="min-w-0">
-            <p className="text-sm font-semibold text-[#1b1b24]">
-              {tc("manageDocumentsTitle")}
-            </p>
-            <p className="text-xs text-[#6a6780]">
-              {tc("manageDocumentsSubtitle")}
-            </p>
-          </div>
-          <button
-            type="button"
-            onClick={() => {
-              setDocumentSaveError(null);
-              setIsDocumentPickerOpen(true);
-            }}
-            className="rounded-xl bg-[#3525cd] px-3 py-2 text-sm font-semibold text-white hover:bg-[#2b1fa8]"
-          >
-            {tc("manageDocumentsButton")}
-          </button>
-        </div>
-      ) : null}
-      {detail.is_dynamic && (docs?.items.length ?? 0) === 0 ? (
-        <p className="rounded-xl border border-violet-200 bg-violet-50 px-3 py-2 text-xs text-violet-700">
-          This dynamic collection has no matching documents yet. Adjust the
-          rules or refresh to update membership.
+      {ctl.actionFeedback ? (
+        <p role="status" className="text-app-ink mt-2">
+          {ctl.actionFeedback}
         </p>
       ) : null}
 
@@ -94,101 +65,65 @@ export function CollectionDrawerDocuments({
           description={getApiErrorMessage(docsQuery.error)}
           onRetry={() => void docsQuery.refetch()}
         />
-      ) : docs && docs.items.length === 0 ? (
+      ) : null}
+      {docs && !hasDocuments ? (
         <EmptyState
           compact
           title={tc("noDocumentsTitle")}
-          description={tc("noDocumentsDesc")}
-          action={
-            capabilities.canManageDocuments && !detail.is_dynamic ? (
-              <button
-                type="button"
-                onClick={() => {
-                  setDocumentSaveError(null);
-                  setIsDocumentPickerOpen(true);
-                }}
-                className="rounded-xl bg-[#3525cd] px-3 py-2 text-sm font-semibold text-white hover:bg-[#2b1fa8]"
-              >
-                {tc("manageDocumentsButton")}
-              </button>
-            ) : undefined
+          description={
+            detail.is_dynamic ? tc("dynamicNoDocuments") : tc("noDocumentsDesc")
           }
+          action={addButton}
         />
-      ) : docs && docs.items.length > 0 ? (
-        <div className="space-y-0.5">
+      ) : null}
+      {docs && hasDocuments ? (
+        <ul className="divide-app-border mt-2 divide-y">
           {docs.items.map((doc) => (
-            <div
+            <li
               key={doc.document_id}
-              className="flex items-center justify-between rounded-xl border-b border-[#e4e1ee]/40 p-2 transition-colors last:border-0 hover:bg-[#f5f3ff]"
+              className="flex items-center gap-2.5 py-2"
             >
-              <div className="flex min-w-0 items-center gap-2">
-                <span className="material-symbols-outlined shrink-0 text-[20px] text-[#6a6780]">
-                  {fileIcon(doc.file_type)}
-                </span>
-                <Link
-                  href={`/documents/${encodeURIComponent(doc.document_id)}`}
-                  className="truncate text-sm font-medium text-[#1b1b24] hover:text-[#3525cd]"
-                  onClick={(e) => e.stopPropagation()}
-                >
-                  {doc.filename}
-                </Link>
-              </div>
-              <div className="ml-2 flex shrink-0 items-center gap-2">
-                <span
-                  className={`text-[11px] font-bold ${doc.status === "indexed" ? "text-green-600" : doc.status === "processing" ? "animate-pulse text-[#3525cd]" : "text-[#6a6780]"}`}
-                >
-                  {doc.status === "indexed"
-                    ? tc("docStatusReady")
-                    : doc.status === "processing"
-                      ? tc("docStatusIndexing")
-                      : doc.status}
-                </span>
-                {capabilities.canManageDocuments && !detail.is_dynamic ? (
-                  <button
-                    type="button"
-                    aria-label={tc("removeAriaLabel")}
-                    disabled={removeDocMutation.isPending}
-                    onClick={() => {
-                      if (
-                        window.confirm(
-                          tc("removeDocConfirm", {
-                            filename: doc.filename,
-                          }),
-                        )
-                      ) {
-                        removeDocMutation.mutate(doc.document_id);
-                      }
-                    }}
-                    className="rounded p-1 text-[#b0abc8] transition-colors hover:bg-rose-50 hover:text-rose-600 disabled:opacity-40"
-                  >
-                    <span className="material-symbols-outlined text-[16px]">
-                      remove_circle_outline
-                    </span>
-                  </button>
-                ) : null}
-              </div>
-            </div>
-          ))}
-
-          {canLoadMore ? (
-            <div className="flex items-center justify-between gap-3 pt-2">
-              <span className="text-xs text-[#6a6780]">
-                {tc("docsShowing", {
-                  shown: docs.items.length,
-                  total: docs.total,
-                })}
-              </span>
-              <button
-                type="button"
-                onClick={loadMoreDocs}
-                disabled={isLoadingMoreDocs}
-                aria-busy={isLoadingMoreDocs}
-                className="rounded-lg border border-[#e4e1ee] px-3 py-1 text-xs font-semibold text-[#3e376f] hover:bg-[#f5f3ff]"
+              <FileText
+                aria-hidden="true"
+                className="text-app-ink-subtle h-4 w-4 shrink-0"
+              />
+              <Link
+                href={`/documents/${encodeURIComponent(doc.document_id)}`}
+                dir="auto"
+                className="app-focus text-app-ink min-w-0 flex-1 truncate rounded text-start font-medium hover:underline"
               >
-                {tc("loadMoreDocs")}
-              </button>
-            </div>
-          ) : null}
+                {doc.filename}
+              </Link>
+              <StatusText
+                label={ctl.statusLabel(doc.status)}
+                tone={statusTone(doc.status)}
+              />
+              {canChange ? (
+                <IconButton
+                  size="sm"
+                  label={tc("removeAriaLabel")}
+                  icon={<X aria-hidden="true" className="h-4 w-4" />}
+                  disabled={ctl.removeDocMutation.isPending}
+                  onClick={() => ctl.setPendingRemoval(doc)}
+                />
+              ) : null}
+            </li>
+          ))}
+        </ul>
+      ) : null}
+      {docs && ctl.canLoadMore ? (
+        <div className="flex items-center justify-between gap-3 pt-3">
+          <span className="text-app-ink-muted text-xs">
+            {tc("docsShowing", { shown: docs.items.length, total: docs.total })}
+          </span>
+          <Button
+            size="sm"
+            onClick={ctl.loadMoreDocs}
+            disabled={ctl.isLoadingMoreDocs}
+            aria-busy={ctl.isLoadingMoreDocs}
+          >
+            {tc("loadMoreDocs")}
+          </Button>
         </div>
       ) : null}
     </section>

@@ -2,17 +2,13 @@ from __future__ import annotations
 
 import codecs
 from collections.abc import Iterator
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from io import BytesIO
 from pathlib import Path
 from typing import IO, Any
 
 import fitz  # type: ignore[import-untyped]
 from docx import Document as DocxDocument
-from docx.table import Table
-from docx.text.paragraph import Paragraph
-
-from app.domains.documents.services.archive_limits import check_zip_expansion
 
 # Extractors accept the content in memory or a path to it (R06-02, additive): workers pass
 # the temporary file the stored object was streamed to, so PDF and TXT are never held in
@@ -25,6 +21,8 @@ class ExtractedSection:
     page_number: int
     text: str
     char_count: int
+    # DOCX: the paragraph has a heading style (1 is the document title).
+    heading_level: int | None = None
 
 
 def _coerce_section(page_number: int, text: str) -> ExtractedSection:
@@ -80,20 +78,23 @@ def _open_binary(source: DocumentSource) -> IO[bytes]:
 def iter_txt_sections(
     source: DocumentSource, *, segment_chars: int | None = None
 ) -> Iterator[ExtractedSection]:
-    """Decode UTF-8 text in segments of at most ``INGEST_TEXT_SEGMENT_CHARS`` characters.
+    """Decode text in segments of at most ``INGEST_TEXT_SEGMENT_CHARS`` characters.
 
-    Invalid bytes are replaced, as the whole-file decode did. A text shorter than one
-    segment is one section (page 1), exactly as before; a longer one becomes page-like
+    The start of the file decides the encoding; bytes that do not fit are replaced. A text
+    shorter than one segment is one section (page 1); a longer one becomes page-like
     sections 1..n cut at line (else word) boundaries.
     """
     from app.core.config import settings  # lazy: this module imports without settings
+    from app.domains.documents.extraction.text_encoding import SAMPLE_BYTES, detect_encoding
 
     limit = segment_chars or settings.ingest_text_segment_chars
     read_size = settings.ingest_download_chunk_bytes
-    decoder = codecs.getincrementaldecoder("utf-8")(errors="replace")
     buffer = ""
     page_number = 0
     with _open_binary(source) as handle:
+        encoding = detect_encoding(handle.read(SAMPLE_BYTES))
+        handle.seek(0)
+        decoder = codecs.getincrementaldecoder(encoding)(errors="replace")
         while True:
             data = handle.read(read_size)
             buffer += decoder.decode(data, final=not data)
@@ -104,37 +105,18 @@ def iter_txt_sections(
                 buffer = buffer[cut:]
             if not data:
                 break
-    if buffer or page_number == 0:
-        yield _coerce_section(page_number + 1, buffer)
+    # Never empty after a cut, which leaves at least one character; an empty file is a page.
+    yield _coerce_section(page_number + 1, buffer)
 
 
 def _extract_txt_sections(content: DocumentSource) -> list[ExtractedSection]:
     return list(iter_txt_sections(content))
 
 
-def _extract_table_text(table: Table) -> str:
-    row_texts: list[str] = []
-    for row in table.rows:
-        cell_values = [cell.text.strip() for cell in row.cells]
-        row_text = " | ".join(value for value in cell_values if value)
-        if row_text:
-            row_texts.append(row_text)
-    return "\n".join(row_texts)
-
-
-def _iter_docx_blocks(doc: Any) -> list[Paragraph | Table]:
-    blocks: list[Paragraph | Table] = []
-    body = doc.element.body
-    for child in body.iterchildren():
-        tag = child.tag.lower()
-        if tag.endswith("}p"):
-            blocks.append(Paragraph(child, doc))
-        elif tag.endswith("}tbl"):
-            blocks.append(Table(child, doc))
-    return blocks
-
-
 def _extract_docx_sections(content: DocumentSource) -> list[ExtractedSection]:
+    # Lazy: archive_limits needs settings; page worker processes import this module without.
+    from app.domains.documents.services.archive_limits import check_zip_expansion
+
     # C1 (R10-04): checked again before python-docx inflates anything (files stored before
     # 1.0.0 and any path that skipped the upload check); unreadable files fail below.
     check_zip_expansion(content, reject_unreadable=False)
@@ -143,21 +125,12 @@ def _extract_docx_sections(content: DocumentSource) -> list[ExtractedSection]:
     except Exception as exc:
         raise ValueError("malformed docx file") from exc
 
-    sections: list[ExtractedSection] = []
-    page_number = 1
-    for block in _iter_docx_blocks(doc):
-        text: str
-        if isinstance(block, Paragraph):
-            text = block.text
-        else:
-            text = _extract_table_text(block)
-        normalized = text.strip()
-        if not normalized:
-            continue
-        sections.append(_coerce_section(page_number, normalized))
-        page_number += 1
+    from app.domains.documents.extraction.docx_text import DocxReader
 
-    return sections
+    return [
+        replace(_coerce_section(number, block.text), heading_level=block.heading_level)
+        for number, block in enumerate(DocxReader(doc).blocks(), start=1)
+    ]
 
 
 def extract_pdf_pages_native(content: DocumentSource) -> list[ExtractedSection]:

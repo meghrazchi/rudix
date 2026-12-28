@@ -6,8 +6,6 @@ import { DocumentErrorsTab } from "@/components/documents/detail/DocumentErrorsT
 import { DocumentLanguagePanel } from "@/components/documents/detail/DocumentLanguagePanel";
 import { DocumentLifecycleTimeline } from "@/components/documents/detail/DocumentLifecycleTimeline";
 import { DocumentOcrPanels } from "@/components/documents/detail/DocumentOcrPanels";
-import { MetricCard } from "@/components/documents/detail/MetricCard";
-import { OriginalPreviewCard } from "@/components/documents/detail/OriginalPreviewCard";
 import {
   makeCtl,
   makeDetail,
@@ -18,6 +16,12 @@ import {
 vi.mock("@/components/help/ContextualHelpLink", () => ({
   ContextualHelpLink: ({ topic }: { topic: string }) => (
     <span data-testid={`help-${topic}`} />
+  ),
+}));
+
+vi.mock("@/components/citations/CitedPassage", () => ({
+  CitedPassage: (props: Record<string, unknown>) => (
+    <div data-testid="cited-passage">{JSON.stringify(props)}</div>
   ),
 }));
 
@@ -34,11 +38,21 @@ describe("CitationEvidenceCallout", () => {
     const ctl = makeCtl({
       highlightedChunkId: "chunk-0123456789abcdefXYZ",
       highlightedSnippet: "quoted text",
+      highlightedStart: 5,
+      highlightedEnd: 16,
       highlightedChunk: { page_number: 7 },
       setPreviewCitationSet,
     });
     render(<CitationEvidenceCallout ctl={ctl} detail={makeDetail()} />);
-    expect(screen.getByText("quoted text")).toBeInTheDocument();
+    expect(
+      JSON.parse(screen.getByTestId("cited-passage").textContent!),
+    ).toEqual({
+      documentId: "doc-1",
+      chunkId: "chunk-0123456789abcdefXYZ",
+      start: 5,
+      end: 16,
+      snippet: "quoted text",
+    });
     expect(
       screen.getByText('chunkIdShort{"id":"chunk-0123456789"}'),
     ).toHaveAttribute(
@@ -54,6 +68,8 @@ describe("CitationEvidenceCallout", () => {
           filename: "report.pdf",
           page_number: 7,
           text_snippet: "quoted text",
+          start_offset: 5,
+          end_offset: 16,
           score: null,
           similarity_score: null,
           rerank_score: null,
@@ -140,40 +156,10 @@ describe("DocumentErrorsTab", () => {
     const rows = within(screen.getByRole("table")).getAllByRole("row");
     expect(rows).toHaveLength(3);
     expect(rows[1]).toHaveTextContent("chunkcriticalboom(E_CHUNK)-");
-    expect(within(rows[1]).getByText("critical")).toHaveClass("bg-rose-100");
+    expect(within(rows[1]).getByText("critical")).toBeInTheDocument();
     expect(rows[2]).toHaveTextContent("ocrwarningslow-");
     expect(rows[2]).not.toHaveTextContent("(");
-    expect(within(rows[2]).getByText("warning")).toHaveClass("bg-amber-100");
-  });
-});
-
-describe("MetricCard", () => {
-  it("renders a plain card with a title for string values", () => {
-    render(<MetricCard label="Pages" value="12" />);
-    const value = screen.getByText("12");
-    expect(value).toHaveAttribute("title", "12");
-    expect(value).not.toHaveClass("break-all");
-  });
-
-  it("omits the title for numbers and supports wrap and mono", () => {
-    render(<MetricCard label="Size" value={42} wrap mono />);
-    const value = screen.getByText("42");
-    expect(value).not.toHaveAttribute("title");
-    expect(value).toHaveClass("break-all");
-    expect(value.style.fontFamily).toContain("JetBrains Mono");
-  });
-
-  it("renders a custom value element when not plain", () => {
-    render(
-      <MetricCard label="State" value="ok" plain={false} valueClass="pill" />,
-    );
-    expect(screen.getByText("ok")).toHaveClass("pill");
-    expect(screen.getByText("ok").tagName).toBe("SPAN");
-  });
-
-  it("falls back to the plain card when not plain but no class is given", () => {
-    render(<MetricCard label="State" value="ok" plain={false} />);
-    expect(screen.getByText("ok").tagName).toBe("P");
+    expect(within(rows[2]).getByText("warning")).toBeInTheDocument();
   });
 });
 
@@ -211,47 +197,6 @@ describe("DocumentLifecycleTimeline", () => {
     expect(items[0]).toHaveTextContent("✓");
     expect(items[1]).toHaveTextContent("!");
     expect(within(items[1]).getByText("-")).toBeInTheDocument();
-  });
-});
-
-describe("OriginalPreviewCard", () => {
-  it("triggers a download and clears the action feedback", () => {
-    const downloadMutation = makeMutation();
-    const setActionFeedback = vi.fn();
-    const setActionRequestId = vi.fn();
-    const ctl = makeCtl({
-      downloadMutation,
-      setActionFeedback,
-      setActionRequestId,
-    });
-    render(<OriginalPreviewCard ctl={ctl} detail={makeDetail()} />);
-    expect(screen.getByText('viewOriginal{"type":"PDF"}')).toBeInTheDocument();
-    expect(
-      screen.getByText(/\/api\/v1\/documents\/doc-1\s*\/download/),
-    ).toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: /download/ }));
-    expect(setActionFeedback).toHaveBeenCalledWith(null);
-    expect(setActionRequestId).toHaveBeenCalledWith(null);
-    expect(downloadMutation.mutate).toHaveBeenCalledTimes(1);
-  });
-
-  it("disables the button while downloading or when not allowed", () => {
-    const { rerender } = render(
-      <OriginalPreviewCard
-        ctl={makeCtl({
-          downloadMutation: { isPending: true, mutate: vi.fn() },
-        })}
-        detail={makeDetail()}
-      />,
-    );
-    expect(screen.getByRole("button", { name: /downloading/ })).toBeDisabled();
-    rerender(
-      <OriginalPreviewCard
-        ctl={makeCtl({ canDownloadOriginal: false })}
-        detail={makeDetail()}
-      />,
-    );
-    expect(screen.getByRole("button", { name: /download/ })).toBeDisabled();
   });
 });
 
@@ -416,7 +361,7 @@ describe("DocumentOcrPanels", () => {
     );
     expect(screen.getByText("ErrorYes")).toBeInTheDocument();
     expect(screen.getByText("scanned")).toBeInTheDocument();
-    expect(screen.getByText("completed")).toHaveClass("text-emerald-700");
+    expect(screen.getByText("completed")).toHaveClass("text-app-success");
     expect(screen.getByText("en, de")).toBeInTheDocument();
     expect(screen.getByText("4 / 5")).toBeInTheDocument();
     expect(screen.getByText("2.5s")).toBeInTheDocument();
@@ -440,7 +385,7 @@ describe("DocumentOcrPanels", () => {
         detail={makeDetail()}
       />,
     );
-    expect(screen.getByText("failed")).toHaveClass("text-rose-600");
+    expect(screen.getByText("failed")).toHaveClass("text-app-danger");
     expect(screen.queryByText("ocrDuration")).toBeNull();
     expect(screen.queryByText("ocrWarnings")).toBeNull();
     rerender(
@@ -452,7 +397,7 @@ describe("DocumentOcrPanels", () => {
         detail={makeDetail()}
       />,
     );
-    expect(screen.getByText("partial")).toHaveClass("text-amber-600");
+    expect(screen.getByText("partial")).toHaveClass("text-app-warning");
   });
 
   it("shows the native text note when OCR is not required", () => {
@@ -488,14 +433,14 @@ describe("DocumentOcrPanels", () => {
         />,
       );
     const first = render1(base);
-    expect(screen.getByText("85%")).toHaveClass("text-emerald-700");
+    expect(screen.getByText("85%")).toHaveClass("text-app-success");
     expect(screen.getByText("en+de")).toBeInTheDocument();
     expect(screen.getByText("en")).toBeInTheDocument();
     expect(screen.queryByText("lowConfidence")).toBeNull();
     first.unmount();
 
     const second = render1({ ...base, avg_confidence: 0.5, pages_failed: 1 });
-    expect(screen.getByText("50%")).toHaveClass("text-amber-600");
+    expect(screen.getByText("50%")).toHaveClass("text-app-warning");
     expect(screen.getByText('pagesFailed{"count":1}')).toBeInTheDocument();
     second.unmount();
 
@@ -505,7 +450,7 @@ describe("DocumentOcrPanels", () => {
       pages_failed: 2,
       languages: [],
     });
-    expect(screen.getByText("10%")).toHaveClass("text-rose-600");
+    expect(screen.getByText("10%")).toHaveClass("text-app-danger");
     expect(
       screen.getByText('pagesFailedPlural{"count":2}'),
     ).toBeInTheDocument();
@@ -515,7 +460,7 @@ describe("DocumentOcrPanels", () => {
     render1({ ...base, avg_confidence: null });
     expect(screen.getAllByText("-").length).toBeGreaterThan(0);
     expect(
-      screen.getByText("-", { selector: "span.text-rose-600" }),
+      screen.getByText("-", { selector: "span.text-app-danger" }),
     ).toBeInTheDocument();
   });
 

@@ -11,7 +11,7 @@ export type SyncRunStatus =
   | "completed"
   | "failed"
   | "cancelled";
-export type SyncTriggerType = "manual" | "scheduled";
+export type SyncTriggerType = "manual" | "scheduled" | "confirm";
 
 export type SyncJob = Overlay<
   Schemas["SyncJobResponse"],

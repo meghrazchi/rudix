@@ -167,9 +167,21 @@ async def test_dispose_engine_closes_application_and_maintenance_engines(
 
 
 async def test_lifespan_disposes_engine_on_exit(monkeypatch: pytest.MonkeyPatch) -> None:
-    for name in ("init_sentry", "init_langfuse", "init_rabbitmq", "init_qdrant", "init_minio"):
+    for name in (
+        "init_sentry",
+        "init_langfuse",
+        "init_rabbitmq",
+        "init_qdrant",
+        "init_object_storage",
+    ):
         monkeypatch.setattr(lifespan, name, MagicMock())
-    for name in ("init_clamav", "close_rabbitmq", "close_qdrant", "close_minio", "close_clamav"):
+    for name in (
+        "init_clamav",
+        "close_rabbitmq",
+        "close_qdrant",
+        "close_object_storage",
+        "close_clamav",
+    ):
         monkeypatch.setattr(lifespan, name, MagicMock())
     monkeypatch.setattr(lifespan, "shutdown_langfuse", MagicMock())
     for name in (

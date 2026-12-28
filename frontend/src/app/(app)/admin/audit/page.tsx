@@ -1,5 +1,0 @@
-import { AdminAuditLogsPage } from "@/components/admin/AdminAuditLogsPage";
-
-export default function AdminAuditPage() {
-  return <AdminAuditLogsPage />;
-}

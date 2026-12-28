@@ -14,6 +14,7 @@ const mockConnectorApi = vi.hoisted(() => ({
   getConnectorConnection: vi.fn(),
   refreshConnectorCredential: vi.fn(),
   disconnectConnector: vi.fn(),
+  getPermissionReview: vi.fn(),
 }));
 
 const mockSyncApi = vi.hoisted(() => ({
@@ -32,8 +33,17 @@ vi.mock("@/lib/api/connectors", async (importOriginal) => {
       mockConnectorApi.refreshConnectorCredential(...args),
     disconnectConnector: (...args: unknown[]) =>
       mockConnectorApi.disconnectConnector(...args),
+    getPermissionReview: (...args: unknown[]) =>
+      mockConnectorApi.getPermissionReview(...args),
   };
 });
+
+const mockSetup = vi.hoisted(() => vi.fn());
+vi.mock("@/lib/api/connector-setup", () => ({
+  getConnectorSetup: mockSetup,
+  saveConnectorSettings: vi.fn(),
+  listSelectableSources: vi.fn(),
+}));
 
 vi.mock("@/lib/api/connector-sync", () => ({
   listSyncJobs: (...args: unknown[]) => mockSyncApi.listSyncJobs(...args),
@@ -45,13 +55,12 @@ vi.mock("@/lib/api/connector-sync", () => ({
   cancelSyncRun: vi.fn(),
   getSyncJob: vi.fn(),
   getSyncRun: vi.fn(),
+  listSyncConflicts: async () => ({ items: [], total: 3 }),
 }));
 
-const routerPush = vi.fn();
-
-vi.mock("next/navigation", () => ({
-  useRouter: () => ({ push: routerPush }),
-}));
+vi.mock("next/navigation", async () =>
+  (await import("@/test/navigation")).buildLiveNavigationMock(),
+);
 
 function makeDetail(): ConnectorConnectionDetail {
   return {
@@ -62,6 +71,7 @@ function makeDetail(): ConnectorConnectionDetail {
       display_name: "Confluence",
       enabled_by_default: true,
       has_oauth: true,
+      is_prepared: true,
       capabilities: {
         auth_type: "oauth2",
         capabilities: ["delta_sync", "attachments", "comments", "acls"],
@@ -126,6 +136,17 @@ function makeDetail(): ConnectorConnectionDetail {
   };
 }
 
+const SETUP = {
+  connection_id: "conn-1",
+  complete: true,
+  confirmed: true,
+  missing: [],
+  has_source_list: false,
+  fields: [],
+  values: {},
+  warnings: [],
+};
+
 function renderPage() {
   const client = new QueryClient({
     defaultOptions: { queries: { retry: false } },
@@ -140,6 +161,16 @@ function renderPage() {
 describe("ConnectorConnectionDetailPage", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    window.history.replaceState(null, "", "/connectors/conn-1");
+    // Nobody is signed in: the page works without a setup.
+    mockSetup.mockRejectedValue(new Error("not signed in"));
+    mockConnectorApi.getPermissionReview.mockResolvedValue({
+      is_confirmed: false,
+      is_broad_scope: false,
+      scope_warnings: [],
+      permission_snapshot: {},
+      reviewed_at: null,
+    });
     mockConnectorApi.getConnectorConnection.mockResolvedValue(makeDetail());
     mockConnectorApi.refreshConnectorCredential.mockResolvedValue({});
     mockConnectorApi.disconnectConnector.mockResolvedValue({});
@@ -154,17 +185,66 @@ describe("ConnectorConnectionDetailPage", () => {
   });
 
   it("renders scope and diagnostics for a connection", async () => {
+    window.history.replaceState(null, "", "/connectors/conn-1?tab=access");
     renderPage();
+    expect(
+      await screen.findByRole("heading", { name: "Engineering Docs" }),
+    ).toBeInTheDocument();
+    expect(screen.getByText("Granted scopes")).toBeInTheDocument();
+    expect(screen.getByText("read:confluence-content.all")).toBeInTheDocument();
+    expect(screen.getByText("Active")).toBeInTheDocument();
+  });
 
-    await waitFor(() => {
-      expect(screen.getByText("Engineering Docs")).toBeInTheDocument();
-      expect(screen.getByText("Granted Scopes")).toBeInTheDocument();
-      expect(
-        screen.getByText("read:confluence-content.all"),
-      ).toBeInTheDocument();
-      expect(screen.getByText("Trust State")).toBeInTheDocument();
-      expect(screen.getByText("Healthy")).toBeInTheDocument();
+  it("says that syncing waits for the permission review and links to it", async () => {
+    renderPage();
+    expect(
+      await screen.findByText(
+        "Syncing waits until an admin confirms the permissions.",
+      ),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("link", { name: "Review permissions" }),
+    ).toHaveAttribute("href", "?tab=access");
+  });
+
+  it("shows only the setup until it is finished", async () => {
+    mockSetup.mockResolvedValue({
+      ...SETUP,
+      confirmed: false,
     });
+    mockConnectorApi.disconnectConnector.mockRejectedValue(new Error("busy"));
+    renderPage();
+    expect(
+      await screen.findByRole("button", { name: "Start syncing" }),
+    ).toBeInTheDocument();
+    expect(screen.queryByRole("tab")).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: /sync now/i }),
+    ).not.toBeInTheDocument();
+
+    await userEvent.click(
+      screen.getByRole("button", { name: /more actions/i }),
+    );
+    await userEvent.click(screen.getByRole("button", { name: /disconnect/i }));
+    await userEvent.click(screen.getByRole("button", { name: "Disconnect" }));
+    expect(await screen.findByRole("alert")).toBeInTheDocument();
+  });
+
+  it("keeps the settings in a tab afterwards", async () => {
+    mockSetup.mockResolvedValue(SETUP);
+    renderPage();
+    await userEvent.click(await screen.findByRole("tab", { name: "Settings" }));
+    expect(
+      screen.getByRole("button", { name: "Save and sync" }),
+    ).toBeInTheDocument();
+  });
+
+  it("counts the open conflicts in their tab", async () => {
+    renderPage();
+    await userEvent.click(
+      await screen.findByRole("tab", { name: "Conflicts 3" }),
+    );
+    expect(await screen.findByText("No conflicts")).toBeInTheDocument();
   });
 
   it("links ask in chat to the connector scoped chat view", async () => {
@@ -243,6 +323,25 @@ describe("ConnectorConnectionDetailPage", () => {
     });
   });
 
+  it("says so when the provider did not take the sign-in back", async () => {
+    mockConnectorApi.disconnectConnector.mockResolvedValue({
+      remote_revoke_failed: true,
+    });
+    const user = userEvent.setup();
+    renderPage();
+
+    await user.click(
+      await screen.findByRole("button", { name: /more actions/i }),
+    );
+    await user.click(screen.getByRole("button", { name: /disconnect/i }));
+    await user.click(screen.getByRole("button", { name: "Disconnect" }));
+
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "remove Rudix from the connected apps",
+    );
+    expect(window.location.pathname).not.toBe("/admin/sources/connectors");
+  });
+
   it("disconnects the connector without deleting the record", async () => {
     const user = userEvent.setup();
     renderPage();
@@ -251,12 +350,14 @@ describe("ConnectorConnectionDetailPage", () => {
       await screen.findByRole("button", { name: /more actions/i }),
     );
     await user.click(screen.getByRole("button", { name: /disconnect/i }));
+    expect(mockConnectorApi.disconnectConnector).not.toHaveBeenCalled();
+    await user.click(screen.getByRole("button", { name: "Disconnect" }));
 
     await waitFor(() => {
       expect(mockConnectorApi.disconnectConnector).toHaveBeenCalledWith(
         "conn-1",
       );
-      expect(routerPush).toHaveBeenCalledWith("/connectors");
+      expect(window.location.pathname).toBe("/admin/sources/connectors");
     });
   });
 });

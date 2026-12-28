@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import base64
+import json
 from collections.abc import Callable
 from typing import Any
 from urllib.parse import parse_qs
@@ -11,8 +12,14 @@ import pytest
 from app.core.config import ConnectorOAuthClientSettings
 from app.domains.connectors.services import oauth_http_client as mod
 from app.domains.connectors.services.oauth_http_client import HttpOAuthTokenClient
-from app.domains.connectors.services.oauth_lifecycle import OAuthLifecycleError
-from app.domains.connectors.services.provider_registry import ProviderRegistry
+from app.domains.connectors.services.oauth_lifecycle import (
+    OAuthLifecycleError,
+    OAuthUnavailableError,
+)
+from app.domains.connectors.services.provider_registry import (
+    ProviderRegistry,
+    default_provider_registry,
+)
 
 _REAL_CLIENT = httpx.AsyncClient
 
@@ -141,10 +148,14 @@ async def test_token_endpoint_error_mapping(monkeypatch: pytest.MonkeyPatch) -> 
         await client.refresh(provider_key="google_drive", refresh_token="r", scopes=[])
 
     _patch_transport(monkeypatch, lambda r: httpx.Response(500, text="<html>secret</html>"))
-    with pytest.raises(OAuthLifecycleError) as exc:
+    with pytest.raises(OAuthUnavailableError) as exc:
         await call()
     assert str(exc.value).endswith("(HTTP 500)")
     assert "secret" not in str(exc.value)
+
+    _patch_transport(monkeypatch, lambda r: httpx.Response(409, json={"error": "conflict"}))
+    with pytest.raises(OAuthUnavailableError, match=r"\(HTTP 409\)"):
+        await call()
 
     _patch_transport(monkeypatch, lambda r: httpx.Response(400, json={"error": " invalid_grant "}))
     with pytest.raises(OAuthLifecycleError, match=r"\(HTTP 400: invalid_grant\)"):
@@ -162,7 +173,11 @@ async def test_token_endpoint_error_mapping(monkeypatch: pytest.MonkeyPatch) -> 
         raise httpx.ConnectError("down", request=r)
 
     _patch_transport(monkeypatch, unreachable)
-    with pytest.raises(OAuthLifecycleError, match="unreachable"):
+    with pytest.raises(OAuthUnavailableError, match="unreachable"):
+        await call()
+
+    _patch_transport(monkeypatch, lambda r: httpx.Response(200, text="<html>secret</html>"))
+    with pytest.raises(OAuthUnavailableError, match="no JSON"):
         await call()
 
     _patch_transport(monkeypatch, lambda r: httpx.Response(200, json=["not", "dict"]))
@@ -209,15 +224,70 @@ async def test_revoke_is_best_effort(monkeypatch: pytest.MonkeyPatch) -> None:
     }
 
     _patch_transport(monkeypatch, lambda r: httpx.Response(503))
-    with pytest.raises(httpx.HTTPStatusError):
+    with pytest.raises(OAuthUnavailableError, match=r"\(HTTP 503\)"):
+        await client.revoke(provider_key="google_drive", token="t", token_type_hint="access_token")
+
+    def no_answer(request: httpx.Request) -> httpx.Response:
+        raise httpx.ConnectError("down")
+
+    _patch_transport(monkeypatch, no_answer)
+    with pytest.raises(OAuthUnavailableError, match="unreachable"):
         await client.revoke(provider_key="google_drive", token="t", token_type_hint="access_token")
 
     seen = _patch_transport(monkeypatch, lambda r: httpx.Response(200))
     await client.revoke(provider_key="notion", token="t", token_type_hint="access_token")
-    assert seen == []  # notion has no revoke endpoint
+    assert str(seen[0].url) == "https://api.notion.com/v1/oauth/revoke"
+    assert seen[0].headers["authorization"].startswith("Basic ")
+    assert json.loads(seen[0].content) == {"token": "t"}
+
+
+@pytest.mark.asyncio
+async def test_revoke_as_miro_asks_for_it(monkeypatch: pytest.MonkeyPatch) -> None:
+    seen = _patch_transport(monkeypatch, lambda r: httpx.Response(204))
+    await _client("miro").revoke(provider_key="miro", token="t", token_type_hint="access_token")
+    assert str(seen[0].url) == "https://api.miro.com/v2/oauth/revoke"
+    assert json.loads(seen[0].content) == {
+        "accessToken": "t",
+        "clientId": "cid",
+        "clientSecret": "csecret",
+    }
 
 
 def test_default_registry_and_timeout_fallbacks() -> None:
     client = HttpOAuthTokenClient(client_settings=[])
     assert isinstance(client.provider_registry, ProviderRegistry)
     assert client.timeout_seconds > 0
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("key", ["confluence", "jira", "notion"])
+async def test_documented_json_bodies_for_sign_in_and_refresh(
+    monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture, key: str
+) -> None:
+    caplog.set_level("DEBUG")
+    seen = _patch_transport(monkeypatch, lambda r: httpx.Response(200, json={"access_token": "at"}))
+    await _client(key).exchange_code(
+        provider_key=key, code="c0de", redirect_uri="https://x/cb", scopes=["a"]
+    )
+    await _client(key).refresh(provider_key=key, refresh_token="old-value", scopes=["a"])
+    login = {} if key == "notion" else {"client_id": "cid", "client_secret": "csecret"}
+    assert [json.loads(request.content) for request in seen] == [
+        {
+            "grant_type": "authorization_code",
+            "code": "c0de",
+            "redirect_uri": "https://x/cb",
+            **login,
+        },
+        {"grant_type": "refresh_token", "refresh_token": "old-value", **login},
+    ]
+    assert {request.headers["content-type"] for request in seen} == {"application/json"}
+    assert ("notion-version" in seen[0].headers) == (key == "notion")
+    assert not any(value in caplog.text for value in ("csecret", "c0de", "old-value"))
+
+
+@pytest.mark.parametrize("key", [row.key for row in default_provider_registry.list()])
+def test_form_bodies_stay_the_default(key: str) -> None:
+    oauth = default_provider_registry.require(key).oauth
+    documented = {"confluence", "jira", "notion"}
+    if oauth is not None:
+        assert (oauth.token_request_format == "json") == (key in documented)

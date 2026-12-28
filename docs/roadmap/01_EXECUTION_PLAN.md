@@ -92,14 +92,14 @@ Rules that hold throughout:
 
 ## 5. Versions and what blocks them
 
-### 0.4.0 — Data layer performance
+### 0.4.0 - Data layer performance
 
 Eight packages in four chains (see the implementation plan). All migrations are in one chain.
 No approval needed. Limits: RLS strict mode stays off by default; converting existing large
 tables to partitions is deferred to a tested procedure; no latency figures, only query counts
 and query plans, because no load test can run without the integration stack.
 
-### 0.5.0 — Chat pipeline and streaming
+### 0.5.0 - Chat pipeline and streaming
 
 Thirteen items. The single pipeline (`R05-01`) comes first and alone, because it replaces the
 WebSocket and HTTP paths in `chat.py`; everything else in the version builds on it.
@@ -110,7 +110,7 @@ frontend chat page split, streaming render, resilient connection (`R05-10`, `R05
 Needs approval: `R05-12` rich answer rendering needs a markdown renderer dependency.
 Cannot be verified locally: time-to-first-token and concurrent-stream targets.
 
-### 0.6.0 — Ingestion and workers
+### 0.6.0 - Ingestion and workers
 
 Thirteen items. Staged ingestion (`R06-01`) comes first and alone, because it replaces
 `document_tasks.py`. Then memory bounds, task limits, pools, dead-letter queues; embedding and
@@ -119,7 +119,7 @@ Needs a decision: the cross-encoder reranker, if it is taken up here.
 Cannot be verified locally: anything that needs RabbitMQ, Qdrant, MinIO, or Neo4j running
 (worker-kill chaos test, alias-swap reindex, queue isolation under load).
 
-### 0.7.0 — Frontend performance
+### 0.7.0 - Frontend performance
 
 Twelve items, mostly independent, so four chains run in parallel: static pages and message
 catalogue; code splitting, icons, fonts, images; generated API client and pagination;
@@ -127,7 +127,7 @@ push updates, route boundaries, token storage and server-side gate.
 Needs approval: the field-measurement part of `R07-11`.
 Depends on: `0.4.0` keyset pagination for `R07-06`, `0.5.0` event protocol for `R07-07`.
 
-### 0.8.0 — Production infrastructure
+### 0.8.0 - Production infrastructure
 
 Thirteen items. Most of this version is infrastructure that cannot be applied or verified
 from a development machine. What can be done in the repository: manifests and configuration,
@@ -138,7 +138,7 @@ OpenTelemetry (`R08-10`).
 Needs the owner or an operator: provisioning, DNS and TLS, secrets, restore drills, failover
 tests, autoscaling tests.
 
-### 0.9.0 — Product completeness
+### 0.9.0 - Product completeness
 
 Ten items. Independent chains: verification, password reset, and MFA (no self-serve signup); bots and email
 admin UI; public API documentation and deprecation policy; flag graduation; cost controls;
@@ -147,7 +147,7 @@ Needs decisions before planning: payment provider (`R09-03`), connector catalogu
 the Jira connector (`R09-06`).
 Flag graduation (`R09-08`) depends on the accuracy gates and load baseline being green.
 
-### 1.0.0 — General availability
+### 1.0.0 - General availability
 
 Six items. Contract freeze, removal of deprecated behaviour, and the documentation pass can be
 done in the repository. Performance sign-off needs a measured load baseline against the

@@ -1,14 +1,30 @@
 from datetime import datetime
+from enum import StrEnum
 
-from sqlalchemy import Boolean, DateTime, String
+from sqlalchemy import Boolean, CheckConstraint, DateTime, String, text
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.db.base import Base
 from app.models.common import TimestampMixin, UUIDPrimaryKeyMixin
 
 
+class OrganizationLifecycleState(StrEnum):
+    """Lifecycle of an organization (1.7.0, R17-03). ``active`` is the only state before 1.7.0."""
+
+    active = "active"
+    importing = "importing"
+    import_failed = "import_failed"
+    read_only = "read_only"
+
+
 class Organization(UUIDPrimaryKeyMixin, TimestampMixin, Base):
     __tablename__ = "organizations"
+    __table_args__ = (
+        CheckConstraint(
+            "lifecycle_state IN ('active', 'importing', 'import_failed', 'read_only')",
+            name="lifecycle_state_allowed",
+        ),
+    )
 
     name: Mapped[str] = mapped_column(String(255), nullable=False)
     slug: Mapped[str] = mapped_column(String(255), unique=True, nullable=False)
@@ -17,6 +33,13 @@ class Organization(UUIDPrimaryKeyMixin, TimestampMixin, Base):
     analytics_enabled: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
     onboarding_reset_at: Mapped[datetime | None] = mapped_column(
         DateTime(timezone=True), nullable=True
+    )
+
+    lifecycle_state: Mapped[str] = mapped_column(
+        String(16),
+        nullable=False,
+        default=OrganizationLifecycleState.active.value,
+        server_default=text("'active'"),
     )
 
     users = relationship("User", back_populates="organization")
@@ -116,4 +139,5 @@ class Organization(UUIDPrimaryKeyMixin, TimestampMixin, Base):
         "WorkspacePortabilityJob",
         back_populates="organization",
         cascade="all, delete-orphan",
+        foreign_keys="WorkspacePortabilityJob.organization_id",
     )

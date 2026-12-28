@@ -133,6 +133,11 @@ describe("LoginPage", () => {
       mfaEnrolmentDueAt: null,
     });
 
+    // The page leaves once the provider reports the session.
+    mockState.setAuthenticatedSession.mockImplementation((next) => {
+      mockState.authState = { status: "authenticated", session: next };
+    });
+
     render(<LoginPage />);
 
     await userEvent.type(screen.getByLabelText("Email"), "user@example.com");
@@ -146,7 +151,9 @@ describe("LoginPage", () => {
       });
     });
     expect(mockState.setAuthenticatedSession).toHaveBeenCalledWith(session);
-    expect(mockState.replace).toHaveBeenCalledWith("/documents");
+    await waitFor(() =>
+      expect(mockState.replace).toHaveBeenCalledWith("/documents"),
+    );
   });
 
   it("shows safe error message for failed sign-in", async () => {

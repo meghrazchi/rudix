@@ -99,7 +99,7 @@ const WORKFLOW_STEPS: readonly {
 
 const EXAMPLES = [1, 2] as const;
 
-/** Client portal solution page — Bento Use-Cases & Self-Service Hub layout. */
+/** Client portal solution page - Bento Use-Cases & Self-Service Hub layout. */
 export function ClientPortalSolutionPage() {
   const tp = useTranslations("public");
   const t = useTranslations("public.clientPortal");

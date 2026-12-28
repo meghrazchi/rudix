@@ -26,6 +26,7 @@ from app.domains.chat.schemas.trust_metadata import (
     SourceFreshnessRecord,
     StageDegradationRecord,
     StageSkipRecord,
+    conflict_summary_code,
 )
 from app.domains.chat.services.answer_critic_service import CriticResult
 from app.domains.chat.services.answer_mode_service import (
@@ -210,6 +211,14 @@ def _build_trust_metadata(
         answer_mode_result=answer_mode_result,
     )
 
+    freshness_warnings = _source_freshness_service.build_warnings(
+        stale_count=freshness_stale_count,
+        excluded_count=freshness_excluded_count,
+        unreviewed_count=freshness_unreviewed_count,
+        deprecated_count=freshness_deprecated_count,
+        draft_count=freshness_draft_count,
+        all_excluded_fallback=freshness_all_excluded_fallback,
+    )
     return AnswerTrustMetadataResponse(
         schema_version="1",
         organization_id=str(organization_id),
@@ -342,6 +351,10 @@ def _build_trust_metadata(
             conflict_summary=conflict_detection_result.conflict_summary
             if conflict_detection_result.conflict_detected
             else None,
+            conflict_summary_code=conflict_summary_code(
+                conflict_detection_result.conflict_detected,
+                conflict_detection_result.agreement_level,
+            ),
         ),
         policy=PolicyEnforcementRecord(
             applied=ai_policy_applied,
@@ -357,14 +370,8 @@ def _build_trust_metadata(
             warning_reason="One or more citations come from stale, draft, unreviewed, deprecated, or archived sources."
             if source_freshness_warning
             else None,
-            warning_reasons=_source_freshness_service.build_warning_reasons(
-                stale_count=freshness_stale_count,
-                excluded_count=freshness_excluded_count,
-                unreviewed_count=freshness_unreviewed_count,
-                deprecated_count=freshness_deprecated_count,
-                draft_count=freshness_draft_count,
-                all_excluded_fallback=freshness_all_excluded_fallback,
-            ),
+            warning_reasons=[text for _, text in freshness_warnings],
+            warning_items=[item for item, _ in freshness_warnings],
             stale_count=freshness_stale_count,
             excluded_count=freshness_excluded_count,
             boosted_count=freshness_boosted_count,

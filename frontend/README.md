@@ -7,7 +7,6 @@ Next.js frontend for Rudix. The current implementation includes an authenticated
 - Next.js App Router
 - React + TypeScript
 - Tailwind CSS v4
-- React Flow (`@xyflow/react`)
 - TanStack Query
 - React Hook Form + Zod
 - Vitest + Testing Library
@@ -31,47 +30,57 @@ Next.js frontend for Rudix. The current implementation includes an authenticated
   - `/forgot-password`: request a reset link (same confirmation for every address)
   - `/reset-password`: reads `#token=` from the fragment, removes it with `history.replaceState`, sets a new password (policy violations listed; invalid or expired link state)
   - `/verify-email`: submits the fragment token once; invalid or missing links offer a new link
-  - `/accept-invite` (URL unchanged, now translated): sets the password, or reports that an existing account kept its password (`existing_account`)
+  - `/accept-invite` (URL unchanged, now translated): reads `#token=` like the reset page (earlier links with `?token=` still work), sets the password, or reports that an existing account kept its password (`existing_account`)
   - `/login` links "Forgot password?" to `/forgot-password` unless `NEXT_PUBLIC_AUTH_FORGOT_PASSWORD_URL` overrides it, and offers a new confirmation link on `403 email_not_verified`
   - client `src/lib/api/auth-account.ts`; Playwright `e2e/account-recovery.spec.ts` (stateful mocked backend in `e2e/fixtures/account-backend.ts`, runs on the route-gate server) and `e2e-integration/account-recovery.spec.ts` (real stack, reads `RUDIX_E2E_EMAIL_CAPTURE_DIR`)
 - Multi-factor authentication (0.9.0, R09-02):
   - `/login` second step (`src/components/auth/MfaLoginStep.tsx`, loaded on demand; the login layout adds the `authMfa` namespace): 6-digit code (`inputmode="numeric"`, `autocomplete="one-time-code"`) or a recovery code, and the enrolment an `mfa_required` organisation asks for (QR, setup key, recovery codes once)
   - Settings → Security: `MfaSection` (status, enrol after a password prompt, QR from `qrcode.react` loaded with `React.lazy` only while enrolling, setup key with copy, recovery codes with copy and `.txt` download, regenerate, turn off), MFA grace days in the login policy, real active sessions
   - step-up: `src/lib/auth/step-up.ts`, `useStepUp()` (`src/lib/auth/use-step-up.tsx`, `StepUpHost` mounted by `ProtectedAppLayout`): on `403 step_up_required` it asks for a code, calls `POST /auth/mfa/step-up`, and retries once with `X-Rudix-Step-Up`; used by API keys, service-account tokens, team role changes, custom roles, the role matrix, SSO, and the login policy
-  - owner-only "Reset MFA" in `/admin/team` (hidden for other roles and on your own row); `MfaEnrolmentBanner` during the grace period
+  - owner-only "Reset MFA" in `/admin/people/members` (hidden for other roles and on your own row); `MfaEnrolmentBanner` during the grace period
   - client `src/lib/api/mfa.ts`; Playwright `e2e/mfa.spec.ts` (mocked, route-gate server) and `e2e-integration/mfa.spec.ts`
 - `/organization-onboarding` authenticated workspace setup flow (workspace, domain allowlist, access defaults, invites)
 - `/onboarding` compatibility redirect to `/organization-onboarding`
 - `/forbidden` unauthorized route destination
 - `/403` alias route for forbidden destination
 - Protected product pages inside the shared shell:
-  - `/dashboard`
+  - `/insights` (was `/dashboard`)
   - `/documents`
   - `/graph`
   - `/graph/entities/[entityId]`
   - `/chat`
-    - module map (`src/components/chat/`): `ChatPage.tsx` is the route shell (and re-exports `toTurnResponseFromHistoryMessage`); `ChatSidebar` (session list, search, rename/delete), `ChatHeader`, `ChatThread` > `ChatTurnItem` (+ `ChatCitationChips`, `ChatTurnActions`) and `StreamingMessage` (in-progress turn), `ChatComposerPane` > `ChatComposer` (+ `ChatComposerCommands` settings popover), `EvidenceAside` (`CitationDetails`, `KnowledgeHub`, `AgentRunTimeline`, `RetrievalDebug`), `ScopeControls` (+ `ScopeConnectorSection`), `TrustPanelModal`, `DeleteSessionModal` and `ChatFeedbackModals`
-    - hooks (`chat/hooks/`): `useChatSession` (sessions query, selection, `?session_id` URL sync, history, mutations), `useChatSettings` (persisted per organisation and user), `useChatScope` + `useChatSourceQueries` + `useContextModal`, `useChatStream` (one interface over `useChatWebSocket` or the HTTP mutation, chosen by `NEXT_PUBLIC_CHAT_WEBSOCKET_ENABLED`), `useChatSubmit`, `useChatFeedback`, `useChatOverlays`, `useCitationPanel`, `useAgentRunTimeline`
-    - pure helpers: `chat-types.ts`, `chat-format.ts`, `chat-citations.ts`, `chat-turns.ts`, `chat-connectors.ts`, `chat-session-utils.ts`
+    - module map (`src/components/chat/`): `ChatPage.tsx` is the route shell (and re-exports `toTurnResponseFromHistoryMessage`); `ChatHeader`, `ChatThread` > `ChatTurnItem` (+ `ChatQuestion`, `AnswerNotices`, `NotFoundAnswer`, `ChatCitationChips`, `ChatTurnActions`), `ChatSuggestions` (new chat only) and `StreamingMessage` (in-progress turn), `ChatComposerPane` > `ChatComposer` (+ `ChatComposerCommands` settings popover), `EvidenceAside` (`CitationDetails`, `KnowledgeHub`, `AgentRunTimeline`, `RetrievalDebug`), `ScopeControls` (+ `ScopeConnectorSection`), `TrustPanelModal`, `DeleteSessionModal` and `ChatFeedbackModals`
+    - hooks (`chat/hooks/`): `useChatSession` (sessions query, selection, `?session_id` URL sync, history, mutations), `useChatSettings` (persisted per organisation and user), `useChatScope` + `useChatSourceQueries` + `useContextModal`, `useChatStream` (one interface over `useChatWebSocket` or the HTTP mutation, chosen by `NEXT_PUBLIC_CHAT_WEBSOCKET_ENABLED`), `useChatSubmit`, `useChatFeedback`, `useChatOverlays`, `useCitationPanel`, `useCitationLinks` (number and source marked together, passage loaded ahead), `useAgentRunTimeline`
+    - pure helpers: `chat-types.ts`, `chat-format.ts`, `chat-citations.ts`, `chat-sentence-links.ts` (numbers behind verified statements), `chat-turns.ts`, `chat-connectors.ts`, `chat-session-utils.ts`
     - `AnswerTrustPanel` keeps its props and composes the sections in `chat/trust-panel/` (confidence, sources, retrieval diagnostics, model, GraphRAG, policy, conflicts, verification, planner/critic, tool orchestration); the answer-explanation dialog loads it with `React.lazy` and a `Suspense` fallback
     - streaming render (R05-11): `generation.delta` text goes into a ref-backed store (`src/lib/chat/streaming-text-store.ts`) that notifies at most once per animation frame (16 ms timer without `requestAnimationFrame`); `StreamingMessage` is its only subscriber (`useSyncExternalStore`), so a token re-renders nothing else. `generation.replace` replaces all streamed text, `generation.final` sets the authoritative text; until then the text is provisional (`data-stream-state="provisional"`, no citation markers) and `chat.completed` still produces the finished turn. `useChatWebSocket().partialAnswer` is a live getter over the store
     - `ChatTurnItem` is `React.memo` with primitive props and one stable handlers object (`useChatTurnHandlers`); threads with more than `NEXT_PUBLIC_CHAT_VIRTUALIZE_MIN_TURNS` turns (default `50`) are virtualised with `@tanstack/react-virtual` (`ChatTurnRows`, rows measured with `measureElement`)
     - history loads newest page first (`GET /chat/sessions/{id}/messages?order=desc`, `NEXT_PUBLIC_CHAT_HISTORY_PAGE_SIZE` messages, default `100`, max `500`); scrolling to the top (or "Load earlier messages") loads the next older page by cursor and keeps the scroll position (`chat-history.ts`, `useChatHistoryPages`, `useThreadScroll`). The view follows new content only while the user is at the bottom, and never smooth-scrolls per token
     - reconnect (R05-13): after an unexpected close during a run, `ChatWSClient` reconnects with exponential backoff and full jitter (500 ms base, 15 s cap, 8 attempts; `reconnect` option), a fresh ticket per attempt, and sends `chat.resume` with the `message_id` and last `stream_sequence`; the hook discards events whose `(message_id, stream_sequence)` it already applied and any second terminal event. Close codes `4401`, `4403`, `4503` and `1008` are not retried. The composer shows "Reconnecting..." meanwhile; `resume_unavailable`, `provider_busy` and `connection_lost` have translated messages (`chat-ws-errors.ts`)
     - `useChatSettings` stores under `rudix.chat.settings.v1:<organizationId>:<userId>` from the auth session; the old global `rudix.chat.settings.v1` key is never read and is deleted on first read (it may belong to another user of the browser)
-  - `/evaluations`
-  - `/reports` with role-aware report navigation and shared global filters
+  - `/evaluations` question sets, checks, pass marks, schedules and A/B tests (see [Evaluations](#evaluations))
+  - `/automations` results and own automations, `/admin/ai/automations` for admins (see [Automations](#automations))
+  - `/reports` with one period for all reports and only the reports a role may open
   - `/rag-pipeline` Pipeline Explorer
-  - `/settings`
-  - `/admin` (owner/admin roles only)
-  - `/admin/security-center` (owner/admin roles only)
-  - `/admin/governance` (owner/admin roles only)
-  - `/admin/bots` (owner/admin roles only, 0.9.0 R09-04): Slack and Teams bot administration — Connect Slack (follows only an `https://slack.com` authorize URL), Teams install form with a write-only credential, channel sources (collection picker, document IDs, allowed scope modes, refuse unmapped channels), people mappings, usage for 7/30/90 days, and disconnect; loading, empty, error, forbidden and rate-limit (retry-after) states (`src/lib/api/bots.ts`, `src/components/admin/bots/`)
-  - `/admin/email` (owner/admin roles only, 0.9.0 R09-05): provider status and last-24h counts (no secret values), test send (own address only in production), delivery log with status/type/recipient/date filters and pagination, and template preview in a fully sandboxed `srcDoc` iframe (`src/lib/api/admin-email.ts`, `src/components/admin/email/`)
-  - Notification center preferences (0.9.0, R09-06): per-category email preferences from `GET/PUT /admin/email/preferences/me`; mandatory categories (invitations, security alerts) are locked with an explanation
-  - `/connectors` catalogue (0.9.0, R09-06): the providers the API returns; registered keys get their brand presentation and an unknown key a generic card; no placeholder or "coming soon" entries
-  - `/admin/vector-index` (owner/admin roles only): read-only vector index status — active embedding model, a running rebuild's progress for your organisation (polls only while building), legacy-mode notice; data from `GET /admin/vector-index/status` (`src/lib/api/vector-index.ts`)
-  - `/admin/model-keys` (owner only, R11-11): the organization's own OpenAI, Anthropic, and Gemini keys, one card per provider (status, label, `••••last4`, last verified, last used) with set, rotate, verify, and remove, plus the "Use only our own keys" switch. The key field is write-only: masked, never pre-filled, cleared after every attempt, and never sent to error reporting (`api_key` is redacted by `src/lib/observability/redaction.ts`). Setting, rotating, and removing a key re-authenticate first: the MFA step-up (`useStepUp`) when it applies, otherwise a password check (`POST /auth/reauthenticate`, token sent as `X-Rudix-Reauth`, `components/admin/model-keys/useReauth.tsx`). Non-owners get the forbidden state and no card on `/admin`; `404` shows that organization keys are not enabled. Data from `/model-credentials` (`src/lib/api/model-credentials.ts`, Zod contract in `src/lib/schemas/model-credentials.ts`). `/admin/model-provider` and `/admin/model-profiles` suggest `openai`, `anthropic`, and `gemini` and show owners which key (organization or platform) a provider will use. 1.2.0 (R12-03) adds a fourth card, "Rerank API" (provider `rerank`), for the hosted endpoint of the dedicated reranker, and the "Source ranking" task on `/admin/model-profiles`, which suggests the adapters `llm_listwise`, `api`, and `local`.
+  - `/connectors`: connected sources, read only, for everyone who may see documents
+  - `/user/profile`: account, preferences, notifications and linked accounts of connected sources
+  - `/settings`: redirect to the profile or the admin page that took the tab over
+  - `/admin`: admin console with eight groups; the full list with access rules is
+    `docs/roadmap/V1_6_0_UI_INVENTORY.md`, old addresses are in `config/route-redirects.mjs`
+  - people, security, developer, source and AI pages of the admin console share the parts in
+    `src/components/admin/kit/`: page frame, table with a menu per row (a list on phones), form
+    drawer, one-time secret dialog. Destructive actions ask first; what cannot be undone needs a
+    typed name. Limits of agent runs are in the Budgets tab of `/admin/ai/agents`, external MCP
+    servers in its MCP tab
+  - `/admin/ai/bots` (owner/admin roles only, 0.9.0 R09-04): Slack and Teams bot administration - Connect Slack (follows only an `https://slack.com` authorize URL), Teams install form with a write-only credential, a list of bots, and per bot its channels (each saved on its own), what the bot accepts, connected people (chosen with the person picker), usage for 7/30/90 days, and disconnect; loading, empty, error, forbidden and rate-limit (retry-after) states (`src/lib/api/bots.ts`, `src/components/admin/bots/`)
+  - `/admin/organization/email` (owner/admin roles only, 0.9.0 R09-05): provider status and last-24h counts (no secret values), test send (own address only in production), delivery log with status/type/recipient/date filters and pagination, and template preview with sample data in a chosen language in a fully sandboxed `srcDoc` iframe (`src/lib/api/admin-email.ts`, `src/components/admin/email/`)
+  - `/protect/*` (needs `ai_security:view`; 1.9.0): AI Protect, see [AI Protect](#ai-protect-r19-10-190)
+  - Notification center preferences (0.9.0, R09-06): per-category email preferences from `GET/PUT /admin/email/preferences/me`; mandatory categories (invitations, security alerts, account emails) are locked with an explanation
+  - `/admin/sources/connectors` catalogue (0.9.0, R09-06): the providers the API returns; registered keys get their brand presentation and an unknown key a generic card; no placeholder or "coming soon" entries
+  - `/admin/organization/features` (owner/admin roles only): every feature with a plain description, search, and a switch that asks for confirmation and an optional reason; features the server reserves for the operator are shown without a switch
+  - `/admin/system/troubleshooting` (`security_center:view`): one file for support about an answer, document, source update, quality test or failed job; private content is left out by default
+  - `/admin/system/search-index` (owner/admin roles only): read-only vector index status - active embedding model, a running rebuild's progress for your organisation (polls only while building), legacy-mode notice; data from `GET /admin/vector-index/status` (`src/lib/api/vector-index.ts`)
+  - `/admin/ai/models?tab=keys` (owner only, R11-11): the organization's own OpenAI, Anthropic, and Gemini keys, one row per provider (label, `••••last4`, status, last checked, last used) with add, replace, check, and remove, plus the "Use only our own keys" switch. The key field is write-only: masked, never pre-filled, cleared after every attempt, and never sent to error reporting (`api_key` is redacted by `src/lib/observability/redaction.ts`). Setting, rotating, and removing a key re-authenticate first: the MFA step-up (`useStepUp`) when it applies, otherwise a password check (`POST /auth/reauthenticate`, token sent as `X-Rudix-Reauth`, `components/admin/model-keys/useReauth.tsx`). Non-owners get the forbidden state and no card on `/admin`; `404` shows that organization keys are not enabled. Data from `/model-credentials` (`src/lib/api/model-credentials.ts`, Zod contract in `src/lib/schemas/model-credentials.ts`). `/admin/model-provider` and `/admin/model-profiles` suggest `openai`, `anthropic`, and `gemini` and show owners which key (organization or platform) a provider will use. 1.2.0 (R12-03) adds a fourth card, "Rerank API" (provider `rerank`), for the hosted endpoint of the dedicated reranker, and the "Source ranking" task on `/admin/model-profiles`, which suggests the adapters `llm_listwise`, `api`, and `local`.
 
 ### Shared Shell and Protection
 
@@ -83,10 +92,13 @@ Next.js frontend for Rudix. The current implementation includes an authenticated
   - the session keeps any of the eight organization roles the backend returns
     (owner, admin, member, viewer, reviewer, developer, security_admin, billing_admin);
     unknown roles fall back to `NEXT_PUBLIC_AUTH_DEFAULT_ROLE`
-  - route roles mirror backend permissions (`src/lib/app-routes.ts`): owner, admin, member,
-    viewer, reviewer and developer reach the workspace routes; security_admin and
-    billing_admin reach only their profile; connectors, settings and admin stay
-    owner/admin-only
+  - `src/lib/navigation/definition.ts` is the one description of all pages (sidebars, section
+    tabs, command palette, breadcrumbs, route guard); its roles mirror the backend permissions.
+    security_admin and billing_admin reach their profile and their pages of the admin console
+  - entries a person may not open are hidden, not disabled
+  - the shell is `components/layout/AppShell.tsx` with its parts in `layout/shell/`: user
+    sidebar (connected sources under Connectors, recent chats), admin sidebar, top bar
+  - the first steps are offered as "Getting started" in the sidebar and never open by themselves
 - Protected-route behavior:
   - unauthenticated users are redirected to `/login?next=...`
   - unauthorized users are redirected to `/forbidden`
@@ -95,19 +107,19 @@ Next.js frontend for Rudix. The current implementation includes an authenticated
   - includes optional support action via environment configuration
   - displays safe trace/request ID values when available from backend responses
 - Top bar behavior:
-  - profile menu shows safe user and organization context with settings + sign-out actions
+  - profile menu shows safe user and organization context with profile and sign-out actions
   - help menu links to configured docs/support/shortcuts/README resources
   - notifications menu consumes optional backend feed and shows loading, empty, and unavailable states
   - global search command menu (`Cmd/Ctrl + K`) provides:
-    - quick page navigation (Dashboard, Documents, Chat, Evaluations, Pipeline Explorer, Settings, Admin when permitted)
+    - page navigation from the navigation definition, with synonyms, limited to what the person may open
     - document search by filename/status from organization-scoped document list data
     - recent chat session shortcuts
     - permission-aware route filtering and helpful empty states
-  - menu actions are permission-aware (e.g., admin links only for owner/admin roles)
+  - menu actions are permission-aware
 - Login behavior:
   - validates credentials using React Hook Form + Zod
   - redirects already authenticated users away from `/login`
-  - redirects successful sign-in to requested protected route (`next`) or `/dashboard`
+  - redirects successful sign-in to requested protected route (`next`) or the start page of the preferences (`/chat`)
   - supports environment-driven SSO and forgot-password links when configured
 - Account access behavior:
   - there is no self-registration; workspace administrators invite users (team invitations, SCIM, or SSO)
@@ -116,35 +128,33 @@ Next.js frontend for Rudix. The current implementation includes an authenticated
   - public CTAs (hero, plan cards, final CTA bands) lead to the demo/contact form, never to signup
 - Organization onboarding behavior:
   - requires authenticated session and redirects unauthenticated users to `/login?next=/organization-onboarding`
-  - redirects already-onboarded sessions to `/dashboard`
+  - redirects already-onboarded sessions to `/chat`
   - validates workspace name, optional domain allowlist, default access settings, and invite emails/roles
   - supports draft save/resume through backend endpoints when configured, with local fallback
-  - completes onboarding by creating/updating organization context and routing to `/dashboard`
+  - completes onboarding by creating/updating organization context and routing to `/chat`
 - Documents page behavior:
-  - upload dropzone for `pdf`, `txt`, and `docx` files with permission-aware controls
-  - status-aware document table (filename, type, status, page count, chunk count, created timestamp)
-  - async delete and re-index actions with role-based enablement
+  - "Upload document" button and drop anywhere on the page for `pdf`, `txt`, and `docx` files, only for roles that may upload; an empty library shows one large upload area instead of filters and table
+  - document table (name with collections and tags, status, source, updated); freshness and quality appear in the status column only when they are a problem; search and status in sight, type, freshness, quality and sort behind "Filters"
+  - row menu for inspect, details, download, collections, re-index and delete with role-based enablement; "Re-index all" in the page menu asks for confirmation
   - polling while documents are in transitional states (`uploaded`, `processing`, `deleting`)
-  - detail and chunk preview inspector with loading/empty/error states
-- Dashboard page behavior:
-  - KPI cards for total documents, indexed documents, total chunks, questions asked, average confidence, average latency, indexing success, and estimated cost (admin/owner only)
-  - data sourced from typed document, chat, and admin usage clients with fallback handling where backend metrics are unavailable
-  - admin-only usage window selector (7d / 30d / 90d) for `/admin/usage` aggregation when enabled
-  - explicit loading/error states with retry actions for each KPI card
-  - empty state with document/chat call-to-actions when no activity exists
+  - inspect drawer with facts (type, pages, chunks, dates, checksum) and chunk previews, with loading/empty/error states
+- Overview for everyone (`/insights`, `components/dashboard/`):
+  - the user's own questions and chats, the documents they can open, documents that need work, recent chats, and latest documents
+  - "Upload document" only for users who may upload; a payment notice only when a payment is overdue
+  - each block loads on its own: a failed request shows its own retry and never empties the page
+- Admin overview (`/admin`, `components/admin/overview/`):
+  - "Needs attention" first (incidents, failed jobs, limits, payments, sources, approvals, access conflicts, feedback); checks the role may not read are left out, and "nothing needs your attention" is shown only when every check answered
+  - five figures with the change against the previous period, four charts, open questions, then task links; one period (`?period=7d|30d|90d`) for all of it, passed on to the pages behind the figures
+  - figures without data say "No data yet"; charts are hidden for a new organization
 - Reports area behavior:
-  - `/reports/answer-quality` is reviewer/admin/owner-only and provides confidence/citation trends,
-    warning and feedback patterns, a detailed answer table, and a permission-safe inspection drawer
-    linked to existing feedback review and evaluation-case workflows
-  - `/reports` provides the shared report shell; section routes include Answer Quality, Source Health, Usage & Adoption, Permissions & Access, Feedback & Issues, and Knowledge Gaps
-  - every report route resolves to a dedicated responsive dashboard: personal/workspace Overview, Answer Quality, Source Health, Usage & Adoption, Permissions & Access, Feedback & Issues, and Knowledge Gaps
-  - detailed report dashboards use the typed organization-scoped usage, query/trust analytics, failed-job, permission-conflict, feedback-review, and knowledge-gap API clients; URL-backed date/model filters are applied to backend requests and unavailable role-restricted sources render an explicit partial-data state
-  - owners/admins receive a workspace health overview with eight linked KPIs, answer/adoption/source/feedback/access charts, and prioritized recommended actions; empty workspaces guide users to upload a source or ask a question
-  - members/viewers receive personal sections; reviewers also receive Source Health and Knowledge Gaps; owners/admins receive every section
-  - date, workspace, team, user, collection, connector, language, model/provider, and confidence filters are URL-backed and preserved while navigating between sections
-  - overview KPI, chart, and recommended-action links preserve the active global filter context when opening detailed reports
-  - reusable primitives live in `src/components/reports/report-ui.tsx`: `ReportHeader`, `KpiCard`, `ChartCard`, `ReportDataTable`, `DetailDrawer`, `StatusBadge`, `RecommendedActionCard`, and `PartialDataState`
-  - report screens reuse the shared loading, empty, error, and forbidden state components under `src/components/states`; report data must remain role- and organization-scoped when endpoints are connected
+  - `ReportsShell` holds the heading, the period (`?period=7d|30d|90d`) and the tabs; the sections are
+    Overview, Answer quality, Sources, Usage, Access, Feedback and Knowledge gaps
+  - `src/lib/reports.ts` offers a report only to the roles its endpoints accept: owners and admins see
+    all, reviewers see Answer quality and Feedback, members and viewers a link to their own `/insights`
+  - each report loads only the data it shows (`report-queries.ts`) and links to the admin page where the
+    work is done; a failed part shows its own retry and never a zero
+  - Answer quality filters by confidence and problem on the backend and opens an answer with its
+    permission-safe sources in a drawer
 - Product analytics behavior:
   - privacy-aware consent-gated tracking for activation and feature usage
   - optional Matomo script loading when `NEXT_PUBLIC_ANALYTICS_ENABLED=true` and Matomo env vars are configured
@@ -156,26 +166,19 @@ Next.js frontend for Rudix. The current implementation includes an authenticated
   - step-level raw payloads are intentionally hidden from UI to avoid sensitive data exposure
   - answer language selector supports `en`, `de`, `es`, `fr`, plus auto and match-question modes
   - contextual help links surface multilingual guidance from the chat composer, profile language setting, and document language/OCR sections
-- Evaluations page behavior:
-  - modular dashboard layout with header/actions, KPI cards, run filters, run list, run detail, and case-inspection sections
-  - primary CTA for starting a run and secondary CTA for evaluation set creation (owner/admin visibility)
-  - run filters for status, dataset, owner, date range, search query, and sort order
-  - run detail section with run metrics, baseline-comparison placeholder, failed-case focus, citation/source links when available, and pipeline deep-linking
-  - test-case section with dataset search, test-case filters/sort, and permission-aware add-case flow
-  - resilient fallback rendering for missing backend fields (for example comparison deltas, cost/owner fields, or citation payloads)
-  - explicit loading, empty, unavailable-backend, error, and forbidden states with safe request-id rendering
-- Settings page behavior:
-  - four tabs: Profile, Organization, Security, and Billing — navigated via `?tab=<id>` query param, defaulting to `profile`
+- Former settings page (the sections now live on `/user/profile`, `/admin/organization`, `/admin/security/policy`, `/admin/organization/billing`, `/admin/organization/defaults` and `/admin/sources/processing`):
   - Profile tab: display name and email from `/me`, personal preferences from `/me/preferences`, sign-out-all-devices, and account deletion; each action shows an unavailable state when its endpoint is not configured
   - Profile language setting updates the browser locale and links to multilingual help content
   - Organization tab: org profile and workspace defaults from `/organization` and `/organization/settings`, ingestion config from `/organization/ingestion`, team member management from `/team/members*`, chunking profile catalog (admin-only, preview stats without raw chunk text), and danger-zone actions when endpoint URLs are configured
-  - Security tab: active sessions from `/security/sessions` with per-session revoke actions; login policy from `/security/login-policy` (owner/admin); security posture from `/security/posture`; recent audit events from `/security/audit-events` (owner/admin); role capability summary
-  - Billing tab: plan info, usage, quotas, invoices, and billing contact from `/billing/*`; portal redirect for card/subscription management; restricted to billing admins and owners
-  - each section renders a clear unavailable state when its backend endpoint URL is not configured or returns `501` — tabs remain navigable while backend stubs are in place
+  - Security tab: active sessions from `/security/sessions` with per-session revoke actions; login policy from `/security/login-policy` (owner/admin); security posture from `/security/posture`; audit events are on `/admin/security/audit-log`, roles on `/admin/people/roles`
+  - Billing page: plans, plan info, limits, usage, invoices, and billing contact from `/billing/*`; without a payment provider the amounts the server works out from usage are shown as an estimate, not as invoices; portal redirect for card/subscription management; restricted to billing admins and owners
+  - each section renders a clear unavailable state when its backend endpoint URL is not configured or returns `501` - tabs remain navigable while backend stubs are in place
   - local fallback for preferences only: when `NEXT_PUBLIC_SETTINGS_PREFERENCES_LOCAL_FALLBACK=true`, personal preferences persist to `localStorage` under key `rudix.settings.preferences.v1` when the remote endpoint is absent or fails; no tokens, session data, or backend-derived private content are stored locally
   - role-based access: all roles can view and edit their own Profile; Organization workspace defaults and team management require admin or owner; Security login policy and audit events require owner or admin; Billing requires billing_admin or owner permissions (`billing:view` / `billing:manage`); danger-zone actions (transfer, archive, delete org) require owner
   - sensitive-value redaction: access tokens are never rendered; refresh sessions are backend-managed via HttpOnly cookies and are shown only as a cookie/status indicator; billing card numbers and CVVs are never displayed; raw chunk text, raw prompts, and retrieved document content are never shown in settings views; backend error strings are not rendered verbatim
 - Document detail behavior:
+  - facts under the title, "Ask in Chat" as the primary action, download next to it, everything else in the actions menu; delete asks in a dialog
+  - tabs: overview with lifecycle timeline, chunks, quality, metadata, versions, related documents, errors
   - overview panel shows safe chunk diagnostics including applied strategy, OCR flag, language, token distribution, reason codes, and profile-aware re-index controls
   - chunk preview search matches preview text plus safe metadata (`section_path`, page, language, offsets) and keeps full chunk text permission-gated
   - document language and OCR panels expose admin overrides plus multilingual help links for troubleshooting
@@ -186,12 +189,13 @@ Next.js frontend for Rudix. The current implementation includes an authenticated
   - usage trend table sourced from `/admin/usage` with date-range filters
   - audit explorer sourced from `/admin/audit-logs` with actor/action/entity/organization/document/collection/IP/session/result/severity filters
   - authenticated export from `/admin/audit-logs/export` in CSV and JSON formats with sanitized metadata only
-  - workspace portability page at `/admin/portability` for requesting sanitized export jobs, validating import artifacts before processing, downloading artifacts, and reviewing job warnings/errors
+  - workspace portability page at `/admin/security/data` for requesting sanitized export jobs, validating import artifacts before processing, downloading artifacts, and reviewing job warnings/errors
   - owner/admin-only access with forbidden-state fallback when authorization changes
+  - full organization export and import (1.7.0, R17-10), same page, no new route: owners with `organization_data:export` see "Full organization export" only while the `organization_full_export` flag is on (options, passphrase with confirmation and a no-recovery warning, "what is not included" list, password re-authentication through the shared `useReauth` dialog, progress by stage, download with expiry, cancel); owners with `organization_data:import` see the import wizard only when the backend import API is enabled (`ORG_IMPORT_API_ENABLED`; the client probes it, a bare 404 means disabled): resumable chunked upload (chunk size from the server, resume on `upload_offset_mismatch`, SHA-256 computed slice by slice in `src/lib/crypto/sha256.ts`), validation with passphrase, owner validation report, apply (passphrase, optional member mapping JSON, existing accounts to add, set-password emails), result and a post-import checklist (API keys, connectors, model keys, domains, SSO). Passphrases live only in form state, are never sent twice, and are cleared after submit. Code: `src/components/admin/portability/*`, `src/lib/api/org-portability.ts`, `src/lib/api/org-import-upload.ts`, `src/lib/schemas/org-portability.ts`. Downloads are read into memory as a blob, so very large archives are better fetched with the operator CLI.
   - quick links to documents, chat, evaluations, and pipeline explorer
-  - "Cost per stage" section on `/admin/usage` (0.9.0, R09-09): `StageCostSection` reads `GET /admin/usage/stage-costs` for the selected window (at most 90 days) and shows total cost, cost per question, a lazy bar chart of cost per ledger stage, a stage table (tokens, cost, estimated badge), and cost per question by plan, with loading, empty, error, forbidden, and 429 states
-  - plan stage limits on `/admin/quotas` (0.9.0, R09-09): `StageLimitsEditor` saves `stage_limits` through `PATCH /admin/quotas/policy`; "Allow every stage" sends `null`, otherwise one toggle per optional stage; read-only for roles that cannot edit
-  - `/admin/feature-flags` lists every flag the server returns (0.9.0, R09-08), with a translated label or the flag name, and an "Experimental" tag for `chat_tool_orchestration` (`EXPERIMENTAL_FLAGS` in `src/lib/api/feature-flags.ts`)
+  - "Cost per stage" section on `/admin/insights/usage` (0.9.0, R09-09): `StageCostSection` reads `GET /admin/usage/stage-costs` for the selected window (at most 90 days) and shows total cost, cost per question, a lazy bar chart of cost per ledger stage, a stage table (tokens, cost, estimated badge), and cost per question by plan, with loading, empty, error, forbidden, and 429 states
+  - plan stage limits on `/admin/organization/limits` (0.9.0, R09-09): `StageLimitsEditor` saves `stage_limits` through `PATCH /admin/quotas/policy`; "Allow every stage" sends `null`, otherwise one toggle per optional stage; read-only for roles that cannot edit
+  - `/admin/organization/features` lists every flag the server returns (0.9.0, R09-08), with a translated label or the flag name, and an "Experimental" tag for `chat_tool_orchestration` (`EXPERIMENTAL_FLAGS` in `src/lib/api/feature-flags.ts`)
 - Admin security center behavior:
   - consolidated security posture summary for auth/session status, role visibility, domain restrictions, retention posture, and audit health
   - deep links for audit logs, team settings, retention controls, billing/plan controls, and optional API key/webhook controls when configured
@@ -203,10 +207,9 @@ Next.js frontend for Rudix. The current implementation includes an authenticated
   - MCP endpoint status panel showing configured transport, auth, and rate-limit posture
   - typed API client integration with `/admin/governance` and explicit loading/empty/error/forbidden states
 - Pipeline Explorer remains fully functional within the shared shell:
-  - run loading from backend API
-  - run type and document filters
-  - node status visualization
-  - node detail side panel
+  - starts from a document or one of the person's recent questions
+  - list of steps with status and duration, refreshed while running
+  - details of a step in a drawer
   - loading/error and permission-aware states
 - Public marketing foundation:
   - reusable marketing header, mobile navigation, footer, and CTA components
@@ -279,7 +282,7 @@ Next.js frontend for Rudix. The current implementation includes an authenticated
   - `src/app/(app)/layout.tsx` (signed-in app): the locale stays in the `NEXT_LOCALE`
     cookie (`src/i18n/request.ts`), pages render per request, and it ships
     `APP_NAMESPACES`.
-  - Navigating between the two groups (for example from `/en/login` to `/dashboard`) is a
+  - Navigating between the two groups (for example from `/en/login` to `/chat`) is a
     full page load, not a client-side transition.
   - Unmatched URLs render `src/app/global-not-found.tsx` (`experimental.globalNotFound`
     in `next.config.ts`) with `NotFoundPage`, status 404 and `noindex`, in the URL-prefix
@@ -395,8 +398,8 @@ Split in this part (every resulting file is under 500 lines; the original module
 path keeps its exports):
 
 - `components/connectors/ConnectorSetupPage.tsx` -> `components/connectors/setup/`
-  (config helpers, wizard steps, scope-risk analysis, permission review step, and
-  one setup guide per provider).
+  (config helpers, `ConnectionSetup` with `SourcePicker` and `SettingField`, and the setup
+  guides; sources without a guide of their own use `AppSetupGuide`).
 - `components/admin/AdminPermissionsPage.tsx` -> `components/admin/permissions/`
   (role matrix, resource access, conflicts, conflict drawer, access debugger tabs).
 - `components/settings/OrganizationSettingsTab.tsx` -> `components/settings/organization/`
@@ -405,10 +408,12 @@ path keeps its exports):
 - `components/settings/SecuritySettingsTab.tsx` -> `components/settings/security/`
   (one component per card plus shared helpers).
 - `components/settings/BillingSettingsTab.tsx` -> `components/settings/billing/`
-  (plan card, usage, quotas, invoices, contact and portal sections).
+  (plans and payments, plan, limits, usage, invoices and contact sections).
+- `components/admin/AdminFeatureFlagsPage.tsx` -> `components/admin/features/`
+  (groups, row and confirmation dialog).
 - `components/user/UserProfilePage.tsx` -> `components/user/profile/`
-  (`useUserProfileController` hook plus identity, preferences, RAG defaults,
-  dialogs, action bar, account actions and toast views).
+  (`useProfileForm` hook with one save bar, profile and answer fields, photo,
+  password dialog and account section).
 - `components/admin/AdminFeedbackReviewPage.tsx` -> `components/admin/feedback-review/`
   (controller hook, summary, filters, results, overlays, detail panel, convert modal).
 - `components/admin/AdminTeamPage.tsx` -> `components/admin/team/`
@@ -442,14 +447,10 @@ other packages or not in scope for `0.7.0`):
 - `components/connectors/`: `ConnectorConnectionDetailPage`, `ConnectorsPage`.
 - `components/documents/`: `DocumentDetailPage`, `DocumentsPage`,
   `DocumentsUploadModal`, `DocumentMetadataPanel`.
-- `components/evaluations/`: `EvaluationsPage`, `evaluation-ui`, `dataset-builder`,
-  `ab-test-panel`, `evaluation-view-model`, `run-comparison`, `evaluation-run-detail`,
-  `quality-gate-panel`, `evaluation-dialogs`, `model-profile-comparison`.
 - Other components: `collections/CollectionsPage`, `workspace/AgentWorkspacePage`,
   `workspace/AgentTraceReplayPage`, `dashboard/DashboardPage`, `layout/AppShell`,
   `chat/DocumentPreviewModal`, `chat/SourceScopeSelector`, `pipeline/RagPipelinePage`,
-  `graph/GraphExplorerPage`, `graph/GraphEntityDetailPage`,
-  `reports/ReportReferenceDashboards`.
+  `graph/GraphExplorerPage`, `graph/GraphEntityDetailPage`.
 - Non-component modules: `lib/api/request.ts`, `lib/api/documents.ts`,
   `lib/api/query.ts`, `lib/api/evaluations.ts`, `lib/public-site/solutions.ts`,
   `test/msw/fixtures.ts`, `app/[locale]/(public)/organization-onboarding/page.tsx`.
@@ -473,8 +474,7 @@ CI fails when a route's first-load JavaScript grows past its budget.
   for the ordinary ones (9 KB above) and 344.1 KB for `/chat` (the largest).
 - Lazy modules (same module path and export name; the module is a `next/dynamic`
   wrapper over a `*Content.tsx` or `*Charts.tsx` sibling): `DocumentPreviewModal`,
-  `TrustPanelModal`, the recharts blocks of the seven report and admin dashboards, the
-  `@xyflow/react` canvas of the pipeline explorer (`PipelineFlowCanvas.tsx`), and the
+  `TrustPanelModal`, the recharts blocks of the seven report and admin dashboards, and the
   Organization, Security and Billing settings tabs.
 - `React.lazy` modules (no `next/dynamic` loader on these routes): the Web Vitals collector
   (`WebVitalsReporter`, mounted only with the flag and analytics consent), and on
@@ -507,7 +507,7 @@ CI fails when a route's first-load JavaScript grows past its budget.
 
 - `experimental.optimizePackageImports`: nothing added. `lucide-react` and `recharts` are
   already optimised by default; a build with `zod`, `@tanstack/react-query`,
-  `react-hook-form`, `@xyflow/react`, `next-intl`, `clsx` and `tailwind-merge` added
+  `react-hook-form`, `next-intl`, `clsx` and `tailwind-merge` added
   produced identical sizes on every route.
 - Removed unused dependencies `zustand`, `motion`, `@tanstack/react-table` and
   `class-variance-authority` (no imports in `src`) and five unreferenced default SVGs from
@@ -541,8 +541,7 @@ No list silently stops at one page: each shows a count ("Showing 20 of 45") or a
   read every page through `fetchAllCollectionDocuments` instead of one 200-row request.
 - Counts that used to scan 200 rows now read `total` of one-row pages: onboarding
   (documents and indexed documents) and the security center (members, admins, owners).
-  The dashboard keeps its `NEXT_PUBLIC_DASHBOARD_MAX_DOCUMENT_ROWS` cap for summing chunk
-  counts and says "Based on the first N of M documents" when it applies.
+  The overview (`/insights`) reads only totals and no longer sums chunk counts.
 - Chat citation preview loads the cited chunk with the `chunk_id` filter of
   `GET /documents/{document_id}/chunks`.
 - R07-10 part 1: `DocumentDetailPage.tsx`, `DocumentsPage.tsx` and `CollectionsPage.tsx`
@@ -551,8 +550,8 @@ No list silently stops at one page: each shows a count ("Showing 20 of 45") or a
   dialogs), every file under 500 lines, with the original exports kept
   (`AssignCollectionsDialog` is still exported from `CollectionsPage`). Their ad-hoc
   query keys moved into `queryKeys` after `// anchor: C` and return the same arrays.
-- Remaining `limit: 200` in `src`: `components/evaluations/dataset-builder.tsx` (owned by
-  another package) and the `collectionViews.allDocuments` cache key. The chat
+- Remaining `limit: 200` in `src`: the recent checks behind "Last result" on
+  `/evaluations` (one request for all rows) and the `collectionViews.allDocuments` cache key. The chat
   `NEXT_PUBLIC_CHAT_MAX_INDEXED_DOCS` request is a validation cache with its `total`, not
   a displayed list.
 
@@ -568,12 +567,10 @@ scope selector files, `DocumentPreviewModal*`, `TrustPanelModal*`). Icon-font
 glyph names such as `open_in_new` (lowercase snake case) are not flagged. That
 exemption also lets a lone lowercase word through (for example `run` or `of`),
 so check those by hand in review; any other non-UI literal needs an
-`eslint-disable-next-line` with a reason. Case-list cache: the dataset builder
-and the evaluations page share `queryKeys.evaluations.setQuestions(setId)`;
-invalidate it without params so every page size of the set refreshes.
+`eslint-disable-next-line` with a reason.
 
 - Keys live in the existing namespaces: `chat.trustPanel.*`, `chat.feedback.*`,
-  `chat.share.*`, `chat.activity.*`, `evaluations.<panel>.*` and the new
+  `chat.share.*`, `evaluations.<panel>.*` and the new
   top-level `states` namespace (also in `PUBLIC_NAMESPACES`, because
   `ForbiddenState` renders on the public `/forbidden` page).
 - English values equal the previous literals, so existing tests assert the same
@@ -584,7 +581,6 @@ invalidate it without params so every page size of the set refreshes.
 - Pure helpers (`trust-badges.ts`, `trust-format.ts`, `trust-warnings.ts`,
   `agreementLevelLabel`) take a translator argument instead of returning
   English strings.
-- Dataset builder: the case list pages by offset (`DATASET_CASES_PAGE_SIZE`, 50) with a count and a "Load more" button.
 - Browsers: set `PLAYWRIGHT_EXTRA_BROWSERS=true` (CI does) to add Firefox and
   WebKit projects that run the smoke, public SEO and responsive specs. Install
   them once with `npx playwright install firefox webkit`.
@@ -594,10 +590,8 @@ invalidate it without params so every page size of the set refreshes.
 What remains untranslated: admin, connectors, settings and verified-answers
 screens (deferred), public marketing and legal pages (owner decision), the scope
 selector and document preview files (other packages), server-supplied text
-(comparison messages from `evaluation-view-model.ts`, release-gate
-recommendations, backend error messages), the percentage placeholder `N/A` in
-`trust-format.ts` (`pct`, `score`), and language names from
-`EVAL_LANGUAGE_OPTIONS`. In the trust panel, preselecting a category in the
+(release-gate recommendations, backend error messages), and the percentage
+placeholder `N/A` in `trust-format.ts` (`pct`, `score`). In the trust panel, preselecting a category in the
 report dialog matches warning text against English keywords, so it only works
 for English warnings.
 
@@ -730,13 +724,44 @@ cost, and cache hits. It reads `usage` from `GET /agent/runs/{id}` (tool-loop ru
 back to the tool calls of a plan run. It shows a distinct state when a budget ended the run
 (`outcome.budget_reached`: steps, tool calls, time, tokens, cost, or repeated calls; the run
 still answered with its evidence) and when it waits for approval. It renders counts and tool
-names only, never arguments or results. The component is used in the agent workspace run
-detail and in the chat evidence panel timeline. The admin agent policy page lists each tool's
+names only, never arguments or results. The component is used in the detail of an agent
+task and in the chat evidence panel timeline. The admin agent policy page lists each tool's
 specification tokens against the tool spec cap and the environment default run budgets
 (`GET /admin/agent-policy`, owner/admin only; forbidden, error, and rate-limit states come
 from the shared state components). Strings live in `agentWorkspace.progress` and
 `agentWorkspace.policy` in all six locale files. The Playwright spec
 `e2e/agent-run-progress.spec.ts` covers an approval pause and resume.
+
+### AI Protect (R19-10, 1.9.0)
+
+The `/protect` area shows what the assistant, agents, and MCP clients did with the data of the
+organization, and where sensitive content is. The routes are thin; the content is in
+`src/components/protect/`.
+
+- AI security: `/protect` (issues and restricted topics per day), `/protect/issues` (list, filters,
+  drawer with facts, review, and timeline; `/protect/issues/{id}` is the target of notifications),
+  `/protect/policies`.
+- Sensitive content: `/protect/content`, `/protect/findings`, `/protect/scan-policies`,
+  `/protect/detectors` (with a test panel).
+- `/protect/settings`: retention, the monitoring notice, and scope labels. The labels of one
+  collection are set in the collection drawer.
+
+Access follows permissions, not roles: `ai_security:view` opens the area (the menu entry is not shown
+without it), `ai_security:manage` shows the actions, and `ai_security:view_content` shows the button
+for prompts and answers. The backend checks all three again.
+
+- Opening an issue and showing its text are audited, so neither is prefetched or refetched on its
+  own. A realtime event `ai_security.issue` refreshes the list only. Shown text leaves the query
+  cache when the panel closes.
+- Findings hold counts and places. The browser never receives matched text.
+- The threshold fields of a policy follow the JSON Schema that the API sends, and only values that
+  differ from the default are stored.
+- `recharts`, the dialogs, and the drawer load on demand. A day without monitoring is a grey column
+  and a "Not monitored" row, never a zero; every chart has a table.
+- `MonitoringNotice` tells every member that AI activity is monitored, until they close it. It comes
+  back in another organization or when the retention period changes.
+- Types come from the Zod schemas in `src/lib/schemas/{ai-security,content-protection}.ts`. Texts are
+  in the namespace `protect` in all six locale files.
 
 ### Rich answers (R05-12, 0.9.0)
 
@@ -756,7 +781,8 @@ from the shared state components). Strings live in `agentWorkspace.progress` and
 - Citations: markers `[1]`, `[1, 2]`, `[CIT-01]` become `CitationMarkerChip`
   (`ChatCitationChips.tsx`) when every number points at one of the answer's citations
   (`findCitationMarkers` in `chat-citations.ts`); never in code, code blocks, or link text. A
-  chip opens the same preview as the source chips. Provisional streamed text has no citations,
+  chip opens the same preview as the source list. The backend sends no markers;
+  `chat-sentence-links.ts` adds them behind verified statements. Provisional streamed text has no citations,
   so markers stay text until the finished turn replaces it.
 - Streaming: the text is split into blocks at blank lines outside code fences
   (`markdown-blocks.ts`); closed blocks are memoised (their DOM nodes stay the same across
@@ -846,47 +872,90 @@ from the shared state components). Strings live in `agentWorkspace.progress` and
 - **Packages that add a page add it to `PUBLIC_PAGES` or `APP_PAGES` in `e2e/a11y.spec.ts`**
   and fix or allowlist (with a reason) what axe reports.
 
-## Dashboard Design Sample
+### Automations
 
-![Rudix Dashboard Sample](../docs/screenshots/dashboard_overview.png)
+Only while the organization has the flag `automations`; the navigation lists the two pages once the
+flag is known to be on (`optIn` in `src/lib/navigation/definition.ts`).
 
-This image remains the visual reference for `/dashboard`.
+| Address                                | Content                                                                                  |
+| -------------------------------------- | ---------------------------------------------------------------------------------------- |
+| `/automations`                         | "What's new": results, newest first; `?show=unread` for new ones. First steps when empty |
+| `/automations?tab=mine`                | Own automations with time, last result and state                                         |
+| `/automations?result=`, `?automation=` | Opens one result or one automation; notices and e-mails link here                        |
+| `/admin/ai/automations`                | Switches, monthly budget, automations of all people without their settings or results    |
 
-Dashboard behavior and structure:
+Code is in `src/components/automations/` (`start`, `card`, `results`, `mine`, `chat`, `shared`) and
+`src/components/admin/automations/`.
 
-- Left navigation shell shared with all authenticated pages.
-- Top bar with global search, alerts/help icons, and user profile access.
-- System performance summary with primary CTAs (`Upload Document`, `New Chat`).
-- KPI cards for total documents, indexed documents, total chunks, and questions asked.
-- Performance panel showing confidence, latency, and index success trends.
-- Billing/usage card with quota progress and billing action.
-- Operational tables for recent activity and latest documents with status badges.
+- One card (`card/AutomationCard.tsx`) creates and edits: what, when, where; the rest has a default
+  under "More options". A new one shows a real result (`POST /automations/preview`) before "Turn on";
+  the preview belongs to the settings, so a change of the time keeps it and a change of place does
+  not. One idempotency key per card.
+- Sentences for codes of the server (states, reasons, outcomes, refusals) are in `shared/`; an
+  unknown code becomes a general sentence. Text of a result is shown as text, never as HTML.
+- "Repeat this question" below a chat answer (`chat/RepeatQuestionButton.tsx`) and all drawers load
+  on demand, because the chat is close to its bundle limit.
+- `/chat?question=` puts a text into the empty composer and never sends it.
+- The live event `automation.result` refreshes lists; a run somebody waits for is also polled.
+- Browser flow: `e2e/automations.spec.ts`.
 
-Implementation notes:
+### Evaluations
 
-- Keep the same visual language as `/rag-pipeline` (spacing, color scale, card treatment).
+| Address                                                   | Content                                                                                       |
+| --------------------------------------------------------- | --------------------------------------------------------------------------------------------- |
+| `/evaluations`                                            | Question sets with last result, change and schedule; `?runId=` of older links opens the check |
+| `/evaluations/sets/[setId]`                               | Questions (with import, chat feedback, problems, languages, versions), Runs, Pass marks       |
+| `/evaluations/runs`                                       | All checks, and models compared                                                               |
+| `/evaluations/runs/[runId]`                               | Result, the questions that went wrong first, numbers, settings                                |
+| `/evaluations/runs/[runId]/compare`                       | This check beside the reference or an earlier one                                             |
+| `/evaluations/schedules`                                  | Checks that start on their own                                                                |
+| `/evaluations/calibration`                                | The AI judge beside ratings of people; linked from Runs                                       |
+| `/evaluations/ab-tests`, `/evaluations/ab-tests/[testId]` | A/B tests                                                                                     |
+
+Code is in `src/components/evaluations/`, one folder per page, with common parts in `shared/`.
+**Check quality** (`check/`) is the only way to start a check; it asks the server for the cost
+(`dry_run`) before Start, and its closed Advanced part names every default.
+
+- "Last result" is `summary.overall_score` and "Change" is the difference to the finished check
+  before it. Both come from one `GET /evaluations/runs?limit=200` for all rows. A set whose last
+  check is older than those says so instead of showing a number.
+- Both run engines work. Cancel, retry, reference, question filters on the server and the
+  statistical comparison need `FEATURE_ENABLE_EVALUATION_RUN_ENGINE_V2`: they are shown by the
+  `engine` of a check, and settings that need it are hidden while the flag is off.
+- "Schedules" is not in the navigation while `FEATURE_ENABLE_EVALUATION_SCHEDULES` is off. The page
+  still opens, so that earlier schedules can be paused or deleted.
+- Owners and admins see the actions; others read. A hidden answer is shown as hidden.
+- Progress follows the `evaluation.run` realtime event and polls when the stream is not connected.
+- Browser flows: `e2e/evaluation-runs.spec.ts`, whose mocks refuse query parameters the API does
+  not declare.
+
+## Overview pages
+
+`/insights` and `/admin` use `DashboardTemplate`: what needs attention, figures, charts, lists.
+
 - Use typed API clients and show explicit loading, empty, and error states.
 - API errors are parsed by `src/lib/api/errors.ts`: `normalizeBackendError` reads the backend envelope (`error.code`, `error.message`, `error.request_id`, `error.details`) first, then falls back to the legacy `detail` alias and older shapes. `error.details` is preferred for validation lists.
 - Preserve permission-aware behavior for organization-scoped data.
 
 ## Settings Dashboard
 
-The `/settings` page provides four tab-scoped management surfaces with progressive backend rollout. Tabs remain fully navigable while some endpoint groups are still unavailable — each section shows a clear unavailable state for any endpoint that is missing or returns `501`.
+`/settings` redirects since UI-02. Its four tabs are pages now, each with progressive backend
+rollout: a section shows a clear unavailable state for an endpoint that is not live yet.
 
-### Tabs and URL navigation
+| Former `?tab=` value | Page                                                                                 |
+| -------------------- | ------------------------------------------------------------------------------------ |
+| `profile`            | `/user/profile`                                                                      |
+| `organization`, none | `/admin/organization`; defaults, processing and answer settings have their own pages |
+| `security`           | `/admin/security/policy`                                                             |
+| `billing`            | `/admin/organization/billing`                                                        |
 
-| Tab          | `?tab=` value  | Default                                         |
-| ------------ | -------------- | ----------------------------------------------- |
-| Profile      | `profile`      | yes (fallback when `?tab` is absent or invalid) |
-| Organization | `organization` | —                                               |
-| Security     | `security`     | —                                               |
-| Billing      | `billing`      | —                                               |
+Who may not open the target page gets their profile instead (`SettingsRedirect`).
 
 ### Backend endpoints
 
 Set `NEXT_PUBLIC_FEATURE_UNAVAILABLE_BACKEND_ENDPOINTS=false` only after all endpoints for a given tab are live and tested.
 
-**Profile tab** — `src/lib/api/profile.ts`
+**Profile tab** - `src/lib/api/profile.ts`
 
 | Env var                                  | Default path       | Methods       | Notes                      |
 | ---------------------------------------- | ------------------ | ------------- | -------------------------- |
@@ -895,7 +964,11 @@ Set `NEXT_PUBLIC_FEATURE_UNAVAILABLE_BACKEND_ENDPOINTS=false` only after all end
 | `NEXT_PUBLIC_PROFILE_SIGN_OUT_ALL_URL`   | `/me/sign-out-all` | `POST`        | Revoke all other sessions  |
 | `NEXT_PUBLIC_PROFILE_DELETE_ACCOUNT_URL` | `/me`              | `DELETE`      | Permanent account deletion |
 
-**Security tab** — `src/lib/api/security.ts`
+The profile page (UI-08) saves name, language, time zone, answer defaults and notifications with one
+save bar; password, photo and account actions apply at once. The app has one light theme: a `theme`
+stored by an older version is ignored, and the other stored preferences are kept.
+
+**Security tab** - `src/lib/api/security.ts`
 
 | Env var                                        | Default path                    | Methods        | Notes                             |
 | ---------------------------------------------- | ------------------------------- | -------------- | --------------------------------- |
@@ -908,7 +981,7 @@ Set `NEXT_PUBLIC_FEATURE_UNAVAILABLE_BACKEND_ENDPOINTS=false` only after all end
 | `NEXT_PUBLIC_SECURITY_CHANGE_PASSWORD_URL`     | _(empty)_                       | link           | Optional password-change link     |
 | `NEXT_PUBLIC_SECURITY_AUDIT_EXPORT_URL`        | _(empty)_                       | link           | Optional audit export download    |
 
-**Organization tab** — `src/lib/api/organization.ts`, `src/lib/api/team.ts`
+**Organization tab** - `src/lib/api/organization.ts`, `src/lib/api/team.ts`
 
 | Env var                                            | Default path                    | Methods       | Notes                       |
 | -------------------------------------------------- | ------------------------------- | ------------- | --------------------------- |
@@ -924,7 +997,7 @@ Set `NEXT_PUBLIC_FEATURE_UNAVAILABLE_BACKEND_ENDPOINTS=false` only after all end
 | `NEXT_PUBLIC_ORGANIZATION_EXPORT_URL`              | _(empty)_                       | `GET`         | Export org data (owner)     |
 | `NEXT_PUBLIC_ORGANIZATION_DELETE_URL`              | _(empty)_                       | `DELETE`      | Delete org (owner)          |
 
-**Billing tab** — `src/lib/api/billing.ts`
+**Billing tab** - `src/lib/api/billing.ts`
 
 | Env var                                  | Default path              | Methods | Notes                                        |
 | ---------------------------------------- | ------------------------- | ------- | -------------------------------------------- |
@@ -940,7 +1013,7 @@ Payments (0.9.0, R09-03), `src/components/settings/billing/PaymentsSection.tsx`:
 
 - Uses fixed paths, no env var: `GET /billing/subscription`, `GET /billing/plans`, `POST /billing/checkout-session`, `POST /billing/subscription/preview-change`, `/change`, `/cancel`, `/resume`, and `POST /billing/portal-session` for **Manage payment method** (the provider's hosted Customer Portal; shown with a live subscription to `billing:manage` holders, followed only when the returned URL is `https`) (typed clients in `src/lib/api/billing.ts` from the generated schema).
 - Renders nothing while `payments_enabled` is false (backend `BILLING_PROVIDER=none`), or when the subscription request fails, so the tab looks as before.
-- `PlanPicker` (month/year switch), `ChangePlanDialog` (proration preview first, then the change), `CancelSubscriptionDialog` (cancel at period end), `SubscriptionStatusBanner` (past due with the grace end; cancel scheduled with Resume), `InvoicesTable` (hosted invoice links open in a new tab with `rel="noopener noreferrer"`; non-https links are not rendered).
+- `PlanPicker` (month/year switch), `ChangePlanDialog` (proration preview first, then the change), `CancelSubscriptionDialog` (cancel at period end), `SubscriptionStatusBanner` (past due with the grace end; cancel scheduled with Resume), `InvoiceSection` (hosted invoice links open in a new tab with `rel="noopener noreferrer"`; non-https links are not rendered).
 - Checkout redirects only to an `https` URL returned by the API. On return with `?checkout=success` the tab polls the subscription every 2 s for up to 30 s, then invalidates the billing queries; `?checkout=cancel` shows a notice.
 - Every action needs `billing:manage` and sends a fresh `Idempotency-Key` (one per dialog, so a retry cannot repeat a plan change); viewing needs `billing:view`. Strings: `settings.billing.payments` in all six locales. Tests: `PaymentsSection.msw.test.tsx`, `e2e/billing.spec.ts` (mocked API, checkout page intercepted).
 
@@ -948,29 +1021,29 @@ Payments (0.9.0, R09-03), `src/components/settings/billing/PaymentsSection.tsx`:
 
 | Capability                                               | owner | admin | member    | viewer    |
 | -------------------------------------------------------- | ----- | ----- | --------- | --------- |
-| Profile — view/edit own profile and preferences          | yes   | yes   | yes       | yes       |
-| Profile — sign out all devices                           | yes   | yes   | yes       | yes       |
-| Profile — delete account                                 | yes   | yes   | yes       | yes       |
-| Organization — view org profile                          | yes   | yes   | read-only | read-only |
-| Organization — edit workspace defaults                   | yes   | yes   | no        | no        |
-| Organization — team invite / role / remove               | yes   | yes   | no        | no        |
-| Organization — danger zone (transfer / archive / delete) | yes   | no    | no        | no        |
-| Security — view / revoke own sessions                    | yes   | yes   | yes       | yes       |
-| Security — login policy (view/edit)                      | yes   | yes   | read-only | read-only |
-| Security — security posture                              | yes   | yes   | no        | no        |
-| Security — audit events                                  | yes   | yes   | no        | no        |
-| Billing — view                                           | yes   | yes   | no        | no        |
-| Billing — manage subscription/contact                    | yes   | yes   | no        | no        |
+| Profile - view/edit own profile and preferences          | yes   | yes   | yes       | yes       |
+| Profile - sign out all devices                           | yes   | yes   | yes       | yes       |
+| Profile - delete account                                 | yes   | yes   | yes       | yes       |
+| Organization - view org profile                          | yes   | yes   | read-only | read-only |
+| Organization - edit workspace defaults                   | yes   | yes   | no        | no        |
+| Organization - team invite / role / remove               | yes   | yes   | no        | no        |
+| Organization - danger zone (transfer / archive / delete) | yes   | no    | no        | no        |
+| Security - view / revoke own sessions                    | yes   | yes   | yes       | yes       |
+| Security - login policy (view/edit)                      | yes   | yes   | read-only | read-only |
+| Security - security posture                              | yes   | yes   | no        | no        |
+| Security - audit events                                  | yes   | yes   | no        | no        |
+| Billing - view                                           | yes   | yes   | no        | no        |
+| Billing - manage subscription/contact                    | yes   | yes   | no        | no        |
 
 ### Sensitive-value redaction
 
 - **Auth tokens**: access tokens are never rendered. Refresh sessions are backend-managed via HttpOnly cookies, and the UI only shows a cookie/status indicator.
 - **Passwords**: never exposed; password-change actions use the configurable external link `NEXT_PUBLIC_SECURITY_CHANGE_PASSWORD_URL`.
-- **Billing card data**: card numbers, CVVs, and expiry dates are never displayed — subscription and card management always redirect to an external billing portal session.
+- **Billing card data**: card numbers, CVVs, and expiry dates are never displayed - subscription and card management always redirect to an external billing portal session.
 - **API keys and signing secrets**: never shown in any settings view.
-- **Raw chunk text, prompts, and retrieved document content**: chunking profile sections display stats only (token counts, strategy, reason codes) — never raw text.
+- **Raw chunk text, prompts, and retrieved document content**: chunking profile sections display stats only (token counts, strategy, reason codes) - never raw text.
 - **Backend error messages**: never rendered verbatim; only safe request/trace IDs from `ApiClientError` payloads are exposed.
-- Audit export transmits sanitized metadata only — no raw document text or prompt content.
+- Audit export transmits sanitized metadata only - no raw document text or prompt content.
 
 ### Local fallback for preferences
 
@@ -984,22 +1057,22 @@ When `NEXT_PUBLIC_SETTINGS_PREFERENCES_LOCAL_FALLBACK=true` (default in non-prod
 
 Fields covered: `defaultTopK`, `confidenceThreshold`, `rerankEnabled`, `developerMode`, `answerDetailLevel`, `showConfidenceScore`, `expandCitations`, and all `notifications.*` booleans. The RAG profile settings tab also exposes rerank provider/model, timeout, batch size, candidate limits, and fallback behavior controls.
 
-Profile, Organization, Security, and Billing tabs do **not** use local fallback — they show unavailable states when backend endpoints are missing.
+Profile, Organization, Security, and Billing tabs do **not** use local fallback - they show unavailable states when backend endpoints are missing.
 
 ### Rollout notes
 
 The settings tabs support progressive rollout. Leave any endpoint URL empty to show an unavailable state for that section, or point it at a live backend endpoint when ready:
 
 1. Set the relevant `NEXT_PUBLIC_<GROUP>_*_URL` env vars to point at real backend endpoints.
-2. Leave any endpoint URL empty when the backend is not yet implemented — the UI shows an unavailable state instead of an error.
+2. Leave any endpoint URL empty when the backend is not yet implemented - the UI shows an unavailable state instead of an error.
 3. Set `NEXT_PUBLIC_FEATURE_UNAVAILABLE_BACKEND_ENDPOINTS=false` only after a tab's full endpoint set is live and tested.
 
-The settings E2E spec (`e2e/settings.spec.ts`) verifies unavailable-state behavior, token-flag redaction, and permission-aware tab access against stubs — no real backend is required.
+The settings E2E spec (`e2e/settings.spec.ts`) verifies unavailable-state behavior, token-flag redaction, and permission-aware tab access against stubs - no real backend is required.
 
 ### Testing Settings locally
 
 ```bash
-# 1. Start the dev server — all tabs load; backend sections show unavailable state
+# 1. Start the dev server - all tabs load; backend sections show unavailable state
 npm run dev
 # Navigate to http://localhost:3000/settings
 
@@ -1056,8 +1129,6 @@ NEXT_PUBLIC_CHAT_AGENTIC_ENABLED=true
 NEXT_PUBLIC_CHAT_AGENTIC_DEFAULT=false
 NEXT_PUBLIC_AGENT_RUN_POLL_INTERVAL_MS=3000
 NEXT_PUBLIC_MAX_UPLOAD_SIZE_MB=25
-NEXT_PUBLIC_EVALUATION_TOP_K_DEFAULT=5
-NEXT_PUBLIC_EVALUATION_LOW_SCORE_THRESHOLD=0.5
 NEXT_PUBLIC_AUTH_PROVIDER=app
 NEXT_PUBLIC_FEATURE_DEVELOPER_MODE=false
 NEXT_PUBLIC_FEATURE_EXPORTS_ENABLED=true
@@ -1132,6 +1203,9 @@ NEXT_PUBLIC_ORGANIZATION_ONBOARDING_LOCAL_FALLBACK=true
 NEXT_PUBLIC_SUPPORT_URL=
 NEXT_PUBLIC_SUPPORT_EMAIL=
 ```
+
+`NEXT_PUBLIC_DASHBOARD_MAX_DOCUMENT_ROWS` and `NEXT_PUBLIC_DASHBOARD_ENABLE_ADMIN_USAGE` are still
+accepted but no longer read: organization figures moved from `/insights` to `/admin`.
 
 `NEXT_PUBLIC_API_URL` and `NEXT_PUBLIC_APP_URL` are required and validated at startup/build time.
 Set `NEXT_PUBLIC_DEPLOYMENT_ENV=staging` or `production` for deployed builds; those environments require

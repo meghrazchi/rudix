@@ -27,6 +27,7 @@ from datetime import UTC, datetime
 from time import perf_counter
 from typing import TYPE_CHECKING, Any
 
+from app.core.token_profile import token_flag
 from app.domains.agents.schemas import (
     AgentRuntimeResult,
     PlannedToolSelection,
@@ -41,6 +42,7 @@ from app.domains.agents.services.runtime_steps import (
     _start_step,
     side_effect_idempotency_key,
 )
+from app.domains.agents.services.tool_loop_context import model_view
 from app.domains.agents.services.tool_loop_guards import admit_tool_output, call_key
 from app.domains.agents.services.usage_ledger import record_tool_result
 from app.models.enums import AgentRunStatus, AgentStepStatus
@@ -150,7 +152,9 @@ async def run_tool_step(
         rt, loop, tool_name=name, sequence=sequence, output=tool_result.output or {}
     )
     ctx.record_grounded(name, output)
-    content = json.dumps(output, ensure_ascii=False, default=str)
+    # Evidence above comes from the whole output; the model may get the lean view of it.
+    shown = model_view(output) if token_flag("agent_lean_tool_results_enabled") else output
+    content = json.dumps(shown, ensure_ascii=False, default=str)
     # R13-06: only a read-only tool's result is memoized for the run; a side-effect call
     # is never answered from memory (its idempotency key guards a retry instead).
     spec = rt._registry.get_spec(name)

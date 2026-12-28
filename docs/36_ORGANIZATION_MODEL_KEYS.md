@@ -1,4 +1,4 @@
-# 36 — Organization Model Keys
+# 36 - Organization Model Keys
 
 ## Objective
 
@@ -130,9 +130,9 @@ writes an audit row per change (`admin.feature_flag.override.set` or `.cleared`,
 
 ## Related docs
 
-- docs/07_API_DESIGN.md — `/model-credentials`, `/admin/vector-index/embedding`
-- docs/03_RAG_WORKFLOW.md — organization embedding generations
-- docs/11_SECURITY_AND_PRODUCTION_CHECKLIST.md — security controls
-- docs/12_EVALUATION_AND_MONITORING.md — tracing, metrics, cost
-- docs/19_LOCAL_LLM_PROVIDER_INTEGRATION.md — adapters and resolution
-- docs/roadmap/V1_1_0_IMPLEMENTATION_PLAN.md — plan and decisions
+- docs/07_API_DESIGN.md - `/model-credentials`, `/admin/vector-index/embedding`
+- docs/03_RAG_WORKFLOW.md - organization embedding generations
+- docs/11_SECURITY_AND_PRODUCTION_CHECKLIST.md - security controls
+- docs/12_EVALUATION_AND_MONITORING.md - tracing, metrics, cost
+- docs/19_LOCAL_LLM_PROVIDER_INTEGRATION.md - adapters and resolution
+- docs/roadmap/V1_1_0_IMPLEMENTATION_PLAN.md - plan and decisions

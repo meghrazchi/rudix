@@ -89,9 +89,7 @@ describe("TrustPanelFeedbackModal", () => {
 
   it("calls onClose when the close button is clicked", async () => {
     renderModal();
-    await userEvent.click(
-      screen.getByRole("button", { name: /close report dialog/i }),
-    );
+    await userEvent.click(screen.getByRole("button", { name: "Close" }));
     expect(onClose).toHaveBeenCalledOnce();
   });
 
@@ -229,7 +227,7 @@ describe("TrustPanelFeedbackModal", () => {
     const dialog = screen.getByRole("dialog");
     await userEvent.click(dialog);
     expect(onClose).not.toHaveBeenCalled();
-    await userEvent.click(dialog.parentElement as HTMLElement);
+    await userEvent.click(screen.getByTestId("overlay-backdrop"));
     expect(onClose).toHaveBeenCalledTimes(1);
   });
 

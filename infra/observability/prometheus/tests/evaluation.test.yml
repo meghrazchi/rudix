@@ -1,0 +1,54 @@
+# promtool unit tests (R18-08). CI runs them in the deploy-config job:
+#   promtool test rules infra/observability/prometheus/tests/*.yml
+rule_files:
+- ../rules/evaluation.yml
+evaluation_interval: 1m
+tests:
+- name: scored items raise nothing
+  interval: 1m
+  input_series:
+  - series: rudix_evaluation_items_total{status="scored"}
+    values: 0+5x40
+  - series: rudix_evaluation_items_total{status="errored"}
+    values: 0x40
+  - series: rudix_evaluation_run_recoveries_total{action="failed"}
+    values: 0x40
+  - series: rudix_evaluation_run_recoveries_total{action="requeued"}
+    values: 0x40
+  alert_rule_test:
+  - eval_time: 30m
+    alertname: RudixEvaluationItemErrorRateHigh
+    exp_alerts: []
+  - eval_time: 30m
+    alertname: RudixEvaluationRunsStuck
+    exp_alerts: []
+- name: a failed stuck run and a high error rate alert
+  interval: 1m
+  input_series:
+  - series: rudix_evaluation_items_total{status="scored"}
+    values: 0+1x40
+  - series: rudix_evaluation_items_total{status="errored"}
+    values: 0+1x40
+  - series: rudix_evaluation_run_recoveries_total{action="failed"}
+    values: 0x10 1x30
+  alert_rule_test:
+  - eval_time: 30m
+    alertname: RudixEvaluationItemErrorRateHigh
+    exp_alerts:
+    - exp_labels:
+        severity: warning
+        service: evaluation
+      exp_annotations:
+        summary: More than 20 percent of evaluation items fail
+        description: Items of evaluation runs error at a high rate. Read the error codes of the affected runs; provider limits and a missing provider configuration are the usual causes.
+        runbook: docs/12_EVALUATION_AND_MONITORING.md#evaluation-run-alerts
+  - eval_time: 15m
+    alertname: RudixEvaluationRunsStuck
+    exp_alerts:
+    - exp_labels:
+        severity: warning
+        service: evaluation
+      exp_annotations:
+        summary: Evaluation runs lost their worker
+        description: In the last 30 minutes the recovery task failed a stuck evaluation run or had to re-enqueue several. Check the evaluation workers for restarts or memory kills, and the runs with error code worker_lost.
+        runbook: docs/12_EVALUATION_AND_MONITORING.md#evaluation-run-alerts

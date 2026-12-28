@@ -8,13 +8,20 @@ from fastapi.responses import JSONResponse
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.application.ai_security.activity_sources import emit_bot_send
+from app.application.ai_security.emit import report_failure
+from app.application.ai_security.gate import any_enabled, inline_guard
+from app.application.ai_security.outbound_guard import UNCHECKED, UNCHECKED_CODE, Verdict
+from app.application.ai_security.outbound_points import check_bot_answer, refused_answer
 from app.auth.dependencies import require_roles
 from app.auth.models import AuthenticatedPrincipal
 from app.core.config import settings
 from app.db.session import get_db_session
 from app.domains.admin.services.audit_service import AuditLogService
+from app.domains.ai_security.schemas.activity import ActivityEventPayload
 from app.domains.bots.repositories.bots import BotInstallationScopeConflictError, BotRepository
 from app.domains.bots.schemas.bots import (
+    BotAskResponse,
     BotCredentialResponse,
     BotCredentialUpdateRequest,
     BotInstallationCreateRequest,
@@ -610,6 +617,9 @@ async def _handle_event(
             event=parsed,
             request_id=_request_id(request),
         )
+        response = await _record_inline_answer(
+            db_session, event=parsed, response=response, request_id=_request_id(request)
+        )
         return JSONResponse(response.model_dump(mode="json"))
 
     background_tasks.add_task(
@@ -657,6 +667,20 @@ async def _process_and_deliver_event(
         request_id=request_id,
     )
     installation = await _ask_service.resolve_installation(db_session, event=event)
+    verdict: Verdict | None = None
+    if installation is not None:
+        response, verdict = await check_bot_answer(
+            db_session,
+            organization_id=installation.organization_id,
+            installation_id=installation.id,
+            channel_id=event.channel_id,
+            response=response,
+            request_id=request_id,
+        )
+        await db_session.commit()
+    elif response.message_id is not None and inline_guard.any_enabled():
+        # Removed while the question was answered; a reply address may still work.
+        response = refused_answer(response, UNCHECKED_CODE, UNCHECKED)
     delivery = await _delivery_service.deliver_response(
         installation=installation,
         event=event,
@@ -669,6 +693,7 @@ async def _process_and_deliver_event(
         response=response,
         delivery=delivery,
         request_id=request_id,
+        checked=verdict.event if verdict is not None else None,
     )
     await db_session.commit()
 
@@ -681,6 +706,7 @@ async def _record_delivery_result(
     response: object,
     delivery: BotDeliveryResult,
     request_id: str | None,
+    checked: ActivityEventPayload | None = None,
 ) -> None:
     if installation is None:
         return
@@ -705,6 +731,60 @@ async def _record_delivery_result(
             "response_ok": getattr(response, "ok", None),
         },
     )
+    await emit_bot_send(
+        session,
+        organization_id=installation.organization_id,
+        installation_id=installation.id,
+        channel_id=event.channel_id,
+        chat_session_id=getattr(response, "chat_session_id", None),
+        chat_message_id=getattr(response, "message_id", None),
+        delivered=delivery.delivered,
+        checked=checked,
+    )
+
+
+async def _record_inline_answer(
+    session: AsyncSession, *, event: BotAskEvent, response: BotAskResponse, request_id: str | None
+) -> BotAskResponse:
+    """The synchronous path answers in the HTTP response, which the provider posts. Returns the
+    response to give: checked like one that Rudix posts itself.
+
+    The question is answered and stored already, so a failure here is counted, not raised.
+    """
+    # The chat pipeline has just remembered both flags of this organization in this process.
+    guarded = inline_guard.any_enabled()
+    if response.message_id is None or not (guarded or any_enabled()):
+        return response
+    organization_id: UUID | None = None
+    given = refused_answer(response, UNCHECKED_CODE, UNCHECKED) if guarded else response
+    try:
+        installation = await _ask_service.resolve_installation(session, event=event)
+        if installation is None:
+            return given
+        organization_id = installation.organization_id
+        given, verdict = await check_bot_answer(
+            session,
+            organization_id=organization_id,
+            installation_id=installation.id,
+            channel_id=event.channel_id,
+            response=response,
+            request_id=request_id,
+        )
+        await emit_bot_send(
+            session,
+            organization_id=organization_id,
+            installation_id=installation.id,
+            channel_id=event.channel_id,
+            chat_session_id=given.chat_session_id,
+            chat_message_id=given.message_id,
+            delivered=True,
+            checked=verdict.event if verdict is not None else None,
+        )
+        await session.commit()
+    except Exception as exc:
+        report_failure("bot", organization_id, exc)
+        await session.rollback()
+    return given
 
 
 def _validate_event(event: BotAskEvent) -> None:

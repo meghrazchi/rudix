@@ -109,12 +109,12 @@ describe("PolicyEditor status line", () => {
     [
       "selected_roles",
       [{ grantee_type: "role", grantee_value: "member" }],
-      "Granted to: admins, members.",
+      "Granted to: admins, Member.",
     ],
     [
       "selected_members",
       [],
-      "No members explicitly granted — only admins have access.",
+      "No members explicitly granted - only admins have access.",
     ],
     [
       "selected_members",
@@ -133,7 +133,7 @@ describe("PolicyEditor status line", () => {
     ).not.toBeInTheDocument();
   });
 
-  it("pluralizes every granted role", async () => {
+  it("names every granted role", async () => {
     mockApi.getCollectionPolicy.mockResolvedValue(
       policy("selected_roles", [
         { grantee_type: "role", grantee_value: "member" },
@@ -144,7 +144,7 @@ describe("PolicyEditor status line", () => {
     await screen.findByRole("combobox");
     expect(
       await screen.findByText(
-        "Granted to: admins, members, viewers.",
+        "Granted to: admins, Member, Viewer.",
         {},
         { timeout: 300 },
       ),
@@ -163,7 +163,7 @@ describe("PolicyEditor editing", () => {
       ),
     ).toBeInTheDocument();
     expect(
-      screen.getByText("No roles selected — only admins will have access."),
+      screen.getByText("No roles selected - only admins will have access."),
     ).toBeInTheDocument();
 
     const memberBox = screen.getByRole("checkbox", { name: "Member" });
@@ -188,7 +188,7 @@ describe("PolicyEditor editing", () => {
       }),
     );
     expect(
-      await screen.findByText("Granted to: admins, members."),
+      await screen.findByText("Granted to: admins, Member."),
     ).toBeInTheDocument();
     expect(
       screen.queryByRole("button", { name: "Save policy" }),
@@ -235,7 +235,7 @@ describe("PolicyEditor editing", () => {
     expect(screen.queryByText("Person 3")).not.toBeInTheDocument();
     expect(screen.queryByText("Person 4")).not.toBeInTheDocument();
     expect(
-      screen.getByText("No members selected — only admins will have access."),
+      screen.getByText("No members selected - only admins will have access."),
     ).toBeInTheDocument();
 
     const fifth = screen.getByRole("checkbox", { name: /Person 5/ });
@@ -311,12 +311,12 @@ describe("PolicyEditor member picker states", () => {
     mockApi.getCollectionPolicy.mockResolvedValue(policy("selected_members"));
   });
 
-  it("explains how to enable the picker when listing is unavailable", async () => {
+  it("says when members cannot be listed", async () => {
     mockApi.listMembersEnabled = false;
     renderEditor();
 
     expect(
-      await screen.findByText("NEXT_PUBLIC_TEAM_MEMBERS_LIST_URL"),
+      await screen.findByText(/The member list is not set up/),
     ).toBeInTheDocument();
     expect(screen.queryByRole("searchbox")).not.toBeInTheDocument();
     expect(screen.queryByTestId("load-more-count")).not.toBeInTheDocument();

@@ -285,6 +285,8 @@ class BotChannelScope(BaseModel):
     collection_ids: list[UUID] = Field(default_factory=list, max_length=50)
     document_ids: list[UUID] = Field(default_factory=list, max_length=200)
     label: str | None = Field(default=None, max_length=255)
+    # 1.9.0 (R19-01): the data scope (for example a customer) this channel belongs to.
+    scope_label_id: UUID | None = None
 
     @field_validator("channel_id")
     @classmethod

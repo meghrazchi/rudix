@@ -8,6 +8,12 @@ from uuid import UUID
 
 from app.core.config import settings
 from app.domains.ai.providers.factory import default_chat_model_name
+from app.domains.evaluations.executors.types import (
+    EXECUTOR_CHAT_PIPELINE,
+    EXECUTOR_LEGACY_RAG,
+    EXECUTOR_NAMES,
+)
+from app.domains.evaluations.question_rules import SPLIT_TEST, SPLITS, source_document_ids
 from app.domains.evaluations.services.evaluation_metrics_service import (
     EvaluationMetricOptions,
 )
@@ -18,6 +24,8 @@ from app.domains.evaluations.services.setting_overrides import (
 from app.models.evaluation import EvaluationQuestion
 from app.workers.base_task import PermanentTaskError
 from app.workers.evaluation import facade
+
+SPLIT_ALL = "all"
 
 
 @dataclass(frozen=True)
@@ -60,6 +68,21 @@ class EvaluationRunConfig:
     pipeline: Literal["legacy", "chat"] = "legacy"
     cache_mode: Literal["cold", "warm"] = "cold"
     setting_overrides: dict[str, SettingValue] = field(default_factory=dict)
+    # R18-03: each item is run this many times (variance); the API field comes with R18-09.
+    trials: int = 1
+    # Executor recorded on the run when the service layer asks for one (R18-09 exposes it);
+    # empty means the run's own pipeline and dataset type decide.
+    executor: str | None = None
+    # R18-04: a set that was never published runs only with ``allow_draft`` (such a run is
+    # marked and no gate evaluates it); ``split`` picks the questions: ``test`` (default, also
+    # the questions without a split), ``dev`` or ``all``. Engine v2 only; the API field
+    # comes with R18-09.
+    allow_draft: bool = False
+    split: str = "test"
+    # R18-06: judge the answer against required facts (engine v2 only).
+    judge_correctness: bool = False
+    # R18-08: cost limit of this run; the deployment limit still applies (the lower wins).
+    max_cost_usd: float | None = None
 
 
 def _parse_uuid(value: str) -> UUID:
@@ -212,6 +235,21 @@ def _parse_run_config(raw_config: dict[str, Any]) -> EvaluationRunConfig:
     model_profile_id = _optional_str(raw_config, "model_profile_id")
 
     pipeline, cache_mode, setting_overrides = _parse_pipeline_options(raw_config)
+    trials = _parse_trials(raw_config)
+    executor = _parse_executor(raw_config)
+    # An explicit executor decides the question pipeline of a question-answer set.
+    if executor == EXECUTOR_CHAT_PIPELINE:
+        pipeline = "chat"
+    elif executor == EXECUTOR_LEGACY_RAG:
+        pipeline = "legacy"
+    comparison_targets = _parse_comparison_targets(raw_config.get("comparison_targets", []))
+    _check_executor_options(
+        executor=executor,
+        trials=trials,
+        cache_mode=cache_mode,
+        reingests=raw_chunking_profile_config is not None
+        or any(target.chunking_profile_config is not None for target in comparison_targets),
+    )
     metrics_service = facade()._evaluation_metrics_service
     return EvaluationRunConfig(
         run_name=run_name,
@@ -228,13 +266,81 @@ def _parse_run_config(raw_config: dict[str, Any]) -> EvaluationRunConfig:
         ),
         chunking_strategy=chunking_strategy,
         profile_version=profile_version,
-        comparison_targets=_parse_comparison_targets(raw_config.get("comparison_targets", [])),
+        comparison_targets=comparison_targets,
         regression_thresholds=_parse_regression_thresholds(raw_config.get("regression_thresholds")),
         model_profile_id=model_profile_id,
         pipeline=pipeline,
         cache_mode=cache_mode,
         setting_overrides=setting_overrides,
+        trials=trials,
+        executor=executor,
+        allow_draft=_parse_allow_draft(raw_config),
+        judge_correctness=bool(dict(raw_metric_options).get("correctness") is True),
+        split=_parse_split(raw_config),
+        max_cost_usd=_parse_max_cost(raw_config),
     )
+
+
+def _check_executor_options(
+    *, executor: str | None, trials: int, cache_mode: str, reingests: bool
+) -> None:
+    """Combinations that would not measure what they say (R18-03)."""
+    if trials > 1 and cache_mode == "warm":
+        # Later trials would read the answer of the first: no variance to measure.
+        raise PermanentTaskError("Invalid evaluation run config: trials with cache_mode warm")
+    if executor == EXECUTOR_CHAT_PIPELINE and reingests:
+        # The chat pipeline reads the live index only; a re-ingested target would run the
+        # legacy path while the run records the chat pipeline.
+        raise PermanentTaskError("Invalid evaluation run config: executor with chunking targets")
+
+
+def _parse_trials(raw_config: dict[str, Any]) -> int:
+    raw = raw_config.get("trials")
+    if raw is None:
+        return 1
+    if (
+        isinstance(raw, bool)
+        or not isinstance(raw, int)
+        or not 1 <= raw <= settings.evaluation_max_trials
+    ):
+        raise PermanentTaskError("Invalid evaluation run config: trials")
+    return raw
+
+
+def _parse_max_cost(raw_config: dict[str, Any]) -> float | None:
+    raw = raw_config.get("max_cost_usd")
+    if raw is None:
+        return None
+    if isinstance(raw, bool) or not isinstance(raw, int | float) or not 0 < raw < float("inf"):
+        raise PermanentTaskError("Invalid evaluation run config: max_cost_usd")
+    return float(raw)
+
+
+def _parse_allow_draft(raw_config: dict[str, Any]) -> bool:
+    raw = raw_config.get("allow_draft")
+    if raw is None:
+        return False
+    if not isinstance(raw, bool):
+        raise PermanentTaskError("Invalid evaluation run config: allow_draft")
+    return raw
+
+
+def _parse_split(raw_config: dict[str, Any]) -> str:
+    raw = raw_config.get("split")
+    if raw is None:
+        return SPLIT_TEST
+    if raw not in (*SPLITS, SPLIT_ALL):
+        raise PermanentTaskError("Invalid evaluation run config: split")
+    return str(raw)
+
+
+def _parse_executor(raw_config: dict[str, Any]) -> str | None:
+    raw = raw_config.get("executor")
+    if raw is None:
+        return None
+    if raw not in EXECUTOR_NAMES:
+        raise PermanentTaskError("Invalid evaluation run config: executor")
+    return str(raw)
 
 
 def _parse_pipeline_options(
@@ -276,10 +382,12 @@ def _resolve_corpus_document_ids(
     derived: list[UUID] = []
     seen: set[UUID] = set()
     for question in questions:
-        if question.expected_document_id is None or question.expected_document_id in seen:
-            continue
-        seen.add(question.expected_document_id)
-        derived.append(question.expected_document_id)
+        # R18-04: every expected document of a question (the single legacy one included).
+        for document_id in source_document_ids(question):
+            if document_id in seen:
+                continue
+            seen.add(document_id)
+            derived.append(document_id)
     return derived
 
 

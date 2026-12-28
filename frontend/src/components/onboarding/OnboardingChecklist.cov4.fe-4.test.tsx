@@ -71,6 +71,7 @@ function renderChecklist(
         session={owner}
         state={state}
         onStateChange={onStateChange}
+        onCollapse={vi.fn()}
         onDismiss={vi.fn()}
       />
     </QueryClientProvider>,

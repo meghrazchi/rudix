@@ -1,4 +1,4 @@
-# v1.4.0 — Document Relationship Graph: Implementation Plan
+# v1.4.0 - Document Relationship Graph: Implementation Plan
 
 ## Metadata
 
@@ -85,7 +85,7 @@ stored once with the smaller `document_id` first and queried without direction.
 Merge order: R14-01 → R14-02 → R14-03 → R14-04 → (R14-05, R14-06 in parallel) → R14-07 →
 R14-08 → R14-09 → R14-10 → R14-11.
 
-### R14-01 — Schema migration 0005 and write-path fixes
+### R14-01 - Schema migration 0005 and write-path fixes
 
 - `backend/app/domains/graph/schema.py`: migration `0005` adds the labels, relationship
   types, and indexes in section 3 (`IF NOT EXISTS`, Community-compatible).
@@ -135,7 +135,7 @@ Implementation notes (R14-01, done):
   Documents extracted before the order fix keep their missing `MENTIONS` edges until they
   are re-extracted (graph reindex, or the R14-10 backfill).
 
-### R14-02 — Relation model and service
+### R14-02 - Relation model and service
 
 - `backend/app/domains/graph/schemas/document_relations.py`: `DocumentRelation`
   (`relation_id`, type, endpoints, source, confidence, properties) and the type enum.
@@ -184,7 +184,7 @@ Implementation notes (R14-02, done):
   other endpoint through organization-scoped repositories, since the service checks only
   `row.organization_id`, not whether an endpoint id belongs to another organization.
 
-### R14-03 — Metadata relations (no model calls)
+### R14-03 - Metadata relations (no model calls)
 
 - Builders in `backend/app/domains/graph/services/relation_builders/`: `versions.py`,
   `duplicates.py`, `collections.py`, `folders.py`, `topics.py`, `near_duplicates.py`,
@@ -231,7 +231,7 @@ Implementation notes (R14-03, done):
   remains the safety net.
 - Not run against a live Neo4j; tests use the in-memory fake and Postgres-free SQLite.
 
-### R14-04 — Lifecycle: delete, version, permissions
+### R14-04 - Lifecycle: delete, version, permissions
 
 - Document delete removes the node, its `HAS_CHUNK` edges, and every document relation;
   version change re-syncs `VERSION_OF` and re-derives text and similarity relations.
@@ -288,7 +288,7 @@ Implementation notes (R14-04, done):
   when one does); removing the graph of a document whose graph delete failed (the document
   is `deleted`, a second delete task is skipped) is left to the R14-10 repair.
 
-### R14-05 — References from text
+### R14-05 - References from text
 
 - `backend/app/domains/documents/extraction/reference_extractor.py`: hyperlinks from PDF and
   DOCX, explicit mentions of other documents by title or identifier ("see Policy X",
@@ -326,7 +326,7 @@ Implementation notes (R14-05, done):
   rejecting `resolved` rows.
 - Not covered: titles without a cue word; documents extracted before this release have no links.
 
-### R14-06 — Similarity relations
+### R14-06 - Similarity relations
 
 - Document vector: mean of chunk vectors, stored as a point in a per-organization Qdrant
   collection `document_vectors` (payload: `organization_id`, `document_id`,
@@ -365,7 +365,7 @@ Implementation notes (R14-06, done):
   `SHARES_ENTITY` Cypher (add to the R14-11 rollout pass).
 - No Postgres change, no new dependency.
 
-### R14-07 — Fast, permission-safe reads
+### R14-07 - Fast, permission-safe reads
 
 - `backend/app/domains/graph/repositories/document_relation_queries.py`:
   - `related_documents(org, document_id, types, allowed_document_ids, limit)`: one hop,
@@ -435,7 +435,7 @@ Implementation notes (R14-07, done):
   (`test_parallel_retrieval_sessions_pg.py`) to check the concurrent graph branch's own
   session against RLS and tenant binding.
 
-### R14-08 — API
+### R14-08 - API
 
 Router `backend/app/interfaces/http/document_relations.py`, permission `graph_view` plus
 document access (PolicyEngine):
@@ -476,7 +476,7 @@ Implementation notes (R14-08, done):
 - No Postgres migration. Cypher of the count query is untested against a live Neo4j (add to the
   R14-11 `make up-graph` pass).
 
-### R14-09 — Use in retrieval, agents, and the UI
+### R14-09 - Use in retrieval, agents, and the UI
 
 - Retrieval: after rerank, expand with chunks from documents related to the top results
   (`REFERENCES`, `SUPERSEDES`, `VERSION_OF` first), within the context budget; a superseded
@@ -523,7 +523,7 @@ Implementation notes (R14-09, done):
   the R14-10 evaluation decides the expansion default; the R14-11 live Neo4j pass covers the
   reads the expansion and tools use.
 
-### R14-10 — Backfill, evaluation, observability
+### R14-10 - Backfill, evaluation, observability
 
 - Backfill task: iterates documents per organization in batches, resumable by cursor,
   rate-limited, idempotent; progress in the admin status endpoint.
@@ -560,7 +560,7 @@ Implementation notes (R14-10, done):
   rule "changes only if accuracy holds" cannot be met without a live model and a populated
   graph.
 
-### R14-11 — Documentation
+### R14-11 - Documentation
 
 - Update `docs/21_ENTERPRISE_GRAPH_EXTRACTION.md` (model, sync, queries with plans),
   `docs/03_RAG_WORKFLOW.md`, `docs/07_API_DESIGN.md`,

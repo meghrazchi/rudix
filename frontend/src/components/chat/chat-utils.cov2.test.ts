@@ -3,12 +3,10 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   buildCitationDocumentHref,
   citationFreshnessLabel,
-  splitSentences,
 } from "@/components/chat/chat-citations";
 import {
   buildConnectorRootChips,
   formatConnectorSourceRoots,
-  getConnectorProviderLabel,
 } from "@/components/chat/chat-connectors";
 import { formatDate } from "@/components/chat/chat-format";
 import { toConversationOrder } from "@/components/chat/chat-history";
@@ -19,6 +17,7 @@ import {
 } from "@/components/chat/chat-session-utils";
 import { parsePositiveIntegerEnv } from "@/components/chat/chat-types";
 import type { ConnectorConnectionSummary } from "@/lib/api/connectors";
+import { connectorProviderName } from "@/lib/connector-provider-names";
 
 afterEach(() => {
   vi.restoreAllMocks();
@@ -58,9 +57,9 @@ describe("connector source roots", () => {
   });
 
   it("labels providers", () => {
-    expect(getConnectorProviderLabel("confluence")).toBe("Confluence");
-    expect(getConnectorProviderLabel("google_drive")).toBe("Google Drive");
-    expect(getConnectorProviderLabel("sharepoint_online")).toBe(
+    expect(connectorProviderName("confluence")).toBe("Confluence");
+    expect(connectorProviderName("google_drive")).toBe("Google Drive");
+    expect(connectorProviderName("sharepoint_online")).toBe(
       "Sharepoint Online",
     );
   });
@@ -99,8 +98,8 @@ describe("parsePositiveIntegerEnv", () => {
 
 describe("chat session utils", () => {
   it("styles failed and cancelled agent runs as errors", () => {
-    expect(agentRunStatusClass("failed")).toContain("bg-rose-100");
-    expect(agentRunStatusClass("cancelled")).toContain("bg-rose-100");
+    expect(agentRunStatusClass("failed")).toContain("text-app-danger");
+    expect(agentRunStatusClass("cancelled")).toContain("text-app-danger");
   });
 
   it("has no pipeline link without any identifiers", () => {
@@ -139,6 +138,19 @@ describe("chat session utils", () => {
     expect(window.location.search).toBe("?session_id=s-1");
     replaceSessionParamInUrl(null);
     expect(window.location.search).toBe("");
+    // The question of a link is asked by now.
+    window.history.replaceState(null, "", "/chat?question=Why");
+    replaceSessionParamInUrl("s-1");
+    expect(window.location.search).toBe("?session_id=s-1");
+  });
+
+  it("does nothing on the server, where there is no address bar", () => {
+    vi.stubGlobal("window", undefined);
+    try {
+      expect(() => replaceSessionParamInUrl("s-1")).not.toThrow();
+    } finally {
+      vi.unstubAllGlobals();
+    }
   });
 });
 
@@ -163,11 +175,6 @@ describe("chat format and citations edges", () => {
       throw new Error("locale");
     });
     expect(formatDate("2026-01-01")).toBe("2026-01-01");
-  });
-
-  it("splits an empty string into a single empty sentence", () => {
-    expect(splitSentences("")).toEqual([""]);
-    expect(splitSentences(" One. Two ")).toEqual(["One.", "Two"]);
   });
 
   it("builds a document href with chunk and page", () => {

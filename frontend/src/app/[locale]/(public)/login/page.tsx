@@ -27,7 +27,7 @@ import {
   getAuthBoundaryMessageKey,
   type AuthenticatedSession,
 } from "@/lib/auth-session";
-import { resolveAuthenticatedNavigationTarget } from "@/lib/app-routes";
+import { HOME_HREF } from "@/lib/navigation/home";
 import { useAuthSession } from "@/lib/use-auth-session";
 
 // 0.9.0 (R09-02): the second step loads only when login asks for it.
@@ -88,7 +88,7 @@ function LoginPageContent() {
   const t = useTranslations("auth");
   const router = useRouter();
   const searchParams = useSearchParams();
-  const nextPath = searchParams.get("next") || "/dashboard";
+  const nextPath = searchParams.get("next");
   const authReason = searchParams.get("reason");
   const {
     state,
@@ -122,16 +122,24 @@ function LoginPageContent() {
   const authBoundaryKey =
     getAuthBoundaryMessageKey(authReason) ?? boundaryMessageKey;
   const authNoticeMessage = authBoundaryKey ? t(authBoundaryKey) : null;
-  const ssoStartHref = getSsoStartHref(nextPath);
+  const ssoStartHref = getSsoStartHref(nextPath || HOME_HREF);
   const forgotPasswordHref = getForgotPasswordHref();
   const providerLabel = getLoginProviderLabel();
 
   useEffect(() => {
-    if (state.status === "authenticated" && state.session) {
-      router.replace(
-        resolveAuthenticatedNavigationTarget(nextPath, state.session),
-      );
-    }
+    if (state.status !== "authenticated" || !state.session) return;
+    const { session } = state;
+    let current = true;
+    // The menu decides the first page; only signed-in people download it.
+    void import("@/lib/navigation/landing")
+      .then((landing) => landing.resolveSignedInTarget(nextPath, session))
+      .catch(() => HOME_HREF)
+      .then((target) => {
+        if (current) router.replace(target);
+      });
+    return () => {
+      current = false;
+    };
   }, [nextPath, router, state]);
 
   useEffect(() => {
@@ -170,8 +178,8 @@ function LoginPageContent() {
   }
 
   function completeSignIn(session: AuthenticatedSession) {
+    // The effect above sends the signed-in person on.
     setAuthenticatedSession(session);
-    router.replace(resolveAuthenticatedNavigationTarget(nextPath, session));
   }
 
   async function handleResendVerification(email: string) {

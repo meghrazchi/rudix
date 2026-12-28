@@ -214,12 +214,95 @@ RLS_STRICT_TABLES_1_1_0: tuple[str, ...] = (
 # 1.4.0: migration 20261204_0002 created it (references found in document text, R14-05).
 RLS_STRICT_TABLES_1_4_0: tuple[str, ...] = ("document_references",)
 
+# 1.8.0: migration 20261216_0001 gave the two existing evaluation tables an ``organization_id``
+# (backfilled from the dataset) and created the run item table (R18-01).
+RLS_STRICT_TABLES_1_8_0: tuple[str, ...] = (
+    "evaluation_runs",
+    "evaluation_run_items",
+    "evaluation_results",
+)
+
+# 1.8.0 (R18-06): migration 20261216_0004 created the judge cache, the calibration tables and
+# the item reviews.
+RLS_STRICT_TABLES_1_8_0_JUDGE: tuple[str, ...] = (
+    "evaluation_judge_cache",
+    "evaluation_calibration_examples",
+    "evaluation_judge_calibrations",
+    "evaluation_item_reviews",
+)
+
+# 1.8.0 (R18-07): migration 20261216_0005 created the pinned reference runs.
+RLS_STRICT_TABLES_1_8_0_REFERENCE: tuple[str, ...] = ("evaluation_reference_runs",)
+
+# 1.8.0 (R18-11): migration 20261216_0006 created the evaluation schedules.
+RLS_STRICT_TABLES_1_8_0_SCHEDULE: tuple[str, ...] = ("evaluation_schedules",)
+
+# 1.9.0 (AI Protect): migration 20261220_0001 created the first three (scope labels, R19-01),
+# 20261220_0002 the activity events, engine state, and settings (R19-02), 20261220_0003 the
+# policies, issues, and evidence links (R19-03), 20261220_0004 the notes (R19-04),
+# 20261220_0009 the daily counts (R19-08).
+RLS_STRICT_TABLES_1_9_0: tuple[str, ...] = (
+    "data_scope_labels",
+    "data_scope_assignments",
+    "data_scope_metadata_rules",
+    "ai_activity_events",
+    "ai_security_engine_state",
+    "org_ai_security_settings",
+    "ai_security_policies",
+    "ai_security_issues",
+    "ai_security_issue_events",
+    "ai_security_issue_notes",
+    "content_detectors",
+    "data_scan_policies",
+    "content_findings",
+    "data_scan_runs",
+    "ai_security_daily_stats",
+)
+
+# Connector expansion (C0a): migration 20261227_0002 created them (who sees a synced item).
+RLS_STRICT_TABLES_CONNECTOR_ACCESS: tuple[str, ...] = (
+    "external_principals",
+    "external_group_members",
+    "external_item_access",
+    "external_item_readers",
+)
+
+# Migration 20261228_0002 created them (relations between documents).
+RLS_STRICT_TABLES_DOCUMENT_RELATIONS: tuple[str, ...] = (
+    "document_relations",
+    "document_link_keys",
+)
+
+# Automations (AU-02): migration 20261228_0004 created them.
+RLS_STRICT_TABLES_AUTOMATIONS: tuple[str, ...] = (
+    "automations",
+    "automation_runs",
+    "automation_seen_documents",
+    "automation_org_settings",
+    "automation_results",
+    "automation_result_parts",
+    "automation_result_sources",
+    "automation_result_reads",
+)
+
+# Migration 20261228_0009 created it (a member's own account at a connected source).
+RLS_STRICT_TABLES_ACCOUNT_LINKS: tuple[str, ...] = ("connector_account_links",)
+
 RLS_STRICT_TABLES: tuple[str, ...] = (
     RLS_STRICT_TABLES_0_4_0
     + RLS_STRICT_TABLES_0_6_0
     + RLS_STRICT_TABLES_0_9_0
     + RLS_STRICT_TABLES_1_1_0
     + RLS_STRICT_TABLES_1_4_0
+    + RLS_STRICT_TABLES_1_8_0
+    + RLS_STRICT_TABLES_1_8_0_JUDGE
+    + RLS_STRICT_TABLES_1_8_0_REFERENCE
+    + RLS_STRICT_TABLES_1_8_0_SCHEDULE
+    + RLS_STRICT_TABLES_1_9_0
+    + RLS_STRICT_TABLES_CONNECTOR_ACCESS
+    + RLS_STRICT_TABLES_DOCUMENT_RELATIONS
+    + RLS_STRICT_TABLES_AUTOMATIONS
+    + RLS_STRICT_TABLES_ACCOUNT_LINKS
 )
 
 # Tables that carry a tenant column but no policy yet (0.6.0, R06-09). Existing rows are

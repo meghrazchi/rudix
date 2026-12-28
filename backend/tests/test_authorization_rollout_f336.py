@@ -24,10 +24,10 @@ os.environ.setdefault(
 )
 os.environ.setdefault("QDRANT_URL", "http://localhost:6333")
 os.environ.setdefault("QDRANT_COLLECTION", "documents")
-os.environ.setdefault("MINIO_ENDPOINT", "http://localhost:9000")
-os.environ.setdefault("MINIO_ACCESS_KEY", "minioadmin")
-os.environ.setdefault("MINIO_SECRET_KEY", "minioadmin")
-os.environ.setdefault("MINIO_BUCKET", "documents")
+os.environ.setdefault("OBJECT_STORAGE_ENDPOINT", "http://localhost:9000")
+os.environ.setdefault("OBJECT_STORAGE_ACCESS_KEY", "storageadmin")
+os.environ.setdefault("OBJECT_STORAGE_SECRET_KEY", "storageadmin")
+os.environ.setdefault("OBJECT_STORAGE_BUCKET", "documents")
 os.environ.setdefault("RABBITMQ_URL", "amqp://admin:admin123@localhost:5672//")
 os.environ.setdefault("REDIS_URL", "redis://localhost:6379/0")
 os.environ.setdefault("OPENAI_API_KEY", "sk-test")
@@ -70,9 +70,9 @@ class TestFeatureFlagCatalogue:
         s = Settings(
             database_url="postgresql+asyncpg://x:y@localhost/z",
             qdrant_url="http://localhost:6333",
-            minio_endpoint="http://localhost:9000",
-            minio_access_key="a",
-            minio_secret_key="b",
+            object_storage_endpoint="http://localhost:9000",
+            object_storage_access_key="a",
+            object_storage_secret_key="b",
             openai_api_key="sk-test",
             app_auth_secret="s3cr3t",
         )

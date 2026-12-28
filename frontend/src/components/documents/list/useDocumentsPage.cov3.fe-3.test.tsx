@@ -119,6 +119,44 @@ describe("useDocumentsPage filters", () => {
   });
 });
 
+describe("useDocumentsPage empty library and filters", () => {
+  it("tells an empty library from an empty result and clears filters", () => {
+    mocks.searchParams = new URLSearchParams(
+      "status=failed&freshness=stale&quality_state=draft&offset=40",
+    );
+    mocks.list = {
+      ...mocks.list,
+      documentsQuery: { data: { items: [] }, error: null, isSuccess: true },
+    };
+    const { result } = renderPageHook();
+    expect(result.current.isFiltered).toBe(true);
+    expect(result.current.isLibraryEmpty).toBe(false);
+
+    act(() => result.current.clearFilters());
+
+    expect(result.current.isFiltered).toBe(false);
+    expect(result.current.isLibraryEmpty).toBe(true);
+    expect(result.current.offset).toBe(0);
+  });
+
+  it("opens the details of the inspected document from its first chunk", () => {
+    const { result } = renderPageHook();
+    expect(result.current.isInspectOpen).toBe(false);
+    act(() => {
+      result.current.setChunksOffset(8);
+      result.current.setActionFeedback("old");
+    });
+    act(() => result.current.inspectDocument("d-7"));
+    expect(result.current).toMatchObject({
+      isInspectOpen: true,
+      selectedDocumentId: "d-7",
+      chunksOffset: 0,
+      actionFeedback: null,
+      actionRequestId: null,
+    });
+  });
+});
+
 describe("useDocumentsPage restored page", () => {
   it("keeps the offset from the URL after the search debounce", () => {
     vi.useFakeTimers();
@@ -161,7 +199,6 @@ describe("useDocumentsPage derived state", () => {
     const { result } = renderPageHook();
     expect(result.current.canGoNextDocuments).toBe(false);
     expect(result.current.totalDocumentsCount).toBe(0);
-    expect(result.current.indexedUsagePercent).toBe(0);
     expect(mocks.trackFeatureEvent).not.toHaveBeenCalled();
   });
 

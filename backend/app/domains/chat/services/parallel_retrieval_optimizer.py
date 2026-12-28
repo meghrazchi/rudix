@@ -13,6 +13,7 @@ from app.core.config import settings
 from app.core.logging import get_logger
 from app.core.metrics import record_retrieval_branch_failure
 from app.db.session import SessionLocal
+from app.domains.chat.services.code_search import search_codes
 from app.domains.chat.services.graph_retrieval_service import (
     GraphRetrievalResult,
     GraphRetrievalService,
@@ -20,6 +21,7 @@ from app.domains.chat.services.graph_retrieval_service import (
 from app.domains.chat.services.keyword_retrieval_service import (
     KeywordRetrievalResult,
     KeywordRetrievalService,
+    KeywordRetrievedCandidate,
 )
 from app.domains.chat.services.query_retrieval_service import (
     QdrantClientLike,
@@ -93,6 +95,8 @@ class ParallelRetrievalResult:
     branch_records: list[RetrievalBranchRecord]
     total_embedding_prompt_tokens: int
     embedding_model: str | None
+    # Chunks that name a code of the question (``code_search``).
+    code_candidates: list[KeywordRetrievedCandidate] = field(default_factory=list)
 
 
 @dataclass(frozen=True)
@@ -178,8 +182,12 @@ class ParallelRetrievalOptimizer:
         embed_query: QueryEmbedder | None = None,
         graph_timeout_ms: int | None = None,
         query_language: str | None = None,
+        codes: Sequence[str] = (),
     ) -> ParallelRetrievalResult:
         """Run the retrieval branches.
+
+        ``codes`` are the codes the question names; their search runs next to the embedding
+        call in its own session.
 
         ``embed_query`` replaces the service's own embedding call (the chat pipeline passes
         its cached, prefetch-aware embedder, R05-05). ``graph_timeout_ms`` is the graph
@@ -272,7 +280,33 @@ class ParallelRetrievalOptimizer:
                 factory=_graph_expand,
             )
 
+        async def _code_search() -> list[KeywordRetrievedCandidate]:
+            async with self._session_factory() as code_session:
+                return await search_codes(
+                    keyword_retrieval_service,
+                    codes=codes,
+                    session=code_session,
+                    organization_id=organization_id,
+                    document_ids=document_ids,
+                    top_k=top_k,
+                    index_versions=index_versions,
+                    query_language=query_language,
+                )
+
         graph_task = asyncio.ensure_future(_graph_branch()) if concurrent_graph else None
+        code_task = (
+            asyncio.ensure_future(
+                self._run_branch(
+                    branch_name="code_search",
+                    semaphore=semaphore,
+                    timeout_ms=plan.timeout_ms,
+                    max_retry_attempts=0,
+                    factory=_code_search,
+                )
+            )
+            if codes
+            else None
+        )
 
         async def _run_query(query: str) -> RetrievalQueryRecord:
             embed_outcome = await self._run_branch(
@@ -363,11 +397,13 @@ class ParallelRetrievalOptimizer:
         query_tasks = [_run_query(query) for query in plan.admitted_queries]
         try:
             query_records = await asyncio.gather(*query_tasks) if query_tasks else []
+            graph_outcome = await (graph_task if graph_task is not None else _graph_branch())
+            code_outcome = await code_task if code_task is not None else None
         except BaseException:
-            if graph_task is not None:
-                graph_task.cancel()
+            for task in (graph_task, code_task):
+                if task is not None:
+                    task.cancel()
             raise
-        graph_outcome = await (graph_task if graph_task is not None else _graph_branch())
         if graph_outcome.record.succeeded and isinstance(graph_outcome.value, GraphRetrievalResult):
             graph_result = graph_outcome.value
         else:
@@ -381,6 +417,11 @@ class ParallelRetrievalOptimizer:
         for record in query_records:
             branch_records.extend(record.branches)
         branch_records.append(graph_outcome.record)
+        code_candidates: list[KeywordRetrievedCandidate] = []
+        if code_outcome is not None:
+            branch_records.append(code_outcome.record)
+            if isinstance(code_outcome.value, list):
+                code_candidates = code_outcome.value
         total_embedding_prompt_tokens = sum(
             record.embedding_prompt_tokens for record in query_records
         )
@@ -399,6 +440,7 @@ class ParallelRetrievalOptimizer:
             branch_records=branch_records,
             total_embedding_prompt_tokens=total_embedding_prompt_tokens,
             embedding_model=embedding_model,
+            code_candidates=code_candidates,
         )
 
     async def _run_branch(

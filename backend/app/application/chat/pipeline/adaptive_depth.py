@@ -32,6 +32,7 @@ from app.application.chat.pipeline.context import ChatContext
 from app.core.config import settings
 from app.core.logging import log_query_event
 from app.core.metrics import record_chat_stage_skipped
+from app.core.token_profile import token_flag
 from app.domains.chat.schemas.pipeline_depth import (
     AdaptiveDecision,
     AdaptiveReason,
@@ -87,9 +88,9 @@ class RewritePlan:
 
 def adaptive_depth_active() -> bool:
     return (
-        settings.chat_adaptive_rewrite_enabled
-        or settings.chat_adaptive_verifier_enabled
-        or settings.chat_adaptive_conflict_enabled
+        token_flag("chat_adaptive_rewrite_enabled")
+        or token_flag("chat_adaptive_verifier_enabled")
+        or token_flag("chat_adaptive_conflict_enabled")
     )
 
 
@@ -147,7 +148,7 @@ async def plan_rewrite(
     ``query_decomposition`` alone, so the trust panel never reports a rewrite the service
     discards.
     """
-    if not settings.chat_adaptive_rewrite_enabled:
+    if not token_flag("chat_adaptive_rewrite_enabled"):
         return RewritePlan()
     complexity = question_complexity(ctx)
     decomposition_only = decomposition_enabled and not rewriting_enabled
@@ -200,7 +201,7 @@ def _verifier_reason(ctx: ChatContext, mode: str) -> AdaptiveReason:
 
 async def verifier_should_run(ctx: ChatContext, mode: str) -> bool:
     """Whether the gate-enabled grounded verifier runs for this answer."""
-    if not settings.chat_adaptive_verifier_enabled:
+    if not token_flag("chat_adaptive_verifier_enabled"):
         return True
     reason = _verifier_reason(ctx, mode)
     if reason == "confident_answer":
@@ -214,7 +215,7 @@ async def conflict_detection_should_run(
     ctx: ChatContext, chunks: Sequence[ConflictDetectionChunk]
 ) -> bool:
     """Whether the gate-enabled conflict detector runs over the selected chunks."""
-    if not settings.chat_adaptive_conflict_enabled:
+    if not token_flag("chat_adaptive_conflict_enabled"):
         return True
     cfg = ctx.config
     policy = cfg.ai_effective_policy

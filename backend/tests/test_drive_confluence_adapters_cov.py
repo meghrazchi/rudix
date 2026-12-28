@@ -8,7 +8,8 @@ import httpx
 import pytest
 
 from app.domains.connectors.providers.confluence import adapter as confluence
-from app.domains.connectors.providers.google_drive import adapter as drive
+from app.domains.connectors.providers.google_drive import adapter as drive_adapter
+from app.domains.connectors.providers.google_drive import client as drive
 from app.domains.connectors.providers.google_drive.adapter import GoogleDriveConnectorAdapter
 from app.domains.connectors.services.provider_adapter import (
     ConnectorAuthError,
@@ -38,8 +39,8 @@ def _install(
 
 
 def test_drive_extension_mapping() -> None:
-    assert drive._mime_to_extension("application/pdf") == ".pdf"
-    assert drive._mime_to_extension("application/octet-stream") == ".bin"
+    assert drive_adapter._mime_to_extension("application/pdf") == ".pdf"
+    assert drive_adapter._mime_to_extension("application/octet-stream") == ".bin"
 
 
 @pytest.mark.asyncio
@@ -62,7 +63,12 @@ async def test_drive_download_skips_folders_shortcuts_and_missing_mime() -> None
 
 @pytest.mark.asyncio
 async def test_drive_download_binary_and_native_export(monkeypatch: pytest.MonkeyPatch) -> None:
-    seen = _install(monkeypatch, drive, lambda r: httpx.Response(200, content=b"data"))
+    def answer(request: httpx.Request) -> httpx.Response:
+        # Who may read the file is asked after its text.
+        is_text = "alt" in request.url.params or request.url.path.endswith("/export")
+        return httpx.Response(200, content=b"data" if is_text else b"{}")
+
+    seen = _install(monkeypatch, drive, answer)
     adapter = GoogleDriveConnectorAdapter()
     cred = {"access_token": "tok"}
 
@@ -80,8 +86,8 @@ async def test_drive_download_binary_and_native_export(monkeypatch: pytest.Monke
         decrypted_credential=cred,
     )
     assert native is not None and native[0] == b"data"
-    assert seen[1].url.path.endswith("/files/doc1/export")
-    export_mime = seen[1].url.params["mimeType"]
+    assert seen[2].url.path.endswith("/files/doc1/export")
+    export_mime = seen[2].url.params["mimeType"]
     assert native[2] == export_mime and native[1].startswith("doc1.")
 
 
@@ -120,10 +126,14 @@ async def test_drive_list_with_exhausted_queue_returns_empty_page(
         external_source_id=None,
         provider_source_id=None,
         decrypted_credential={"access_token": "t", "folder_ids": []},
-        cursor={"folder_queue": [], "current_folder": None, "page_token": None},
+        cursor={"changes": "5", "folder_queue": [], "current_folder": None},
         page_size=5,
     )
-    assert page.items == [] and page.has_more is False and page.next_cursor is None
+    assert page.items == [] and page.next_cursor == {
+        "changes": "5",
+        "drives": {},
+        "done": True,
+    }
 
 
 # ------------------------------------------------------------------ Confluence helpers

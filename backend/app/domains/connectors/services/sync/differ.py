@@ -4,8 +4,9 @@ from __future__ import annotations
 
 from datetime import UTC, datetime
 from typing import TYPE_CHECKING, Any
+from uuid import UUID
 
-from sqlalchemy import select, update
+from sqlalchemy import func, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.application.graph.relation_events import request_relation_sync_for_external_item
@@ -14,8 +15,9 @@ from app.domains.connectors.audit import ConnectorAuditAction
 from app.domains.connectors.repositories.connectors import (
     apply_external_item_fields,
     new_external_item,
+    refresh_external_item_fields,
 )
-from app.domains.connectors.services.provider_adapter import DeltaItem
+from app.domains.connectors.services.provider_adapter import DeltaItem, MissingItem
 from app.domains.connectors.services.sync.common import source_id_str
 from app.models.connector import ExternalItem
 from app.models.connector_source import SourceDocument
@@ -24,6 +26,11 @@ from app.models.enums import SyncConflictType
 
 if TYPE_CHECKING:
     from app.domains.connectors.services.sync_engine import ConnectorSyncEngine
+
+
+def is_unchanged(existing: ExternalItem, item: Any) -> bool:
+    """Same content and still live. A removed item that returns is ingested again."""
+    return existing.deleted_at is None and existing.content_hash == item.content_hash
 
 
 class SyncDiffer:
@@ -42,9 +49,10 @@ class SyncDiffer:
             )
         )
         existing = existing_result.scalar_one_or_none()
-        if existing is not None and existing.content_hash == norm_item.content_hash:
+        if existing is not None and is_unchanged(existing, norm_item):
             existing.sync_version = run.sync_version
             await self.detect_unchanged_item_conflicts(session, run, existing, norm_item)
+            refresh_external_item_fields(existing, norm_item)
             await session.flush()
             # Treat as changed if no SourceDocument exists yet (e.g. prior sync had no bridge).
             orphaned_result = await session.execute(
@@ -139,8 +147,9 @@ class SyncDiffer:
                 known[item.provider_item_id] = new_row = new_external_item(versioned)
                 session.add(new_row)
                 changed[item.provider_item_id] = True
-            elif existing.content_hash == item.content_hash:
+            elif is_unchanged(existing, item):
                 await self.detect_unchanged_item_conflicts(session, run, existing, item)
+                refresh_external_item_fields(existing, item)
                 unchanged[item.provider_item_id] = existing
             else:
                 apply_external_item_fields(existing, versioned)
@@ -157,12 +166,35 @@ class SyncDiffer:
                 changed[provider_item_id] = row.id not in linked_ids
         return [(item, changed[item.provider_item_id]) for item in items]
 
+    async def count_new_to_run(
+        self, session: AsyncSession, run: ConnectorSyncRun, provider_item_ids: list[str]
+    ) -> int:
+        """How many of a page's items this run had not seen. Ask before ``mark_seen``."""
+        asked = set(provider_item_ids)
+        if not asked:
+            return 0
+        seen = await session.scalar(
+            select(func.count(ExternalItem.id)).where(
+                ExternalItem.organization_id == run.organization_id,
+                ExternalItem.connection_id == run.connection_id,
+                ExternalItem.provider_item_id.in_(asked),
+                ExternalItem.last_seen_sync_run_id == run.id,
+            )
+        )
+        return len(asked) - int(seen or 0)
+
     async def mark_seen(
         self, session: AsyncSession, run: ConnectorSyncRun, provider_item_ids: list[str]
     ) -> None:
         """One UPDATE per page: every item the page returned was seen by this run."""
         if not provider_item_ids:
             return
+        values: dict[str, Any] = {
+            "last_seen_sync_run_id": run.id,
+            "sync_version": run.sync_version,
+        }
+        if run.external_source_id is not None:
+            values["external_source_id"] = run.external_source_id
         await session.execute(
             update(ExternalItem)
             .where(
@@ -170,27 +202,61 @@ class SyncDiffer:
                 ExternalItem.connection_id == run.connection_id,
                 ExternalItem.provider_item_id.in_(provider_item_ids),
             )
-            .values(last_seen_sync_run_id=run.id, sync_version=run.sync_version)
+            .values(**values)
             .execution_options(synchronize_session=False)
         )
 
-    async def tombstone_unseen_batch(
-        self, session: AsyncSession, *, run: ConnectorSyncRun, limit: int
-    ) -> int:
-        """Tombstone up to ``limit`` live items this full sync did not see.
+    @staticmethod
+    def _live(run: ConnectorSyncRun) -> list[Any]:
+        """Live items a full pass of this run answers for. A run of one source only answers
+        for items of that source; items written by a newer run are left alone."""
+        conditions = [
+            ExternalItem.organization_id == run.organization_id,
+            ExternalItem.connection_id == run.connection_id,
+            ExternalItem.deleted_at.is_(None),
+            ExternalItem.sync_version <= run.sync_version,
+        ]
+        if run.external_source_id is not None:
+            conditions.append(ExternalItem.external_source_id == run.external_source_id)
+        return conditions
 
-        Seen means ``last_seen_sync_run_id = run.id`` (persisted per page, so a resumed run
-        keeps what earlier attempts saw); items written by a newer run are left alone.
-        """
+    @staticmethod
+    def _unseen(run: ConnectorSyncRun, also_unseen_by: UUID | None) -> list[Any]:
+        """Seen means ``last_seen_sync_run_id = run.id`` (persisted per page, so a resumed run
+        keeps what earlier attempts saw)."""
+        seen_by = ExternalItem.last_seen_sync_run_id
+        conditions = [seen_by.is_distinct_from(run.id)]
+        if also_unseen_by is not None:
+            conditions.append(seen_by.is_distinct_from(also_unseen_by))
+        return conditions
+
+    async def count_live(
+        self,
+        session: AsyncSession,
+        run: ConnectorSyncRun,
+        *,
+        unseen: bool = False,
+        also_unseen_by: UUID | None = None,
+    ) -> int:
+        missing = self._unseen(run, also_unseen_by) if unseen else []
+        count = await session.scalar(
+            select(func.count(ExternalItem.id)).where(*self._live(run), *missing)
+        )
+        return int(count or 0)
+
+    async def tombstone_unseen_batch(
+        self,
+        session: AsyncSession,
+        *,
+        run: ConnectorSyncRun,
+        limit: int,
+        also_unseen_by: UUID | None = None,
+    ) -> int:
+        """Tombstone up to ``limit`` live items this full sync did not see (nor, when named,
+        an earlier one)."""
         result = await session.execute(
             select(ExternalItem)
-            .where(
-                ExternalItem.organization_id == run.organization_id,
-                ExternalItem.connection_id == run.connection_id,
-                ExternalItem.deleted_at.is_(None),
-                ExternalItem.sync_version <= run.sync_version,
-                ExternalItem.last_seen_sync_run_id.is_distinct_from(run.id),
-            )
+            .where(*self._live(run), *self._unseen(run, also_unseen_by))
             .order_by(ExternalItem.id)
             .limit(limit)
         )
@@ -202,6 +268,51 @@ class SyncDiffer:
             )
         await session.flush()
         return len(items)
+
+    async def unseen_items(
+        self,
+        session: AsyncSession,
+        run: ConnectorSyncRun,
+        *,
+        limit: int,
+        also_unseen_by: UUID | None = None,
+    ) -> list[MissingItem]:
+        """Live items this full sync did not see, those written longest ago first: an item
+        that was asked about counts as written then."""
+        rows = await session.execute(
+            select(
+                ExternalItem.provider_item_id,
+                ExternalItem.item_type,
+                ExternalItem.provider_parent_id,
+            )
+            .where(*self._live(run), *self._unseen(run, also_unseen_by))
+            .order_by(ExternalItem.updated_at, ExternalItem.id)
+            .limit(limit)
+        )
+        return [MissingItem(*row) for row in rows]
+
+    async def tombstone_gone(
+        self, session: AsyncSession, *, run: ConnectorSyncRun, provider_item_ids: set[str]
+    ) -> int:
+        """Tombstone the unseen items that the provider confirmed as gone."""
+        if not provider_item_ids:
+            return 0
+        items = await session.scalars(
+            select(ExternalItem).where(
+                *self._live(run),
+                *self._unseen(run, None),
+                ExternalItem.provider_item_id.in_(provider_item_ids),
+            )
+        )
+        now = datetime.now(UTC)
+        removed = 0
+        for item in items.all():
+            await self.tombstone_external_item(
+                session, run=run, item=item, now=now, reason="confirmed_gone"
+            )
+            removed += 1
+        await session.flush()
+        return removed
 
     async def tombstone_external_item(
         self,

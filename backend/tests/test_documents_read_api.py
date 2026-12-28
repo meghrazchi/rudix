@@ -18,10 +18,10 @@ os.environ.setdefault(
 )
 os.environ.setdefault("QDRANT_URL", "http://localhost:6333")
 os.environ.setdefault("QDRANT_COLLECTION", "documents")
-os.environ.setdefault("MINIO_ENDPOINT", "http://localhost:9000")
-os.environ.setdefault("MINIO_ACCESS_KEY", "minioadmin")
-os.environ.setdefault("MINIO_SECRET_KEY", "minioadmin")
-os.environ.setdefault("MINIO_BUCKET", "documents")
+os.environ.setdefault("OBJECT_STORAGE_ENDPOINT", "http://localhost:9000")
+os.environ.setdefault("OBJECT_STORAGE_ACCESS_KEY", "storageadmin")
+os.environ.setdefault("OBJECT_STORAGE_SECRET_KEY", "storageadmin")
+os.environ.setdefault("OBJECT_STORAGE_BUCKET", "documents")
 os.environ.setdefault("RABBITMQ_URL", "amqp://admin:admin123@localhost:5672//")
 os.environ.setdefault("REDIS_URL", "redis://localhost:6379/0")
 os.environ.setdefault("OPENAI_API_KEY", "sk-test")
@@ -30,7 +30,7 @@ os.environ.setdefault("APP_AUTH_SECRET", "test-secret")
 
 from app.auth.factory import get_auth_provider
 from app.auth.token_codec import create_app_access_token
-from app.clients import minio_client as minio_module
+from app.clients import object_storage_client as storage_client_module
 from app.core.config import AuthProvider, settings
 from app.core.document_errors import build_document_error_details, encode_document_error
 from app.db.session import get_db_session
@@ -61,7 +61,7 @@ class FakeObjectBody:
         self.closed = True
 
 
-class FakeMinioForDownload:
+class FakeObjectStorageForDownload:
     def __init__(self, *, content: bytes) -> None:
         self.content = content
         self.calls: list[dict[str, object]] = []
@@ -706,8 +706,8 @@ async def test_document_download_streams_file_for_authorized_user(
         status=DocumentStatus.indexed,
         page_count=3,
     )
-    fake_minio = FakeMinioForDownload(content=b"%PDF-1.7\nmock")
-    monkeypatch.setattr(minio_module, "minio_client", fake_minio)
+    fake_storage = FakeObjectStorageForDownload(content=b"%PDF-1.7\nmock")
+    monkeypatch.setattr(storage_client_module, "object_storage_client", fake_storage)
 
     token = create_app_access_token(
         subject=user.external_auth_id, organization_id=str(org.id), expires_in_seconds=600
@@ -722,10 +722,10 @@ async def test_document_download_streams_file_for_authorized_user(
     assert response.headers["content-type"] == "application/pdf"
     assert "attachment;" in response.headers["content-disposition"]
     assert "download-policy.pdf" in response.headers["content-disposition"]
-    assert len(fake_minio.calls) == 1
-    assert fake_minio.calls[0]["Bucket"] == document.storage_bucket
-    assert fake_minio.calls[0]["Key"] == document.storage_object_key
-    assert fake_minio.last_body is not None and fake_minio.last_body.closed is True
+    assert len(fake_storage.calls) == 1
+    assert fake_storage.calls[0]["Bucket"] == document.storage_bucket
+    assert fake_storage.calls[0]["Key"] == document.storage_object_key
+    assert fake_storage.last_body is not None and fake_storage.last_body.closed is True
 
 
 @pytest.mark.asyncio
@@ -742,9 +742,9 @@ async def test_document_download_returns_503_when_storage_unavailable(
         filename="unavailable.pdf",
         status=DocumentStatus.indexed,
     )
-    fake_minio = FakeMinioForDownload(content=b"")
-    fake_minio.raise_error = True
-    monkeypatch.setattr(minio_module, "minio_client", fake_minio)
+    fake_storage = FakeObjectStorageForDownload(content=b"")
+    fake_storage.raise_error = True
+    monkeypatch.setattr(storage_client_module, "object_storage_client", fake_storage)
 
     token = create_app_access_token(
         subject=user.external_auth_id, organization_id=str(org.id), expires_in_seconds=600

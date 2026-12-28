@@ -73,15 +73,18 @@ class RagSettings(BaseModel):
     confidence_ocr_low_multiplier: float = Field(default=0.75, ge=0.0, le=1.0)
     confidence_ocr_failed_multiplier: float = Field(default=0.55, ge=0.0, le=1.0)
     confidence_warning_threshold: float = Field(default=0.45, ge=0.0, le=1.0)
-    chunk_size_tokens: int = Field(default=700, ge=100, le=4000)
-    chunk_overlap_tokens: int = Field(default=120, ge=0, le=2000)
-    chunking_strategy: str = Field(default="token_recursive", min_length=1, max_length=64)
+    chunk_size_tokens: int = Field(default=400, ge=100, le=4000)
+    chunk_overlap_tokens: int = Field(default=60, ge=0, le=2000)
+    chunking_strategy: str = Field(default="structured", min_length=1, max_length=64)
     document_index_version: str = Field(default="v1", min_length=1, max_length=64)
     # Extra index versions production retrieval still serves (CSV). The current
     # document_index_version is always active; evaluation "eval-" versions never are.
     document_active_index_versions: Annotated[list[str], NoDecode] = Field(
         default_factory=list, max_length=20
     )
+    # The embedded text of a chunk starts with the document name and heading path (the stored
+    # chunk, the prompt, and citations do not). Changing it takes effect on reindex.
+    embedding_context_header_enabled: bool = True
     embedding_batch_max_items: int = Field(default=96, ge=1, le=2048)
     embedding_batch_max_tokens: int = Field(default=100000, ge=100, le=300000)
     embedding_retry_max_attempts: int = Field(default=3, ge=1, le=10)
@@ -100,6 +103,9 @@ class RagSettings(BaseModel):
     feature_enable_chunking_profiles: bool = True
     feature_enable_adaptive_chunking: bool = False
     feature_enable_hybrid_retrieval: bool = False
+    # A question that names a code (invoice, part, contract, error number) also looks for the
+    # passages with exactly that code, next to the embedding call. No model call.
+    chat_code_search_enabled: bool = True
     # Weight given to vector (semantic) scores when merging. keyword weight = 1 - vector_weight.
     hybrid_retrieval_vector_weight: float = Field(default=0.7, ge=0.0, le=1.0)
     # Constant k used in Reciprocal Rank Fusion: score = 1 / (k + rank).
@@ -142,6 +148,10 @@ class RagSettings(BaseModel):
     # short references such as c1, citations by reference only, snippets filled by the
     # server). Off keeps the legacy prompt; organization-edited templates always keep it.
     chat_lean_prompt_enabled: bool = False
+    # The model marks each supported sentence with its context block; the server takes the
+    # markers out and returns the sentences with their citations (``sentence_sources``).
+    # Off keeps the prompt without the marker rule, and ``sentence_sources`` is null.
+    chat_sentence_sources_enabled: bool = True
     # R12-05: max_tokens of the answer generation call (0 = the provider default, and a model
     # profile's max_tokens is not sent either). Above 0, a profile's own max_tokens wins.
     chat_answer_max_output_tokens: int = Field(default=0, ge=0, le=128_000)

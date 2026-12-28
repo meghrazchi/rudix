@@ -47,8 +47,8 @@ Provider-specific signals are derived from:
 
 Sync runs (0.6.0, R06-11) also report progress while they run:
 `GET /api/v1/connectors/sync-runs/{id}` returns `pages_committed` and `checkpoint_at` (the
-last page commit), next to `items_seen`, `items_upserted`, and `items_deleted`. A
-`running` run whose `checkpoint_at` stops moving is stalled or waiting for a Retry-After.
+last page commit), next to `items_seen`, `items_upserted`, and `items_deleted`. The `progress`
+object says in one sentence what the run does, what it waits for, or why it stopped.
 
 Worker metrics (on the worker metrics port):
 
@@ -56,7 +56,9 @@ Worker metrics (on the worker metrics port):
 | --- | --- | --- |
 | `rudix_connector_sync_pages_total` | `provider`, `mode` | Pages committed (`full`, `incremental`) |
 | `rudix_connector_sync_rate_limited_total` | `provider`, `outcome` | Provider rate limits: `inline` (slept, same page retried) or `requeued` (checkpointed, re-enqueued) |
-| `rudix_connector_sync_deferred_total` | `reason` | Runs held back or re-enqueued: `org_cap`, `connection_cap`, `lease_held`, `lease_lost`, `rate_limit`, `stale` |
+| `rudix_connector_sync_deferred_total` | `reason` | Runs held back or re-enqueued: `org_cap`, `connection_cap`, `lease_held`, `lease_lost`, `rate_limit`, `error`, `budget`, `time_limit`, `stale` |
+| `rudix_connector_sync_stopped_total` | `code` | Runs that failed, by error code |
+| `rudix_connector_sync_stalled_runs` | `state` | Unfinished runs without progress for longer than `CONNECTOR_SYNC_STALL_SECONDS`: `running`, `queued`, `waiting` |
 | `rudix_worker_tenant_mismatch_total` | `task` | Items an adapter returned for another organization or connection (skipped) |
 
 Structured logs: `connector.sync.page_committed`, `connector.sync.rate_limited`,
@@ -98,6 +100,10 @@ Use this sequence for a new provider or a major connector change:
 
 ### Sync runs are failing
 
+A failed sync writes an in-app notice (`connector_sync_issue`) for the organization's active
+owners and admins. A person has at most one unread notice per connection; the next failure after
+it was read writes a new one. The notice names the connection, not the error.
+
 - Check `/api/v1/admin/connectors/health` for provider-specific error codes.
 - Inspect the connector sync run and audit logs for rate limits, skipped items,
   ingestion failures, and OAuth refresh failures.
@@ -107,8 +113,9 @@ Use this sequence for a new provider or a major connector change:
   rising is waiting for the provider's Retry-After; it resumes on its own. Lower
   `CONNECTOR_SYNC_MAX_CONCURRENT_PER_CONNECTION` if one connection keeps hitting limits.
 - `error_details.code` on a failed run: `auth_error` (token refresh failed; reconnect),
-  `permission_denied`, `connection_not_active`, `adapter_not_found`, `sync_error`, or
-  `task_terminal_failure` (the task gave up after its retries).
+  `permission_denied`, `connection_not_active`, `adapter_not_found`, `setup_incomplete`,
+  `sync_error`, `task_terminal_failure` (the task gave up after its retries), or one of the codes
+  in the next section.
 - A run stuck in `queued` with `rudix_connector_sync_deferred_total{reason=~".*_cap"}`
   rising is held back by a concurrency cap and retried every
   `CONNECTOR_SYNC_CAP_RETRY_SECONDS`.
@@ -116,6 +123,64 @@ Use this sequence for a new provider or a major connector change:
   is re-enqueued by `connectors.sync.reap` (beat, every
   `CONNECTOR_SYNC_REAP_INTERVAL_SECONDS`); check that beat and a worker on the
   connector sync queue are up.
+
+### A sync makes no progress
+
+No run stays silent: it goes on, shows what it waits for, or ends with a code.
+
+| What people see | Meaning | Ends |
+| --- | --- | --- |
+| Waiting until another sync has finished | A concurrency cap | When a place is free |
+| The source asked to wait | Rate limit | After `CONNECTOR_SYNC_MAX_DEFERRALS` waits without progress: `rate_limited_too_long` |
+| Trying again (attempt x of y) | Temporary error of the source or the database | After `CONNECTOR_SYNC_MAX_RETRIES` tries: `source_unavailable`, `source_timeout`, `database_unavailable`, or `no_progress` |
+| Interrupted | The worker stopped; the sweep continues the run | After `CONNECTOR_SYNC_MAX_RESUMES` interruptions at the same place: `worker_lost` |
+| Checking whether missing items are really gone | See below | With the second full pass |
+
+- `paging_loop`: the source sent a cursor again, or `CONNECTOR_SYNC_MAX_IDLE_PAGES` pages without a
+  new item. `listing_incomplete`: it said there is more but not where. Nothing was removed. Read
+  everything again; when it repeats, the connector has a defect.
+- `too_many_bad_items`: more than `CONNECTOR_SYNC_MAX_SKIPPED_ITEMS` items (or a tenth) could not be
+  used. The audit log names them (`sync_item_skipped` with the error type).
+- **Many items are missing.** When a full pass misses at least
+  `CONNECTOR_SYNC_DELETE_GUARD_MIN_ITEMS` items and `CONNECTOR_SYNC_DELETE_GUARD_PERCENT` of the
+  source, nothing is removed (`deletions_held` on the run). A second full pass starts after
+  `CONNECTOR_SYNC_DELETE_CONFIRM_SECONDS` and removes only what is missing from both.
+- **People lost access to documents they reach through a group.** The source stopped letting the
+  connection read that group (log event `connector.sync.group_members_expired`). After
+  `CONNECTOR_GROUP_MEMBERS_MAX_AGE_SECONDS` (7 days) without a successful read, a sync empties the
+  group in Rudix, also a sync that fails for another reason. Give the connected account the right to read the group again; the next sync
+  restores the members.
+- **A right that was taken away on a single SharePoint file still works.** Microsoft does not report
+  it as a change. Each sync checks `CONNECTOR_ACCESS_CHECKS_PER_RUN` (200) files, longest unchecked
+  first; a full sync checks all at once. Raise the value or sync more often for large libraries. The log
+  event `connector.sync.access_checks_failed` says that a part of the checks failed; one file that
+  breaks a call goes to the end of the line, the others are checked.
+- **Files shared with a SharePoint site group stay closed.** The log event
+  `connector.sharepoint.site_groups_unreadable` counts groups that were refused: an administrator has
+  to allow `AllSites.Read` (`docs/connectors/microsoft_sharepoint_onedrive.md`).
+- **A member does not find a document they can open in the source.** The source may not give their
+  verified address. They link their own account under Profile, Linked accounts. The permissions tab of
+  the connection says how many members did. A link works at once, for the readers the last sync stored.
+- **Linking fails.** The provider refuses the sign-in when a scope for linking is missing on the app
+  (`docs/connectors/`), or when the callback address is not the registered one. The address is
+  `redirect_uri` of the client in `CONNECTOR_OAUTH_CLIENTS`, otherwise it is made from
+  `API_BASE_URL`. The audit log has `connector.account.link_failed` with a reason and no account.
+- **"Another member already linked this account."** One account belongs to one member per connection.
+  The other member removes their link, or leaves the organization.
+- **"Connector key ends soon".** A key with an end does not renew itself. Create a new one at the
+  provider and choose Reconnect. The notice comes `CONNECTOR_KEY_EXPIRY_NOTICE_DAYS` (3) before, once
+  per person and key.
+- **Documents of a deleted connection.** They stay stored, but only owners and admins can open them.
+  Delete them on the documents page when they are not needed any more.
+- **`remote_revoke_failed` on a disconnect.** The connection is closed in Rudix and its tokens are
+  forgotten, but the provider did not answer. Remove Rudix from the connected apps there.
+- **A page that is gone from Notion is still in Rudix.** A run stops asking after
+  `CONNECTOR_SYNC_MISSING_CHECKS_PER_RUN` missing pages that still exist; the log event
+  `connector.sync.missing_items_left` counts the others. Start a full sync again or raise the value.
+- `Check connection` on the connector page (`POST /api/v1/connectors/{id}/check`) signs in, lists
+  one page, and reads one item without storing it. Use it first.
+- Alerts: `RudixConnectorSyncStalled`, `RudixConnectorSyncWaitingLong`,
+  `RudixConnectorSyncLoopStopped` (`infra/observability/prometheus/rules/connectors.yml`).
 
 ### Cancelling and resuming a large sync
 

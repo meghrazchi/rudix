@@ -18,10 +18,10 @@ os.environ.setdefault(
 )
 os.environ.setdefault("QDRANT_URL", "http://localhost:6333")
 os.environ.setdefault("QDRANT_COLLECTION", "documents")
-os.environ.setdefault("MINIO_ENDPOINT", "http://localhost:9000")
-os.environ.setdefault("MINIO_ACCESS_KEY", "minioadmin")
-os.environ.setdefault("MINIO_SECRET_KEY", "minioadmin")
-os.environ.setdefault("MINIO_BUCKET", "documents")
+os.environ.setdefault("OBJECT_STORAGE_ENDPOINT", "http://localhost:9000")
+os.environ.setdefault("OBJECT_STORAGE_ACCESS_KEY", "storageadmin")
+os.environ.setdefault("OBJECT_STORAGE_SECRET_KEY", "storageadmin")
+os.environ.setdefault("OBJECT_STORAGE_BUCKET", "documents")
 os.environ.setdefault("RABBITMQ_URL", "amqp://admin:admin123@localhost:5672//")
 os.environ.setdefault("REDIS_URL", "redis://localhost:6379/0")
 os.environ.setdefault("OPENAI_API_KEY", "sk-test")
@@ -172,6 +172,19 @@ class TestAnalyzeScopes:
             source_config={"site_ids": ["site-abc"]},
         )
         assert is_broad is False
+
+    def test_microsoft_names_the_missing_reader_scopes(self) -> None:
+        def missing(*more: str) -> list[str | None]:
+            found, _ = analyze_scopes(
+                ["Sites.Read.All", "Files.Read.All", *more],
+                provider_key="microsoft-sharepoint-onedrive",
+                source_config={"site_ids": ["site:a"]},
+            )
+            return [w.scope for w in found if w.code == "readers_not_known"]
+
+        assert missing() == ["GroupMember.ReadBasic.All", "User.ReadBasic.All"]
+        assert missing("User.ReadBasic.All") == ["GroupMember.ReadBasic.All"]
+        assert missing("User.Read", "User.ReadBasic.All", "GroupMember.ReadBasic.All") == []
 
     def test_scope_warning_to_dict(self) -> None:
         w = ScopeWarning(code="broad_read", message="msg", scope="read:x.all")

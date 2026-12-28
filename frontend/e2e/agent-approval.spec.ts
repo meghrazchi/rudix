@@ -266,7 +266,7 @@ async function installAgentApiMocks(
 }
 
 function approvalQueue(page: Page) {
-  return page.getByRole("region", { name: "Approval queue" });
+  return page.getByRole("region", { name: "Waiting for approval" });
 }
 
 // ── Tests ─────────────────────────────────────────────────────────────────────
@@ -302,7 +302,9 @@ test.describe("Agent approval queue — E2E", () => {
     await expect(approveBtn).toBeVisible();
     await approveBtn.click();
 
-    await expect(queue.getByText("No pending approvals")).toBeVisible();
+    await expect(
+      queue.getByText("Nothing is waiting for your approval."),
+    ).toBeVisible();
     await expect(queue.getByRole("button", { name: "Approve" })).toHaveCount(0);
     expect(state.decisions).toEqual([
       expect.objectContaining({ status: "approved" }),
@@ -326,7 +328,9 @@ test.describe("Agent approval queue — E2E", () => {
     const rejectBtn = queue.getByRole("button", { name: "Reject" });
     await rejectBtn.click();
 
-    await expect(queue.getByText("No pending approvals")).toBeVisible();
+    await expect(
+      queue.getByText("Nothing is waiting for your approval."),
+    ).toBeVisible();
     expect(state.decisions).toEqual([
       { status: "rejected", reason: "Path looks unsafe" },
     ]);
@@ -381,7 +385,7 @@ test.describe("Agent approval queue — E2E", () => {
 
     await page.goto("/workspace/agent");
     await expect(
-      approvalQueue(page).getByText("No pending approvals"),
+      approvalQueue(page).getByText("Nothing is waiting for your approval."),
     ).toBeVisible();
   });
 });

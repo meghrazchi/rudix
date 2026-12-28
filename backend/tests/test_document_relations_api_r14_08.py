@@ -31,6 +31,8 @@ pytest_plugins = ["tests.cov_http3_support"]
 def graph(monkeypatch: pytest.MonkeyPatch) -> QueryFakeGraph:
     fake = QueryFakeGraph()
     monkeypatch.setattr(settings, "enterprise_graph_enabled", True)
+    # These tests cover the reads from Neo4j; test_stored_relations_* cover PostgreSQL.
+    monkeypatch.setattr(settings, "document_relations_enabled", False)
     monkeypatch.setattr(settings, "neo4j_database", "neo4j")
     monkeypatch.setattr(settings, "graph_relation_cache_ttl_seconds", 0)
     monkeypatch.setattr(neo4j_module, "_neo4j_driver", fake)
@@ -494,5 +496,5 @@ async def test_ref_lookup_ignores_values_that_are_not_ids(db_session: AsyncSessi
     from app.application.graph.document_relation_api import _refs
 
     org = await seed_org(db_session)
-    assert await _refs(db_session, org.id, ["not-a-uuid"]) == {}
-    assert await _refs(db_session, org.id, []) == {}
+    assert await _refs(db_session, org.id, ["not-a-uuid"], for_ai=False) == {}
+    assert await _refs(db_session, org.id, [], for_ai=False) == {}

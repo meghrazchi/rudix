@@ -1,94 +1,176 @@
-import Link from "next/link";
+import { useEffect, useRef } from "react";
+
+import dynamic from "next/dynamic";
+import { ArrowLeft, ChevronLeft, ChevronRight } from "lucide-react";
 import { useTranslations } from "next-intl";
 
 import { CitationDetails } from "@/components/chat/CitationDetails";
-import { KnowledgeHub } from "@/components/chat/KnowledgeHub";
-import { toAbsoluteBrowserHref } from "@/components/chat/chat-citations";
 import type { ChatTurn } from "@/components/chat/chat-types";
 import type { AgentRunTimelineController } from "@/components/chat/hooks/useAgentRunTimeline";
 import type { CitationPanelController } from "@/components/chat/hooks/useCitationPanel";
-import { getApiErrorMessage } from "@/lib/api/errors";
-import { copyToClipboard } from "@/lib/export-utils";
+import { SkeletonBlock } from "@/components/states/SkeletonBlock";
+import { Button } from "@/components/ui/Button";
+import { IconButton } from "@/components/ui/IconButton";
 
-/** Right-hand panel: citation details or the knowledge hub. */
-export function EvidenceAside({
-  panel,
-  agentRun,
-  selectedCitationTurn,
-  canDecideApprovals,
-  showDebugDetails,
-}: {
+const KnowledgeHub = dynamic(
+  () =>
+    import("@/components/chat/KnowledgeHub").then(
+      (module) => module.KnowledgeHub,
+    ),
+  { ssr: false, loading: () => <SkeletonBlock rows={4} /> },
+);
+
+type EvidenceAsideProps = {
   panel: CitationPanelController;
   agentRun: AgentRunTimelineController;
   selectedCitationTurn: ChatTurn | null;
   canDecideApprovals: boolean;
   showDebugDetails: boolean;
-}) {
+};
+
+/** Panel beside the answer: one opened source, or all details of the answer. */
+export function EvidenceAside(props: EvidenceAsideProps) {
+  const { isKnowledgeHubOpen, previewCitationSet } = props.panel;
+  if (!isKnowledgeHubOpen && previewCitationSet === null) return null;
+  return <OpenPanel {...props} />;
+}
+
+function OpenPanel({
+  panel,
+  agentRun,
+  selectedCitationTurn,
+  canDecideApprovals,
+  showDebugDetails,
+}: EvidenceAsideProps) {
   const tc = useTranslations("chat.page");
   const {
-    isKnowledgeHubOpen,
-    previewCitationSet,
     setIsKnowledgeHubOpen,
+    previewCitationSet,
+    previewCitationIndex,
     setPreviewCitationSet,
-    copiedCitationLinkKey,
-    setCopiedCitationLinkKey,
-    citationDownloadMutation,
-    selectedCitationDocumentCount,
+    showPreviewCitation,
     activePreviewCitation,
-    activePreviewCitationSourceHref,
-    isActivePreviewCitationSourceExternal,
     activePreviewCitationKey,
   } = panel;
+  const asideRef = useRef<HTMLElement>(null);
+  const openerRef = useRef<Element | null>(null);
+
+  // A source opened from the answer takes the focus to its name; "next" and
+  // "previous" keep it on their button.
+  useEffect(() => {
+    const aside = asideRef.current;
+    if (!aside || aside.contains(document.activeElement)) return;
+    // The body has the focus when the clicked button was replaced by a new view.
+    if (document.activeElement !== document.body) {
+      openerRef.current = document.activeElement;
+    }
+    aside
+      .querySelector<HTMLElement>("[data-panel-title]")
+      ?.focus({ preventScroll: true });
+  }, [activePreviewCitationKey]);
+
+  function close() {
+    const opener = openerRef.current;
+    setIsKnowledgeHubOpen(false);
+    setPreviewCitationSet(null);
+    if (opener instanceof HTMLElement && opener.isConnected) {
+      opener.focus({ preventScroll: true });
+    }
+  }
+
+  const count = previewCitationSet?.citations.length ?? 0;
 
   return (
     <aside
-      className={`relative flex min-h-0 flex-col overflow-hidden border-l border-[#e4e1ee] bg-[#fcf8ff] shadow-sm ${isKnowledgeHubOpen || previewCitationSet !== null ? "" : "hidden"}`}
+      ref={asideRef}
+      // Focusable by a click on its text, so that Escape works there too.
+      tabIndex={-1}
+      aria-label={
+        activePreviewCitation
+          ? tc("citationDetailsTitle")
+          : tc("knowledgeHubTitle")
+      }
+      onKeyDown={(event) => {
+        if (event.key === "Escape") close();
+      }}
+      className="border-app-border bg-app-surface fixed inset-0 z-40 flex min-h-0 flex-col overflow-hidden border-s outline-none sm:start-auto sm:w-[420px] xl:static xl:z-auto xl:w-auto"
     >
-      <div className="flex min-h-16 shrink-0 items-center justify-between border-b border-[#e4e1ee] bg-white px-6 py-3">
-        <div className="flex items-center gap-3">
-          <span className="h-2.5 w-2.5 rounded-full bg-[#3525cd] shadow-[0_0_8px_rgba(53,37,205,0.6)]" />
-          <div>
-            <h2 className="font-bold tracking-tight text-[#1b1b24]">
-              {activePreviewCitation
-                ? tc("citationDetailsTitle")
-                : tc("knowledgeHubTitle")}
-            </h2>
-            <p className="text-xs text-[#464555]">
-              {activePreviewCitation
-                ? tc("citationDetailsSubtitle")
-                : tc("knowledgeHubSubtitle")}
-            </p>
-          </div>
-        </div>
-        <button
-          type="button"
-          onClick={() => {
-            setIsKnowledgeHubOpen(false);
-            setPreviewCitationSet(null);
-          }}
-          aria-label={
-            activePreviewCitation
-              ? tc("closeCitationDetails")
-              : tc("closeKnowledgeHub")
+      <div className="flex h-14 shrink-0 items-center justify-between gap-2 px-2">
+        <Button
+          variant="ghost"
+          size="sm"
+          icon={
+            <ArrowLeft aria-hidden="true" className="h-4 w-4 rtl:rotate-180" />
           }
-          className="cursor-pointer rounded-full p-2 text-[#777587] transition-colors hover:bg-[#f0ecf9] hover:text-[#1b1b24]"
+          onClick={close}
         >
-          <span
-            className="material-symbols-outlined text-[20px]"
-            aria-hidden="true"
-          >
-            close
-          </span>
-        </button>
+          {tc("backToAnswer")}
+        </Button>
+        {count > 1 ? (
+          <div className="flex shrink-0 items-center">
+            <IconButton
+              label={tc("sourcePrevious")}
+              icon={
+                <ChevronLeft
+                  aria-hidden="true"
+                  className="h-4 w-4 rtl:rotate-180"
+                />
+              }
+              aria-disabled={previewCitationIndex === 0}
+              className="aria-disabled:opacity-40"
+              onClick={() =>
+                showPreviewCitation(Math.max(0, previewCitationIndex - 1))
+              }
+            />
+            <span
+              aria-live="polite"
+              className="text-app-ink-muted text-sm tabular-nums"
+            >
+              {tc("sourceOf", { number: previewCitationIndex + 1, count })}
+            </span>
+            <IconButton
+              label={tc("sourceNext")}
+              icon={
+                <ChevronRight
+                  aria-hidden="true"
+                  className="h-4 w-4 rtl:rotate-180"
+                />
+              }
+              aria-disabled={previewCitationIndex === count - 1}
+              className="aria-disabled:opacity-40"
+              onClick={() =>
+                showPreviewCitation(
+                  Math.min(count - 1, previewCitationIndex + 1),
+                )
+              }
+            />
+          </div>
+        ) : null}
       </div>
 
-      <div className="rudix-chat-scrollbar flex-1 overflow-y-auto">
-        {activePreviewCitation ? (
-          <CitationDetails
-            panel={panel}
-            activePreviewCitation={activePreviewCitation}
-          />
-        ) : (
+      {activePreviewCitation ? (
+        <CitationDetails
+          key={activePreviewCitationKey}
+          panel={panel}
+          citation={activePreviewCitation}
+          onOpenDetails={
+            showDebugDetails
+              ? () => {
+                  setPreviewCitationSet(null);
+                  setIsKnowledgeHubOpen(true);
+                }
+              : undefined
+          }
+        />
+      ) : (
+        <div className="rudix-chat-scrollbar flex-1 overflow-y-auto px-4 pb-6">
+          <h2
+            data-panel-title
+            tabIndex={-1}
+            className="text-app-ink mb-4 text-base font-semibold outline-none"
+          >
+            {tc("knowledgeHubTitle")}
+          </h2>
           <KnowledgeHub
             panel={panel}
             agentRun={agentRun}
@@ -96,141 +178,6 @@ export function EvidenceAside({
             canDecideApprovals={canDecideApprovals}
             showDebugDetails={showDebugDetails}
           />
-        )}
-      </div>
-
-      {activePreviewCitation ? (
-        <div className="border-t border-[#e4e1ee] bg-[#f5f2ff] p-4">
-          <div className="mb-4 grid grid-cols-3 gap-2">
-            <button
-              type="button"
-              onClick={() => {
-                if (
-                  !activePreviewCitationSourceHref ||
-                  !activePreviewCitationKey
-                ) {
-                  return;
-                }
-                void copyToClipboard(
-                  toAbsoluteBrowserHref(activePreviewCitationSourceHref),
-                ).then(() => {
-                  setCopiedCitationLinkKey(activePreviewCitationKey);
-                  window.setTimeout(() => setCopiedCitationLinkKey(null), 1800);
-                });
-              }}
-              className="flex cursor-pointer flex-col items-center justify-center gap-1 rounded-xl border border-[#c7c4d8] bg-white px-2 py-2.5 text-[11px] font-black text-[#464555] shadow-sm transition-colors hover:bg-[#f0ecf9] hover:text-[#3525cd]"
-            >
-              <span
-                className="material-symbols-outlined text-[18px]"
-                aria-hidden="true"
-              >
-                link
-              </span>
-              {copiedCitationLinkKey === activePreviewCitationKey
-                ? tc("citationCopiedLink")
-                : tc("citationCopyLink")}
-            </button>
-
-            {isActivePreviewCitationSourceExternal ? (
-              <a
-                href={activePreviewCitationSourceHref ?? "#"}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="flex flex-col items-center justify-center gap-1 rounded-xl border border-[#c7c4d8] bg-white px-2 py-2.5 text-[11px] font-black text-[#464555] shadow-sm transition-colors hover:bg-[#f0ecf9] hover:text-[#3525cd]"
-              >
-                <span
-                  className="material-symbols-outlined text-[18px]"
-                  aria-hidden="true"
-                >
-                  open_in_new
-                </span>
-                {tc("citationOpenSource")}
-              </a>
-            ) : (
-              <Link
-                href={activePreviewCitationSourceHref ?? "#"}
-                className="flex flex-col items-center justify-center gap-1 rounded-xl border border-[#c7c4d8] bg-white px-2 py-2.5 text-[11px] font-black text-[#464555] shadow-sm transition-colors hover:bg-[#f0ecf9] hover:text-[#3525cd]"
-              >
-                <span
-                  className="material-symbols-outlined text-[18px]"
-                  aria-hidden="true"
-                >
-                  open_in_new
-                </span>
-                {tc("citationOpenSource")}
-              </Link>
-            )}
-
-            <button
-              type="button"
-              disabled={citationDownloadMutation.isPending}
-              onClick={() => {
-                citationDownloadMutation.mutate(activePreviewCitation);
-              }}
-              className="flex cursor-pointer flex-col items-center justify-center gap-1 rounded-xl border border-[#c7c4d8] bg-white px-2 py-2.5 text-[11px] font-black text-[#464555] shadow-sm transition-colors hover:bg-[#f0ecf9] hover:text-[#3525cd] disabled:cursor-not-allowed disabled:opacity-60"
-            >
-              <span
-                className="material-symbols-outlined text-[18px]"
-                aria-hidden="true"
-              >
-                download
-              </span>
-              {citationDownloadMutation.isPending
-                ? tc("citationDownloading")
-                : tc("citationDownload")}
-            </button>
-          </div>
-          {citationDownloadMutation.isError ? (
-            <p className="mb-3 rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-xs text-rose-800">
-              {getApiErrorMessage(citationDownloadMutation.error)}
-            </p>
-          ) : null}
-          <button
-            type="button"
-            onClick={() => {
-              setPreviewCitationSet(null);
-              setIsKnowledgeHubOpen(true);
-            }}
-            className="flex w-full cursor-pointer items-center justify-center gap-2 rounded-2xl bg-[#3525cd] px-4 py-3 text-sm font-black text-white shadow-sm transition-colors hover:bg-[#2b1fa6]"
-          >
-            <span
-              className="material-symbols-outlined text-[18px]"
-              aria-hidden="true"
-            >
-              insights
-            </span>
-            {tc("citationReadCollectionInsights")}
-          </button>
-        </div>
-      ) : (
-        <div className="border-t border-[#e4e1ee] bg-white p-4">
-          <div className="grid grid-cols-2 gap-3">
-            <div className="rounded-lg border border-[#c7c4d8] bg-[#f0ecf9] p-2">
-              <p className="mb-1 text-[9px] font-bold tracking-wider text-[#464555] uppercase">
-                {tc("confidenceMetric")}
-              </p>
-              <p className="text-lg font-semibold text-[#3525cd]">
-                {selectedCitationTurn
-                  ? selectedCitationTurn.response.confidence_category === "high"
-                    ? tc("confidenceHigh")
-                    : selectedCitationTurn.response.confidence_category ===
-                        "medium"
-                      ? tc("confidenceMedium")
-                      : tc("confidenceLow")
-                  : "—"}
-              </p>
-            </div>
-            <div className="rounded-lg border border-[#c7c4d8] bg-[#f0ecf9] p-2">
-              <p className="mb-1 text-[9px] font-bold tracking-wider text-[#464555] uppercase">
-                {tc("sourcesMetric")}
-              </p>
-              <p className="text-lg font-semibold text-[#3525cd]">
-                {selectedCitationDocumentCount > 0
-                  ? String(selectedCitationDocumentCount).padStart(2, "0")
-                  : "—"}
-              </p>
-            </div>
-          </div>
         </div>
       )}
     </aside>

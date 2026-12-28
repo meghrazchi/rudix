@@ -281,6 +281,7 @@ class SourceScopeService:
                 organization_id=organization_id,
                 user_id=user_id,
                 user_roles=user_roles,
+                with_allow_rules=True,
             )
             if collection is not None:
                 accessible.append(collection.id)

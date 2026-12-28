@@ -22,6 +22,10 @@ cp "$repo_root"/infra/rabbitmq/* "$tmp_dir/infra/rabbitmq/"
 # (deploy_compose_remote.sh copies them there).
 mkdir -p "$tmp_dir/deploy/compose/rabbitmq"
 cp "$repo_root"/infra/rabbitmq/* "$tmp_dir/deploy/compose/rabbitmq/"
+# SeaweedFS mounts its scripts from ./seaweedfs (staging, production) or infra/seaweedfs.
+mkdir -p "$tmp_dir/deploy/compose/seaweedfs" "$tmp_dir/infra/seaweedfs"
+cp "$repo_root"/infra/seaweedfs/* "$tmp_dir/deploy/compose/seaweedfs/"
+cp "$repo_root"/infra/seaweedfs/* "$tmp_dir/infra/seaweedfs/"
 # The edge proxy mounts its Caddyfile and snippets from ./edge (R08-01).
 mkdir -p "$tmp_dir/deploy/compose/edge"
 cp "$repo_root"/deploy/compose/edge/* "$tmp_dir/deploy/compose/edge/"
@@ -37,17 +41,36 @@ POSTGRES_DB=placeholder
 RABBITMQ_DEFAULT_USER=placeholder
 RABBITMQ_DEFAULT_PASS=placeholder
 REDIS_PASSWORD=placeholder
-MINIO_ROOT_USER=placeholder
-MINIO_ROOT_PASSWORD=placeholder
-MINIO_BUCKET=placeholder
 NEO4J_USERNAME=placeholder
 NEO4J_PASSWORD=placeholder
 EOF
 }
 
-placeholder_env > "$tmp_dir/.env"
-placeholder_env > "$tmp_dir/deploy/compose/.env"
-placeholder_env > "$tmp_dir/.env.ci.integration"
+# storage_env <prefix> <value>: the object storage settings of an env file.
+storage_env() {
+  for name in ROOT_USER ROOT_PASSWORD ACCESS_KEY SECRET_KEY BUCKET; do
+    echo "$1_$name=$2"
+  done
+}
+
+# write_env_files <new|old|both|empty>: which names of the object storage settings the env
+# files hold. Up to 1.9 they were MINIO_*, and MINIO_ENDPOINT named the MinIO service.
+write_env_files() {
+  {
+    placeholder_env
+    case "$1" in
+      new) storage_env OBJECT_STORAGE placeholder ;;
+      old) storage_env MINIO placeholder ;;
+      both) storage_env OBJECT_STORAGE placeholder && storage_env MINIO outdated ;;
+      empty) storage_env OBJECT_STORAGE "" && storage_env MINIO placeholder ;;
+    esac
+    [ "$1" = new ] || echo "MINIO_ENDPOINT=http://minio:9000"
+  } > "$tmp_dir/.env"
+  cp "$tmp_dir/.env" "$tmp_dir/deploy/compose/.env"
+  cp "$tmp_dir/.env" "$tmp_dir/.env.ci.integration"
+}
+
+write_env_files new
 
 export RUDIX_API_IMAGE=registry.invalid/rudix/api:check
 export RUDIX_WORKER_IMAGE=registry.invalid/rudix/worker:check
@@ -173,7 +196,7 @@ runner = services.get("backup-runner", {})
 environment = runner.get("environment") or {}
 if environment.get("BACKUP_ENCRYPTION_KEY_FILE") != "/run/secrets/rudix-backup.key":
     problems.append("backup-runner must read BACKUP_ENCRYPTION_KEY_FILE from the key mount")
-for name in ("QDRANT_URL", "MINIO_ENDPOINT", "DATABASE_URL", "ENVIRONMENT"):
+for name in ("QDRANT_URL", "OBJECT_STORAGE_ENDPOINT", "DATABASE_URL", "ENVIRONMENT"):
     if name not in environment:
         problems.append(f"backup-runner must inherit the worker environment ({name})")
 keys = [v for v in runner.get("volumes", []) if v.get("target") == "/run/secrets/rudix-backup.key"]
@@ -191,6 +214,65 @@ PY
     echo "ok      $env_name: backup profile (dump + runner, key file mount)"
   else
     echo "FAILED  $env_name: backup profile" >&2
+    failures=$((failures + 1))
+  fi
+done
+
+# ADR 0003: an env file with the names up to 1.9 gives every service the same object storage
+# settings as one with the new names, and always the address of the bundled SeaweedFS.
+for file in docker-compose.yml deploy/compose/docker-compose.staging.yml \
+  deploy/compose/docker-compose.production.yml; do
+  for names in new old both empty; do
+    write_env_files "$names"
+    # shellcheck disable=SC2086
+    (cd "$tmp_dir" && docker compose -f "$file" $all_profiles config --format json) \
+      > "$tmp_dir/storage-$names.json" || echo '{"services": {}}' > "$tmp_dir/storage-$names.json"
+  done
+  if python3 - "$tmp_dir" <<'PY'
+import json
+import sys
+
+NAMES = ("ROOT_USER", "ROOT_PASSWORD", "ACCESS_KEY", "SECRET_KEY", "BUCKET")
+BUNDLED = "http://seaweedfs:8333"
+
+
+def storage(names):
+    with open(f"{sys.argv[1]}/storage-{names}.json", encoding="utf-8") as handle:
+        services = json.load(handle)["services"]
+    result = {}
+    for service, definition in services.items():
+        if service == "frontend":
+            continue  # gets the whole env file but never talks to the storage
+        env = definition.get("environment") or {}
+        # As the application and the SeaweedFS scripts read it: new name, then the old one.
+        found = {n: env.get(f"OBJECT_STORAGE_{n}") or env.get(f"MINIO_{n}") for n in NAMES}
+        found |= {k: v for k, v in env.items() if k.startswith("DOCPROC_S3_")}
+        for key in ("OBJECT_STORAGE_ENDPOINT", "MINIO_ENDPOINT"):
+            # The storage containers get the plain setting: empty means the bundled store.
+            found[key] = env.get(key) or (None if service.startswith("seaweedfs") else BUNDLED)
+        result[service] = found
+    return result
+
+
+expected = storage("new")
+problems = [] if expected else ["the file does not parse"]
+for service, found in expected.items():
+    uses_storage = found["BUCKET"] and not service.startswith("seaweedfs")
+    if uses_storage and found["OBJECT_STORAGE_ENDPOINT"] != BUNDLED:
+        problems.append(f"{service} does not use the bundled storage")
+for names in ("old", "both", "empty"):
+    actual = storage(names)
+    for service in expected:
+        if actual.get(service) != expected[service]:
+            problems.append(f"{service} differs with an env file of kind {names!r}")
+for problem in problems:
+    print(f"  {problem}", file=sys.stderr)
+sys.exit(1 if problems else 0)
+PY
+  then
+    echo "ok      $file: old and new names of the storage settings"
+  else
+    echo "FAILED  $file: old and new names of the storage settings" >&2
     failures=$((failures + 1))
   fi
 done

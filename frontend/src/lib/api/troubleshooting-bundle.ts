@@ -70,14 +70,6 @@ export type TroubleshootingBundleResponse = {
 
 // ── API functions ──────────────────────────────────────────────────────────────
 
-export const SOURCE_TYPE_LABELS: Record<BundleSourceType, string> = {
-  chat_message: "Chat Message",
-  document: "Document",
-  connector_sync: "Connector Sync Run",
-  evaluation_run: "Evaluation Run",
-  failed_job: "Failed Job",
-};
-
 export const DEFAULT_REDACTION_CONFIG: BundleRedactionConfig = {
   redact_prompts: true,
   redact_snippets: true,

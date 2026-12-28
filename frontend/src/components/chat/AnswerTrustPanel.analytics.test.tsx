@@ -10,7 +10,7 @@
  */
 
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { render, screen, fireEvent } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 
 import { AnswerTrustPanel } from "@/components/chat/AnswerTrustPanel";
 import { trackFeatureEvent } from "@/lib/analytics";
@@ -236,12 +236,17 @@ function renderPanel(
     debug: baseDebug,
     trustMetadata: baseTrustMetadata,
     onOpenCitation: vi.fn(),
+    showInterpretationDetails: true,
     ...overrides,
   };
-  return render(<AnswerTrustPanel {...props} />);
+  const view = render(<AnswerTrustPanel {...props} />);
+  // The sections are part of the technical view, which only admins can open.
+  const expert = screen.queryByRole("tab", { name: "Technical" });
+  if (expert) fireEvent.click(expert);
+  return view;
 }
 
-describe("AnswerTrustPanel analytics — F317", () => {
+describe("AnswerTrustPanel analytics - F317", () => {
   beforeEach(() => {
     vi.clearAllMocks();
   });
@@ -316,7 +321,7 @@ describe("AnswerTrustPanel analytics — F317", () => {
     });
     mockTrack.mockClear();
     const warningText = screen.getByText(
-      /Low confidence — validate this answer/i,
+      /Low confidence - validate this answer/i,
     );
     if (warningText) {
       fireEvent.click(warningText);

@@ -130,6 +130,7 @@ async def complete_run(rt: AgentRuntime, ctx: ToolLoopContext) -> AgentRuntimeRe
         reason=grounding.get("reason"),
         citation_count=len(final.output.get("citations", [])),
         invalid_citation_count=grounding.get("invalid_citation_count", 0),
+        verification_degraded=grounding.get("verification_degraded"),
         evidence_chunks=len(ctx.evidence.chunks),
         budget_reached=context.budget_reached,
         total_tokens=final.total_tokens,

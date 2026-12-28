@@ -116,6 +116,7 @@
           "agreement_level": "conflicting",
           "conflict_count": 1,
           "conflict_summary": "Two documents disagree on the number of annual leave days.",
+          "conflict_summary_code": "sources_disagree",
           "conflicting_document_ids": [
             "<doc:a>",
             "<doc:b>"
@@ -137,6 +138,7 @@
           "extraction_warning_count": 0,
           "processing_warning_count": 0,
           "table_low_confidence_count": 0,
+          "warning_items": [],
           "warning_reasons": []
         },
         "freshness": {
@@ -148,6 +150,7 @@
           "stale_count": 0,
           "unreviewed_count": 0,
           "warning": false,
+          "warning_items": [],
           "warning_reason": null,
           "warning_reasons": []
         },
@@ -277,6 +280,7 @@
           "retrieval_profile_name": null,
           "retrieval_profile_scope": "all documents",
           "retrieval_profile_source": "system_default",
+          "retrieved_document_count": 2,
           "search_mode": "vector",
           "selected_count": 2,
           "source_scope_label": null,
@@ -292,6 +296,18 @@
           "override_source": null
         },
         "schema_version": "1",
+        "sentence_sources": {
+          "length": 46,
+          "ranges": [
+            {
+              "chunk_ids": [
+                "<chunk:a>"
+              ],
+              "end": 46,
+              "start": 0
+            }
+          ]
+        },
         "stage_degradations": [],
         "stage_skips": [
           {
@@ -542,7 +558,8 @@
         "citations",
         "confidence_category",
         "confidence_score",
-        "not_found"
+        "not_found",
+        "sentence_sources"
       ]
     },
     {
@@ -573,7 +590,7 @@
     },
     {
       "kind": "answer",
-      "prompt_sha256": "e57da7d47954d78764ff68d4598d4d31920c8aa1d503fbdd8f0d3098324efbee"
+      "prompt_sha256": "880b7330a714d74614229584e2afea2a82167d1ce7d1e54ca21862d40249726c"
     }
   ],
   "questions_quota_delta": 1,
@@ -675,6 +692,7 @@
       }
     ],
     "conflict_summary": "Two documents disagree on the number of annual leave days.",
+    "conflict_summary_code": "sources_disagree",
     "conflicting_document_ids": [
       "<doc:a>",
       "<doc:b>"
@@ -773,6 +791,7 @@
       "retrieval_profile_name": null,
       "retrieval_profile_scope": "all documents",
       "retrieval_profile_source": "system_default",
+      "retrieved_document_count": 2,
       "rewritten_query": null,
       "search_mode": "vector",
       "selected_count": 2,
@@ -799,7 +818,17 @@
       "<doc:a>",
       "<doc:b>"
     ],
+    "sentence_sources": [
+      {
+        "citation_numbers": [
+          1
+        ],
+        "end": 46,
+        "start": 0
+      }
+    ],
     "source_freshness_warning": false,
+    "source_freshness_warning_code": null,
     "source_freshness_warning_reason": null,
     "verification_failed": false
   },

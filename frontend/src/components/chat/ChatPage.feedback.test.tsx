@@ -317,7 +317,7 @@ describe("ChatPage feedback", () => {
       ).getByRole("button", { name: /All documents/i }),
     );
     await userEvent.type(
-      screen.getByPlaceholderText("Type a message or use '/' for commands..."),
+      screen.getByPlaceholderText("Ask about your documents and sources"),
       "When is the policy active?",
     );
     await userEvent.click(
@@ -357,7 +357,9 @@ describe("ChatPage feedback", () => {
 
     await submitQuestion();
 
-    expect(screen.getByText("General product guidance")).toBeInTheDocument();
+    expect(
+      screen.getByText("General help about Rudix, not from your files"),
+    ).toBeInTheDocument();
   });
 
   it("thumbs-up calls submitMessageFeedback with rating=up", async () => {

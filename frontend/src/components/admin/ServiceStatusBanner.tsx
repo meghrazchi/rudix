@@ -1,20 +1,23 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
+import { useTranslations } from "next-intl";
 
 import { getStatusBanner } from "@/lib/api/incidents";
 import { queryKeys } from "@/lib/api/query";
 import { useRealtimeAwareInterval } from "@/lib/realtime/polling";
 import { useAuthSession } from "@/lib/use-auth-session";
 
-const SEVERITY_COLORS: Record<string, string> = {
-  critical: "bg-rose-600 text-white",
-  high: "bg-orange-500 text-white",
-  medium: "bg-amber-500 text-white",
-  low: "bg-sky-500 text-white",
+/** Soft backgrounds with normal text; the word before it says what it is. */
+const SEVERITY_CLASS: Record<string, string> = {
+  critical: "bg-app-danger-soft",
+  high: "bg-app-warning-soft",
+  medium: "bg-app-warning-soft",
+  low: "bg-app-subtle",
 };
 
 export function ServiceStatusBanner() {
+  const t = useTranslations("appShell.serviceStatus");
   const { state } = useAuthSession();
   const isAuthenticated = state.status === "authenticated";
 
@@ -37,26 +40,17 @@ export function ServiceStatusBanner() {
   const isMaintenance = banner.has_active_maintenance;
   const severity = banner.highest_severity ?? "medium";
   const colorClass = isMaintenance
-    ? "bg-slate-700 text-white"
-    : (SEVERITY_COLORS[severity] ?? SEVERITY_COLORS.medium);
-
-  const label = isMaintenance ? "Maintenance" : "Incident";
-  const message =
-    banner.banner_message ??
-    (isMaintenance
-      ? "Scheduled maintenance is in progress."
-      : "We are investigating a service issue.");
+    ? "bg-app-subtle"
+    : (SEVERITY_CLASS[severity] ?? SEVERITY_CLASS.medium);
+  const kind = isMaintenance ? "maintenance" : "incident";
 
   return (
     <div
       role="status"
-      aria-live="polite"
-      className={`flex items-center justify-center gap-2 px-4 py-2 text-xs font-semibold ${colorClass}`}
+      className={`text-app-ink border-app-border flex flex-wrap items-center justify-center gap-x-2 border-b px-4 py-2 text-sm ${colorClass}`}
     >
-      <span className="rounded bg-white/20 px-1.5 py-0.5 text-[10px] font-bold tracking-wide uppercase">
-        {label}
-      </span>
-      <span>{message}</span>
+      <span className="font-semibold">{t(kind)}</span>
+      <span>{banner.banner_message ?? t(`${kind}Text`)}</span>
     </div>
   );
 }

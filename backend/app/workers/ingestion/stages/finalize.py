@@ -11,10 +11,14 @@ from __future__ import annotations
 
 from decimal import Decimal
 from typing import Any
+from uuid import UUID
 
 from sqlalchemy import select
 
+from app.application.ai_security.rescan import settle_ingestion
+from app.application.automations.waking import DOCUMENTS, request_wake
 from app.core.logging import get_logger
+from app.domains.documents.services.version_service import record_version_indexed
 from app.models.document import Document
 from app.models.enums import DocumentStatus
 from app.workers.ingestion.context import StageContext
@@ -50,7 +54,7 @@ async def _write_document_state(ctx: StageContext, session: Any, embed: dict[str
         embedding_vector_dimension=embed.get("vector_dimension"),
     )
     chunk = ctx.metrics[StageName.chunk]
-    return await repository.update_document_status(
+    updated = await repository.update_document_status(
         session,
         document_id=ctx.document_id,
         status=DocumentStatus.indexed.value,
@@ -62,6 +66,22 @@ async def _write_document_state(ctx: StageContext, session: Any, embed: dict[str
         chunking_config_snapshot=chunking_snapshot(ctx, embed),
         clear_processing_claim=True,
     )
+    if updated is not None:
+        await settle_ingestion(
+            session,
+            organization_id=UUID(ctx.organization_id),
+            document_id=ctx.document_id,
+            scanned=ctx.metrics.get(StageName.dlp, {}),
+        )
+        await record_version_indexed(
+            session,
+            document=updated,
+            chunk_count=updated.chunk_count,
+            embedding_model=embed.get("model_name"),
+            embedding_vector_dimension=embed.get("vector_dimension"),
+            index_version=embed.get("index_version"),
+        )
+    return updated
 
 
 async def _record_usage(ctx: StageContext, session: Any, document: Any, embed: dict) -> None:
@@ -113,6 +133,10 @@ async def run(ctx: StageContext) -> StageOutcome:
                 await _record_usage(ctx, session, document, embed)
             if updated is not None:
                 await ctx.store.mark_completed(StageName.finalize, metrics=metrics, session=session)
+            if transitioned:
+                await request_wake(
+                    session, organization_id=UUID(ctx.organization_id), reason=DOCUMENTS
+                )
             await session.commit()
         except Exception:
             await session.rollback()

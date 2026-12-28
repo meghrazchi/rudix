@@ -13,7 +13,8 @@ type Anchor = { height: number; top: number; firstTurnId: string | null };
  *    user sends a question;
  *  - follow new content (streamed text, a finished turn) only while the user
  *    is at the bottom, so reading older turns is never interrupted;
- *  - when an older page is prepended, keep the visible content in place.
+ *  - when an older page is prepended, keep the visible content in place;
+ *  - when the source panel opens, keep the clicked source in place.
  */
 export function useThreadScroll({
   containerRef,
@@ -23,6 +24,7 @@ export function useThreadScroll({
   pendingQuestion,
   canLoadOlder,
   loadOlder,
+  isPanelOpen = false,
 }: {
   containerRef: RefObject<HTMLDivElement | null>;
   activeSessionId: string | null;
@@ -31,9 +33,12 @@ export function useThreadScroll({
   pendingQuestion: string | null;
   canLoadOlder: boolean;
   loadOlder: () => Promise<boolean>;
+  /** The source panel takes width from the thread, so its text wraps again. */
+  isPanelOpen?: boolean;
 }) {
   const atBottomRef = useRef(true);
   const anchorRef = useRef<Anchor | null>(null);
+  const heldRef = useRef<{ element: Element; top: number } | null>(null);
   const scrollToEndRef = useRef<(() => void) | null>(null);
   const latestRef = useRef({ canLoadOlder, loadOlder, firstTurnId });
   useLayoutEffect(() => {
@@ -78,6 +83,25 @@ export function useThreadScroll({
     }
   }, [containerRef, loadOlderAnchored]);
 
+  /** Call before the panel opens: `element` stays where the reader sees it. */
+  const holdInPlace = useCallback(
+    (element: Element | null) => {
+      heldRef.current =
+        element && !isPanelOpen
+          ? { element, top: element.getBoundingClientRect().top }
+          : null;
+    },
+    [isPanelOpen],
+  );
+
+  useLayoutEffect(() => {
+    const el = containerRef.current;
+    const held = heldRef.current;
+    heldRef.current = null;
+    if (!el || !held) return;
+    el.scrollTop += held.element.getBoundingClientRect().top - held.top;
+  }, [containerRef, isPanelOpen]);
+
   const registerScrollToEnd = useCallback((scrollToEnd: () => void) => {
     scrollToEndRef.current = scrollToEnd;
     return () => {
@@ -112,6 +136,7 @@ export function useThreadScroll({
     onScroll,
     followIfAtBottom,
     loadOlderAnchored,
+    holdInPlace,
     registerScrollToEnd,
     isAtBottom: () => atBottomRef.current,
   };

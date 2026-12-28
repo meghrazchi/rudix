@@ -2,6 +2,8 @@ import os
 from typing import Any
 from uuid import uuid4
 
+import pytest
+
 # Ensure strict settings can be loaded when app imports in tests.
 os.environ.setdefault("ENVIRONMENT", "test")
 os.environ.setdefault("API_BASE_URL", "http://localhost:8000")
@@ -11,16 +13,17 @@ os.environ.setdefault(
 )
 os.environ.setdefault("QDRANT_URL", "http://localhost:6333")
 os.environ.setdefault("QDRANT_COLLECTION", "documents")
-os.environ.setdefault("MINIO_ENDPOINT", "http://localhost:9000")
-os.environ.setdefault("MINIO_ACCESS_KEY", "minioadmin")
-os.environ.setdefault("MINIO_SECRET_KEY", "minioadmin")
-os.environ.setdefault("MINIO_BUCKET", "documents")
+os.environ.setdefault("OBJECT_STORAGE_ENDPOINT", "http://localhost:9000")
+os.environ.setdefault("OBJECT_STORAGE_ACCESS_KEY", "storageadmin")
+os.environ.setdefault("OBJECT_STORAGE_SECRET_KEY", "storageadmin")
+os.environ.setdefault("OBJECT_STORAGE_BUCKET", "documents")
 os.environ.setdefault("RABBITMQ_URL", "amqp://guest:guest@localhost:5672//")
 os.environ.setdefault("REDIS_URL", "redis://localhost:6379/0")
 os.environ.setdefault("OPENAI_API_KEY", "sk-test")
 os.environ.setdefault("AUTH_PROVIDER", "app")
 os.environ.setdefault("APP_AUTH_SECRET", "test-secret")
 
+from app.application.ai_security import gate
 from app.auth.models import AuthenticatedPrincipal
 from app.core.config import MCPExternalServerSettings
 from app.domains.agents.schemas import ToolCall, ToolErrorCode, ToolSurface
@@ -31,6 +34,13 @@ from app.domains.agents.services.external_mcp import (
     ExternalMCPProtocolError,
     ExternalMCPToolManager,
 )
+
+
+@pytest.fixture(autouse=True)
+def _outbound_guard_is_off(monkeypatch: pytest.MonkeyPatch) -> None:
+    """No database here. A flag that cannot be read stops calls to an external server
+    (R19-07), so say that this organization has the guard switched off."""
+    monkeypatch.setattr(gate.inline_guard, "remembered", lambda _: False)
 
 
 async def test_external_mcp_manager_registers_allowlisted_tool() -> None:

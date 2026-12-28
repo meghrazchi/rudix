@@ -1,0 +1,35 @@
+# promtool unit tests (R17-12). CI runs them in the deploy-config job:
+#   promtool test rules infra/observability/prometheus/tests/*.yml
+# They are not run on a development machine.
+rule_files:
+- ../rules/portability.yml
+evaluation_interval: 1m
+tests:
+- name: completed jobs raise nothing
+  interval: 1m
+  input_series:
+  - series: rudix_portability_jobs_total{kind="export", outcome="completed"}
+    values: 0+1x40
+  - series: rudix_portability_jobs_total{kind="export", outcome="failed"}
+    values: 0x40
+  alert_rule_test:
+  - eval_time: 30m
+    alertname: RudixPortabilityJobsFailing
+    exp_alerts: []
+- name: a failed import apply fires the alert
+  interval: 1m
+  input_series:
+  - series: rudix_portability_jobs_total{kind="import_apply", outcome="failed"}
+    values: 0x10 1x30
+  alert_rule_test:
+  - eval_time: 15m
+    alertname: RudixPortabilityJobsFailing
+    exp_alerts:
+    - exp_labels:
+        severity: warning
+        service: portability
+        kind: import_apply
+      exp_annotations:
+        summary: Organization import_apply jobs failed in the last 30 minutes
+        description: 'At least one import_apply run ended failed. A failed import leaves its organization in import_failed until it is resumed or rolled back. Read the safe error code with `python scripts/org_import.py status` (imports) or the job list (exports). See docs/38_ORGANIZATION_EXPORT_IMPORT.md.'
+        runbook: docs/38_ORGANIZATION_EXPORT_IMPORT.md#troubleshooting

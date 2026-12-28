@@ -1,9 +1,11 @@
 "use client";
 
-import { CreditCard } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
+import { Section } from "@/components/admin/insights/Section";
+import { Button } from "@/components/ui/Button";
+import { SectionState } from "@/components/ui/SectionState";
 import { getApiErrorMessage } from "@/lib/api/errors";
 import {
   type BillingCatalogPlan,
@@ -144,96 +146,76 @@ export function PaymentsSection({ canManage }: { canManage: boolean }) {
     }
   };
 
+  const message =
+    checkoutReturn === "cancel"
+      ? t("checkoutCancelled")
+      : pollDeadline !== null
+        ? t("checkoutPending")
+        : pollOutcome === "confirmed"
+          ? t("checkoutConfirmed")
+          : pollOutcome === "pending"
+            ? t("checkoutStillPending")
+            : null;
+
   return (
-    <section
-      className="space-y-4 rounded-2xl border border-[#c7c4d8] bg-white p-6 shadow-sm"
-      aria-label={t("title")}
-    >
-      <div className="flex items-center gap-3">
-        <CreditCard size={20} className="text-[#3525cd]" aria-hidden="true" />
-        <h2 className="text-lg font-semibold text-[#1b1b24]">{t("title")}</h2>
-      </div>
-      <p className="text-sm text-[#5c5871]">{t("subtitle")}</p>
-
-      {checkoutReturn === "cancel" && (
-        <p role="status" className="text-sm text-[#5c5871]">
-          {t("checkoutCancelled")}
-        </p>
-      )}
-      {pollDeadline !== null && (
-        <p role="status" className="text-sm text-[#5c5871]">
-          {t("checkoutPending")}
-        </p>
-      )}
-      {pollOutcome && (
-        <p role="status" className="text-sm font-semibold text-[#1b1b24]">
-          {pollOutcome === "confirmed"
-            ? t("checkoutConfirmed")
-            : t("checkoutStillPending")}
-        </p>
-      )}
-      {notice && (
-        <p role="alert" className="text-sm text-red-700">
-          {notice}
-        </p>
-      )}
-
-      {subscription && live && (
-        <SubscriptionStatusBanner
-          subscription={subscription}
-          canManage={canManage}
-          onResume={() => resume.mutate()}
-          resuming={resume.isPending}
-        />
-      )}
-
-      {plansQuery.isLoading ? (
-        <p className="text-sm text-[#5c5871]">{t("loading")}</p>
-      ) : plansQuery.isError ? (
-        <p role="alert" className="text-sm text-red-700">
-          {getApiErrorMessage(plansQuery.error)}
-        </p>
-      ) : (
-        <PlanPicker
-          plans={plansQuery.data?.plans ?? []}
-          interval={interval}
-          onIntervalChange={setBillingInterval}
-          currentPlanKey={live ? subscription.plan_key : null}
-          currentInterval={live ? subscription.interval : null}
-          hasSubscription={live}
-          canManage={canManage}
-          busyPlanKey={
-            checkout.isPending ? (checkout.variables?.plan_key ?? null) : null
-          }
-          onSelect={onSelect}
-        />
-      )}
-
-      {canManage && live && (
-        <div className="flex flex-wrap items-center gap-4">
-          <button
-            type="button"
-            onClick={() => {
-              setNotice(null);
-              portal.mutate();
-            }}
-            disabled={portal.isPending}
-            className="text-sm font-semibold text-[#3525cd] hover:underline disabled:opacity-60"
-          >
-            {portal.isPending ? t("portalOpening") : t("managePortal")}
-          </button>
-          {!subscription.cancel_at_period_end && (
-            <button
-              type="button"
-              onClick={() => setCanceling(true)}
-              className="text-sm font-semibold text-red-700 hover:underline"
+    <Section title={t("title")} description={t("subtitle")}>
+      <div className="space-y-4">
+        {message ? (
+          <p role="status" className="text-app-ink text-sm">
+            {message}
+          </p>
+        ) : null}
+        {notice ? (
+          <p role="alert" className="text-app-danger text-sm">
+            {notice}
+          </p>
+        ) : null}
+        {subscription && live ? (
+          <SubscriptionStatusBanner
+            subscription={subscription}
+            canManage={canManage}
+            onResume={() => resume.mutate()}
+            resuming={resume.isPending}
+          />
+        ) : null}
+        <SectionState
+          isLoading={plansQuery.isLoading}
+          error={plansQuery.error}
+          onRetry={() => void plansQuery.refetch()}
+        >
+          <PlanPicker
+            plans={plansQuery.data?.plans ?? []}
+            interval={interval}
+            onIntervalChange={setBillingInterval}
+            currentPlanKey={live ? subscription.plan_key : null}
+            currentInterval={live ? subscription.interval : null}
+            hasSubscription={live}
+            canManage={canManage}
+            busyPlanKey={
+              checkout.isPending ? (checkout.variables?.plan_key ?? null) : null
+            }
+            onSelect={onSelect}
+          />
+        </SectionState>
+        {canManage && live ? (
+          <div className="flex flex-wrap gap-2">
+            <Button
+              loading={portal.isPending}
+              onClick={() => {
+                setNotice(null);
+                portal.mutate();
+              }}
             >
-              {t("cancel")}
-            </button>
-          )}
-        </div>
-      )}
-
+              {t("managePortal")}
+            </Button>
+            {subscription.cancel_at_period_end ? null : (
+              <Button variant="ghost" onClick={() => setCanceling(true)}>
+                {t("cancel")}
+              </Button>
+            )}
+          </div>
+        ) : null}
+      </div>
       {changing && (
         <ChangePlanDialog
           plan={changing}
@@ -255,6 +237,6 @@ export function PaymentsSection({ canManage }: { canManage: boolean }) {
           }}
         />
       )}
-    </section>
+    </Section>
   );
 }

@@ -2,7 +2,6 @@ import { screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { BillingDialogFrame } from "@/components/settings/billing/BillingDialogFrame";
 import { CancelSubscriptionDialog } from "@/components/settings/billing/CancelSubscriptionDialog";
 import { ChangePlanDialog } from "@/components/settings/billing/ChangePlanDialog";
 import { PaymentsSection } from "@/components/settings/billing/PaymentsSection";
@@ -81,10 +80,10 @@ beforeEach(() => {
 });
 
 describe("PaymentsSection plan list and actions", () => {
-  it("shows the plan loading line", async () => {
+  it("shows that the plans are loading", async () => {
     mockApi.getBillingPlans.mockReturnValue(new Promise(() => {}));
     render(<PaymentsSection canManage />);
-    expect(await screen.findByText("Loading plans…")).toBeInTheDocument();
+    expect(await screen.findByRole("status")).toBeInTheDocument();
   });
 
   it("shows a plan list failure", async () => {
@@ -99,9 +98,9 @@ describe("PaymentsSection plan list and actions", () => {
     await userEvent.click(
       await screen.findByRole("button", { name: "Subscribe" }),
     );
-    expect(
-      await screen.findByRole("button", { name: "Opening secure checkout…" }),
-    ).toBeDisabled();
+    const busy = await screen.findByRole("button", { name: "Subscribe" });
+    await waitFor(() => expect(busy).toHaveAttribute("aria-busy", "true"));
+    expect(busy).toBeDisabled();
     expect(mockApi.createCheckoutSession).toHaveBeenCalledWith(
       { plan_key: "team", interval: "month" },
       expect.stringMatching(/^ui-/),
@@ -153,10 +152,7 @@ describe("PlanPicker", () => {
     expect(
       screen.queryByRole("button", { name: "Subscribe" }),
     ).not.toBeInTheDocument();
-    expect(screen.getByRole("radio", { name: "Yearly" })).toHaveAttribute(
-      "aria-checked",
-      "true",
-    );
+    expect(screen.getByRole("radio", { name: "Yearly" })).toBeChecked();
     await userEvent.click(screen.getByRole("radio", { name: "Monthly" }));
     expect(onIntervalChange).toHaveBeenCalledWith("month");
   });
@@ -198,7 +194,27 @@ describe("SubscriptionStatusBanner", () => {
         resuming
       />,
     );
-    expect(screen.getByRole("button", { name: "Resuming…" })).toBeDisabled();
+    expect(
+      screen.getByRole("button", { name: "Resume subscription" }),
+    ).toHaveAttribute("aria-busy", "true");
+  });
+
+  it("names no date when the end of the period is not known", () => {
+    render(
+      <SubscriptionStatusBanner
+        subscription={subscription({
+          cancel_at_period_end: true,
+          current_period_end: null,
+        })}
+        canManage={false}
+        onResume={vi.fn()}
+        resuming={false}
+      />,
+    );
+    expect(
+      screen.getByText("Your subscription ends with this billing period"),
+    ).toBeInTheDocument();
+    expect(screen.queryByRole("button")).not.toBeInTheDocument();
   });
 
   it("renders nothing for a healthy subscription", () => {
@@ -215,19 +231,6 @@ describe("SubscriptionStatusBanner", () => {
 });
 
 describe("billing dialogs", () => {
-  it("closes on the backdrop but not inside the dialog", async () => {
-    const onClose = vi.fn();
-    render(
-      <BillingDialogFrame title="Frame" onClose={onClose}>
-        <p>Inside</p>
-      </BillingDialogFrame>,
-    );
-    await userEvent.click(screen.getByText("Inside"));
-    expect(onClose).not.toHaveBeenCalled();
-    await userEvent.click(screen.getByRole("dialog").parentElement!);
-    expect(onClose).toHaveBeenCalledTimes(1);
-  });
-
   async function confirmChange(onChanged = vi.fn()) {
     mockApi.previewPlanChange.mockResolvedValue({
       plan_key: "team",
@@ -245,7 +248,7 @@ describe("billing dialogs", () => {
         onChanged={onChanged}
       />,
     );
-    await screen.findByTestId("proration-preview");
+    await screen.findByText("$5.00");
     expect(screen.queryByText(/Next invoice on/)).not.toBeInTheDocument();
     await userEvent.click(
       screen.getByRole("button", { name: "Confirm change" }),
@@ -255,9 +258,11 @@ describe("billing dialogs", () => {
   it("shows that a plan change is running", async () => {
     mockApi.changePlan.mockReturnValue(new Promise(() => {}));
     await confirmChange();
-    expect(
-      await screen.findByRole("button", { name: "Changing plan…" }),
-    ).toBeDisabled();
+    await waitFor(() =>
+      expect(
+        screen.getByRole("button", { name: "Confirm change" }),
+      ).toHaveAttribute("aria-busy", "true"),
+    );
   });
 
   it("keeps the dialog with the failure reason and the same key", async () => {

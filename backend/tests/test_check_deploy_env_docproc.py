@@ -10,11 +10,10 @@ _BASE = "\n".join(
     [
         "REDIS_PASSWORD=abc",
         "QDRANT_IMAGE=qdrant/qdrant:v1.12.0",
-        "MINIO_IMAGE=minio/minio:RELEASE.2025-01-01T00-00-00Z",
         "RABBITMQ_IMAGE=rabbitmq:3.13-management",
         "CADDY_IMAGE=caddy:2.10.2",
         "AUTH_MFA_ENCRYPTION_KEY=mfa-key",
-        "MINIO_ROOT_USER=root-user",
+        "OBJECT_STORAGE_ROOT_USER=root-user",
     ]
 )
 _SECRET = "docproc-shared-secret-value-0123456789"
@@ -38,7 +37,7 @@ _CREDENTIALS_MESSAGE = (
     "is enabled"
 )
 _IMAGE_KEY = "RUDIX_DOCPROC_IMAGE"
-_ROOT_MESSAGE = "DOCPROC_S3_ACCESS_KEY must be a bucket-limited MinIO user, not MINIO_ROOT_USER"
+_ROOT_MESSAGE = "DOCPROC_S3_ACCESS_KEY must be a bucket-limited key, not OBJECT_STORAGE_ROOT_USER"
 
 
 def test_profile_off_needs_no_docproc_settings() -> None:
@@ -166,3 +165,11 @@ def test_process_environment_image_wins_over_the_env_file() -> None:
     code, output = _check_env(_COMPLETE, **{_IMAGE_KEY: "registry.invalid/rudix/docproc:latest"})
     assert code == 1
     assert f"{_IMAGE_KEY} uses :latest" in output
+
+
+def test_root_user_with_its_old_name_is_refused() -> None:
+    content = _COMPLETE.replace("OBJECT_STORAGE_ROOT_USER", "MINIO_ROOT_USER").replace(
+        "DOCPROC_S3_ACCESS_KEY=docproc-user", "DOCPROC_S3_ACCESS_KEY=root-user"
+    )
+    code, output = _check_env(content)
+    assert code == 1 and f"ERROR: {_ROOT_MESSAGE}" in output

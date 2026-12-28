@@ -1,12 +1,14 @@
 "use client";
 
 import { useState } from "react";
-
-import { tableVirtualizeMinRows } from "@/lib/pagination/virtualize";
+import clsx from "clsx";
 
 import { DocumentsTableRow } from "@/components/documents/list/DocumentsTableRow";
 import { DocumentsVirtualRows } from "@/components/documents/list/DocumentsVirtualRowsLazy";
 import type { DocumentsPageController } from "@/components/documents/list/useDocumentsPage";
+import { tableVirtualizeMinRows } from "@/lib/pagination/virtualize";
+
+const HEAD_CLASS = "px-4 py-2.5 text-start font-medium whitespace-nowrap";
 
 /** Documents table header and rows. */
 export function DocumentsTable({ ctl }: { ctl: DocumentsPageController }) {
@@ -22,63 +24,73 @@ export function DocumentsTable({ ctl }: { ctl: DocumentsPageController }) {
     null,
   );
   const virtualize = documents.length > tableVirtualizeMinRows();
-  const columnCount = capabilities.canDelete ? 12 : 11;
   return (
     <div
       ref={setScrollElement}
-      className={virtualize ? "max-h-[70vh] overflow-auto" : "overflow-x-auto"}
+      className={virtualize ? "max-h-[70vh] overflow-auto" : undefined}
       data-testid={virtualize ? "documents-table-virtual" : undefined}
     >
       <table
-        className="min-w-full border-collapse bg-white text-left"
+        className="w-full border-collapse"
         aria-rowcount={virtualize ? documents.length + 1 : undefined}
       >
         <thead
-          className={`border-b border-[#e5e3f1] bg-[#f8f7ff] ${
-            virtualize ? "sticky top-0 z-10" : ""
-          }`}
+          className={clsx(
+            "border-app-border bg-app-surface border-b",
+            virtualize && "sticky top-0 z-10",
+          )}
         >
           <tr
             aria-rowindex={virtualize ? 1 : undefined}
-            className="text-[11px] font-semibold tracking-wide text-[#6a6780] uppercase"
+            className="text-app-ink-muted text-sm"
           >
             {capabilities.canDelete ? (
-              <th className="px-4 py-3">
+              <th scope="col" className="w-10 ps-4 text-start">
                 <input
                   type="checkbox"
                   aria-label={tp("selectAll")}
                   checked={allSelectableSelected}
                   disabled={selectableDocumentIds.length === 0}
-                  onChange={(e) => {
-                    if (e.target.checked) {
-                      setSelectedIds(new Set(selectableDocumentIds));
-                    } else {
-                      setSelectedIds(new Set());
-                    }
-                  }}
-                  className="h-4 w-4 rounded border-[#c9c6dc] text-[#3525cd] accent-[#3525cd]"
+                  onChange={(event) =>
+                    setSelectedIds(
+                      new Set(
+                        event.target.checked ? selectableDocumentIds : [],
+                      ),
+                    )
+                  }
+                  className="accent-app-accent h-4 w-4 align-middle"
                 />
               </th>
             ) : null}
-            <th className="px-4 py-3">{tp("tableFilename")}</th>
-            <th className="px-4 py-3">{tp("tableSource")}</th>
-            <th className="px-4 py-3">{tp("tableType")}</th>
-            <th className="px-4 py-3">{tp("tableStatus")}</th>
-            <th className="px-4 py-3">{tp("freshnessLabel")}</th>
-            <th className="px-4 py-3">{tp("qualityLabel")}</th>
-            <th className="px-4 py-3 text-center">{tp("tablePages")}</th>
-            <th className="px-4 py-3 text-center">{tp("tableChunks")}</th>
-            <th className="px-4 py-3">{tp("tableCreated")}</th>
-            <th className="px-4 py-3">{tp("tableUpdated")}</th>
-            <th className="px-4 py-3 text-right">{tp("tableActions")}</th>
+            <th scope="col" className={HEAD_CLASS}>
+              {tp("tableFilename")}
+            </th>
+            <th scope="col" className={HEAD_CLASS}>
+              {tp("tableStatus")}
+            </th>
+            <th
+              scope="col"
+              className={clsx(HEAD_CLASS, "hidden md:table-cell")}
+            >
+              {tp("tableSource")}
+            </th>
+            <th
+              scope="col"
+              className={clsx(HEAD_CLASS, "hidden sm:table-cell")}
+            >
+              {tp("tableUpdated")}
+            </th>
+            <th scope="col" className="w-12">
+              <span className="sr-only">{tp("tableActions")}</span>
+            </th>
           </tr>
         </thead>
-        <tbody className="divide-y divide-[#ece9f6]">
+        <tbody className="divide-app-border divide-y">
           {virtualize ? (
             <DocumentsVirtualRows
               ctl={ctl}
               documents={documents}
-              columnCount={columnCount}
+              columnCount={capabilities.canDelete ? 6 : 5}
               scrollElement={scrollElement}
             />
           ) : (

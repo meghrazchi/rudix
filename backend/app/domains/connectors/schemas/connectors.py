@@ -1,11 +1,15 @@
 from __future__ import annotations
 
+import re
 from datetime import datetime
 from typing import Any, Literal
 from uuid import UUID
 
-from pydantic import BaseModel, Field, field_validator, model_validator
+from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
+from app.domains.connectors.schemas.access import ItemAccess
+from app.domains.connectors.schemas.account_link import ProviderAccountLink
+from app.domains.connectors.schemas.sign_in import ProviderKeySignIn, check_sign_in
 from app.models.enums import (
     ConnectorAuthType,
     ConnectorCapability,
@@ -48,6 +52,20 @@ class ProviderCapabilities(BaseModel):
         return capability in self.capabilities
 
 
+class ConnectedAccountRequest(BaseModel):
+    """One call after the sign-in of a connection, when the token answer does not say which
+    account of the provider it is for."""
+
+    model_config = ConfigDict(frozen=True)
+
+    endpoint: str = Field(pattern=r"^https://")
+    # Sent as JSON with POST; without it the call is a GET.
+    body: dict[str, Any] | None = None
+    headers: dict[str, str] = Field(default_factory=dict)
+    # Credential key -> dotted path in the answer, as in ``token_metadata_fields``.
+    fields: dict[str, str]
+
+
 class ProviderOAuthConfig(BaseModel):
     authorization_endpoint: str = Field(min_length=1, max_length=2048)
     token_endpoint: str = Field(min_length=1, max_length=2048)
@@ -65,6 +83,64 @@ class ProviderOAuthConfig(BaseModel):
     required_scopes: tuple[str, ...] = Field(default_factory=tuple)
     optional_scopes: tuple[str, ...] = Field(default_factory=tuple)
     additional_authorization_params: dict[str, str] = Field(default_factory=dict)
+    # Proof key (RFC 7636, S256): the authorize URL carries a challenge, the exchange the proof.
+    use_pkce: bool = False
+    # Some providers separate scopes with commas (Slack), in the request and in the answer.
+    scope_separator: Literal[" ", ","] = " "
+    # On only where customers define scopes of their own on the app (ServiceNow): the token may
+    # then also carry those the operator named in ``token_scopes`` of the client.
+    accepts_operator_scopes: bool = False
+    # Permissions to tick on the app when the provider has no scope parameter (Intercom). They
+    # are only shown in the setup guide, never sent.
+    app_permissions: tuple[str, ...] = ()
+    # Extra parameters the code exchange must repeat (Zendesk: scope, ServiceNow: state).
+    exchange_sends: tuple[Literal["scope", "state"], ...] = ()
+    # Off for providers that refuse a scope parameter when a token is refreshed (Salesforce).
+    refresh_sends_scope: bool = True
+    # Body of the token request (code and refresh). ``form`` is RFC 6749; ``json`` only for
+    # providers that document JSON (Atlassian, Notion).
+    token_request_format: Literal["form", "json"] = "form"
+    # Extra headers the provider asks for on its sign-in addresses (Notion: the API version).
+    token_request_headers: dict[str, str] = Field(default_factory=dict)
+    # How a token is given back on disconnect. ``form``: RFC 7009. ``bearer``: the token signs
+    # its own revocation (Dropbox: POST, Zendesk: DELETE). ``client``: DELETE with the client's
+    # basic auth and the token as JSON (GitHub; ``{client_id}`` in the endpoint is filled in),
+    # or POST (Notion). ``client_form``: a form with only the token, and the client's basic auth
+    # (Zoom). ``json``: the fields of ``form`` as JSON (monday.com). ``access_json``: JSON with
+    # ``accessToken``, ``clientId``, and ``clientSecret`` (Miro).
+    revoke_style: Literal[
+        "form",
+        "bearer_post",
+        "bearer_delete",
+        "client_delete",
+        "client_post",
+        "client_form",
+        "json",
+        "access_json",
+    ] = "form"
+    # Providers with one host per customer: endpoints contain ``{name}`` and the value comes
+    # from the connection's config. Maps each name to the pattern its value must fully match;
+    # keep the pattern to a single host label, so nobody can point the sign-in elsewhere.
+    endpoint_params: dict[str, str] = Field(default_factory=dict)
+    # Extra values of the token response to keep with the credential (not secret), as
+    # credential key -> dotted path, e.g. ``{"team_id": "team.id"}``.
+    token_metadata_fields: dict[str, str] = Field(default_factory=dict)
+    # For providers whose token response does not name the account (monday.com).
+    connected_account: ConnectedAccountRequest | None = None
+    # Dotted path of the account id in the token response, e.g. ``team.id``.
+    account_id_field: str | None = Field(default=None, max_length=128)
+
+    def resolve_endpoint(self, endpoint: str, config: dict[str, Any] | None) -> str:
+        """``endpoint`` with its ``{name}`` parts filled in; ValueError on a bad value."""
+        resolved = endpoint
+        for name, pattern in self.endpoint_params.items():
+            if f"{{{name}}}" not in resolved:
+                continue
+            value = str((config or {}).get(name) or "").strip()
+            if re.fullmatch(pattern, value) is None:
+                raise ValueError(f"connector setting {name!r} is missing or not valid")
+            resolved = resolved.replace(f"{{{name}}}", value)
+        return resolved
 
     @field_validator(
         "default_scopes",
@@ -125,7 +201,37 @@ class ProviderRegistration(BaseModel):
     capabilities: ProviderCapabilities
     config_schema: dict[str, Any] = Field(default_factory=dict)
     oauth: ProviderOAuthConfig | None = None
+    # What to ask for when the provider takes a key or token instead of an OAuth sign-in.
+    sign_in: ProviderKeySignIn | None = None
+    # Members can prove by a sign-in which account of the source is theirs. Only together with
+    # ``read_own_account`` of the adapter, and only when readers can come without an address.
+    account_link: ProviderAccountLink | None = None
     enabled_by_default: bool = Field(default=True)
+    # The adapter puts ``access`` on its items. New connections then follow the source's
+    # permissions from the start; other providers only record.
+    reports_access: bool = False
+    # The setting ``discover_sources`` offers choices for (channels, repositories, folders). The
+    # admin picks from that list after signing in; every other setting needs a default, except
+    # the ones a sign-in address needs (``oauth.endpoint_params``).
+    source_field: str | None = Field(default=None, max_length=64)
+    # A sync may start without that choice. Only for connectors that got ``source_field`` later:
+    # their older connections sync everything and must go on.
+    source_optional: bool = False
+    # Where an operator registers Rudix as an app at the provider; shown in the setup guide.
+    app_console_url: str | None = Field(default=None, pattern=r"^https://[^\s]+$", max_length=512)
+
+    @model_validator(mode="after")
+    def validate_source_field(self) -> ProviderRegistration:
+        if self.source_field and self.source_field not in self.config_schema.get("properties", {}):
+            raise ValueError("source_field must be a property of config_schema")
+        return self
+
+    @model_validator(mode="after")
+    def validate_sign_in(self) -> ProviderRegistration:
+        if self.sign_in is not None:
+            settings = set(self.config_schema.get("properties", {}))
+            check_sign_in(self.sign_in, self.capabilities.auth_type, settings)
+        return self
 
     @field_validator("key")
     @classmethod
@@ -172,6 +278,9 @@ class NormalizedExternalItem(BaseModel):
     acl_hash: str | None = Field(default=None, max_length=128)
     metadata: dict[str, Any] = Field(default_factory=dict)
     permissions: dict[str, Any] = Field(default_factory=dict)
+    # Who can see the item in its source. None: the adapter does not report it yet, stored
+    # as unknown. ``permissions`` stays a snapshot for display and is never enforced.
+    access: ItemAccess | None = None
 
     @field_validator("provider_key")
     @classmethod

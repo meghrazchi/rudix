@@ -28,6 +28,9 @@ _REASONS: dict[DocumentRelationType, tuple[str, str]] = {
     DocumentRelationType.SIMILAR_TO: ("similar_content", "similar_content"),
     DocumentRelationType.SHARES_ENTITY: ("shares_entities", "shares_entities"),
     DocumentRelationType.CO_CITED_WITH: ("co_cited", "co_cited"),
+    DocumentRelationType.AMENDS: ("amends", "amended_by"),
+    DocumentRelationType.PART_OF: ("part_of", "has_part"),
+    DocumentRelationType.SHARES_IDENTIFIER: ("same_number", "same_number"),
 }
 
 

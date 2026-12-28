@@ -1,6 +1,6 @@
 # Authorization System
 
-> **F336** — Authorization regression suite, tenant-isolation tests, documentation, and rollout plan.  
+> **F336** - Authorization regression suite, tenant-isolation tests, documentation, and rollout plan.  
 > Built on top of F330 (policy engine), F331 (schema), F332 (enforcement), F333 (effective-permissions API), F334 (admin UI), and F335 (conflict detection).
 
 ---
@@ -41,13 +41,71 @@ Rudix uses a **stateless, 11-rule policy engine** (`PolicyEngine`) that evaluate
  3  system_deny               → deny  (built-in system resource, always blocked)
  4  unknown_resource_type     → deny  (unregistered future source type)
  5  owner_admin_override      → allow (owner/admin bypass all resource checks)
- 6  explicit_resource_deny    → deny  (admin-created explicit deny on this subject)
- 7  explicit_resource_allow   → allow (admin-created explicit grant on this subject)
+ 6  explicit_resource_deny    → deny  (a block rule names the person or role, and the action)
+ 7  source_access             → deny  (the source of a synced document does not show it to the subject)
+7b  explicit_resource_allow   → allow (an allow rule names the person or role, and the action)
  8  collection_allow          → allow (document is in a collection accessible to subject)
  9  connector_acl             → allow/deny (document has a connector; subject must be in ACL)
 10  feature_entitlement       → deny  (feature gate is off for this resource)
-11  role_permission           → allow/deny (base role permission check — last resort)
+11  role_permission           → allow/deny (base role permission check - last resort)
 ```
+
+### Source Access (rule 7)
+
+A synced document can carry who may open it in its source (people, groups, everyone, or unknown).
+The connection decides what that means (`connector_connections.source_access_policy`):
+
+| Policy | Effect |
+|---|---|
+| `record_only` | Access is stored and shown in the report, nothing is enforced. Default of existing connections and of connectors that do not report access. |
+| `enforced` | Rule 7 denies people the source does not show the document to. Default of new connections whose connector reports access. |
+| `open` | An admin decided that everyone in the organization may use this source. |
+
+- Rule 7 only denies. A person who passes it still needs a collection, grant or role as before.
+- Owners and admins pass at rule 5. An allow rule (rule 7b) does not open what the source hides.
+- Unknown access is closed: only owners, admins and the person who connected the source pass.
+- People match by the verified email the source reports, compared in lower case with active members
+  at check time, or by the account they linked themselves (see below). Without either they get
+  nothing.
+- When the same content was synced from several places, readers of any live copy may read it, and
+  a live copy from a connection that is not `enforced` leaves the document unbound.
+- A denial of rule 7 is enforced even when `FEATURE_ENABLE_AUTHORIZATION_ENFORCEMENT` is off.
+- Group members are read at the end of every sync. If a read fails, the last known members stay
+  and the report shows the age of the oldest read.
+- The access debugger and `explain-decision` use the same data and explain rule 7 too.
+
+**Linked accounts.** Several sources give no verified email of their people. A member can then sign in
+at the provider once (Profile, Linked accounts), and Rudix stores which account of that connection is
+theirs.
+
+- The sign-in is the only proof. Nobody types an account id, and admins cannot assign one.
+- Only the member who started a sign-in can finish it, once, within a few minutes, in the same
+  organization. It cannot be used to connect a source, and a connection's sign-in cannot make a link.
+- Rudix asks the provider who signed in and keeps the account id. The token is never stored or logged.
+  It is given back where the provider has an address for that; elsewhere it is only forgotten and ends
+  by itself.
+- An API key acts for its member, so it reads what the member's links open. It cannot make, see, or
+  remove a link.
+- Only sources that the member may see are offered. An existing link stays in the list, so that it can
+  be removed.
+- Jira, monday.com, and Miro keep one permission per account and app. There, owners, admins, people who
+  made a connection of that provider or did its latest sign-in, and the accounts the connections of the
+  organization use are not linked. Use a dedicated account for such connections, also when several
+  organizations share a deployment: each organization knows only its own connections.
+- One account per member and connection, and one member per account and connection.
+- A link opens what its account may read in that one connection. It passes rule 7 like an email does;
+  collections, grants and roles still apply.
+- It ends at once when the member removes it or leaves the organization, or when the source is
+  disconnected, deleted, or signed in to another tenant or workspace. Cached answers end with it.
+- After a sign-in to another tenant or workspace the stored readers of the connection end too. Its
+  items stay closed until the next full pass, which is planned at once, has read their access.
+- Links are not part of an organization export; members link again after a move.
+- Linking is offered for `enforced` connections of GitHub, GitLab, Bitbucket, Jira, Confluence, Microsoft Teams,
+  Slack, Zendesk, Box, Dropbox, monday.com, Miro, Salesforce, ServiceNow, and Basecamp.
+
+Tables: `external_principals`, `external_group_members`, `external_item_access`,
+`external_item_readers`, `connector_account_links` (strict row level security). They are not
+`source_acl_mappings`: rows there would switch on the older rule 9 for the whole connection.
 
 ---
 
@@ -57,47 +115,52 @@ Rudix uses a **stateless, 11-rule policy engine** (`PolicyEngine`) that evaluate
 
 | Role              | Inherits | Description                                              |
 |-------------------|----------|----------------------------------------------------------|
-| `owner`           | —        | Full access; implicit admin on everything except system denies |
-| `admin`           | —        | Full access; same as owner for resource policy purposes  |
-| `member`          | —        | Standard user; view/upload docs, use chat, list collections |
-| `viewer`          | —        | Read-only; view docs and collections, use basic chat     |
-| `reviewer`        | —        | Can evaluate; view docs, run and view evaluations        |
-| `developer`       | —        | Extended API access; view docs, limited admin reads      |
-| `billing_admin`   | —        | Billing-only; cannot view any documents or collections   |
-| `security_admin`  | —        | Security center access; cannot view documents or collections |
+| `owner`           | -        | Full access; implicit admin on everything except system denies |
+| `admin`           | -        | Full access; same as owner for resource policy purposes  |
+| `member`          | -        | Standard user; view/upload docs, use chat, list collections |
+| `viewer`          | -        | Read-only; view docs and collections, use basic chat     |
+| `reviewer`        | -        | Can evaluate; view docs, run and view evaluations        |
+| `developer`       | -        | Extended API access; view docs, limited admin reads      |
+| `billing_admin`   | -        | Billing-only; cannot view any documents or collections   |
+| `security_admin`  | -        | Security center access; cannot view documents or collections |
 
 ### Permission Grants per Role
 
 | Permission                    | owner | admin | member | viewer | reviewer | developer | billing_admin | security_admin |
 |-------------------------------|:-----:|:-----:|:------:|:------:|:--------:|:---------:|:-------------:|:--------------:|
-| `documents:view`              | ✓     | ✓     | ✓      | ✓      | ✓        | ✓         | —             | —              |
-| `documents:upload`            | ✓     | ✓     | ✓      | —      | —        | ✓         | —             | —              |
-| `documents:delete`            | ✓     | ✓     | —      | —      | —        | —         | —             | —              |
-| `documents:manage`            | ✓     | ✓     | —      | —      | —        | —         | —             | —              |
-| `collections:view`            | ✓     | ✓     | ✓      | ✓      | ✓        | ✓         | —             | —              |
-| `collections:create`          | ✓     | ✓     | ✓      | —      | —        | ✓         | —             | —              |
-| `collections:manage`          | ✓     | ✓     | —      | —      | —        | —         | —             | —              |
-| `collections:delete`          | ✓     | ✓     | —      | —      | —        | —         | —             | —              |
-| `chat:use`                    | ✓     | ✓     | ✓      | ✓      | ✓        | ✓         | —             | —              |
-| `chat:use_collections`        | ✓     | ✓     | ✓      | —      | —        | ✓         | —             | —              |
-| `chat:manage_sessions`        | ✓     | ✓     | —      | —      | —        | —         | —             | —              |
-| `evaluations:view`            | ✓     | ✓     | —      | —      | ✓        | ✓         | —             | —              |
-| `evaluations:create`          | ✓     | ✓     | —      | —      | —        | ✓         | —             | —              |
-| `evaluations:manage`          | ✓     | ✓     | —      | —      | —        | —         | —             | —              |
-| `evaluations:run`             | ✓     | ✓     | —      | —      | ✓        | ✓         | —             | —              |
-| `admin:access`                | ✓     | ✓     | —      | —      | —        | —         | —             | —              |
-| `audit:view`                  | ✓     | ✓     | —      | —      | —        | —         | —             | ✓              |
-| `security_center:view`        | ✓     | ✓     | —      | —      | —        | —         | —             | ✓              |
-| `security_center:configure`   | ✓     | ✓     | —      | —      | —        | —         | —             | ✓              |
-| `billing:manage`              | ✓     | —     | —      | —      | —        | —         | ✓             | —              |
-| `api_keys:manage`             | ✓     | ✓     | —      | —      | —        | ✓         | —             | —              |
-| `webhooks:manage`             | ✓     | ✓     | —      | —      | —        | —         | —             | —              |
-| `agents:use`                  | ✓     | ✓     | ✓      | —      | —        | ✓         | —             | —              |
-| `mcp:manage`                  | ✓     | ✓     | —      | —      | —        | —         | —             | —              |
-| `roles:manage`                | ✓     | ✓     | —      | —      | —        | —         | —             | —              |
-| `team:manage`                 | ✓     | ✓     | —      | —      | —        | —         | —             | —              |
-| `graph:view`                  | ✓     | ✓     | ✓      | ✓      | ✓        | ✓         | —             | —              |
-| `graph:manage`                | ✓     | ✓     | —      | —      | —        | —         | —             | —              |
+| `documents:view`              | ✓     | ✓     | ✓      | ✓      | ✓        | ✓         | -             | -              |
+| `documents:upload`            | ✓     | ✓     | ✓      | -      | -        | ✓         | -             | -              |
+| `documents:delete`            | ✓     | ✓     | -      | -      | -        | -         | -             | -              |
+| `documents:manage`            | ✓     | ✓     | -      | -      | -        | -         | -             | -              |
+| `collections:view`            | ✓     | ✓     | ✓      | ✓      | ✓        | ✓         | -             | -              |
+| `collections:create`          | ✓     | ✓     | ✓      | -      | -        | ✓         | -             | -              |
+| `collections:manage`          | ✓     | ✓     | -      | -      | -        | -         | -             | -              |
+| `collections:delete`          | ✓     | ✓     | -      | -      | -        | -         | -             | -              |
+| `chat:use`                    | ✓     | ✓     | ✓      | ✓      | ✓        | ✓         | -             | -              |
+| `chat:use_collections`        | ✓     | ✓     | ✓      | -      | -        | ✓         | -             | -              |
+| `chat:manage_sessions`        | ✓     | ✓     | -      | -      | -        | -         | -             | -              |
+| `evaluations:view`            | ✓     | ✓     | -      | -      | ✓        | ✓         | -             | -              |
+| `evaluations:create`          | ✓     | ✓     | -      | -      | -        | ✓         | -             | -              |
+| `evaluations:manage`          | ✓     | ✓     | -      | -      | -        | -         | -             | -              |
+| `evaluations:run`             | ✓     | ✓     | -      | -      | ✓        | ✓         | -             | -              |
+| `admin:access`                | ✓     | ✓     | -      | -      | -        | -         | -             | -              |
+| `audit:view`                  | ✓     | ✓     | -      | -      | -        | -         | -             | ✓              |
+| `security_center:view`        | ✓     | ✓     | -      | -      | -        | -         | -             | ✓              |
+| `security_center:configure`   | ✓     | ✓     | -      | -      | -        | -         | -             | ✓              |
+| `billing:manage`              | ✓     | -     | -      | -      | -        | -         | ✓             | -              |
+| `api_keys:manage`             | ✓     | ✓     | -      | -      | -        | ✓         | -             | -              |
+| `webhooks:manage`             | ✓     | ✓     | -      | -      | -        | -         | -             | -              |
+| `agents:use`                  | ✓     | ✓     | ✓      | ✓      | ✓        | ✓         | -             | -              |
+| `agents:create`               | ✓     | ✓     | -      | -      | -        | ✓         | -             | -              |
+| `agents:manage`               | ✓     | ✓     | -      | -      | -        | -         | -             | -              |
+| `mcp:manage`                  | ✓     | ✓     | -      | -      | -        | -         | -             | -              |
+| `roles:manage`                | ✓     | ✓     | -      | -      | -        | -         | -             | -              |
+| `team:manage`                 | ✓     | ✓     | -      | -      | -        | -         | -             | -              |
+| `graph:view`                  | ✓     | ✓     | ✓      | ✓      | ✓        | ✓         | -             | -              |
+| `graph:manage`                | ✓     | ✓     | -      | -      | -        | -         | -             | -              |
+| `ai_security:view`            | ✓     | ✓     | -      | -      | -        | -         | -             | ✓              |
+| `ai_security:manage`          | ✓     | -     | -      | -      | -        | -         | -             | ✓              |
+| `ai_security:view_content`    | -     | -     | -      | -      | -        | -         | -             | ✓              |
 
 ---
 
@@ -135,31 +198,109 @@ grants and denies, and document access still decide what is retrieved and cited.
 document listed in a channel mapping that the mapped user cannot see is dropped like any
 other inaccessible document.
 
+**Agent runs.** `agents:use` lets a person start agent runs and read their own, also through a
+custom role; workers check it again before a queued run starts. Viewers cannot cancel, export or
+share a run. `agents:create` is for creating and configuring agents and is not needed to run one.
+Seeing other people's runs, deciding approvals and the agent settings need the owner or admin role.
+
+**AI Protect (1.9.0).** `ai_security:view_content` lets a person read other users' prompts and
+answers inside an issue. Only `security_admin` has it by default, not even the owner; grant it
+through a custom role. The three `ai_security:*` permissions cannot be given to API keys or
+service accounts. Naming the actor of an issue and reading its text are both audited
+(`ai_security.issue.viewed`, `ai_security.issue.content_viewed`). `ai_security:view` and
+`ai_security:manage` also cover content detectors and data scans; the name of a document with a
+finding is shown only to people who may open it.
+
+Two things are no permissions and hold for every role: a document with `restricted_from_ai` is
+never given to the assistant or an agent, and a policy with the action `block` stops a share, a
+bot answer, or a tool call of an owner as well.
+
 ---
 
 ## 4. Resource Grants and Denies
 
-Admins can create per-subject, per-resource, per-action access overrides via the Admin > Permissions > Grants/Denies tabs (backed by `GET/POST/DELETE /admin/permissions/grants` and `/admin/permissions/denies`).
+Admin > Permissions has two lists: **Allow rules** (grants) and **Block rules** (denies), backed by
+`GET/POST/DELETE /admin/permissions/resource-grants` and `/admin/permissions/resource-denies`.
+A rule names a person or a role, a resource or a whole type, and one action.
+`backend/app/auth/access_rules.py` is the only place that reads and interprets rules; lists, single
+documents, chat, agent tools, MCP, the access debugger, the access report and the conflict scan use it.
 
-### Grant Semantics
+### Who, what and until when
 
-- A **grant** fires at rule 7 (`explicit_resource_allow`) and allows a specific subject (user or role) access to a specific resource+action, bypassing role and collection rules.
-- Grants cannot bypass rule 6 (`explicit_resource_deny`). A deny always wins.
-- Grants cannot bypass rules 1–5 (org context, tenant boundary, system deny, unknown type, owner/admin override).
+- **Person**: a user ID or email address of a member. The rule is stored with the user ID.
+- **Role**: `billing_admin`, `security_admin`, `developer`, `member`, `reviewer` or `viewer`. An API
+  key follows the rules for its creator and the creator's role, within its own scopes.
+- **Owners and admins** always have full access (rule 5), so rules for them are refused.
+- **Teams and groups** do not exist in Rudix; rules for them are refused.
+- **One resource or all**: without `resource_id` a rule covers every resource of the type.
+- **Collections**: a rule also covers the documents in the collection. **Connected sources**: a block
+  rule also covers the documents that came from the source.
+- **End date and removal** count from the next request. Answer and tool caches follow, because their
+  keys contain the documents the person may use, and a cached answer is checked again.
 
-### Deny Semantics
+### What each action covers
 
-- A **deny** fires at rule 6 (`explicit_resource_deny`) and blocks a specific subject from a specific resource+action, even if they would otherwise be allowed by role or collection membership.
-- Denies cannot block owner or admin (rule 5 fires first).
+| Rule action | Allow rule opens | Block rule closes |
+|---|---|---|
+| `read_only` | see in lists, open and read | everything |
+| `search` | search, use in chat | search, use in chat, cite |
+| `cite` | cite, search, use in chat | cite |
+| `export` | download the file | download the file |
+| `manage` | manage | manage, delete |
+
+An allow rule never gives more than its action: an answer needs `cite`, a download needs `export`.
+
+| Resource type | Allow rules | Block rules |
+|---|---|---|
+| `document` | all five actions | all five actions |
+| `collection` | `read_only`, `search`, `cite`, `export` | `read_only`, `search`, `cite`, `export` |
+| `connector` | not possible | `read_only` |
+
+Other types and actions are refused with 422, because nothing would check them.
+
+### Which rule wins
+
+- A block rule wins over every allow rule (rule 6 comes first).
+- An allow rule never wins over the organization boundary, what a source shows (rule 7), the access
+  list of a connector (rule 9), the scopes of an API key, or the state of a document that is
+  quarantined, blocked, infected, waiting for a scan or being deleted.
+- Allow rules of an archived collection open nothing.
+
+### Rules saved earlier
+
+Rules from before this version stay as they are. A person rule is matched by user ID or by an email
+address in `principal_value`. A rule that can have no effect is listed with `applies: false` and a
+`not_applied_reason`, and the page shows the reason next to its status.
+
+**Before you upgrade**, review the active rules: allow rules may open and block rules may close
+documents once they apply. Read them in Admin > Permissions with the status "Active", or with this
+read-only query:
+
+```sql
+SELECT 'allow' AS effect, organization_id, principal_type, principal_value, user_id, role_name,
+       resource_type, resource_id, action, expires_at, reason, created_at
+FROM resource_access_grants
+WHERE status = 'active' AND (expires_at IS NULL OR expires_at > now())
+UNION ALL
+SELECT 'block', organization_id, principal_type, principal_value, user_id, role_name,
+       resource_type, resource_id, action, expires_at, reason, created_at
+FROM resource_access_denies
+WHERE status = 'active' AND (expires_at IS NULL OR expires_at > now())
+ORDER BY organization_id, effect, created_at;
+```
+
+Remove what is no longer wanted. No migration is needed, and going back to the earlier version needs
+no data change.
 
 ### Common Use Cases
 
-| Scenario                                        | Solution                                                    |
-|-------------------------------------------------|-------------------------------------------------------------|
-| Give a viewer edit access to one document       | Create a grant: subject=viewer, resource=document, action=manage |
-| Block a member from one sensitive collection    | Create a deny: subject=member, resource=collection, action=view |
-| Give an external API key access to chat only   | Create API key with `chat:use` scope + grant on resource     |
-| Remove access for one member from connector    | Create a deny on connector_source_item for that member      |
+| Scenario | Solution |
+|---|---|
+| Let one person read a document in a private collection | Allow rule: person, document, `read_only`; add `cite` for chat answers |
+| Block a member from one sensitive collection | Block rule: person, collection, `read_only` |
+| Let a role read but not download | Block rule: role, document (no ID), `export` |
+| Keep a connected source from one member | Block rule: person, connector, `read_only` |
+| Limit an API key to chat | Create the key with the `chat:use` scope; rules cannot widen it |
 
 ### Citation Checks on Every Chat Transport
 
@@ -178,7 +319,7 @@ The `ConflictDetectionService.scan()` (POST `/admin/permissions/conflicts/scan`)
 
 | Conflict Type                         | Severity  | Description                                                               | Remediation                                                            |
 |---------------------------------------|-----------|---------------------------------------------------------------------------|------------------------------------------------------------------------|
-| `role_allow_resource_deny`            | blocking  | Subject has a role-based allow AND an explicit deny on the same resource  | Remove the deny if access should be granted, or review the role assignment |
+| `role_allow_resource_deny`            | blocking  | An allow rule and a block rule in force meet in person or role, resource and action | Remove the deny if access should be granted, or review the role assignment |
 | `collection_allow_connector_acl_deny` | warning   | Collection grants access but connector ACL blocks the source item         | Update connector ACL to include the subject, or remove from collection |
 | `citation_visible_source_hidden`      | security_risk | Citation is accessible but its source document is not                 | Grant access to the source document or remove the citation grant        |
 | `graph_entity_visible_evidence_inaccessible` | warning | Graph entity is visible but its evidence documents are not        | Grant access to evidence documents or restrict the entity               |
@@ -272,9 +413,9 @@ If no adapter is registered for a connector type:
 
 ### Security Requirements for Adapters
 
-1. **Never trust the external item ID alone** — verify the connector belongs to the same org.
+1. **Never trust the external item ID alone** - verify the connector belongs to the same org.
 2. **Map subjects to external identities** using a dedicated identity mapping table (not by email alone).
-3. **Cache conservatively** — invalidate ACL cache on connector config changes, membership changes, and re-sync events.
+3. **Cache conservatively** - invalidate ACL cache on connector config changes, membership changes, and re-sync events.
 4. **Log ACL resolution failures** via `log_authorization_event()` with `event="connector_acl_resolution_error"`.
 5. **Never expose connector tokens or credentials** in authorization responses or log fields.
 
@@ -315,23 +456,23 @@ Conflict scan is idempotent: running it multiple times will not create duplicate
 ### Granting or Denying Access
 
 ```
-POST /admin/permissions/grants    { subject_type, subject_value, resource_type, resource_id, action }
-DELETE /admin/permissions/grants/{id}
+POST /admin/permissions/resource-grants    { principal_type, principal_value, resource_type, resource_id, action, expires_at, reason }
+DELETE /admin/permissions/resource-grants/{id}
 
-POST /admin/permissions/denies    { subject_type, subject_value, resource_type, resource_id, action }
-DELETE /admin/permissions/denies/{id}
+POST /admin/permissions/resource-denies    { principal_type, principal_value, resource_type, resource_id, action, expires_at, reason }
+DELETE /admin/permissions/resource-denies/{id}
 ```
 
-Both endpoints require: `security_center:configure` permission.
+Changing rules needs `roles:manage`, reading them `roles:view`. See section 4 for the choices.
 
 ### Changing the Authorization Enforcement Mode
 
 The `authorization_enforcement` feature flag controls whether policy denials block requests (strict mode) or only log them (soft mode).
 
 ```
-# Enable strict mode (default — recommended for production):
+# Enable strict mode (default - recommended for production):
 PUT /admin/feature-flags/authorization_enforcement
-  Body: { "enabled": true, "reason": "Production deployment — all enforcement active." }
+  Body: { "enabled": true, "reason": "Production deployment - all enforcement active." }
 
 # Disable for canary rollout (log-only mode):
 PUT /admin/feature-flags/authorization_enforcement
@@ -363,9 +504,19 @@ MFA does not change roles or permissions; it adds two checks before them (0.9.0,
   `POST /team/members/{member_id}/set-password` needs `team_manage` and, in addition, that the
   member's account belongs to the caller's organisation (`users.organization_id`); otherwise it
   answers 403 `foreign_identity` (`app/auth/foreign_identity.py`,
-  `TEAM_RESTRICT_FOREIGN_IDENTITY_PASSWORD_SET`, default true).
+  `TEAM_RESTRICT_FOREIGN_IDENTITY_PASSWORD_SET`, default true). Deactivating and reactivating a
+  member follow the same rule without a setting; another organisation can remove the member.
+- **Roles a person may give.** Owners and administrators give every role except `owner`. Anybody
+  else with `team:manage` gives only roles whose permissions they hold (403 `role_not_grantable`;
+  `app/domains/team/services/role_grants.py`), by invitation or role change.
+- **Members a person may act on.** The same service guards role change, deactivation,
+  reactivation, removal and set-password: owners act on everybody, administrators on everybody
+  but owners, others only on members within their own permissions (403 `member_not_manageable`).
+- **External sign-in.** With Clerk or Supabase a deactivated account is refused on every request
+  (401), like a Rudix session.
 - **Step-up.** `require_step_up(action)` (`app/auth/step_up.py`) guards API key and service-account
-  token creation, role changes, custom roles, the role matrix, SSO configuration, the login
+  token creation, role changes, deactivating, reactivating and removing members, passwords set by
+  an administrator, custom roles, the role matrix, SSO configuration, the login
   policy, MFA changes, and the owner MFA reset. It runs next to the existing role or permission
   dependency; a principal that lacks the permission is still refused by that dependency.
 - **Owner reset.** Only owners reset another member's MFA, never their own, and only for members
@@ -375,7 +526,7 @@ MFA does not change roles or permissions; it adds two checks before them (0.9.0,
 
 ## 8. Rollout Plan
 
-### Phase 0 — Pre-deployment Verification (Day -1)
+### Phase 0 - Pre-deployment Verification (Day -1)
 
 - [ ] Run the full regression suite: `pytest -m authorization_regression -v`
 - [ ] Run the isolation suite: `pytest -m isolation -v`
@@ -383,9 +534,9 @@ MFA does not change roles or permissions; it adds two checks before them (0.9.0,
 - [ ] Verify all 4 authorization test files pass: `pytest tests/test_*_f336.py -v`
 - [ ] Verify no test references `utcnow()` (deprecated; use `datetime.now(tz=timezone.utc)`)
 - [ ] Run Playwright E2E: `npx playwright test e2e/authorization.spec.ts`
-- [ ] Review conflict scan on staging org — expected 0 blocking/security_risk conflicts
+- [ ] Review conflict scan on staging org - expected 0 blocking/security_risk conflicts
 
-### Phase 1 — Soft Rollout (Days 1–3, per org)
+### Phase 1 - Soft Rollout (Days 1–3, per org)
 
 1. Set `authorization_enforcement = False` (soft mode) for the pilot org:
    ```
@@ -398,7 +549,7 @@ MFA does not change roles or permissions; it adds two checks before them (0.9.0,
 
 **Success criteria:** Zero unexpected denials after 24 hours of normal usage.
 
-### Phase 2 — Strict Enforcement (Day 4+)
+### Phase 2 - Strict Enforcement (Day 4+)
 
 1. Enable strict mode:
    ```
@@ -408,7 +559,7 @@ MFA does not change roles or permissions; it adds two checks before them (0.9.0,
 3. Watch `events.authorization` for any `authorization_denied` with `matched_rule=role_permission` on paths that should be allowed.
 4. Run conflict scan daily for the first week.
 
-### Phase 3 — Full GA (Day 7+)
+### Phase 3 - Full GA (Day 7+)
 
 - Set `feature_enable_authorization_enforcement = True` in `.env` / deployment config.
 - Remove the per-org override (revert to env default):
@@ -495,7 +646,7 @@ If authorization enforcement causes unexpected access denials for legitimate use
    ```
    PUT /admin/feature-flags/authorization_enforcement  { "enabled": false, "reason": "Rollback: unexpected denials" }
    ```
-2. This switches to soft mode immediately — no deployment required.
+2. This switches to soft mode immediately - no deployment required.
 3. All future requests will log denials but allow access through.
 
 ### Root Cause Investigation
@@ -551,7 +702,7 @@ How the tenant reaches PostgreSQL:
 4. `maintenance_session()` (`app.db.session`) never binds a tenant and is not counted in
    soft mode. Cross-tenant beat tasks use it: `documents.reap_stale`,
    `connectors.sync.schedule_poll`, `agents.approvals.expire`, `maintenance.retention.purge`,
-   `maintenance.partitions.ensure`, and `usage.touch.flush`.
+   `agents.traces.purge`, `maintenance.partitions.ensure`, and `usage.touch.flush`.
 
 ### Lookup tables
 
@@ -674,4 +825,4 @@ npx playwright test e2e/authorization.spec.ts --reporter=list
 
 ---
 
-*Last updated: F336 — Authorization regression suite and rollout plan (June 2026)*
+*Last updated: F336 - Authorization regression suite and rollout plan (June 2026)*

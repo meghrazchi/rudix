@@ -35,7 +35,7 @@ export type UseReauth = {
   reauthDialog: ReactNode;
 };
 
-export function useReauth(): UseReauth {
+export function useReauth(description?: string): UseReauth {
   const [open, setOpen] = useState(false);
   const resolverRef = useRef<((token: string | null) => void) | null>(null);
 
@@ -70,6 +70,8 @@ export function useReauth(): UseReauth {
 
   return {
     runWithReauth,
-    reauthDialog: open ? <ReauthPasswordDialog onDone={finish} /> : null,
+    reauthDialog: open ? (
+      <ReauthPasswordDialog onDone={finish} description={description} />
+    ) : null,
   };
 }

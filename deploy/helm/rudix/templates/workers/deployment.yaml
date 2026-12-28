@@ -32,6 +32,11 @@ spec:
         {{- end }}
     spec:
       {{- include "rudix.c1.podCommon" $ctx | nindent 6 }}
+      {{- if $workers.shareProcessNamespace }}
+      # The pod's pause process is process 1 and reaps page worker processes whose task
+      # process was killed; Celery as process 1 would leave them as zombies.
+      shareProcessNamespace: true
+      {{- end }}
       # Celery finishes acknowledged (acks_late) tasks on SIGTERM before exiting.
       terminationGracePeriodSeconds: {{ int $workers.terminationGracePeriodSeconds }}
       {{- with include "rudix.c1.scheduling" (dict "values" $workers) | trim }}{{ . | nindent 6 }}{{ end }}

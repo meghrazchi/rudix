@@ -40,14 +40,15 @@ def test_quoted_and_capitalized_titles_after_a_cue() -> None:
         "Data Retention Policy",
         "Security Standard v2 for details",
     ]
-    # Longest phrase first, trailing words dropped one by one.
+    # Longest phrase first, trailing words dropped one by one. A single word out of a longer
+    # phrase is only a title when a function word follows it.
     assert list(found[1].phrases()) == [
         "Security Standard v2 for details",
         "Security Standard v2 for",
         "Security Standard v2",
         "Security Standard",
-        "Security",
     ]
+    assert "Handbook" in list(Mention("name", "Handbook for the rules").phrases())
 
 
 def test_a_single_generic_word_prefix_is_not_tried() -> None:
@@ -62,7 +63,7 @@ def test_lowercase_after_a_cue_is_not_a_title() -> None:
 
 def test_file_names_and_identifiers() -> None:
     found = _kinds("The file handbook.PDF and POL-0012 plus pol-12 and AB-1.")
-    assert ("name", "handbook.PDF") in found
+    assert ("file", "The file handbook.PDF") in found
     assert ("identifier", "POL-0012") in found
     assert not any(value == "AB-1" for _, value in found)
 

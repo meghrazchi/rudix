@@ -24,7 +24,8 @@ CHAT_HISTORY_CONDENSE_TOTAL = Counter(
     registry=registry,
 )
 # outcome: updated, up_to_date, conflict (another run moved the summary), session_missing,
-# failed (model call or output).
+# restricted (an older turn cites a document kept from the assistant), failed (model call or
+# output).
 CHAT_HISTORY_SUMMARY_TOTAL = Counter(
     "rudix_chat_history_summary_total",
     "Session summary task runs by outcome",

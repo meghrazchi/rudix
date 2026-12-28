@@ -27,7 +27,6 @@ describe("Procurement solution page (/solutions/procurement)", () => {
         name: "Evaluate vendors with AI-powered document review.",
       }),
     ).toBeInTheDocument();
-    expect(screen.getByText("Procurement & Vendor Review")).toBeInTheDocument();
   });
 
   it("renders the hero image with descriptive alt text", () => {

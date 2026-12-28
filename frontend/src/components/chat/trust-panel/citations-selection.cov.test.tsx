@@ -138,10 +138,10 @@ describe("StatRow", () => {
       unmount();
     }
     renderWithProviders(<StatRow label="Label" value={0} subtle />);
-    expect(screen.getByText("Label").className).toContain("9d98b5");
+    expect(screen.getByText("Label").className).toContain("app-ink-subtle");
     expect(screen.getByText("0")).toBeInTheDocument();
     renderWithProviders(<StatRow label="Plain" value="v" />);
-    expect(screen.getByText("Plain").className).toContain("6a6780");
+    expect(screen.getByText("Plain").className).toContain("app-ink-muted");
   });
 });
 
@@ -151,10 +151,10 @@ describe("WarningBanner", () => {
       <WarningBanner>careful</WarningBanner>,
     );
     expect(screen.getByText("warning")).toBeInTheDocument();
-    expect(container.firstElementChild?.className).toContain("amber");
+    expect(container.firstElementChild?.className).toContain("app-warning");
     rerender(<WarningBanner tone="neutral">fyi</WarningBanner>);
     expect(screen.getByText("info")).toBeInTheDocument();
-    expect(container.firstElementChild?.className).toContain("f5f2ff");
+    expect(container.firstElementChild?.className).toContain("bg-app-surface");
   });
 });
 

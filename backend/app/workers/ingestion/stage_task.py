@@ -13,7 +13,8 @@ Each delivery of ``documents.ingest.<stage>`` (and ``documents.graph_extract``):
 5. leases the stage row with the message's own id (a live lease held by another message
    returns ``lease_held``; a redelivery of the same message re-takes it), runs the stage,
    marks it completed, and dispatches the next stage before returning, so ``acks_late``
-   keeps the message until the hand-off is published.
+   keeps the message until the hand-off is published. The task runs the next stage itself
+   when ``fast_lane.continues`` says so.
 """
 
 from __future__ import annotations
@@ -24,6 +25,7 @@ from typing import Any
 from app.core.logging import get_logger
 from app.core.metrics_workers import record_ingest_stage_task
 from app.workers.base_task import PermanentTaskError, TenantMismatchError
+from app.workers.ingestion import fast_lane
 from app.workers.ingestion.chain import REINDEX_MODE, next_stage, stage_kwargs
 from app.workers.ingestion.context import StageContext
 from app.workers.ingestion.deps import IngestionDeps, current_deps
@@ -58,6 +60,10 @@ class StagePlan:
     result: dict[str, Any]
     dispatch: list[tuple[StageName, dict[str, Any]]] = field(default_factory=list)
     report: bool = False
+    # Metrics of the run's completed stages, and whether this message already leases a later
+    # stage (for ``fast_lane``).
+    metrics: dict[str, dict[str, Any]] = field(default_factory=dict)
+    holds_next: bool = False
 
 
 def _producers_of(stage: StageName) -> list[StageName]:
@@ -92,6 +98,8 @@ def _result(
     *,
     dispatch: list[tuple[StageName, dict[str, Any]]] | None = None,
     report: bool = False,
+    metrics: dict[str, dict[str, Any]] | None = None,
+    holds_next: bool = False,
     **extra: Any,
 ) -> StagePlan:
     record_ingest_stage_task(str(stage), outcome)
@@ -111,7 +119,13 @@ def _result(
         "next": nexts[0] if nexts else None,
         **extra,
     }
-    return StagePlan(result=result, dispatch=list(dispatch or []), report=report)
+    return StagePlan(
+        result=result,
+        dispatch=list(dispatch or []),
+        report=report,
+        metrics=metrics or {},
+        holds_next=holds_next,
+    )
 
 
 def _forward(stage: StageName, kw: dict[str, Any]) -> list[tuple[StageName, dict[str, Any]]]:
@@ -162,7 +176,23 @@ def execute_plan(deps: IngestionDeps, plan: StagePlan, kw: dict[str, Any]) -> di
         report_run(deps, kw)
     for stage, message in plan.dispatch:
         dispatch_stage(stage, message)
+        fast_lane.note_handoff(stage, continued=False)
     return plan.result
+
+
+def continued_stage(
+    stage: StageName, plan: StagePlan, *, task_name: str, elapsed_seconds: float
+) -> StageName | None:
+    """The next stage when this task runs it itself, None when it is published (or done)."""
+    following = next_stage(stage)
+    if following is None or plan.report or [name for name, _ in plan.dispatch] != [following]:
+        return None
+    if not plan.holds_next and not fast_lane.continues(
+        following, task_name=task_name, metrics=plan.metrics, elapsed_seconds=elapsed_seconds
+    ):
+        return None
+    fast_lane.note_handoff(following, continued=True)
+    return following
 
 
 async def run_stage_message(
@@ -204,6 +234,8 @@ async def run_stage_message(
             kw,
             dispatch=_forward(stage, kw),
             report=stage == StageName.finalize,
+            metrics={name: dict(row.metrics) for name, row in records.items()},
+            holds_next=fast_lane.held_by_message(records, message_id),
         )
 
     for producer in _producers_of(stage):
@@ -226,6 +258,7 @@ async def run_stage_message(
         kw,
         dispatch=_forward(stage, kw),
         report=stage == StageName.finalize,
+        metrics=ctx.metrics,
     )
 
 

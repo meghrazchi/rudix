@@ -62,8 +62,8 @@ def test_provider_registry_supports_defaults_and_custom_provider() -> None:
     assert microsoft.capabilities.supports(ConnectorCapability.folders)
 
     custom = ProviderRegistration(
-        key="linear",
-        display_name="Linear",
+        key="example_tracker",
+        display_name="Example Tracker",
         capabilities=ProviderCapabilities(
             auth_type=ConnectorAuthType.oauth2,
             capabilities=frozenset(
@@ -77,7 +77,7 @@ def test_provider_registry_supports_defaults_and_custom_provider() -> None:
         config_schema={"type": "object", "additionalProperties": False},
     )
     registry.register(custom)
-    assert registry.require("linear").display_name == "Linear"
+    assert registry.require("example_tracker").display_name == "Example Tracker"
 
     with pytest.raises(ProviderRegistryError):
         registry.register(custom)

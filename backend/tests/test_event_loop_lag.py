@@ -16,7 +16,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.auth.factory import get_auth_provider
 from app.auth.token_codec import create_app_access_token
-from app.clients import minio_client as minio_module
+from app.clients import object_storage_client as storage_client_module
 from app.core.config import AuthProvider, settings
 from app.core.loop_lag import LoopLagMonitor
 from app.db.session import get_db_session
@@ -51,7 +51,7 @@ class SlowBody:
         pass
 
 
-class SlowMinio:
+class SlowObjectStorage:
     def put_object(self, **kwargs: Any) -> None:
         time.sleep(BLOCK_SECONDS)
 
@@ -63,7 +63,7 @@ class SlowMinio:
         return {"Body": SlowBody(b"%PDF-1.7\nslow")}
 
 
-class FastMinio:
+class FastObjectStorage:
     def put_object(self, **kwargs: Any) -> None:
         return None
 
@@ -180,14 +180,14 @@ async def test_upload_does_not_block_event_loop(
 
     # Warm up first: the first upload lazily imports heavy modules, which is real
     # (one-off) blocking unrelated to the I/O under test.
-    monkeypatch.setattr(minio_module, "minio_client", FastMinio())
+    monkeypatch.setattr(storage_client_module, "object_storage_client", FastObjectStorage())
     warmup = await client.post(
         "/api/v1/documents/upload",
         headers=_headers(user, org),
         files={"file": ("warm.txt", b"warm-up text", "text/plain")},
     )
     assert warmup.status_code == 201, warmup.text
-    monkeypatch.setattr(minio_module, "minio_client", SlowMinio())
+    monkeypatch.setattr(storage_client_module, "object_storage_client", SlowObjectStorage())
     monitor.reset()
 
     started = time.perf_counter()
@@ -222,7 +222,7 @@ async def test_download_does_not_block_event_loop(
         status=DocumentStatus.indexed.value,
     )
     await db_session.commit()
-    monkeypatch.setattr(minio_module, "minio_client", SlowMinio())
+    monkeypatch.setattr(storage_client_module, "object_storage_client", SlowObjectStorage())
 
     response = await client.get(
         f"/api/v1/documents/{document.id}/download", headers=_headers(user, org)

@@ -64,32 +64,11 @@ vi.mock("@/components/reports/ReportsShell", () => ({
 vi.mock("@/components/reports/ReportSectionPage", () => ({
   ReportSectionPage: () => <div data-testid="report-section" />,
 }));
-vi.mock("@/components/admin/AdminAgentPolicyPage", () => ({
-  AdminAgentPolicyPage: () => <div data-testid="agent-policy" />,
-}));
-vi.mock("@/components/admin/AdminDeletionStatusPage", () => ({
-  AdminDeletionStatusPage: () => <div data-testid="deletion" />,
-}));
-vi.mock("@/components/admin/AdminGovernancePage", () => ({
-  AdminGovernancePage: () => <div data-testid="governance" />,
-}));
-vi.mock("@/components/admin/AdminObservabilityPage", () => ({
-  AdminObservabilityPage: () => <div data-testid="observability" />,
-}));
-vi.mock("@/components/admin/AdminQuotasPage", () => ({
-  AdminQuotasPage: () => <div data-testid="quotas" />,
-}));
-vi.mock("@/components/admin/AdminSourceHealthPage", () => ({
-  AdminSourceHealthPage: () => <div data-testid="source-health" />,
-}));
-vi.mock("@/components/admin/AdminTroubleshootingBundlePage", () => ({
-  AdminTroubleshootingBundlePage: () => <div data-testid="bundle" />,
-}));
 vi.mock("@/components/chat/ChatPage", () => ({
   ChatPage: () => <div data-testid="chat" />,
 }));
-vi.mock("@/components/evaluations/ab-test-panel", () => ({
-  AbTestPanel: () => <div data-testid="ab-panel" />,
+vi.mock("@/components/evaluations/ab-tests/AbTestsPage", () => ({
+  AbTestsPage: () => <div data-testid="ab-tests" />,
 }));
 vi.mock("@/components/workspace/AgentWorkspacePage", () => ({
   AgentWorkspacePage: () => <div data-testid="agent-workspace" />,
@@ -99,13 +78,6 @@ import SharedAnswerRoutePage from "./(app)/chat/answer-shared/[token]/page";
 import GraphEntityRoutePage from "./(app)/graph/entities/[entityId]/page";
 import ReportsLayout from "./(app)/reports/layout";
 import ReportsOverviewPage from "./(app)/reports/page";
-import AdminAgentPolicyRoutePage from "./(app)/admin/agent-policy/page";
-import AdminDocumentDeletionRoutePage from "./(app)/admin/documents/deletion/page";
-import AdminGovernanceRoutePage from "./(app)/admin/governance/page";
-import AdminObservabilityRoutePage from "./(app)/admin/observability/page";
-import AdminQuotasRoutePage from "./(app)/admin/quotas/page";
-import AdminSourceHealthRoutePage from "./(app)/admin/source-health/page";
-import TroubleshootingBundleRoutePage from "./(app)/admin/troubleshooting-bundle/page";
 import ChatRoutePage from "./(app)/chat/page";
 import AbTestsPage from "./(app)/evaluations/ab-tests/page";
 import AgentWorkspaceRoutePage from "./(app)/workspace/agent/page";
@@ -156,26 +128,12 @@ describe("app route pages", () => {
 
   it.each([
     ["reports overview", ReportsOverviewPage, "report-section"],
-    ["agent policy", AdminAgentPolicyRoutePage, "agent-policy"],
-    ["deletion", AdminDocumentDeletionRoutePage, "deletion"],
-    ["governance", AdminGovernanceRoutePage, "governance"],
-    ["observability", AdminObservabilityRoutePage, "observability"],
-    ["quotas", AdminQuotasRoutePage, "quotas"],
-    ["source health", AdminSourceHealthRoutePage, "source-health"],
-    ["troubleshooting bundle", TroubleshootingBundleRoutePage, "bundle"],
     ["chat", ChatRoutePage, "chat"],
+    ["A/B tests", AbTestsPage, "ab-tests"],
     ["agent workspace", AgentWorkspaceRoutePage, "agent-workspace"],
   ])("renders the %s route", (_name, Page, testId) => {
     render(<Page />);
     expect(screen.getByTestId(testId)).toBeInTheDocument();
-  });
-
-  it("renders the A/B tests route with its heading", () => {
-    render(<AbTestsPage />);
-    expect(
-      screen.getByRole("heading", { name: "A/B Testing" }),
-    ).toBeInTheDocument();
-    expect(screen.getByTestId("ab-panel")).toBeInTheDocument();
   });
 });
 

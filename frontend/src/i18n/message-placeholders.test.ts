@@ -15,23 +15,13 @@ import fr from "./messages/fr.json";
 const LOCALES = { de, es, fr, ar, fa } as const;
 
 // Subtrees translated by R07-12 (trust panel, feedback/share modals, activity,
-// evaluations sub-panels, state components).
+// evaluations, state components).
 const COVERED: string[][] = [
   ["chat", "trustPanel"],
   ["chat", "feedback"],
   ["chat", "share"],
-  ["chat", "activity"],
   ["states"],
-  ["evaluations", "chunkingComparison"],
-  ["evaluations", "multilingual"],
-  ["evaluations", "runDetail"],
-  ["evaluations", "setsSection"],
-  ["evaluations", "dialogs"],
-  ["evaluations", "modelProfiles"],
-  ["evaluations", "abTest"],
-  ["evaluations", "runComparison"],
-  ["evaluations", "qualityGate"],
-  ["evaluations", "datasetBuilder"],
+  ["evaluations"],
 ];
 
 type Tree = { [key: string]: Tree | string };

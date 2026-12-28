@@ -57,10 +57,23 @@ describe("AnswerTrustPanel without trust metadata", () => {
       llm_model: "model-x",
       grounded_verification_applied: true,
     } as unknown as ChatDebugResponse;
-    render(<AnswerTrustPanel {...panelProps({ debug })} />);
+    render(
+      <AnswerTrustPanel
+        {...panelProps({ debug, showInterpretationDetails: true })}
+      />,
+    );
+    fireEvent.click(screen.getByRole("tab", { name: "Technical" }));
     const events = vi.mocked(trackFeatureEvent).mock.calls.map((c) => c[0]);
     expect(events).toContain("feature.chat.retrieval_diagnostics_viewed");
     expect(screen.getByText("model-x")).toBeInTheDocument();
+  });
+
+  it("leaves out the retrieval details when there are none", () => {
+    render(
+      <AnswerTrustPanel {...panelProps({ showInterpretationDetails: true })} />,
+    );
+    fireEvent.click(screen.getByRole("tab", { name: "Technical" }));
+    expect(screen.queryByText(/retrieval diagnostics/i)).toBeNull();
   });
 
   it("uses the shadowed card styling when the header is shown", () => {
@@ -79,14 +92,14 @@ describe("AnswerTrustPanel diagnostics mode reset", () => {
     } as unknown as ChatDebugResponse;
     const props = panelProps({ debug, showInterpretationDetails: true });
     const { rerender } = render(<AnswerTrustPanel {...props} />);
-    fireEvent.click(screen.getByRole("tab", { name: "Expert" }));
-    expect(screen.getByRole("tab", { name: "Expert" })).toHaveAttribute(
+    fireEvent.click(screen.getByRole("tab", { name: "Technical" }));
+    expect(screen.getByRole("tab", { name: "Technical" })).toHaveAttribute(
       "aria-selected",
       "true",
     );
 
     rerender(<AnswerTrustPanel {...props} messageId="msg-2" />);
-    expect(screen.getByRole("tab", { name: "Expert" })).toHaveAttribute(
+    expect(screen.getByRole("tab", { name: "Technical" })).toHaveAttribute(
       "aria-selected",
       "false",
     );
@@ -101,7 +114,7 @@ describe("AnswerTrustPanel diagnostics mode reset", () => {
     } as unknown as ChatDebugResponse;
     const props = panelProps({ debug, showInterpretationDetails: true });
     const { rerender } = render(<AnswerTrustPanel {...props} />);
-    fireEvent.click(screen.getByRole("tab", { name: "Expert" }));
+    fireEvent.click(screen.getByRole("tab", { name: "Technical" }));
     rerender(<AnswerTrustPanel {...props} showInterpretationDetails={false} />);
     expect(screen.queryByText(/retrieval diagnostics/i)).toBeNull();
   });

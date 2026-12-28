@@ -1,5 +1,6 @@
 "use client";
 
+import { Copy, Download, Info } from "lucide-react";
 import Image from "next/image";
 import { useMemo, useState } from "react";
 import { useTranslations } from "next-intl";
@@ -22,6 +23,8 @@ import {
   copyToClipboard,
 } from "@/lib/export-utils";
 import type { ChatCitationResponse } from "@/lib/api/chat";
+import { Button } from "@/components/ui/Button";
+import { PageHeader } from "@/components/ui/PageHeader";
 
 type Props = {
   token: string;
@@ -41,12 +44,12 @@ function getFileTypeLabel(filename: string | null | undefined): string {
 }
 
 function getFileTypeColorClass(filename: string | null | undefined): string {
-  if (!filename) return "text-[#464555]";
+  if (!filename) return "text-app-ink";
   const ext = filename.slice(filename.lastIndexOf(".") + 1).toLowerCase();
-  if (ext === "pdf") return "text-[#3525cd]";
-  if (["md", "txt", "doc", "docx"].includes(ext)) return "text-emerald-600";
-  if (["xlsx", "xls", "csv"].includes(ext)) return "text-amber-600";
-  return "text-[#464555]";
+  if (ext === "pdf") return "text-app-accent";
+  if (["md", "txt", "doc", "docx"].includes(ext)) return "text-app-success";
+  if (["xlsx", "xls", "csv"].includes(ext)) return "text-app-warning";
+  return "text-app-ink";
 }
 
 function freshnessLabel(
@@ -61,21 +64,21 @@ function freshnessLabel(
     return {
       label: t("trustPanel.badge.stale"),
       className:
-        "rounded-full bg-amber-100 px-1.5 py-0.5 text-[9px] font-semibold text-amber-800 uppercase",
+        "rounded-md bg-app-warning-soft px-1.5 py-0.5 text-xs font-semibold text-app-warning",
     };
   }
   if (trust === "revoked") {
     return {
       label: t("trustPanel.badge.revoked"),
       className:
-        "rounded-full bg-rose-100 px-1.5 py-0.5 text-[9px] font-semibold text-rose-800 uppercase",
+        "rounded-md bg-app-danger-soft px-1.5 py-0.5 text-xs font-semibold text-app-danger",
     };
   }
   if (trust === "deleted") {
     return {
       label: t("trustPanel.badge.deleted"),
       className:
-        "rounded bg-slate-200 px-1.5 py-0.5 text-[9px] font-semibold text-slate-700 uppercase",
+        "rounded bg-app-muted px-1.5 py-0.5 text-xs font-semibold text-app-ink-muted",
     };
   }
   return null;
@@ -101,19 +104,19 @@ function CitationCard({
       type="button"
       onClick={onClick}
       disabled={!onClick}
-      className="flex w-full items-start gap-2 rounded-lg border border-[#c7c4d8] bg-white p-2 text-left transition-colors hover:bg-[#f5f2ff] focus-visible:ring-2 focus-visible:ring-[#3525cd] focus-visible:outline-none disabled:cursor-default disabled:hover:bg-white"
+      className="border-app-border-control bg-app-surface hover:bg-app-subtle focus-visible:ring-app-accent disabled:hover:bg-app-surface flex w-full items-start gap-2 rounded-lg border p-2 text-start transition-colors focus-visible:ring-2 focus-visible:outline-none disabled:cursor-default"
     >
       <div className="min-w-0 overflow-hidden">
         <div className="mb-0.5 flex flex-wrap items-center gap-1">
           <p
-            className={`text-[10px] font-bold ${getFileTypeColorClass(citation.filename)}`}
+            className={`text-xs font-semibold ${getFileTypeColorClass(citation.filename)}`}
           >
             {providerLabel
               ? providerLabel.toUpperCase()
               : getFileTypeLabel(citation.filename)}
           </p>
           {trustStatus ? (
-            <span className="rounded-full bg-[#f0ecf9] px-1.5 py-0.5 text-[9px] font-semibold text-[#5d58a8] uppercase">
+            <span className="bg-app-subtle text-app-ink-muted rounded-md px-1.5 py-0.5 text-xs font-semibold">
               {trustStatus}
             </span>
           ) : null}
@@ -122,14 +125,14 @@ function CitationCard({
           ) : null}
         </div>
         <p
-          className="truncate text-xs font-bold text-[#1b1b24]"
+          className="text-app-ink truncate text-xs font-semibold"
           title={sourceTitle}
         >
           {sourceTitle}
         </p>
         {citation.source_key ? (
           <p
-            className="truncate font-mono text-[10px] text-[#6a6780]"
+            className="text-app-ink-muted truncate font-mono text-xs"
             title={citation.source_key}
           >
             {citation.source_key}
@@ -137,19 +140,19 @@ function CitationCard({
         ) : null}
         {sourceSection ? (
           <p
-            className="truncate text-[10px] text-[#6a6780]"
+            className="text-app-ink-muted truncate text-xs"
             title={sourceSection}
           >
             {sourceSection}
           </p>
         ) : null}
         {citation.page_number != null && (
-          <p className="text-[10px] text-[#6a6780]">
+          <p className="text-app-ink-muted text-xs">
             {t("share.page.pageN", { page: citation.page_number })}
           </p>
         )}
         {citation.text_snippet && (
-          <p className="mt-0.5 line-clamp-2 text-[10px] text-[#464555]">
+          <p className="text-app-ink mt-0.5 line-clamp-2 text-xs">
             {citation.text_snippet}
           </p>
         )}
@@ -174,13 +177,9 @@ export function SharedSessionPage({ token }: Props) {
     citations: ChatCitationResponse[],
     citation: ChatCitationResponse,
   ) => {
-    const siblings = citations.filter(
-      (c) => c.document_id === citation.document_id,
-    );
-    // `citation` comes from `citations`, so it is always one of its siblings.
     setPreviewCitationSet({
-      citations: siblings,
-      initialIndex: siblings.indexOf(citation),
+      citations,
+      initialIndex: citations.indexOf(citation),
     });
   };
 
@@ -237,64 +236,37 @@ export function SharedSessionPage({ token }: Props) {
 
   return (
     <section className="flex h-full min-h-0 flex-col gap-4 px-4 py-4 lg:px-8 lg:py-6">
-      <header className="rounded-2xl border border-[#d7d4e8] bg-white px-4 py-4 shadow-sm lg:px-5">
-        <div className="flex flex-col gap-3 xl:flex-row xl:items-center xl:justify-between">
-          <div className="min-w-0">
-            <p className="mb-1 text-xs font-bold tracking-[0.18em] text-[#5d58a8] uppercase">
-              {t("sessionHeading")}
-            </p>
-            <h1 className="truncate text-xl font-semibold text-[#2a2640] lg:text-2xl">
-              {sessionTitle}
-            </h1>
-            <p className="mt-1 text-xs text-[#6a6780]">
-              {t("sharedMessages", {
-                date: formatDate(data.shared_at),
-                count: data.total_messages,
-              })}
-            </p>
-          </div>
-          <div className="flex flex-wrap items-center gap-2">
-            <button
-              type="button"
+      <PageHeader
+        title={sessionTitle}
+        description={t("sharedMessages", {
+          date: formatDate(data.shared_at),
+          count: data.total_messages,
+        })}
+        actions={
+          <>
+            <Button
+              icon={<Copy aria-hidden="true" className="h-4 w-4" />}
               onClick={() => void handleCopyAll()}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-[#d2cee6] px-3 py-2 text-sm font-semibold text-[#3e376f] hover:bg-[#f5f3ff]"
             >
-              <span
-                className="material-symbols-outlined text-[16px]"
-                aria-hidden="true"
-              >
-                content_copy
-              </span>
               {t("copyAll")}
-            </button>
-            <button
-              type="button"
+            </Button>
+            <Button
+              variant="primary"
+              icon={<Download aria-hidden="true" className="h-4 w-4" />}
               onClick={handleDownload}
-              className="inline-flex items-center gap-1.5 rounded-lg bg-[#3525cd] px-3 py-2 text-sm font-semibold text-white hover:bg-[#2b1fa8]"
             >
-              <span
-                className="material-symbols-outlined text-[16px]"
-                aria-hidden="true"
-              >
-                download
-              </span>
               {t("downloadMd")}
-            </button>
-          </div>
-        </div>
-      </header>
+            </Button>
+          </>
+        }
+      />
 
-      <div className="min-h-0 flex-1 rounded-2xl border border-[#d7d4e8] bg-white shadow-sm">
+      <div className="border-app-border bg-app-surface min-h-0 flex-1 rounded-lg border">
         <div className="hide-scrollbar h-full overflow-y-auto p-4">
-          <div className="mb-4 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-800">
-            <span
-              className="material-symbols-outlined mr-1 align-middle text-[14px]"
-              aria-hidden="true"
-            >
-              info
-            </span>
+          <p className="text-app-ink-muted mb-4 flex items-start gap-2 text-sm">
+            <Info aria-hidden="true" className="mt-0.5 h-4 w-4 shrink-0" />
             {t("aiNoticeSession")}
-          </div>
+          </p>
           {turns.some((turn) =>
             turn.citations.some(
               (citation) =>
@@ -303,7 +275,7 @@ export function SharedSessionPage({ token }: Props) {
                 citation.doc_is_excluded_status,
             ),
           ) ? (
-            <div className="mb-4 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-800">
+            <div className="border-app-warning/25 bg-app-warning-soft text-app-warning mb-4 rounded-lg border px-3 py-2 text-sm">
               {t("staleSession")}
             </div>
           ) : null}
@@ -315,16 +287,16 @@ export function SharedSessionPage({ token }: Props) {
               {turns.map((turn, i) => (
                 <li key={`${i}-${turn.created_at}`} className="space-y-3">
                   <div className="flex justify-end">
-                    <article className="max-w-[80%] rounded-xl rounded-tr-none bg-[#f0ecf9] px-4 py-3 shadow-sm">
+                    <article className="bg-app-subtle max-w-[80%] rounded-lg px-4 py-3">
                       <p className="sr-only">{t("question")}</p>
-                      <p className="text-sm break-words whitespace-pre-wrap text-[#1b1b24]">
+                      <p className="text-app-ink text-sm break-words whitespace-pre-wrap">
                         {turn.question}
                       </p>
                     </article>
                   </div>
 
                   <div className="flex items-start gap-3">
-                    <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-[#e4e1ee] bg-white">
+                    <div className="border-app-border bg-app-surface flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border">
                       <Image
                         src="/brand/rudix-mark.svg"
                         alt=""
@@ -334,26 +306,20 @@ export function SharedSessionPage({ token }: Props) {
                         className="h-[18px] w-[18px]"
                       />
                     </div>
-                    <article className="max-w-[92%] flex-1 rounded-xl rounded-tl-none border border-[#c7c4d8] bg-[#f0ecf9] px-4 py-3 shadow-sm">
+                    <article className="border-app-border bg-app-subtle max-w-[92%] flex-1 rounded-lg border px-4 py-3">
                       <div className="mb-2 flex items-center justify-between gap-2">
-                        <span className="inline-flex items-center gap-1 rounded-full bg-[#e4e1ee] px-2 py-1 text-xs font-bold tracking-wide text-emerald-800 uppercase">
-                          <span
-                            className="material-symbols-outlined text-xs"
-                            aria-hidden="true"
-                            style={{ fontVariationSettings: "'FILL' 1" }}
-                          >
-                            check_circle
-                          </span>
+                        <span className="text-app-ink-muted text-xs font-medium">
                           {t("aiAnswer")}
                         </span>
-                        <span className="font-mono text-xs text-[#6a6780]">
+                        <span className="text-app-ink-muted font-mono text-xs">
                           {formatDate(turn.created_at)}
                         </span>
                       </div>
                       <AnswerText
                         text={turn.answer}
-                        className="text-sm break-words text-[#2f2a46]"
+                        className="text-app-ink text-sm break-words"
                         citationCount={turn.citations.length}
+                        sources={turn.sentence_sources}
                         renderCitation={(index) => (
                           <CitationMarkerChip
                             number={index + 1}
@@ -369,7 +335,7 @@ export function SharedSessionPage({ token }: Props) {
                         )}
                       />
                       {turn.citations.length > 0 && (
-                        <div className="mt-3 grid grid-cols-2 gap-2">
+                        <div className="mt-3 grid gap-2 sm:grid-cols-2">
                           {turn.citations.map((citation, ci) => (
                             <CitationCard
                               key={`${citation.document_id}:${citation.chunk_id}:${ci}`}

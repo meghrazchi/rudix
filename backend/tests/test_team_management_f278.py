@@ -17,10 +17,10 @@ os.environ.setdefault(
 )
 os.environ.setdefault("QDRANT_URL", "http://localhost:6333")
 os.environ.setdefault("QDRANT_COLLECTION", "documents")
-os.environ.setdefault("MINIO_ENDPOINT", "http://localhost:9000")
-os.environ.setdefault("MINIO_ACCESS_KEY", "minioadmin")
-os.environ.setdefault("MINIO_SECRET_KEY", "minioadmin")
-os.environ.setdefault("MINIO_BUCKET", "documents")
+os.environ.setdefault("OBJECT_STORAGE_ENDPOINT", "http://localhost:9000")
+os.environ.setdefault("OBJECT_STORAGE_ACCESS_KEY", "storageadmin")
+os.environ.setdefault("OBJECT_STORAGE_SECRET_KEY", "storageadmin")
+os.environ.setdefault("OBJECT_STORAGE_BUCKET", "documents")
 os.environ.setdefault("RABBITMQ_URL", "amqp://admin:admin123@localhost:5672//")
 os.environ.setdefault("REDIS_URL", "redis://localhost:6379/0")
 os.environ.setdefault("OPENAI_API_KEY", "sk-test")
@@ -472,13 +472,10 @@ async def test_resend_invitation_updates_token_hash(
     _, inv = await _seed_invitation(db_session, org=org, email="resend@example.com")
     original_hash = inv.token_hash
 
-    from unittest.mock import patch
-
-    with patch("app.workers.email_tasks.dispatch_email"):
-        resp = await team_client.post(
-            f"/api/v1/team/invitations/{inv.id}/resend",
-            headers=_auth_headers(token=token, org_id=str(org.id)),
-        )
+    resp = await team_client.post(
+        f"/api/v1/team/invitations/{inv.id}/resend",
+        headers=_auth_headers(token=token, org_id=str(org.id)),
+    )
     assert resp.status_code == 200
     assert resp.json()["resent"] is True
 
@@ -596,14 +593,11 @@ async def test_invite_endpoint_creates_invitation_record(
     org = await _seed_org(db_session)
     _actor, token = await _actor_token(db_session, org=org, role=OrganizationRole.owner)
 
-    from unittest.mock import patch
-
-    with patch("app.workers.email_tasks.dispatch_email"):
-        resp = await team_client.post(
-            "/api/v1/team/members/invite",
-            headers=_auth_headers(token=token, org_id=str(org.id)),
-            json={"email": "newuser@example.com", "role": "member"},
-        )
+    resp = await team_client.post(
+        "/api/v1/team/members/invite",
+        headers=_auth_headers(token=token, org_id=str(org.id)),
+        json={"email": "newuser@example.com", "role": "member"},
+    )
     assert resp.status_code == 201
     assert resp.json()["invited"] is True
 

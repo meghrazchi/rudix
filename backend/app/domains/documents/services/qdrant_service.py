@@ -14,6 +14,7 @@ from app.clients import qdrant_client as qdrant_module
 from app.core.config import settings
 from app.core.logging import get_logger
 from app.core.tracing_context import operation_span
+from app.domains.documents.services.embedding_input import embedding_input_hash
 from app.domains.documents.services.qdrant_filters import build_organization_filter
 
 logger = get_logger("documents.qdrant")
@@ -233,7 +234,8 @@ class QdrantService:
                 "token_count": chunk.token_count,
                 "embedding_model": embedding_model or chunk.embedding_model,
                 "index_version": chunk.index_version,
-                "chunk_hash": chunk.chunk_hash,
+                # The embedded text's hash (context header included), for vector reuse.
+                "chunk_hash": embedding_input_hash(chunk, filename=filename),
                 "section_path": chunk.section_path,
                 "language": chunk.language,
                 "chunking_strategy": chunking_strategy,

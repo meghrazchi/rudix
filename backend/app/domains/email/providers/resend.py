@@ -5,7 +5,13 @@ from __future__ import annotations
 import httpx
 
 from app.core.logging import get_logger
-from app.domains.email.providers.base import AbstractEmailProvider, EmailMessage, SendResult
+from app.domains.email.providers.base import (
+    AbstractEmailProvider,
+    EmailMessage,
+    SendResult,
+    is_retryable_status,
+)
+from app.domains.email.safe_text import provider_error
 
 _logger = get_logger("email.provider.resend")
 _RESEND_API_URL = "https://api.resend.com/emails"
@@ -31,27 +37,30 @@ class ResendEmailProvider(AbstractEmailProvider):
         if message.reply_to:
             payload["reply_to"] = message.reply_to
 
+        headers = {"Authorization": f"Bearer {self._api_key}"}
+        if message.idempotency_key:
+            headers["Idempotency-Key"] = message.idempotency_key
+
         try:
             async with httpx.AsyncClient(timeout=15.0) as client:
                 response = await client.post(
                     _RESEND_API_URL,
                     json=payload,
-                    headers={"Authorization": f"Bearer {self._api_key}"},
+                    headers=headers,
                 )
                 if response.status_code in (200, 201):
                     data = response.json()
                     return SendResult(success=True, provider_message_id=data.get("id"))
-                detail = response.text[:512]
-                _logger.warning(
-                    "email.resend.send_error",
-                    status_code=response.status_code,
-                    detail=detail,
-                    to=message.to_address,
-                )
+                # The answer may repeat the address: it is stored without it and never logged.
+                detail = provider_error(response.text, recipient=message.to_address)
+                _logger.warning("email.resend.send_error", status_code=response.status_code)
                 return SendResult(
                     success=False,
                     error_detail=f"HTTP {response.status_code}: {detail}",
+                    retryable=is_retryable_status(response.status_code),
                 )
         except Exception as exc:
-            _logger.warning("email.resend.send_error", error=str(exc), to=message.to_address)
-            return SendResult(success=False, error_detail=str(exc)[:512])
+            _logger.warning("email.resend.send_error", error_type=type(exc).__name__)
+            return SendResult(
+                success=False, error_detail=provider_error(str(exc), recipient=message.to_address)
+            )

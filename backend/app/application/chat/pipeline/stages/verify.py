@@ -19,8 +19,17 @@ from app.application.chat.pipeline.stages._confidence import (
 )
 from app.application.chat.pipeline.stages._final import emit_final_events
 from app.application.chat.pipeline.stages._ledger import record_aux_usage
+from app.application.chat.pipeline.stages._sentence_sources import (
+    link_answer_sentences,
+    place_answer_sentences,
+)
+from app.application.chat.pipeline.stages._topics import guard_answer, topic_blocks_answer
 from app.application.chat.pipeline.stages.answer_cache import capture_pre_policy_answer
-from app.application.chat.pipeline.stages.policies import ACTION_ANSWER_WITHHELD, run_with_budget
+from app.application.chat.pipeline.stages.policies import (
+    ACTION_ANSWER_WITHHELD,
+    record_stage_degradation,
+    run_with_budget,
+)
 from app.core.logging import log_query_event
 from app.domains.chat.services.confidence_calibration import _build_evidence_quality_inputs
 from app.domains.chat.services.grounded_answer_verifier import VerifierChunk
@@ -66,12 +75,16 @@ class VerifyStage:
             if gen.answer_block_ran and gen.not_found:
                 score_not_found(ctx)
             await self._critic_and_refiner(ctx)
+            link_answer_sentences(ctx)
 
         ctx.latencies_ms["llm"] = gen.llm_latency_ms
         # R12-08: the answer cache stores the answer before the policy post-check, which
         # runs again on every cache hit.
         capture_pre_policy_answer(ctx)
         self._policy_post_check(ctx)
+        await topic_blocks_answer(ctx)
+        await guard_answer(ctx)
+        place_answer_sentences(ctx)
         # The answer, citations, and confidence are final from here on.
         # anchor: A1 final event
         await emit_final_events(ctx)
@@ -129,8 +142,10 @@ class VerifyStage:
         record_aux_usage(ctx, "verifier", result.usage)
         ver.grounded_verifier_result = result
         ctx.latencies_ms["grounded_verification"] = int((perf_counter() - started) * 1000)
-        if not result.applied:
-            return
+        if result.failure is not None:
+            record_stage_degradation(
+                ctx, "verify", "error", ACTION_ANSWER_WITHHELD if strict else None
+            )
         # R13-04: the same rule as the agent final answer.
         verdict = apply_verifier_result(
             result, mode=gv_mode, threshold=gv_threshold, not_found_answer=NOT_FOUND_ANSWER
@@ -142,6 +157,8 @@ class VerifyStage:
             ver.verification_failed = True
         if gen.not_found:
             gen.answer = NOT_FOUND_ANSWER
+        if not result.applied:
+            return
         principal = req.principal
         log_query_event(
             event="query.grounded_verification.completed",

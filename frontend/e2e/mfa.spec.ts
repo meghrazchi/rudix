@@ -25,7 +25,7 @@ async function gotoSettled(page: Page, url: string): Promise<void> {
 }
 
 async function signIn(page: Page): Promise<void> {
-  await page.goto("/en/login?next=%2Fdashboard");
+  await page.goto("/en/login?next=%2Fchat");
   await page.getByLabel("Email").fill(EMAIL);
   await page.getByLabel("Password", { exact: true }).fill(PASSWORD);
   await page.getByRole("button", { name: "Sign in" }).click();
@@ -72,14 +72,16 @@ test("mfa_required org: enrol at sign-in, recovery code works once", async ({
   await expect(codes).toHaveCount(10);
   const recoveryCode = (await codes.first().textContent())!.trim();
   await page.getByRole("button", { name: "I saved my codes" }).click();
-  const nav = page.getByRole("navigation", { name: "Primary navigation" });
-  await expect(nav.getByRole("link", { name: "Dashboard" })).toBeVisible({
+  const nav = page.getByRole("navigation", { name: "Main navigation" });
+  await expect(
+    nav.getByRole("link", { name: "Chat", exact: true }),
+  ).toBeVisible({
     timeout: 30_000,
   });
 
   // 4. Sign out (the server revokes the session).
   backend.signOut();
-  await gotoSettled(page, "/dashboard");
+  await gotoSettled(page, "/chat");
   await expect(page).toHaveURL(/\/login/, { timeout: 30_000 });
 
   // 5. Sign in with the recovery code.
@@ -97,13 +99,15 @@ test("mfa_required org: enrol at sign-in, recovery code works once", async ({
     .click();
   await page.getByLabel("Recovery code").fill(recoveryCode);
   await page.getByRole("button", { name: "Verify" }).click();
-  await expect(nav.getByRole("link", { name: "Dashboard" })).toBeVisible({
+  await expect(
+    nav.getByRole("link", { name: "Chat", exact: true }),
+  ).toBeVisible({
     timeout: 30_000,
   });
 
   // 6. The same recovery code is refused the second time.
   backend.signOut();
-  await gotoSettled(page, "/dashboard");
+  await gotoSettled(page, "/chat");
   await expect(page).toHaveURL(/\/login/, { timeout: 30_000 });
   await signIn(page);
   await page

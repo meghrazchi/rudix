@@ -83,7 +83,7 @@ class ScaleAdapter(FakeProviderAdapter):
             organization_id=org,
             provider_key=PROVIDER_KEY,
             provider_item_id=item_id(index),
-            item_type=ExternalItemType.wiki_page if is_file else ExternalItemType.issue,
+            item_type=ExternalItemType.wiki_page if is_file else ExternalItemType.folder,
             title=f"Item {index}",
             source_url=f"https://scale.example.test/items/{index}",
             content_hash=hash_text(f"{self.version}:{index}"),
@@ -263,12 +263,24 @@ class SqliteDb:
     path: Path
 
 
+def _manual_transactions(dbapi_connection: Any, _: Any) -> None:
+    dbapi_connection.isolation_level = None
+
+
+def _begin(connection: Any) -> None:
+    """The driver begins a transaction at the first write only, so a savepoint before it would
+    commit on release. Begin at once, as PostgreSQL does."""
+    connection.exec_driver_sql("BEGIN")
+
+
 async def sqlite_factory(template: Path, tmp_dir: Path) -> AsyncIterator[SqliteDb]:
     """A file database where every session has its own connection (unlike ``db_session``)."""
     path = tmp_dir / "sync.db"
     shutil.copyfile(template, path)
     engine = create_async_engine(f"sqlite+aiosqlite:///{path}", poolclass=NullPool)
     event.listen(engine.sync_engine, "connect", _configure_sqlite_connection)
+    event.listen(engine.sync_engine, "connect", _manual_transactions)
+    event.listen(engine.sync_engine, "begin", _begin)
     try:
         yield SqliteDb(async_sessionmaker(bind=engine, expire_on_commit=False), path)
     finally:

@@ -7,8 +7,11 @@ from uuid import uuid4
 
 import pytest
 from fastapi import HTTPException
+from sqlalchemy.exc import IntegrityError
 
+from app.application.evaluations import run_creation
 from app.application.evaluations import workflows as wf
+from app.application.evaluations.run_options import RunOptions
 from app.core.config import settings
 from app.domains.evaluations.schemas.evaluations import RunEvaluationRequest
 from app.domains.prompt_templates.services.rendering import PromptTemplateValidationError
@@ -21,6 +24,7 @@ class Harness:
         self.run = SimpleNamespace(id=uuid4())
         self.session = MagicMock()
         self.session.commit = AsyncMock()
+        self.session.flush = AsyncMock()
         self.session.refresh = AsyncMock()
         self.session.rollback = AsyncMock()
         self.repo = MagicMock()
@@ -50,7 +54,12 @@ class Harness:
         monkeypatch.setattr(wf, "_chunking_profile_service", self.profiles)
         monkeypatch.setattr(wf, "_prompt_template_service", self.prompts)
         monkeypatch.setattr(wf, "ensure_document_ids_access", AsyncMock(return_value=[uuid4()]))
-        monkeypatch.setattr(wf, "enqueue", self.enqueue)
+        monkeypatch.setattr(run_creation, "enqueue", self.enqueue)
+        monkeypatch.setattr(
+            wf,
+            "resolve_run_options",
+            AsyncMock(return_value=RunOptions(False, {}, None)),
+        )
         monkeypatch.setattr(settings, "evaluation_prevent_duplicate_active_runs", True)
 
     async def trigger(self, payload: RunEvaluationRequest) -> Any:
@@ -80,12 +89,12 @@ async def test_safe_commit_audit_only() -> None:
     session = MagicMock()
     session.commit = AsyncMock()
     session.rollback = AsyncMock()
-    await wf._safe_commit_audit_only(session, wrote_audit=False)
+    await run_creation._safe_commit_audit_only(session, wrote_audit=False)
     session.commit.assert_not_awaited()
-    await wf._safe_commit_audit_only(session, wrote_audit=True)
+    await run_creation._safe_commit_audit_only(session, wrote_audit=True)
     session.commit.assert_awaited_once()
     session.commit.side_effect = RuntimeError("db gone")
-    await wf._safe_commit_audit_only(session, wrote_audit=True)
+    await run_creation._safe_commit_audit_only(session, wrote_audit=True)
     session.rollback.assert_awaited_once()
 
 
@@ -179,3 +188,36 @@ async def test_enqueue_failure_marks_run_failed_and_returns_503(
     assert actions[-1] == "evaluation.run.enqueue_failed"
     metadata = h.audit.record.await_args_list[-1].kwargs["metadata"]
     assert metadata["error_type"] == "ConnectionError"
+
+
+@pytest.mark.asyncio
+async def test_idempotency_race_answers_the_winner_or_409(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    h = Harness(monkeypatch)
+    h.session.flush.side_effect = IntegrityError("insert", {}, Exception("duplicate"))
+    winner = object()
+    monkeypatch.setattr(wf, "replay_of", AsyncMock(side_effect=[None, winner, None, None]))
+
+    async def keyed(key: str | None) -> Any:
+        return await wf.trigger_evaluation_workflow(
+            request_id=None,
+            payload=request(),
+            principal=MagicMock(),
+            organization_id=ORG,
+            user_id=USER,
+            db_session=h.session,
+            evaluation_repository=h.repo,
+            audit_log_service=h.audit,
+            plan_enforcement_service=h.plan,
+            run_evaluation_task=object(),
+            idempotency_key=key,
+        )
+
+    assert await keyed("key-12345") is winner
+    with pytest.raises(HTTPException) as lost:
+        await keyed("key-12345")
+    assert lost.value.status_code == 409
+    # Without a key an integrity error is not a replay.
+    with pytest.raises(IntegrityError):
+        await keyed(None)

@@ -1,0 +1,46 @@
+# promtool unit tests of rules/tokens.yml. CI runs them in the deploy-config job:
+#   promtool test rules infra/observability/prometheus/tests/*.yml
+rule_files:
+- ../rules/tokens.yml
+evaluation_interval: 5m
+tests:
+- name: steady tokens per question raise nothing
+  interval: 5m
+  input_series:
+  - series: rudix_chat_question_tokens_sum{job="rudix-api", profile="standard"}
+    values: 0+50000x360
+  - series: rudix_chat_question_tokens_count{job="rudix-api", profile="standard"}
+    values: 0+10x360
+  alert_rule_test:
+  - eval_time: 29h
+    alertname: RudixChatTokensPerQuestionRise
+    exp_alerts: []
+- name: twice the tokens per question is a sudden rise
+  interval: 5m
+  input_series:
+  - series: rudix_chat_question_tokens_sum{job="rudix-api", profile="standard"}
+    values: 0+50000x312 15700000+100000x47
+  - series: rudix_chat_question_tokens_count{job="rudix-api", profile="standard"}
+    values: 0+10x360
+  promql_expr_test:
+  - expr: rudix:chat_question_tokens:avg30m
+    eval_time: 27h
+    exp_samples:
+    - labels: rudix:chat_question_tokens:avg30m
+      value: 10000
+  - expr: count(ALERTS{alertname="RudixChatTokensPerQuestionRise", alertstate="firing"})
+    eval_time: 27h30m
+    exp_samples:
+    - labels: '{}'
+      value: 1
+- name: a rise on a handful of questions raises nothing
+  interval: 5m
+  input_series:
+  - series: rudix_chat_question_tokens_sum{job="rudix-api", profile="standard"}
+    values: 0+5000x312 1570000+10000x47
+  - series: rudix_chat_question_tokens_count{job="rudix-api", profile="standard"}
+    values: 0+1x360
+  alert_rule_test:
+  - eval_time: 27h30m
+    alertname: RudixChatTokensPerQuestionRise
+    exp_alerts: []

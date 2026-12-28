@@ -56,8 +56,8 @@ LOCAL_DEFAULT_SERVICES = (
     "beat",
     "postgres",
     "qdrant",
-    "minio",
-    "minio-init",
+    "seaweedfs",
+    "seaweedfs-init",
     "clamav",
     "rabbitmq",
     "redis",
@@ -80,6 +80,20 @@ def staging() -> dict[str, Any]:
 @pytest.fixture(scope="module")
 def production() -> dict[str, Any]:
     return _load("production")
+
+
+def test_every_worker_runs_an_init_process() -> None:
+    """Celery as process 1 would keep page workers of a killed task process as zombies."""
+    documents = [yaml.safe_load(_LOCAL.read_text())]
+    documents += [_load(name) for name in ("staging", "production", "integration")]
+    for document in documents:
+        workers = {
+            name: service
+            for name, service in document["services"].items()
+            if name == "worker" or name.startswith("worker-")
+        }
+        assert workers
+        assert [name for name, s in workers.items() if s.get("init") is not True] == []
 
 
 def _normalized(service: dict[str, Any]) -> dict[str, Any]:
@@ -245,10 +259,10 @@ def test_redis_roles_pooler_and_bucket_versioning(name: str) -> None:
     assert pooler["image"].startswith("${PGBOUNCER_IMAGE:-")
     assert pooler["environment"]["POOL_MODE"] == "transaction"
     assert pooler["environment"]["DB_HOST"] == "postgres"
-    init = services["minio-init"]
-    assert init["environment"]["MINIO_BUCKET_VERSIONING"] == "${MINIO_BUCKET_VERSIONING:-false}"
-    assert 'if [ "$${MINIO_BUCKET_VERSIONING}" = "true" ]' in init["entrypoint"]
-    assert "mc version enable local/$${MINIO_BUCKET};" in init["entrypoint"]
+    init = services["seaweedfs-init"]
+    assert init["environment"]["OBJECT_STORAGE_BUCKET_VERSIONING"] == (
+        "${OBJECT_STORAGE_BUCKET_VERSIONING:-${MINIO_BUCKET_VERSIONING:-false}}"
+    )
 
 
 def test_local_compose_keeps_its_ports_and_default_services() -> None:
@@ -283,9 +297,9 @@ def test_docproc_is_profiled_hardened_and_gets_no_application_env() -> None:
         assert service["security_opt"] == ["no-new-privileges:true"], name
         env = service["environment"]
         assert env["DOCPROC_SHARED_SECRET"] == "${DOCPROC_SHARED_SECRET:-}", name
-        assert env["DOCPROC_S3_ENDPOINT"] == "http://minio:9000", name
+        assert env["DOCPROC_S3_ENDPOINT"] == "${OBJECT_STORAGE_ENDPOINT:-http://seaweedfs:8333}"
         assert not any(key.startswith(("DATABASE", "OPENAI", "APP_AUTH")) for key in env), name
-        assert set(service["depends_on"]) == {"minio", "minio-init"}, name
+        assert set(service["depends_on"]) == {"seaweedfs", "seaweedfs-init"}, name
 
 
 def test_docproc_publishes_no_port_outside_local_loopback() -> None:
@@ -303,6 +317,6 @@ def test_docproc_publishes_no_port_outside_local_loopback() -> None:
             "healthcheck",
         ]
         env = service["environment"]
-        # Staging and production never fall back to the MinIO root user.
+        # Staging and production never fall back to the storage administrator.
         assert env["DOCPROC_S3_ACCESS_KEY"] == "${DOCPROC_S3_ACCESS_KEY:-}"
         assert env["DOCPROC_S3_SECRET_KEY"] == "${DOCPROC_S3_SECRET_KEY:-}"

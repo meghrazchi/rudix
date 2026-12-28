@@ -31,7 +31,7 @@ describe("GlobalError", () => {
     });
 
     expect(
-      screen.getByRole("heading", { name: "Unable to render this page" }),
+      screen.getByRole("heading", { name: "This page could not be shown" }),
     ).toBeTruthy();
     expect(screen.getByText("d1")).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Retry" }));

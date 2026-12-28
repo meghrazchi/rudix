@@ -23,7 +23,7 @@ from dataclasses import dataclass
 from hashlib import sha256
 from typing import TYPE_CHECKING, Any, Literal
 
-from app.core.config import settings
+from app.core.token_profile import token_flag
 from app.domains.ai.providers.protocols import CacheHint, ChatCompletionRequest, ResponseSchema
 from app.domains.chat.services.answer_prompt_layout import (
     LEAN_ANSWER_PROMPT_VERSION,
@@ -37,13 +37,14 @@ from app.domains.chat.services.untrusted_context import (
 
 if TYPE_CHECKING:
     from app.domains.chat.services.answer_output import ParsedCitation
+    from app.domains.chat.services.source_markers import MarkerSpec
 
 _CACHE_KEY_PREFIX = "rudix-"
 _CACHE_KEY_DIGEST_CHARS = 40
 
 
 def prompt_cache_layout_enabled() -> bool:
-    return settings.prompt_cache_layout_enabled
+    return token_flag("prompt_cache_layout_enabled")
 
 
 def prompt_cache_key(organization_id: object | None, system_message: str) -> str | None:
@@ -66,6 +67,8 @@ class PromptLayout:
     system_message: str | None = None
     cache_key: str | None = None
     citation_refs: Mapping[str, ParsedCitation] | None = None
+    # The source markers the prompt asks for; ``None`` when it asks for none.
+    source_markers: MarkerSpec | None = None
 
     @property
     def cacheable(self) -> bool:
@@ -93,6 +96,8 @@ class PromptLayout:
                 kwargs["prompt_cache_key"] = self.cache_key
         if self.citation_refs is not None:
             kwargs["citation_refs"] = self.citation_refs
+        if self.source_markers is not None:
+            kwargs["source_markers"] = self.source_markers
         return kwargs
 
 

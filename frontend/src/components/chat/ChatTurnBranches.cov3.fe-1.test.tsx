@@ -7,6 +7,8 @@ import type { ChatTurn } from "@/components/chat/chat-types";
 import type { AgentRunTimelineController } from "@/components/chat/hooks/useAgentRunTimeline";
 import type { ChatTurnHandlers } from "@/components/chat/hooks/useChatTurnHandlers";
 
+import { renderWithProviders } from "@/test/render";
+
 import { makeTurn } from "./tests/chat-thread-fixtures";
 
 vi.mock("@/components/verified-answers/SuggestedKnowledgeCard", () => ({
@@ -55,11 +57,12 @@ describe("ChatTurnItem guidance without a scope", () => {
       rateHelpful: vi.fn(),
       reportIssue: vi.fn(),
       regenerate: vi.fn(),
+      editQuestion: vi.fn(),
       openKnowledgeHub: vi.fn(),
       previewCitations: vi.fn(),
     };
 
-    render(
+    renderWithProviders(
       <ul>
         <ChatTurnItem
           turn={turn}
@@ -75,7 +78,9 @@ describe("ChatTurnItem guidance without a scope", () => {
       </ul>,
     );
 
-    expect(screen.getByText("General product guidance")).toBeInTheDocument();
+    expect(
+      screen.getByText("General help about Rudix, not from your files"),
+    ).toBeInTheDocument();
     expect(screen.queryByText("filter_alt")).not.toBeInTheDocument();
   });
 });

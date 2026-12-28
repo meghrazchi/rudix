@@ -2,7 +2,8 @@
 
 ``documents.ingest.extract``, ``.clean_detect``, ``.dlp``, ``.chunk`` (processing queue),
 ``.embed``, ``.index``, ``.finalize`` (embedding queue), and ``documents.graph_extract`` and
-``documents.graph_relations`` (graph queue). Kwargs: ``document_id, organization_id, user_id,
+``documents.graph_relations`` (graph queue). A task may run the stages after its own one too
+(``fast_lane``). Kwargs: ``document_id, organization_id, user_id,
 request_id, run_id, claim_token, chunking_profile_config, profile_source, mode, force``.
 
 A stage task that fails for good records ``FailedJob`` as ``documents.process`` (or
@@ -16,6 +17,7 @@ good marks ``graph_relations_status`` failed the same way.
 
 from __future__ import annotations
 
+import time
 from typing import Any
 from uuid import UUID
 
@@ -28,6 +30,7 @@ from app.workers.ingestion.chain import REINDEX_MODE
 from app.workers.ingestion.deps import current_deps
 from app.workers.ingestion.dispatch import dispatch_stage
 from app.workers.ingestion.stage_task import (
+    continued_stage,
     execute_plan,
     run_stage_message,
     stage_message_kwargs,
@@ -45,13 +48,20 @@ def _process_queue(mode: Any) -> str:
 class IngestStageTask(DocumentTask):
     abstract = True
     stage: StageName = StageName.extract
+    # Message id and stage being run: the fast lane may be past this task's own stage. Kept on
+    # the task because Celery hands ``on_failure`` another request object than the body's.
+    running: tuple[str, StageName] | None = None
+
+    def failing_stage(self) -> str:
+        message_id, stage = self.running or (None, self.stage)
+        return str(stage if message_id == getattr(self.request, "id", None) else self.stage)
 
     def failed_job_identity(
         self, kwargs: dict[str, Any], queue_name: str | None
     ) -> tuple[str, str | None, dict[str, Any]]:
         mode = kwargs.get("mode")
         name = "documents.reindex" if mode == REINDEX_MODE else "documents.process"
-        metadata = {"stage": str(self.stage), "run_id": kwargs.get("run_id")}
+        metadata = {"stage": self.failing_stage(), "run_id": kwargs.get("run_id")}
         return name, _process_queue(mode), metadata
 
     def will_retry(self, exc: Exception) -> bool:
@@ -132,9 +142,19 @@ def run_stage_task(task: IngestStageTask, **kwargs: Any) -> dict[str, Any]:
     deps = current_deps()
     kw = stage_message_kwargs(**kwargs)
     message_id = str(getattr(task.request, "id", None) or f"adhoc-{kw['run_id']}-{task.stage}")
-    plan = deps.run(
-        run_stage_message(task.stage, kw, message_id=message_id, will_retry=task.will_retry)
-    )
+    started_at = time.monotonic()
+    stage: StageName | None = task.stage
+    while stage is not None:
+        task.running = (message_id, stage)
+        plan = deps.run(
+            run_stage_message(stage, kw, message_id=message_id, will_retry=task.will_retry)
+        )
+        stage = continued_stage(
+            stage,
+            plan,
+            task_name=str(task.name),
+            elapsed_seconds=time.monotonic() - started_at,
+        )
     return execute_plan(deps, plan, kw)
 
 

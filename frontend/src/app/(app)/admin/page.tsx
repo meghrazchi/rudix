@@ -1,5 +1,5 @@
-import { AdminLandingPage } from "@/components/admin/AdminLandingPage";
+import { AdminOverviewPage } from "@/components/admin/console/AdminOverviewPage";
 
-export default function AdminRoutePage() {
-  return <AdminLandingPage />;
+export default function Page() {
+  return <AdminOverviewPage />;
 }

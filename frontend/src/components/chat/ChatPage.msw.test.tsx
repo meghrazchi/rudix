@@ -239,34 +239,13 @@ beforeEach(() => {
   });
 });
 
-describe("ChatPage sessions (MSW)", () => {
-  it("shows loading state and then renders sessions", async () => {
-    renderPage();
-
-    expect(screen.getByText("Loading sessions...")).toBeInTheDocument();
-    expect(await screen.findByText("MSW Session")).toBeInTheDocument();
-  });
-
-  it("shows session list error state", async () => {
-    server.use(
-      http.get(`${apiBaseUrl}/chat/sessions`, async () =>
-        HttpResponse.json({ detail: "service down" }, { status: 503 }),
-      ),
-    );
-
-    renderPage();
-
-    expect(
-      await screen.findByText(/The service is temporarily unavailable/i),
-    ).toBeInTheDocument();
-  });
-
+describe("ChatPage (MSW)", () => {
   it("submits a new question and renders the successful response", async () => {
     renderPage();
 
     // Wait until documents load so the composer is enabled before submitting.
     const textarea = await screen.findByPlaceholderText(
-      "Type a message or use '/' for commands...",
+      "Ask about your documents and sources",
     );
     await waitFor(() => expect(textarea).not.toBeDisabled());
     await userEvent.type(textarea, "When did it start?");
@@ -294,12 +273,14 @@ describe("ChatPage sessions (MSW)", () => {
     );
 
     await openAdditionalSettings();
-    const topKInput = screen.getByRole("slider", { name: /Top-k/i });
+    const topKInput = screen.getByRole("slider", { name: /Passages to read/i });
     fireEvent.change(topKInput, { target: { value: "8" } });
-    await userEvent.click(screen.getByRole("checkbox", { name: /Rerank/i }));
+    await userEvent.click(
+      screen.getByRole("checkbox", { name: /Careful selection/i }),
+    );
 
     const textarea = screen.getByPlaceholderText(
-      "Type a message or use '/' for commands...",
+      "Ask about your documents and sources",
     );
     await userEvent.type(textarea, "Send payload");
     fireEvent.submit(textarea.closest("form") as HTMLFormElement);
@@ -326,7 +307,7 @@ describe("ChatPage sessions (MSW)", () => {
 
     // Wait until documents load so the textarea and submit button become enabled
     const textarea = await screen.findByPlaceholderText(
-      "Type a message or use '/' for commands...",
+      "Ask about your documents and sources",
     );
     await waitFor(() => expect(textarea).not.toBeDisabled());
     await userEvent.type(textarea, "Keep this draft");
@@ -335,7 +316,7 @@ describe("ChatPage sessions (MSW)", () => {
     );
 
     expect(
-      await screen.findByText("Unable to complete the query."),
+      await screen.findByText("Your question could not be answered."),
     ).toBeInTheDocument();
     expect(screen.getByDisplayValue("Keep this draft")).toBeInTheDocument();
   });

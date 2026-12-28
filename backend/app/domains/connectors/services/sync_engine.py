@@ -20,12 +20,18 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.domains.admin.services.audit_service import AuditLogService
 from app.domains.connectors.repositories.connectors import ConnectorRepository
+from app.domains.connectors.schemas.access import ItemAccess
 from app.domains.connectors.services.credential_vault import CredentialVault
 from app.domains.connectors.services.provider_adapter import (
     DeltaItem,
     SyncAdapterRegistry,
     default_sync_adapter_registry,
 )
+from app.domains.connectors.services.provider_registry import (
+    ProviderRegistry,
+    default_provider_registry,
+)
+from app.domains.connectors.services.sync.access import SyncAccessWriter
 from app.domains.connectors.services.sync.common import (
     DEFAULT_PAGE_SIZE,
     FILE_ITEM_TYPES,
@@ -75,10 +81,12 @@ class ConnectorSyncEngine:
         ingestion_bridge: ConnectorIngestionBridge | None = None,
         audit_service: AuditLogService | None = None,
         oauth_lifecycle: ConnectorOAuthLifecycleService | None = None,
+        provider_registry: ProviderRegistry | None = None,
     ) -> None:
         self.repository = repository or ConnectorRepository()
         self.adapter_registry = adapter_registry or default_sync_adapter_registry
         self.credential_vault = credential_vault or CredentialVault()
+        self.provider_registry = provider_registry or default_provider_registry
         self.ingestion_bridge = ingestion_bridge
         self.audit_service = audit_service or AuditLogService()
         self._oauth_lifecycle = oauth_lifecycle
@@ -90,6 +98,7 @@ class ConnectorSyncEngine:
         self.fetcher = SyncFetcher(self)
         self.differ = SyncDiffer(self)
         self.writer = SyncWriter(self)
+        self.access = SyncAccessWriter(self)
 
     # -- jobs -------------------------------------------------------------------
 
@@ -279,6 +288,8 @@ class ConnectorSyncEngine:
         adapter: Any,
         norm_item: Any,
         decrypted_credential: dict,
+        on_failure: Callable[[Exception], None] | None = None,
+        on_access: Callable[[ItemAccess], None] | None = None,
     ) -> tuple[str, str] | None:
         return await self.writer.maybe_ingest_file_item(
             session,
@@ -287,6 +298,8 @@ class ConnectorSyncEngine:
             adapter=adapter,
             norm_item=norm_item,
             decrypted_credential=decrypted_credential,
+            on_failure=on_failure,
+            on_access=on_access,
         )
 
     async def _complete_run(

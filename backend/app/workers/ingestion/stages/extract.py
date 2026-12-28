@@ -19,7 +19,6 @@ from typing import Any
 
 from app.clients.docproc_client import DocprocError
 from app.core.config import settings
-from app.domains.documents.extraction.extraction_service import stream_document
 from app.domains.documents.extraction.models import (
     DocumentProfile,
     ExtractionResult,
@@ -28,7 +27,6 @@ from app.domains.documents.extraction.models import (
 )
 from app.domains.documents.services.ocr_detection import detect_ocr_need
 from app.domains.documents.services.ocr_language_config import resolve_ocr_tesseract_string
-from app.domains.documents.services.ocr_service import merge_ocr_with_sections, run_ocr
 from app.domains.documents.services.text_extraction import (
     ExtractedSection,
     iter_pdf_sections,
@@ -43,9 +41,7 @@ from app.workers.ingestion.docproc_extract import (
 from app.workers.ingestion.documents import load_document
 from app.workers.ingestion.engines import (
     EngineStage,
-    Fingerprint,
     RustCall,
-    SequenceHasher,
     build_job,
     run_with_engine,
 )
@@ -54,10 +50,12 @@ from app.workers.ingestion.errors import (
     DocumentPipelineTransientError,
 )
 from app.workers.ingestion.offload import iterate_cpu, run_cpu
-from app.workers.ingestion.pages import PageWriter, page_record, table_to_dict
+from app.workers.ingestion.page_workers.run import page_log_ids, run_ocr, stream_document
+from app.workers.ingestion.pages import table_to_dict
 from app.workers.ingestion.reference_links import store_reference_links
-from app.workers.ingestion.stages.base import StageName, StageOutcome
-from app.workers.ingestion.stages.ocr import run_ocr_step
+from app.workers.ingestion.stages.base import StageOutcome
+from app.workers.ingestion.stages.ocr import read_pictures_step, run_ocr_step
+from app.workers.ingestion.stages.page_sink import PageSink
 from app.workers.ingestion.storage import download_to_tempfile
 
 
@@ -104,61 +102,8 @@ def _page_extras(page: PageExtractionResult) -> dict[str, Any]:
     }
 
 
-class _PageSink:
-    """Writes pages as they come; holds back OCR candidates when OCR may apply."""
-
-    def __init__(self, ctx: StageContext, *, defer_ocr_candidates: bool) -> None:
-        self.writer = PageWriter(ctx, StageName.extract)
-        self.defer = defer_ocr_candidates
-        self.min_chars = settings.ocr_min_text_chars_per_page
-        self.page_count = 0
-        # Page number and char count only (no text), for OCR detection.
-        self.stats: list[ExtractedSection] = []
-        self.deferred: list[tuple[int, ExtractedSection, dict[str, Any]]] = []
-        # R15-03: counts and hashes of the extracted pages (before OCR), never text.
-        self.chars = 0
-        self.tables = 0
-        self.page_numbers = SequenceHasher()
-        self.texts = SequenceHasher()
-
-    def fingerprint(self) -> Fingerprint:
-        return Fingerprint(
-            counts={"pages": self.page_count, "chars": self.chars, "tables": self.tables},
-            hashes={
-                "page_numbers": self.page_numbers.hexdigest(),
-                "text": self.texts.hexdigest(),
-            },
-        )
-
-    async def add(self, section: ExtractedSection, extras: dict[str, Any]) -> None:
-        self.page_count += 1
-        self.chars += section.char_count
-        self.tables += len(extras.get("tables", ()))
-        self.page_numbers.update(section.page_number)
-        self.texts.update(section.text)
-        if not self.defer:
-            await self.writer.add(page_record(section, **extras))
-            return
-        self.stats.append(ExtractedSection(section.page_number, "", section.char_count))
-        if section.char_count < self.min_chars:
-            self.deferred.append((self.writer.reserve(), section, extras))
-        else:
-            await self.writer.add(page_record(section, **extras))
-
-    async def write_deferred(self, ocr_result: Any | None) -> None:
-        for slot, section, extras in self.deferred:
-            merged = section
-            if ocr_result is not None:
-                merged = merge_ocr_with_sections(
-                    [section], ocr_result, min_chars_per_page=self.min_chars
-                )[0]
-            await self.writer.add(page_record(merged, **extras), slot=slot)
-        self.deferred.clear()
-        await self.writer.flush()
-
-
 async def _advanced(
-    ctx: StageContext, document: Any, path: Path, sink: _PageSink
+    ctx: StageContext, document: Any, path: Path, sink: PageSink
 ) -> ExtractionResult:
     try:
         stream = await run_cpu(
@@ -169,15 +114,17 @@ async def _advanced(
             max_pages=settings.pdf_extraction_max_pages,
             enable_table_extraction=settings.pdf_extraction_enable_tables,
             enable_image_extraction=settings.pdf_extraction_enable_images,
+            aligned_tables=settings.pdf_extraction_aligned_tables,
         )
     except ValueError as exc:
         raise _permanent("TEXT_EXTRACTION_FAILED", str(exc)) from exc
     try:
         _check_profile(stream.early_profile)
         try:
-            async with aclosing(iterate_cpu(iter(stream.pages()))) as pages:
+            steps = iterate_cpu(iter(stream.pages()), on_cancel=getattr(stream, "cancel", None))
+            async with aclosing(steps) as pages:
                 async for page in pages:
-                    await sink.add(page_to_section(page), _page_extras(page))
+                    await sink.add(page_to_section(page), _page_extras(page), page)
         except ValueError as exc:
             raise _permanent("TEXT_EXTRACTION_FAILED", str(exc)) from exc
         result = stream.result()
@@ -227,7 +174,7 @@ async def _log_advanced(ctx: StageContext, result: ExtractionResult, page_count:
     )
 
 
-async def _legacy(document: Any, path: Path, sink: _PageSink) -> None:
+async def _legacy(document: Any, path: Path, sink: PageSink) -> None:
     try:
         if settings.ocr_enabled and document.file_type == "pdf":
             sections = iter_pdf_sections(path)
@@ -250,10 +197,18 @@ async def run(ctx: StageContext) -> StageOutcome:
         inputs={"bucket": document.storage_bucket, "object_key": document.storage_object_key},
     )
     ocr_possible = bool(settings.ocr_enabled and document.file_type == "pdf")
-    sink = _PageSink(ctx, defer_ocr_candidates=ocr_possible)
+    sink = PageSink(ctx, defer_ocr_candidates=ocr_possible)
     extraction: ExtractionResult | None = None
     ocr_result: Any | None = None
+    pictures: Any | None = None
     with ExitStack() as stack:
+        stack.enter_context(
+            page_log_ids(
+                document_id=ctx.document_id_str,
+                organization_id=ctx.organization_id,
+                run_id=ctx.run_id,
+            )
+        )
         path = _source_file(stack, document)
 
         async def python() -> ExtractionResult | None:
@@ -271,7 +226,8 @@ async def run(ctx: StageContext) -> StageOutcome:
             extraction = await python()
         if ocr_possible:
             ocr_result = await _detect_and_ocr(ctx, document, path, sink.stats)
-        await sink.write_deferred(ocr_result)
+            pictures = await _read_pictures(ctx, document, path, sink.picture_pages)
+        await sink.write_deferred(ocr_result, pictures)
         await store_reference_links(ctx, document, path)
 
     metrics: dict[str, Any] = {
@@ -284,14 +240,14 @@ async def run(ctx: StageContext) -> StageOutcome:
         metrics.update(
             document_profile=extraction.document_profile.value,
             total_text_blocks=extraction.total_text_blocks,
-            total_table_blocks=extraction.total_table_blocks,
+            total_table_blocks=extraction.total_table_blocks + sink.ocr_tables,
             total_image_blocks=extraction.total_image_blocks,
         )
     return StageOutcome(metrics=metrics)
 
 
 async def _extract(
-    ctx: StageContext, document: Any, path: Path, sink: _PageSink
+    ctx: StageContext, document: Any, path: Path, sink: PageSink
 ) -> ExtractionResult | None:
     """The Python extraction path; returns the advanced result, None for legacy."""
     if settings.feature_enable_advanced_pdf_extraction:
@@ -309,7 +265,7 @@ async def _extract(
 
 
 def _pdf_rust_call(
-    ctx: StageContext, document: Any, sink: _PageSink
+    ctx: StageContext, document: Any, sink: PageSink
 ) -> RustCall[ExtractionResult | None] | None:
     """The ``/v1/extract`` job (R15-05); None (fall back) for the legacy extraction path,
     which docproc does not reproduce."""
@@ -360,12 +316,12 @@ def _docproc_permanent(error: DocprocError) -> Exception | None:
 
 
 async def _commit_rust(
-    ctx: StageContext, sink: _PageSink, result: ExtractionResult
+    ctx: StageContext, sink: PageSink, result: ExtractionResult
 ) -> ExtractionResult:
     """Writes docproc's pages through the sink (OCR candidates held back as on the Python
     path), then the snapshot and the stage log; the pages are not kept."""
     for page in result.pages:
-        await sink.add(page_to_section(page), _page_extras(page))
+        await sink.add(page_to_section(page), _page_extras(page), page)
     result = replace(result, pages=[])
     await _store_snapshot(ctx, result)
     await _log_advanced(ctx, result, sink.page_count)
@@ -400,13 +356,8 @@ async def _detect_and_ocr(
     if not detection.requires_ocr:
         return None
     ctx.current_stage = "ocr"
-    languages = resolve_ocr_tesseract_string(
-        ocr_override=document.ocr_languages_override,
-        document_language=document.language,
-        system_default=settings.ocr_default_languages,
-    )
     ocr_result = await run_ocr_step(
-        ctx, document, path, detection, languages, ocr_fn=_ocr_function()
+        ctx, document, path, detection, _languages(document), ocr_fn=_ocr_function()
     )
     if ocr_result.status == "failed":
         warnings = [p.warning for p in ocr_result.pages if p.warning]
@@ -418,6 +369,26 @@ async def _detect_and_ocr(
             message=f"OCR failed on all candidate pages: {first_warning}",
         )
     return ocr_result
+
+
+def _languages(document: Any) -> str:
+    return resolve_ocr_tesseract_string(
+        ocr_override=document.ocr_languages_override,
+        document_language=document.language,
+        system_default=settings.ocr_default_languages,
+    )
+
+
+async def _read_pictures(
+    ctx: StageContext, document: Any, path: Path, pages: list[int]
+) -> Any | None:
+    """Text of pictures (charts, scanned parts) on pages that have a text layer."""
+    if not pages:
+        return None
+    ctx.current_stage = "ocr"
+    return await read_pictures_step(
+        ctx, document, path, pages, _languages(document), ocr_fn=_ocr_function()
+    )
 
 
 def _ocr_function() -> Any:

@@ -33,25 +33,25 @@ export function QueryInterpretationSection({
       {queryInterpretation.rewrite_preview_enabled ? (
         <div className="space-y-2">
           {queryInterpretation.rewritten_query_preview ? (
-            <div className="rounded-lg border border-[#e2dff1] bg-white px-3 py-2">
-              <p className="text-[10px] font-semibold tracking-widest text-[#6a6780] uppercase">
+            <div className="border-app-border bg-app-surface rounded-lg border px-3 py-2">
+              <p className="text-app-ink-muted text-xs font-semibold">
                 {t("query.rewritePreview")}
               </p>
-              <p className="mt-1 text-[11px] leading-snug text-[#2f2a46]">
+              <p className="text-app-ink mt-1 text-xs leading-snug">
                 {queryInterpretation.rewritten_query_preview}
               </p>
             </div>
           ) : null}
           {queryInterpretation.sub_queries.length > 0 ? (
-            <div className="space-y-1 rounded-lg border border-[#e2dff1] bg-white px-3 py-2">
-              <p className="text-[10px] font-semibold tracking-widest text-[#6a6780] uppercase">
+            <div className="border-app-border bg-app-surface space-y-1 rounded-lg border px-3 py-2">
+              <p className="text-app-ink-muted text-xs font-semibold">
                 {t("query.subQueries")}
               </p>
               <div className="space-y-1">
                 {queryInterpretation.sub_queries.map((subQuery, index) => (
                   <div
                     key={`${queryInterpretation.retrieval_strategy}-${index}-${subQuery}`}
-                    className="rounded-md bg-[#faf9ff] px-2 py-1 text-[11px] leading-snug text-[#2f2a46]"
+                    className="bg-app-surface text-app-ink rounded-md px-2 py-1 text-xs leading-snug"
                   >
                     {subQuery}
                   </div>
@@ -61,7 +61,7 @@ export function QueryInterpretationSection({
           ) : null}
         </div>
       ) : (
-        <p className="text-[11px] text-[#6a6780]">
+        <p className="text-app-ink-muted text-xs">
           {t("query.rewriteDisabled")}
         </p>
       )}

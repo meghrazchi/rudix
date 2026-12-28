@@ -16,7 +16,7 @@ from typing import Annotated
 
 from fastapi import APIRouter, Depends, File, HTTPException, UploadFile, status
 from pydantic import BaseModel
-from sqlalchemy import func, select
+from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.auth.dependencies import get_current_principal
@@ -24,11 +24,14 @@ from app.auth.identity_authority import require_identity_authority
 from app.auth.models import AuthenticatedPrincipal
 from app.auth.session_repository import AuthSessionRepository
 from app.clients import object_storage
-from app.clients.minio_client import get_minio_client
+from app.clients.object_storage_client import get_object_storage_client
 from app.core.config import settings
 from app.core.error_codes import OBJECT_STORAGE_UNAVAILABLE, OBJECT_STORAGE_UNAVAILABLE_MESSAGE
 from app.db.session import get_db_session
 from app.domains.admin.services.audit_service import AuditLogService
+from app.domains.email.account.queue import send_email_to_address
+from app.domains.email.account.texts import language_of_preferences
+from app.domains.team.repositories.team import TeamRepository
 from app.models.organization_member import OrganizationMember
 from app.models.user import User
 
@@ -36,6 +39,7 @@ router = APIRouter(prefix="/me", tags=["profile"])
 
 _AUDIT = AuditLogService()
 _SESSION_REPO = AuthSessionRepository()
+_TEAM = TeamRepository()
 
 # ── Constants ─────────────────────────────────────────────────────────────────
 
@@ -56,14 +60,14 @@ async def _get_user(db: AsyncSession, *, principal: AuthenticatedPrincipal) -> U
 
 
 async def _avatar_presigned_url(object_key: str) -> str | None:
-    client = get_minio_client(lazy_init=False)
+    client = get_object_storage_client(lazy_init=False)
     if client is None or not object_key:
         return None
     try:
         return await object_storage.generate_presigned_url(
             client,
             "get_object",
-            Params={"Bucket": settings.minio_bucket, "Key": object_key},
+            Params={"Bucket": settings.object_storage_bucket, "Key": object_key},
             ExpiresIn=_AVATAR_URL_TTL,
         )
     except Exception:
@@ -233,7 +237,7 @@ async def upload_avatar(
     if content_type == "image/webp" and not (data[:4] == b"RIFF" and data[8:12] == b"WEBP"):
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Invalid WEBP file.")
 
-    client = get_minio_client(lazy_init=False)
+    client = get_object_storage_client(lazy_init=False)
     if client is None:
         # R09-07: a missing dependency, not a missing feature (was 501 before 0.9.0).
         raise HTTPException(
@@ -250,7 +254,9 @@ async def upload_avatar(
     old_key = user.avatar_url
     if old_key and not (old_key.startswith("http://") or old_key.startswith("https://")):
         try:
-            await object_storage.delete_object(client, Bucket=settings.minio_bucket, Key=old_key)
+            await object_storage.delete_object(
+                client, Bucket=settings.object_storage_bucket, Key=old_key
+            )
         except Exception:
             pass
 
@@ -259,7 +265,7 @@ async def upload_avatar(
 
     await object_storage.put_object(
         client,
-        Bucket=settings.minio_bucket,
+        Bucket=settings.object_storage_bucket,
         Key=object_key,
         Body=io.BytesIO(data),
         ContentType=content_type,
@@ -295,11 +301,11 @@ async def remove_avatar(
 
     old_key = user.avatar_url
     if old_key and not (old_key.startswith("http://") or old_key.startswith("https://")):
-        client = get_minio_client(lazy_init=False)
+        client = get_object_storage_client(lazy_init=False)
         if client is not None:
             try:
                 await object_storage.delete_object(
-                    client, Bucket=settings.minio_bucket, Key=old_key
+                    client, Bucket=settings.object_storage_bucket, Key=old_key
                 )
             except Exception:
                 pass
@@ -442,29 +448,24 @@ async def delete_personal_account(
     # Prevent deletion when the user is the sole owner of any organization.
     if principal.organization_id:
         org_uuid = uuid.UUID(principal.organization_id)
-        owner_count_row = await db.execute(
-            select(func.count(OrganizationMember.id)).where(
+        is_owner = await db.scalar(
+            select(OrganizationMember.id).where(
                 OrganizationMember.organization_id == org_uuid,
+                OrganizationMember.user_id == user_uuid,
                 OrganizationMember.role == "owner",
             )
         )
-        owner_count: int = owner_count_row.scalar_one() or 0
-        if owner_count <= 1:
-            is_owner_row = await db.execute(
-                select(OrganizationMember).where(
-                    OrganizationMember.organization_id == org_uuid,
-                    OrganizationMember.user_id == user_uuid,
-                    OrganizationMember.role == "owner",
-                )
+        # An owner whose account is switched off cannot take over.
+        if is_owner is not None and not await _TEAM.has_other_active_owner(
+            db, organization_id=org_uuid, user_id=user_uuid
+        ):
+            raise HTTPException(
+                status_code=status.HTTP_409_CONFLICT,
+                detail=(
+                    "You are the sole owner of your organization. "
+                    "Transfer ownership before deleting your account."
+                ),
             )
-            if is_owner_row.scalar_one_or_none() is not None:
-                raise HTTPException(
-                    status_code=status.HTTP_409_CONFLICT,
-                    detail=(
-                        "You are the sole owner of your organization. "
-                        "Transfer ownership before deleting your account."
-                    ),
-                )
 
     # Revoke all sessions first.
     await _SESSION_REPO.mark_user_sessions_revoked(
@@ -490,14 +491,25 @@ async def delete_personal_account(
     # Clean up avatar from object storage.
     avatar_key = user.avatar_url
     if avatar_key and not (avatar_key.startswith("http://") or avatar_key.startswith("https://")):
-        client = get_minio_client(lazy_init=False)
+        client = get_object_storage_client(lazy_init=False)
         if client is not None:
             try:
                 await object_storage.delete_object(
-                    client, Bucket=settings.minio_bucket, Key=avatar_key
+                    client, Bucket=settings.object_storage_bucket, Key=avatar_key
                 )
             except Exception:
                 pass
 
+    address, name = user.email, user.display_name
+    language = language_of_preferences(user.preferences_json)
     await db.delete(user)
     await db.commit()
+    await send_email_to_address(
+        "account_deleted",
+        organization_id=(
+            uuid.UUID(principal.organization_id) if principal.organization_id else None
+        ),
+        address=address,
+        name=name,
+        language=language,
+    )

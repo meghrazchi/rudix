@@ -39,6 +39,10 @@ export type BeginConnectorOAuthConnectPayload = Schemas["OAuthConnectRequest"];
 export type BeginConnectorOAuthConnectResponse =
   Schemas["OAuthConnectResponse"];
 
+export type ConnectorConnection = Schemas["ConnectorConnectionResponse"];
+
+export type ConnectWithKeyPayload = Schemas["KeyConnectRequest"];
+
 export type CreateConnectorConnectionPayload =
   Schemas["CreateConnectorConnectionRequest"];
 
@@ -51,6 +55,26 @@ export async function beginConnectorOAuthConnect(
       method: "POST",
       json: payload,
     },
+  );
+}
+
+/** The only two calls that carry a key; it is stored encrypted. */
+export async function connectWithKey(
+  payload: ConnectWithKeyPayload,
+): Promise<ConnectorConnection> {
+  return apiRequest<ConnectorConnection>("/connectors/key/connect", {
+    method: "POST",
+    json: payload,
+  });
+}
+
+export async function reconnectWithKey(
+  connectionId: string,
+  payload: Schemas["KeyReconnectRequest"],
+): Promise<ConnectorConnection> {
+  return apiRequest<ConnectorConnection>(
+    `/connectors/${encodeURIComponent(connectionId)}/key`,
+    { method: "PUT", json: payload },
   );
 }
 
@@ -91,8 +115,8 @@ export async function refreshConnectorCredential(
 
 export async function disconnectConnector(
   connectionId: string,
-): Promise<unknown> {
-  return apiRequest<unknown>(`/connectors/${connectionId}/disconnect`, {
+): Promise<{ remote_revoke_failed?: boolean }> {
+  return apiRequest(`/connectors/${connectionId}/disconnect`, {
     method: "POST",
   });
 }

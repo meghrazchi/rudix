@@ -1,266 +1,282 @@
 "use client";
 
-import { useMemo, useState } from "react";
-import {
-  QueryClient,
-  QueryClientProvider,
-  useQuery,
-} from "@tanstack/react-query";
+import { useState, type FormEvent } from "react";
+import { useMutation, useQuery } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
-import { ConnectorWizard } from "@/components/connectors/wizard/ConnectorWizard";
-import type { ConnectorWizardConfig } from "@/components/connectors/wizard/types";
-import type { WizardStepProps } from "@/components/connectors/wizard/types";
-import { ProviderCapabilityBadges } from "@/components/connectors/ProviderCapabilityBadges";
-import { getApiErrorMessage, type ApiClientError } from "@/lib/api/errors";
+
+import { AppSetupGuide } from "@/components/connectors/setup/AppSetupGuide";
+import { ConfluenceSetupGuide } from "@/components/connectors/setup/ConfluenceSetupGuide";
+import { validateConfigField } from "@/components/connectors/setup/configHelpers";
+import { GoogleDriveSetupGuide } from "@/components/connectors/setup/GoogleDriveSetupGuide";
+import { MicrosoftSharePointOneDriveSetupGuide } from "@/components/connectors/setup/MicrosoftSetupGuide";
+import { KeySignInForm } from "@/components/connectors/setup/KeySignInForm";
+import { NotionSetupGuide } from "@/components/connectors/setup/NotionSetupGuide";
 import {
-  beginConnectorOAuthConnect,
-  createConnectorConnection,
-} from "@/lib/api/connectors";
+  GOOGLE_DRIVE_SCOPES,
+  MICROSOFT_SHAREPOINT_ONEDRIVE_SCOPES,
+  type OAuthScope,
+} from "@/components/connectors/setup/oauthScopes";
+import { SettingField } from "@/components/connectors/setup/SettingField";
+import { useIsConnected } from "@/components/connectors/setup/use-is-connected";
+import { StatusText } from "@/components/documents/StatusText";
+import { PageContainer } from "@/components/templates/PageContainer";
+import { Button } from "@/components/ui/Button";
+import { Checkbox } from "@/components/ui/Checkbox";
+import { Field } from "@/components/ui/Field";
+import { Input } from "@/components/ui/Input";
+import { PageHeader } from "@/components/ui/PageHeader";
+import { SectionState } from "@/components/ui/SectionState";
 import {
   getProvider,
   type ProviderSummary,
 } from "@/lib/api/connector-providers";
+import {
+  beginConnectorOAuthConnect,
+  createConnectorConnection,
+} from "@/lib/api/connectors";
+import { getApiErrorMessage } from "@/lib/api/errors";
 import { queryKeys } from "@/lib/api/query";
 import { getFrontendRuntimeConfig } from "@/lib/runtime-config";
-import { ConnectorSetupState } from "@/components/connectors/setup/types";
-import {
-  buildConfigFieldState,
-  buildProviderConfig,
-  validateConfigField,
-} from "@/components/connectors/setup/configHelpers";
-import {
-  BasicStep,
-  ReviewStep,
-  ScopeStep,
-} from "@/components/connectors/setup/ConnectorSetupSteps";
-import { PermissionReviewStep } from "@/components/connectors/setup/PermissionReviewStep";
-import { ConfluenceSetupGuide } from "@/components/connectors/setup/ConfluenceSetupGuide";
-import { GoogleDriveSetupGuide } from "@/components/connectors/setup/GoogleDriveSetupGuide";
-import { NotionSetupGuide } from "@/components/connectors/setup/NotionSetupGuide";
-import { MicrosoftSharePointOneDriveSetupGuide } from "@/components/connectors/setup/MicrosoftSetupGuide";
 
-type Props = {
-  providerKey: string;
+const SOURCES_PATH = "/admin/sources/connectors";
+
+type Guide = (props: { defaultOpen?: boolean }) => React.JSX.Element;
+
+/** Sources with their own wording; all others share one guide. */
+const GUIDES: Record<string, Guide> = {
+  confluence: ConfluenceSetupGuide,
+  google_drive: GoogleDriveSetupGuide,
+  "microsoft-sharepoint-onedrive": MicrosoftSharePointOneDriveSetupGuide,
+  notion: NotionSetupGuide,
 };
 
-function WizardShell({ provider }: { provider: ProviderSummary }) {
+/**
+ * Sources whose groups need an administrator: asked for only on request, so that anybody
+ * can sign in without.
+ */
+const GROUP_OPTIONS: Partial<
+  Record<
+    string,
+    { text: "googleGroups" | "microsoftGroups"; scopes: OAuthScope[] }
+  >
+> = {
+  google_drive: { text: "googleGroups", scopes: GOOGLE_DRIVE_SCOPES },
+  "microsoft-sharepoint-onedrive": {
+    text: "microsoftGroups",
+    scopes: MICROSOFT_SHAREPOINT_ONEDRIVE_SCOPES,
+  },
+};
+
+/**
+ * One button: sign in. An address is asked only when the sign-in needs it, a
+ * name only when the same source is connected already.
+ */
+function ConnectForm({ provider }: { provider: ProviderSummary }) {
   const t = useTranslations("connectors.setup");
   const router = useRouter();
-  const [errorMessage, setErrorMessage] = useState<string | null>(null);
-  const [submitting, setSubmitting] = useState(false);
-
-  const initialState = useMemo<ConnectorSetupState>(
-    () => ({
-      display_name: provider.display_name,
-      external_account_id: "",
-      config_values: buildConfigFieldState(provider.config_schema),
-      confirmed: false,
-    }),
-    [provider],
-  );
-
-  async function handleComplete(state: ConnectorSetupState): Promise<void> {
-    setSubmitting(true);
-    setErrorMessage(null);
-    const config = buildProviderConfig(
-      provider.config_schema,
-      state.config_values,
+  const [name, setName] = useState(provider.display_name);
+  const [address, setAddress] = useState<Record<string, string>>({});
+  const isAnother = useIsConnected(provider.key);
+  const groupOption = GROUP_OPTIONS[provider.key];
+  const [withGroups, setWithGroups] = useState(false);
+  const fields = (provider.connect_fields ?? []).map((field) => {
+    const definition = provider.config_schema.properties[field];
+    const value = address[field] ?? String(definition.default ?? "");
+    return { name: field, definition, value };
+  });
+  const isValid =
+    name.trim().length > 0 &&
+    fields.every(
+      (field) =>
+        !validateConfigField(field.name, field.definition, field.value, true),
     );
-    try {
-      if (provider.capabilities.auth_type === "oauth2") {
-        const apiUrl = getFrontendRuntimeConfig().apiUrl.replace(/\/$/, "");
-        const result = await beginConnectorOAuthConnect({
-          provider_key: provider.key,
-          redirect_uri: `${apiUrl}/connectors/oauth/callback`,
-          display_name: state.display_name.trim(),
-          external_account_id: state.external_account_id.trim() || null,
-          config,
-        });
-        window.location.assign(result.authorization_url);
+
+  const connect = useMutation({
+    mutationFn: async () => {
+      const connection = {
+        provider_key: provider.key,
+        display_name: name.trim(),
+        external_account_id: null,
+        config: Object.fromEntries(
+          fields.map((field) => [field.name, field.value.trim()]),
+        ),
+      };
+      if (provider.capabilities.auth_type !== "oauth2") {
+        const created = await createConnectorConnection(connection);
+        router.push(`/connectors/${created.id}`);
         return;
       }
-
-      const created = await createConnectorConnection({
-        provider_key: provider.key,
-        display_name: state.display_name.trim(),
-        external_account_id: state.external_account_id.trim() || null,
-        config,
+      const apiUrl = getFrontendRuntimeConfig().apiUrl.replace(/\/$/, "");
+      const { authorization_url: url } = await beginConnectorOAuthConnect({
+        ...connection,
+        redirect_uri: `${apiUrl}/connectors/oauth/callback`,
+        ...(groupOption && withGroups
+          ? { requested_scopes: groupOption.scopes.map(({ scope }) => scope) }
+          : {}),
       });
-      router.push(`/connectors/${created.id}`);
-    } catch (error) {
-      setErrorMessage(getApiErrorMessage(error));
-    } finally {
-      setSubmitting(false);
-    }
+      window.location.assign(url);
+    },
+  });
+
+  function submit(event: FormEvent) {
+    event.preventDefault();
+    connect.mutate();
   }
 
-  const steps: ConnectorWizardConfig<ConnectorSetupState>["steps"] = [
-    {
-      key: "basics",
-      label: t("steps.basics"),
-      component: (props: WizardStepProps<ConnectorSetupState>) => (
-        <BasicStep {...props} provider={provider} />
-      ),
-      canProceed: (state: ConnectorSetupState) =>
-        state.display_name.trim().length > 0,
-    },
-    {
-      key: "scope",
-      label: t("steps.scope"),
-      component: (props: WizardStepProps<ConnectorSetupState>) => (
-        <ScopeStep {...props} provider={provider} />
-      ),
-      canProceed: (state: ConnectorSetupState) =>
-        Object.entries(provider.config_schema.properties ?? {}).every(
-          ([name, field]) => {
-            const required = (provider.config_schema.required ?? []).includes(
-              name,
-            );
-            return !validateConfigField(
-              field,
-              state.config_values[name] ?? "",
-              required,
-            );
-          },
-        ),
-    },
-    {
-      key: "permissions",
-      label: t("steps.permissions"),
-      component: (props: WizardStepProps<ConnectorSetupState>) => (
-        <PermissionReviewStep
-          {...props}
-          provider={provider}
-          scopeValues={props.state.config_values}
-        />
-      ),
-      canProceed: (state: ConnectorSetupState) => state.confirmed === true,
-    },
-    {
-      key: "review",
-      label: t("steps.review"),
-      component: (props: WizardStepProps<ConnectorSetupState>) => (
-        <ReviewStep {...props} provider={provider} />
-      ),
-    },
-  ];
-
   return (
-    <div className="space-y-4">
-      {errorMessage && (
-        <div className="rounded-2xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-900">
-          {errorMessage}
-        </div>
-      )}
-      <ConnectorWizard
-        config={{
-          providerKey: provider.key,
-          displayName: provider.display_name,
-          initialState,
-          steps,
-          onComplete: handleComplete,
-          onCancel: () => router.push("/connectors"),
-        }}
-      />
-      {submitting && (
-        <div className="text-sm text-[#6a6780]">{t("submitting")}</div>
-      )}
-    </div>
+    <form onSubmit={submit} className="space-y-5">
+      {isAnother ? (
+        <Field
+          required
+          label={t("basics.connectionName")}
+          hint={t("connect.nameHint")}
+        >
+          <Input
+            value={name}
+            onChange={(event) => setName(event.target.value)}
+          />
+        </Field>
+      ) : null}
+      {fields.map((field) => (
+        <SettingField
+          key={field.name}
+          providerKey={provider.key}
+          name={field.name}
+          definition={field.definition}
+          required
+          value={field.value}
+          onChange={(value) =>
+            setAddress((current) => ({
+              ...current,
+              [field.name]: String(value),
+            }))
+          }
+        />
+      ))}
+      {groupOption ? (
+        <Checkbox
+          label={t(`connect.${groupOption.text}`)}
+          description={t(`connect.${groupOption.text}Hint`)}
+          checked={withGroups}
+          onChange={(event) => setWithGroups(event.target.checked)}
+        />
+      ) : null}
+      {connect.error ? (
+        <p role="alert" className="text-app-danger text-sm">
+          {getApiErrorMessage(connect.error)}
+        </p>
+      ) : null}
+      <div className="flex flex-wrap gap-2">
+        <Button
+          type="submit"
+          variant="primary"
+          disabled={!isValid || !provider.is_prepared}
+          // Stays busy after success: the browser is leaving the page.
+          loading={connect.isPending || connect.isSuccess}
+        >
+          {t("connect.signIn", { provider: provider.display_name })}
+        </Button>
+        <Button href={SOURCES_PATH}>{t("wizard.cancel")}</Button>
+      </div>
+      <p className="text-app-ink-muted text-sm">{t("connect.next")}</p>
+    </form>
   );
 }
 
-function ProviderLoader({ providerKey }: Props) {
+export function ConnectorSetupPage({
+  providerKey,
+  connectionId,
+}: {
+  providerKey: string;
+  /** Set to give an existing connection a new key. */
+  connectionId?: string;
+}) {
   const t = useTranslations("connectors.setup");
-  const router = useRouter();
-  const providerQuery = useQuery({
+  const query = useQuery({
     queryKey: queryKeys.connectorProvider(providerKey),
     queryFn: () => getProvider(providerKey),
   });
+  const back = { href: SOURCES_PATH, label: t("backToConnectors") };
+  const provider = query.data;
 
-  if (providerQuery.isLoading) {
+  if (!provider) {
     return (
-      <div className="rounded-2xl border border-dashed border-[#d7d4e8] bg-white p-6 text-sm text-[#68647b]">
-        {t("loading")}
-      </div>
-    );
-  }
-
-  if (providerQuery.isError || !providerQuery.data) {
-    const error = providerQuery.error as ApiClientError | null;
-    return (
-      <div className="space-y-4">
-        <div className="rounded-2xl border border-rose-200 bg-rose-50 p-5 text-sm text-rose-900">
-          <div className="font-semibold">{t("loadErrorTitle")}</div>
-          <p className="mt-1">
-            {error ? getApiErrorMessage(error) : t("loadErrorDescription")}
-          </p>
-        </div>
-        <button
-          type="button"
-          onClick={() => router.push("/connectors")}
-          className="rounded-xl border border-[#d7d4e8] px-4 py-2 text-sm font-semibold text-[#3525cd]"
+      <PageContainer width="narrow">
+        <PageHeader
+          title={t(query.isLoading ? "loading" : "loadErrorTitle")}
+          back={back}
+        />
+        <SectionState
+          isLoading={query.isLoading}
+          error={query.error}
+          onRetry={() => void query.refetch()}
+          isEmpty
+          emptyTitle={t("loadErrorDescription")}
         >
-          {t("backToConnectors")}
-        </button>
-      </div>
+          {null}
+        </SectionState>
+      </PageContainer>
     );
   }
 
-  const provider = providerQuery.data;
-  const authLabel = provider.capabilities.auth_type.replace(/_/g, " ");
-  const description =
-    (t.has(`providers.${provider.key}.description`)
-      ? t(`providers.${provider.key}.description`)
-      : provider.capabilities.notes) ?? t("providerDescriptionFallback");
+  if (provider.sign_in && connectionId) {
+    const href = `/connectors/${encodeURIComponent(connectionId)}`;
+    return (
+      <PageContainer width="narrow">
+        <PageHeader
+          title={t("key.reconnectTitle", { provider: provider.display_name })}
+          description={t("key.reconnectDescription")}
+          back={{ href, label: t("key.reconnectBack") }}
+        />
+        <KeySignInForm
+          provider={provider}
+          signIn={provider.sign_in}
+          connectionId={connectionId}
+          cancelHref={href}
+        />
+      </PageContainer>
+    );
+  }
 
+  const descriptionKey = `providers.${provider.key}.description`;
+  const Guide = GUIDES[provider.key];
+  const isUnprepared = !provider.is_prepared;
   return (
-    <section className="space-y-6 px-4 py-5 lg:px-8 lg:py-8">
-      <header className="rounded-2xl border border-[#d7d4e8] bg-white p-5 shadow-sm">
-        <p className="mb-1 text-xs font-bold tracking-[0.18em] text-[#5d58a8] uppercase">
-          {t("eyebrow")}
-        </p>
-        <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
-          <div>
-            <h1 className="mb-2 text-2xl font-extrabold text-[#2a2640] lg:text-3xl">
-              {t("connectTitle", { provider: provider.display_name })}
-            </h1>
-            <p className="max-w-3xl text-sm text-[#68647b]">{description}</p>
+    <PageContainer width="narrow">
+      <PageHeader
+        title={t("connectTitle", { provider: provider.display_name })}
+        description={
+          t.has(descriptionKey)
+            ? t(descriptionKey)
+            : t("providerDescriptionFallback")
+        }
+        back={back}
+      />
+      <div className="space-y-8">
+        {isUnprepared ? (
+          <div className="text-sm">
+            <StatusText tone="warning" label={t("connect.unpreparedTitle")} />
+            <p className="text-app-ink-muted mt-0.5">
+              {t("connect.unprepared", { provider: provider.display_name })}
+            </p>
           </div>
-          <div className="rounded-xl bg-[#faf9fe] px-4 py-3 text-sm text-[#4b4860]">
-            <div className="font-semibold text-[#2a2640]">{t("authType")}</div>
-            <div className="capitalize">{authLabel}</div>
-          </div>
-        </div>
-        <div className="mt-4">
-          <ProviderCapabilityBadges provider={provider} />
-        </div>
-      </header>
-
-      {provider.key === "confluence" && <ConfluenceSetupGuide />}
-      {provider.key === "google_drive" && <GoogleDriveSetupGuide />}
-      {provider.key === "microsoft-sharepoint-onedrive" && (
-        <MicrosoftSharePointOneDriveSetupGuide />
-      )}
-      {provider.key === "notion" && <NotionSetupGuide />}
-
-      <WizardShell provider={provider} />
-    </section>
-  );
-}
-
-export function ConnectorSetupPage({ providerKey }: Props) {
-  const client = useMemo(
-    () =>
-      new QueryClient({
-        defaultOptions: { queries: { retry: false } },
-      }),
-    [],
-  );
-
-  return (
-    <QueryClientProvider client={client}>
-      <ProviderLoader providerKey={providerKey} />
-    </QueryClientProvider>
+        ) : null}
+        {provider.sign_in ? (
+          <KeySignInForm
+            provider={provider}
+            signIn={provider.sign_in}
+            cancelHref={SOURCES_PATH}
+          />
+        ) : (
+          <ConnectForm provider={provider} />
+        )}
+        {!provider.has_oauth ? null : Guide ? (
+          <Guide defaultOpen={isUnprepared} />
+        ) : (
+          <AppSetupGuide provider={provider} defaultOpen={isUnprepared} />
+        )}
+      </div>
+    </PageContainer>
   );
 }

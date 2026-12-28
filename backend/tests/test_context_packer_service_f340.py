@@ -28,10 +28,10 @@ os.environ.setdefault(
 )
 os.environ.setdefault("QDRANT_URL", "http://localhost:6333")
 os.environ.setdefault("QDRANT_COLLECTION", "documents")
-os.environ.setdefault("MINIO_ENDPOINT", "http://localhost:9000")
-os.environ.setdefault("MINIO_ACCESS_KEY", "minioadmin")
-os.environ.setdefault("MINIO_SECRET_KEY", "minioadmin")
-os.environ.setdefault("MINIO_BUCKET", "documents")
+os.environ.setdefault("OBJECT_STORAGE_ENDPOINT", "http://localhost:9000")
+os.environ.setdefault("OBJECT_STORAGE_ACCESS_KEY", "storageadmin")
+os.environ.setdefault("OBJECT_STORAGE_SECRET_KEY", "storageadmin")
+os.environ.setdefault("OBJECT_STORAGE_BUCKET", "documents")
 os.environ.setdefault("RABBITMQ_URL", "amqp://admin:admin123@localhost:5672//")
 os.environ.setdefault("REDIS_URL", "redis://localhost:6379/0")
 os.environ.setdefault("OPENAI_API_KEY", "sk-test")
@@ -335,12 +335,13 @@ class TestWeakOcrRejection:
         svc = _svc()
         doc_id = uuid4()
         chunk = _Chunk(document_id=doc_id, similarity_score=0.9)
+        clean = _Chunk(document_id=uuid4(), similarity_score=0.8)
         result = svc.pack(
-            chunks=[chunk],
+            chunks=[chunk, clean],
             config=_cfg(enabled=True, reject_weak_ocr=True),
             ocr_quality_map={str(doc_id): "failed"},
         )
-        assert len(result.selected) == 0
+        assert result.selected == [clean]
         assert result.rejected_weak_ocr == 1
         assert result.rejected[0].reason == "weak_ocr"
 
@@ -349,11 +350,23 @@ class TestWeakOcrRejection:
         doc_id = uuid4()
         chunk = _Chunk(document_id=doc_id)
         result = svc.pack(
-            chunks=[chunk],
+            chunks=[chunk, _Chunk(document_id=uuid4())],
             config=_cfg(enabled=True, reject_weak_ocr=True),
             ocr_quality_map={str(doc_id): "low_confidence"},
         )
         assert result.rejected_weak_ocr == 1
+
+    def test_weak_ocr_is_kept_when_it_is_the_only_evidence(self) -> None:
+        doc_id = uuid4()
+        chunk = _Chunk(document_id=doc_id, similarity_score=0.9)
+        irrelevant = _Chunk(document_id=uuid4(), similarity_score=0.1)
+        result = _svc().pack(
+            chunks=[chunk, irrelevant],
+            config=_cfg(enabled=True, reject_weak_ocr=True, min_relevance_score=0.5),
+            ocr_quality_map={str(doc_id): "failed"},
+        )
+        assert result.selected == [chunk]
+        assert result.rejected_weak_ocr == 0
 
     def test_good_ocr_chunk_kept(self) -> None:
         svc = _svc()

@@ -236,3 +236,19 @@ def test_api_requests_send_a_non_default_user_agent(
     runner._api_request(f"{API}/evaluations/runs", token="token")
     assert seen["user_agent"] == runner.USER_AGENT
     assert not seen["user_agent"].startswith("Python-urllib")
+
+
+def test_latest_skips_runs_whose_outcome_is_not_usable(
+    monkeypatch: pytest.MonkeyPatch, runner: ModuleType
+) -> None:
+    listing = {
+        "items": [
+            {**_run("older", NOW - timedelta(hours=3)), "outcome": "completed_with_errors"},
+            {**_run("broke", NOW - timedelta(hours=1)), "outcome": "budget_exceeded"},
+        ]
+    }
+    _install_api(monkeypatch, runner, {"/evaluations/runs": lambda _: listing})
+    run_id = runner.resolve_latest_evaluation_run(
+        API, token="t", evaluation_set_id=SET_ID, max_age_hours=24, now=NOW
+    )
+    assert run_id == "older"

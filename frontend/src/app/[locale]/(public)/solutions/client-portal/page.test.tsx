@@ -28,7 +28,6 @@ describe("Client Portal solution page (/solutions/client-portal)", () => {
         name: /Give clients instant answers from your approved documentation\./i,
       }),
     ).toBeInTheDocument();
-    expect(screen.getByText("Client Knowledge Portal")).toBeInTheDocument();
   });
 
   it("renders the hero CTA pointing to the demo request, not signup", () => {

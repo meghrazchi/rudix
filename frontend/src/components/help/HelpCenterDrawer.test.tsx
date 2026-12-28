@@ -1,10 +1,11 @@
-import { render, screen } from "@testing-library/react";
+import { cleanup, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
-import { NextIntlClientProvider } from "next-intl";
 
 import { HelpCenterDrawer } from "@/components/help/HelpCenterDrawer";
 import type { AuthenticatedSession } from "@/lib/auth-session";
+import { queryKeys } from "@/lib/api/query";
+import { createTestQueryClient, renderWithProviders } from "@/test/render";
 
 vi.mock("next/link", () => ({
   default: ({
@@ -22,77 +23,6 @@ vi.mock("next/link", () => ({
   ),
 }));
 
-const MESSAGES = {
-  help: {
-    helpCenterTitle: "Help Center",
-    close: "Close",
-    searchPlaceholder: "Search help topics…",
-    searchAriaLabel: "Search help topics",
-    topicsLabel: "Topics",
-    resourcesLabel: "Resources",
-    supportLabel: "Support",
-    noArticles: "No topics matched your search.",
-    openHelpForTopic: "Open help for this topic",
-    contactSupport: "Contact support",
-    includeDiagnosticInfo: "Include diagnostic info with support request",
-    diagnosticInfoNote:
-      "Includes your org ID prefix, role, and browser. No private data or tokens.",
-    copyDiagnosticInfo: "Copy diagnostic info",
-    copied: "Copied!",
-    keyboardShortcutsTitle: "Keyboard shortcuts",
-    shortcuts: {
-      search: "Open global search",
-      openShortcuts: "Open keyboard shortcuts",
-      submitMessage: "Send chat message",
-      closeOverlay: "Close overlay or menu",
-      focusNext: "Move focus forward",
-      focusPrevious: "Move focus backward",
-      groups: {
-        navigation: "Navigation",
-        chat: "Chat",
-        overlays: "Overlays & Focus",
-      },
-    },
-    articles: {
-      upload: { title: "Upload documents", description: "Add PDFs and files." },
-      chat: {
-        title: "Ask questions",
-        description: "Get grounded answers.",
-      },
-      multilingual: {
-        title: "Multilingual settings",
-        description:
-          "Review display language, OCR language, and answer language behavior.",
-      },
-      citations: {
-        title: "Verify citations",
-        description: "Preview source passages.",
-      },
-      collections: {
-        title: "Manage collections",
-        description: "Group documents.",
-      },
-      evaluations: {
-        title: "Run evaluations",
-        description: "Measure quality.",
-      },
-      pipeline: { title: "RAG pipeline", description: "Inspect stages." },
-      connectors: {
-        title: "Manage connectors",
-        description: "Sync external content.",
-      },
-      agents: {
-        title: "Agent workspace",
-        description: "View agent runs.",
-      },
-      users: {
-        title: "Manage users",
-        description: "Invite and manage team.",
-      },
-    },
-  },
-};
-
 const SESSION: AuthenticatedSession = {
   userId: "user-1",
   email: "user@example.com",
@@ -107,22 +37,23 @@ function renderDrawer({
   onClose = vi.fn(),
   onOpenShortcuts = vi.fn(),
   initialTopic = null,
+  queryClient,
 }: {
   isOpen?: boolean;
   onClose?: () => void;
   onOpenShortcuts?: () => void;
   initialTopic?: Parameters<typeof HelpCenterDrawer>[0]["initialTopic"];
+  queryClient?: ReturnType<typeof createTestQueryClient>;
 } = {}) {
-  return render(
-    <NextIntlClientProvider locale="en" messages={MESSAGES}>
-      <HelpCenterDrawer
-        isOpen={isOpen}
-        onClose={onClose}
-        onOpenShortcuts={onOpenShortcuts}
-        initialTopic={initialTopic}
-        session={SESSION}
-      />
-    </NextIntlClientProvider>,
+  return renderWithProviders(
+    <HelpCenterDrawer
+      isOpen={isOpen}
+      onClose={onClose}
+      onOpenShortcuts={onOpenShortcuts}
+      initialTopic={initialTopic}
+      session={SESSION}
+    />,
+    { queryClient },
   );
 }
 
@@ -145,6 +76,19 @@ describe("HelpCenterDrawer", () => {
     ).toBeInTheDocument();
   });
 
+  it("explains automations only where they are turned on", async () => {
+    const title = "Automations";
+    renderDrawer();
+    expect(screen.queryByText(title)).toBeNull();
+    cleanup();
+    const queryClient = createTestQueryClient();
+    queryClient.setQueryData(queryKeys.featureFlags, {
+      flags: { automations: true },
+    });
+    renderDrawer({ queryClient });
+    expect(screen.getByText(title)).toBeInTheDocument();
+  });
+
   it("shows all articles by default", () => {
     renderDrawer();
 
@@ -152,7 +96,7 @@ describe("HelpCenterDrawer", () => {
     expect(screen.getByText("Ask questions")).toBeInTheDocument();
     expect(screen.getByText("Multilingual settings")).toBeInTheDocument();
     expect(screen.getByText("Verify citations")).toBeInTheDocument();
-    expect(screen.getByText("Run evaluations")).toBeInTheDocument();
+    expect(screen.getByText("Check answer quality")).toBeInTheDocument();
     expect(screen.getByText("RAG pipeline")).toBeInTheDocument();
     expect(screen.getByText("Manage connectors")).toBeInTheDocument();
     expect(screen.getByText("Agent workspace")).toBeInTheDocument();
@@ -167,7 +111,7 @@ describe("HelpCenterDrawer", () => {
 
     expect(screen.getByText("Manage connectors")).toBeInTheDocument();
     expect(screen.queryByText("Upload documents")).not.toBeInTheDocument();
-    expect(screen.queryByText("Run evaluations")).not.toBeInTheDocument();
+    expect(screen.queryByText("Check answer quality")).not.toBeInTheDocument();
   });
 
   it("shows no-results message when search has no matches", async () => {
@@ -184,16 +128,15 @@ describe("HelpCenterDrawer", () => {
   it("highlights the initialTopic article when no query is active", () => {
     renderDrawer({ initialTopic: "run-evaluations" });
 
-    const article = screen.getByText("Run evaluations").closest("a");
-    expect(article).toHaveClass("border-[#b8b0f5]");
+    const article = screen.getByText("Check answer quality").closest("a");
+    expect(article).toHaveClass("border-app-accent");
   });
 
   it("calls onClose when backdrop is clicked", async () => {
     const onClose = vi.fn();
-    const { container } = renderDrawer({ onClose });
+    renderDrawer({ onClose });
 
-    const backdrop = container.firstChild as HTMLElement;
-    await userEvent.click(backdrop);
+    await userEvent.click(screen.getByTestId("overlay-backdrop"));
     expect(onClose).toHaveBeenCalledTimes(1);
   });
 

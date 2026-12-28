@@ -1,4 +1,4 @@
-# v0.7.0 — Detailed Implementation Plan
+# v0.7.0 - Detailed Implementation Plan
 
 ## Metadata
 
@@ -163,7 +163,7 @@ rewrites a shared file whole or reformats it, and re-reads after a failed `Edit`
 
 ## 5. Steps per item
 
-### R07-01 and R07-02 — Static public pages and message picking (S1)
+### R07-01 and R07-02 - Static public pages and message picking (S1)
 
 First commit: the parity baseline (4.2.4) and `e2e/public-static-parity.spec.ts`, recorded
 against the current code. Then `RootDocument`, the two root layouts, `generateStaticParams`
@@ -175,7 +175,7 @@ the app uses) for `(app)`, and `scripts/check-prerendered-routes.mjs` over
 sitemap by a test). Docs: frontend README, docs/11 `## Security headers` (the nonce note no
 longer says pages render dynamically), docs/09.
 
-### R07-03 — Code splitting and budgets (A1)
+### R07-03 - Code splitting and budgets (A1)
 
 `next/dynamic` at module boundaries (4.2.7) for the chart blocks of the seven `recharts` files,
 the flow canvas of `RagPipelinePage.tsx`, `TrustPanelModal`, `DocumentPreviewModal`, and the
@@ -186,7 +186,7 @@ chunk, prints a per-route table, writes `bundle-report.json`, and fails when a r
 `config/bundle-budgets.json` (measured after A1, plus 5 percent, rounded up to the next KB;
 it fails loudly if the stats file is missing).
 
-### R07-04, R07-08, R07-11 — Assets, boundaries, field measurement (A2)
+### R07-04, R07-08, R07-11 - Assets, boundaries, field measurement (A2)
 
 Self-hosted Material Symbols subset (4.2.8) loaded with `@font-face` and `font-display: block`
 from `globals.css`; CSP without Google Fonts; brand mark re-encoded at twice its largest
@@ -199,7 +199,7 @@ consent, `POST /api/v1/telemetry/web-vitals` behind `WEB_VITALS_INGEST_ENABLED` 
 `false`), histogram `rudix_web_vitals_value{metric,route}`, Grafana dashboard. Sentry client to
 the envelope endpoint.
 
-### R07-09 — Token in memory, route gate (B1)
+### R07-09 - Token in memory, route gate (B1)
 
 `src/lib/auth/session-store.ts` (memory, `useSyncExternalStore`), legacy `rudix.session.v1`
 read once and removed after a successful refresh (`AUTH_LEGACY_SESSION_READ`, kept until
@@ -210,13 +210,13 @@ with the refresh cookie (`APP_AUTH_SESSION_HINT_COOKIE_ENABLED`, default `false`
 CSRF: both cookies stay `HttpOnly` and `SameSite=Lax` by default; when
 `APP_AUTH_COOKIE_SAME_SITE=none`, refresh and logout reject an `Origin` outside `CORS_ORIGINS`.
 
-### R07-05 — Generated API types (C1)
+### R07-05 - Generated API types (C1)
 
 One commit per domain, highest traffic first; exported names kept as aliases of
 `components["schemas"][...]`; Pydantic models for the four untyped endpoints with a JSON
 snapshot test proving the same keys; `scripts/check-api-handwritten-types.mjs`.
 
-### R07-10 part 1 and R07-06 — Documents, collections, pagination (C2)
+### R07-10 part 1 and R07-06 - Documents, collections, pagination (C2)
 
 Split `DocumentDetailPage.tsx`, `DocumentsPage.tsx`, `CollectionsPage.tsx` into route shells,
 hooks, tables, filters, and dialogs under 500 lines each with existing tests unchanged; then
@@ -224,7 +224,7 @@ hooks, tables, filters, and dialogs under 500 lines each with existing tests unc
 virtualised rows above `NEXT_PUBLIC_TABLE_VIRTUALIZE_MIN_ROWS` (200), `chunk_id` on
 `GET /documents/{document_id}/chunks`.
 
-### R07-07 — Push instead of polling (C3)
+### R07-07 - Push instead of polling (C3)
 
 `GET /api/v1/events/stream` (`REALTIME_EVENTS_ENABLED`, default `false`), Redis pub/sub per
 organisation with a bounded replay buffer, audience filtering, publication after commit; the
@@ -232,14 +232,14 @@ frontend `RealtimeProvider` in `AppShell`, invalidation map, `useRealtimeAwareIn
 23 polling sites (no polling while connected, a longer fallback interval when disconnected, no
 polling in hidden tabs), and the agent run stream consumer deferred from `0.6.0`.
 
-### R07-10 part 2 — Remaining large components (D1)
+### R07-10 part 2 - Remaining large components (D1)
 
 Behaviour-preserving splits of `ConnectorSetupPage`, `AdminPermissionsPage`,
 `OrganizationSettingsTab`, `SecuritySettingsTab`, `BillingSettingsTab`, `UserProfilePage`,
 `AdminFeedbackReviewPage`, `AdminTeamPage`, `AdminMCPPage`, `AdminAuditLogsPage`,
 `AdminServiceAccountsPage`, `AdminAIResponsePolicyPage`, with their ad-hoc query keys.
 
-### R07-12 — Translations and checks (D2)
+### R07-12 - Translations and checks (D2)
 
 Translate the trust panel sections, chat modals and shared pages, evaluations components, and
 `components/states`, plus the three dataset-builder lists (R07-06 for that file), leaving out

@@ -96,7 +96,9 @@ describe("AgentApprovalQueuePanel", () => {
       mockApi.listAgentApprovals.mockResolvedValue(makeQueueResponse([]));
       renderPanel();
       await waitFor(() =>
-        expect(screen.getByText(/no pending approvals/i)).toBeInTheDocument(),
+        expect(
+          screen.getByText(/nothing is waiting for your approval/i),
+        ).toBeInTheDocument(),
       );
     });
   });

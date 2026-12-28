@@ -1,4 +1,7 @@
-"""Cached, permission-safe reads of the document relationship graph (R14-07).
+"""Permission-safe reads of the document relationship graph (R14-07).
+
+The relations are read from PostgreSQL (``DOCUMENT_RELATIONS_ENABLED``, the default) without a
+cache. Only with that off are they read from Neo4j, and then:
 
 ``related_documents`` answers from Redis when it can. The key holds the organization (the
 cache scope), the document, the relation types, a fingerprint of the caller's readable
@@ -17,9 +20,11 @@ from __future__ import annotations
 
 import hashlib
 from collections.abc import Sequence
+from typing import Any
 from uuid import UUID
 
 from pydantic import TypeAdapter
+from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.cache import OrgScope, cache_available, get_or_load
 from app.core.config import settings
@@ -31,6 +36,7 @@ from app.domains.graph.repositories.document_relation_queries import (
     effective_min_confidence,
     resolve_types,
 )
+from app.domains.graph.repositories.stored_relation_queries import StoredRelationQueries
 from app.domains.graph.schemas.document_relation_reads import (
     MAX_PATH_HOPS,
     DocumentNeighbourhood,
@@ -52,11 +58,26 @@ def permission_fingerprint(allowed_document_ids: AllowedIds) -> str:
 
 
 class DocumentRelationReadService:
-    def __init__(self, queries: DocumentRelationQueries | None = None) -> None:
-        self._queries = queries or DocumentRelationQueries()
+    def __init__(
+        self, queries: DocumentRelationQueries | StoredRelationQueries | None = None
+    ) -> None:
+        self._given = queries
+        self._stored = StoredRelationQueries()
+        self._graph = DocumentRelationQueries()
+
+    @property
+    def _queries(self) -> DocumentRelationQueries | StoredRelationQueries:
+        """PostgreSQL holds every relation between documents; Neo4j answers without it."""
+        if self._given is not None:
+            return self._given
+        return self._stored if settings.document_relations_enabled else self._graph
 
     def is_available(self) -> bool:
         return self._queries.is_available()
+
+    def _bound(self, session: AsyncSession | None) -> dict[str, Any]:
+        """The caller's session for PostgreSQL reads, so a request holds one connection."""
+        return {"session": session} if isinstance(self._queries, StoredRelationQueries) else {}
 
     async def related_documents(
         self,
@@ -66,14 +87,27 @@ class DocumentRelationReadService:
         types: Sequence[DocumentRelationType | str] | None = None,
         allowed_document_ids: AllowedIds = None,
         limit: int = 20,
+        session: AsyncSession | None = None,
     ) -> list[RelatedDocument]:
         type_key = resolve_types(types)
         safe_limit = clamp_limit(limit)
         if not self._queries.is_available():
             return []
 
+        queries = self._queries
+        if isinstance(queries, StoredRelationQueries):
+            # Two indexed lookups: a cache would only add staleness.
+            return await queries.related_documents(
+                organization_id=organization_id,
+                document_id=document_id,
+                types=type_key,
+                allowed_document_ids=allowed_document_ids,
+                limit=safe_limit,
+                session=session,
+            )
+
         async def _load() -> list[RelatedDocument]:
-            return await self._queries.related_documents(
+            return await queries.related_documents(
                 organization_id=organization_id,
                 document_id=document_id,
                 types=type_key,
@@ -106,6 +140,22 @@ class DocumentRelationReadService:
             loader=_load,
         )
 
+    async def related_to_many(
+        self,
+        *,
+        organization_id: UUID | str,
+        document_ids: Sequence[UUID | str],
+        session: AsyncSession | None = None,
+    ) -> dict[str, list[RelatedDocument]]:
+        """Stored relations of several documents, for a caller that filters them itself.
+
+        The result is not limited to what a person may read: it must be filtered before any
+        of it is shown or walked further.
+        """
+        return await self._stored.related_to_many(
+            organization_id=organization_id, document_ids=document_ids, session=session
+        )
+
     async def relation_path(
         self,
         *,
@@ -115,8 +165,10 @@ class DocumentRelationReadService:
         max_hops: int = MAX_PATH_HOPS,
         types: Sequence[DocumentRelationType | str] | None = None,
         allowed_document_ids: AllowedIds = None,
+        session: AsyncSession | None = None,
     ) -> RelationPath | None:
         return await self._queries.relation_path(
+            **self._bound(session),
             organization_id=organization_id,
             from_document_id=from_document_id,
             to_document_id=to_document_id,
@@ -134,8 +186,10 @@ class DocumentRelationReadService:
         limit: int = 20,
         types: Sequence[DocumentRelationType | str] | None = None,
         allowed_document_ids: AllowedIds = None,
+        session: AsyncSession | None = None,
     ) -> DocumentNeighbourhood:
         return await self._queries.neighbourhood(
+            **self._bound(session),
             organization_id=organization_id,
             document_ids=document_ids,
             depth=depth,

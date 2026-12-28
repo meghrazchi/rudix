@@ -162,6 +162,7 @@
           "agreement_level": "full",
           "conflict_count": 0,
           "conflict_summary": null,
+          "conflict_summary_code": null,
           "conflicting_document_ids": [],
           "detected": false,
           "preferred_document_ids": []
@@ -177,6 +178,7 @@
           "extraction_warning_count": 0,
           "processing_warning_count": 0,
           "table_low_confidence_count": 0,
+          "warning_items": [],
           "warning_reasons": []
         },
         "freshness": {
@@ -188,6 +190,7 @@
           "stale_count": 0,
           "unreviewed_count": 0,
           "warning": false,
+          "warning_items": [],
           "warning_reason": null,
           "warning_reasons": []
         },
@@ -284,6 +287,7 @@
           "retrieval_profile_name": null,
           "retrieval_profile_scope": "all documents",
           "retrieval_profile_source": "system_default",
+          "retrieved_document_count": 2,
           "search_mode": "vector",
           "selected_count": 2,
           "source_scope_label": null,
@@ -532,7 +536,8 @@
         "citations",
         "confidence_category",
         "confidence_score",
-        "not_found"
+        "not_found",
+        "sentence_sources"
       ]
     },
     {
@@ -703,6 +708,7 @@
     "conflict_detected": false,
     "conflict_pairs": [],
     "conflict_summary": null,
+    "conflict_summary_code": null,
     "conflicting_document_ids": [],
     "debug": {
       "answer_language_used": null,
@@ -792,6 +798,7 @@
       "retrieval_profile_name": null,
       "retrieval_profile_scope": "all documents",
       "retrieval_profile_source": "system_default",
+      "retrieved_document_count": 2,
       "rewritten_query": null,
       "search_mode": "vector",
       "selected_count": 2,
@@ -815,7 +822,9 @@
     "policy_violated_rules": [],
     "policy_warning_flags": [],
     "preferred_document_ids": [],
+    "sentence_sources": null,
     "source_freshness_warning": false,
+    "source_freshness_warning_code": null,
     "source_freshness_warning_reason": null,
     "verification_failed": false
   },

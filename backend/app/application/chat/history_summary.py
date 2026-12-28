@@ -4,6 +4,8 @@ Run by the ``chat.history.summarize`` task inside the task's tenant binding. Ste
 
 1. Read the session (in the task's organization only) and only the messages between the
    stored coverage and the recent window; those turns are new. Nothing new: ``up_to_date``.
+   A turn before the window cites a document kept from the assistant: ``restricted``, no
+   model is called.
 2. Resolve the ``summary`` stage profile (the helper model, else the chat model) and close
    the session, so no connection is held during the model call.
 3. Fold the new turns into the summary, then write it only if the stored coverage is still
@@ -68,7 +70,7 @@ async def summarize_session(
     usage_repository: UsageRepository | None = None,
 ) -> str:
     """Return the outcome code: ``updated``, ``up_to_date``, ``conflict``,
-    ``session_missing``, or ``failed``."""
+    ``session_missing``, ``restricted``, or ``failed``."""
     repo = repository or ChatHistoryRepository()
     outcome = await _summarize(
         repo,
@@ -108,6 +110,8 @@ async def _summarize(
         end = source.end_count
         if end <= source.covered_count:
             return "up_to_date"
+        if source.restricted:
+            return "restricted"
         profile = await _summary_profile(db, organization_id)
         await db.commit()
     new_turns = pair_turns(source.messages)

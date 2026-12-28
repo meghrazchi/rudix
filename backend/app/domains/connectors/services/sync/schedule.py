@@ -29,7 +29,12 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.config import settings
 from app.core.logging import get_logger
 from app.core.metrics_workers import record_connector_sync_deferred
-from app.domains.connectors.services.sync.common import next_run_due, schedule_interval_minutes
+from app.domains.connectors.services.sync.common import (
+    FULL_PASS_NOW,
+    next_run_due,
+    schedule_interval_minutes,
+)
+from app.domains.portability.services.org_lifecycle import organization_is_active_clause
 from app.models.connector_sync import ConnectorSyncJob, ConnectorSyncRun
 from app.models.enums import ConnectorSyncJobStatus, ConnectorSyncRunStatus
 
@@ -37,6 +42,8 @@ if TYPE_CHECKING:
     from app.domains.connectors.services.sync_engine import ConnectorSyncEngine
 
 MANUAL_ONLY_NEXT_RUN_AT = datetime(9999, 1, 1, tzinfo=UTC)
+# Trigger of the second full pass before many deletions.
+CONFIRM_TRIGGER = "confirm"
 _ACTIVE = (ConnectorSyncRunStatus.queued.value, ConnectorSyncRunStatus.running.value)
 _logger = get_logger("connectors.sync_engine")
 
@@ -77,6 +84,8 @@ def due_jobs_statement(now: datetime, *, limit: int, postgres: bool) -> Any:
         select(*columns)
         .where(
             ConnectorSyncJob.status == ConnectorSyncJobStatus.active.value,
+            # 1.7.0 (R17-03): no syncs for organizations that are importing or read-only.
+            organization_is_active_clause(ConnectorSyncJob.organization_id),
             or_(ConnectorSyncJob.next_run_at.is_(None), ConnectorSyncJob.next_run_at <= now),
             no_active_run,
             *under_cap,
@@ -98,6 +107,41 @@ def _not_due_until(job: ConnectorSyncJob, interval_minutes: int) -> datetime:
     if last_run.tzinfo is None:
         last_run = last_run.replace(tzinfo=UTC)
     return last_run + timedelta(minutes=interval_minutes)
+
+
+def full_pass_requested(job: ConnectorSyncJob) -> bool:
+    """Settings changed while a run was active (``SyncPlanner.require_full_pass``)."""
+    last = job.last_full_run_at
+    return last is not None and last.replace(tzinfo=UTC) == FULL_PASS_NOW
+
+
+def full_pass_due(job: ConnectorSyncJob, now: datetime) -> bool:
+    """True when the last full pass is too old.
+
+    Jobs from before this rule have no date yet: their period starts now, so an upgrade does
+    not start a full pass of every connection at once.
+    """
+    last = job.last_full_run_at
+    if last is None:
+        job.last_full_run_at = now
+        return False
+    if last.tzinfo is None:
+        last = last.replace(tzinfo=UTC)
+    if full_pass_requested(job):
+        return True
+    days = settings.connector_sync_full_pass_days
+    if days == 0:
+        return False
+    return last <= now - timedelta(days=days)
+
+
+def cursor_for_next_run(job: ConnectorSyncJob, now: datetime) -> dict[str, Any]:
+    """The job's cursor, emptied when a full pass is due. It stays empty until a full pass
+    succeeds, so a failed one is repeated as a full pass."""
+    if full_pass_due(job, now):
+        job.cursor_json = {}
+        job.last_full_run_at = now
+    return dict(job.cursor_json or {})
 
 
 class SyncScheduler:
@@ -149,6 +193,29 @@ class SyncScheduler:
             _logger.info("connector.sync.due_jobs_claimed", jobs=len(rows), runs=len(runs))
         return [(run.id, run.organization_id) for run in runs]
 
+    def plan_confirmation(
+        self, session: AsyncSession, job: ConnectorSyncJob, run: ConnectorSyncRun
+    ) -> None:
+        """After a full pass that held deletions back: queue the second one for a little later
+        (``connectors.sync.reap`` sends it). A second pass that is just as doubtful plans no
+        third: the next scheduled runs are full passes until one is clear."""
+        if run.deletions_held == 0:
+            job.deletions_held_run_id = None
+            return
+        job.deletions_held_run_id = run.id
+        job.cursor_json = {}
+        if run.trigger_type == CONFIRM_TRIGGER:
+            return
+        now = datetime.now(UTC)
+        confirmation = self._queued_run(job, now)
+        confirmation.trigger_type = CONFIRM_TRIGGER
+        confirmation.waiting_reason = "confirm"
+        confirmation.resume_at = now + timedelta(
+            seconds=settings.connector_sync_delete_confirm_seconds
+        )
+        confirmation.heartbeat_at = confirmation.resume_at
+        session.add(confirmation)
+
     @staticmethod
     def _queued_run(job: ConnectorSyncJob, now: datetime) -> ConnectorSyncRun:
         """A queued run built in memory, so the poll issues no per-job SELECT."""
@@ -160,6 +227,6 @@ class SyncScheduler:
             external_source_id=job.external_source_id,
             status=ConnectorSyncRunStatus.queued.value,
             sync_version=int(now.timestamp()),
-            cursor_before_json=dict(job.cursor_json or {}),
+            cursor_before_json=cursor_for_next_run(job, now),
             trigger_type="scheduled",
         )

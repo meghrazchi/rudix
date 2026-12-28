@@ -111,13 +111,13 @@ describe("KnowledgeCard", () => {
   });
 
   it("renders title and question", () => {
-    wrap(<KnowledgeCard answer={makeAnswer()} queryKey={["va"]} />);
+    wrap(<KnowledgeCard defaultOpen answer={makeAnswer()} queryKey={["va"]} />);
     expect(screen.getByText("Refund Policy")).toBeDefined();
     expect(screen.getByText("How do I get a refund?")).toBeDefined();
   });
 
   it("renders tag chips", () => {
-    wrap(<KnowledgeCard answer={makeAnswer()} queryKey={["va"]} />);
+    wrap(<KnowledgeCard defaultOpen answer={makeAnswer()} queryKey={["va"]} />);
     expect(screen.getByText("billing")).toBeDefined();
     expect(screen.getByText("refund")).toBeDefined();
   });
@@ -135,13 +135,14 @@ describe("KnowledgeCard", () => {
         },
       ],
     });
-    wrap(<KnowledgeCard answer={answer} queryKey={["va"]} />);
+    wrap(<KnowledgeCard defaultOpen answer={answer} queryKey={["va"]} />);
     expect(screen.getByText(/See section 3 of the policy/)).toBeDefined();
   });
 
   it("shows stale warning banner", () => {
     wrap(
       <KnowledgeCard
+        defaultOpen
         answer={makeAnswer({ is_stale: true })}
         queryKey={["va"]}
       />,
@@ -152,6 +153,7 @@ describe("KnowledgeCard", () => {
   it("shows Submit for review button for draft card (admin)", () => {
     wrap(
       <KnowledgeCard
+        defaultOpen
         answer={makeAnswer({ status: "draft" })}
         queryKey={["va"]}
       />,
@@ -164,6 +166,7 @@ describe("KnowledgeCard", () => {
   it("calls submitForReview on button click", async () => {
     wrap(
       <KnowledgeCard
+        defaultOpen
         answer={makeAnswer({ status: "draft" })}
         queryKey={["va"]}
       />,
@@ -181,6 +184,7 @@ describe("KnowledgeCard", () => {
   it("shows Approve and Reject buttons for pending_review card (admin)", () => {
     wrap(
       <KnowledgeCard
+        defaultOpen
         answer={makeAnswer({ status: "pending_review" })}
         queryKey={["va"]}
       />,
@@ -192,26 +196,25 @@ describe("KnowledgeCard", () => {
   it("shows rejection form when Reject is clicked", async () => {
     wrap(
       <KnowledgeCard
+        defaultOpen
         answer={makeAnswer({ status: "pending_review" })}
         queryKey={["va"]}
       />,
     );
     await userEvent.click(screen.getByRole("button", { name: /reject/i }));
-    expect(screen.getByLabelText(/rejection reason/i)).toBeDefined();
+    expect(screen.getByLabelText(/^reason/i)).toBeDefined();
   });
 
   it("calls rejectVerifiedAnswer with note", async () => {
     wrap(
       <KnowledgeCard
+        defaultOpen
         answer={makeAnswer({ status: "pending_review" })}
         queryKey={["va"]}
       />,
     );
     await userEvent.click(screen.getByRole("button", { name: /reject/i }));
-    await userEvent.type(
-      screen.getByLabelText(/rejection reason/i),
-      "Needs work",
-    );
+    await userEvent.type(screen.getByLabelText(/^reason/i), "Needs work");
     await userEvent.click(
       screen.getByRole("button", { name: /confirm rejection/i }),
     );
@@ -226,6 +229,7 @@ describe("KnowledgeCard", () => {
   it("shows Publish button for approved card (admin)", () => {
     wrap(
       <KnowledgeCard
+        defaultOpen
         answer={makeAnswer({ status: "approved" })}
         queryKey={["va"]}
       />,
@@ -236,6 +240,7 @@ describe("KnowledgeCard", () => {
   it("calls publishVerifiedAnswer on publish click", async () => {
     wrap(
       <KnowledgeCard
+        defaultOpen
         answer={makeAnswer({ status: "approved" })}
         queryKey={["va"]}
       />,
@@ -249,6 +254,7 @@ describe("KnowledgeCard", () => {
   it("hides actions when showActions is false", () => {
     wrap(
       <KnowledgeCard
+        defaultOpen
         answer={makeAnswer()}
         queryKey={["va"]}
         showActions={false}
@@ -262,6 +268,7 @@ describe("KnowledgeCard", () => {
   it("hides action buttons for archived card", () => {
     wrap(
       <KnowledgeCard
+        defaultOpen
         answer={makeAnswer({ status: "archived" })}
         queryKey={["va"]}
       />,
@@ -269,12 +276,13 @@ describe("KnowledgeCard", () => {
     expect(
       screen.queryByRole("button", { name: /submit for review/i }),
     ).toBeNull();
-    expect(screen.queryByRole("button", { name: /archive/i })).toBeNull();
+    expect(screen.queryByRole("button", { name: /^archive$/i })).toBeNull();
   });
 
   it("shows rejection note banner when present", () => {
     wrap(
       <KnowledgeCard
+        defaultOpen
         answer={makeAnswer({ rejection_note: "Too vague" })}
         queryKey={["va"]}
       />,

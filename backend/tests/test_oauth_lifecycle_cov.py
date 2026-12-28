@@ -411,6 +411,14 @@ async def test_refresh_requires_client_and_handles_provider_failure(
             db_session, organization_id=org, connection_id=connection.id
         )
 
+    # A short outage says nothing about the sign-in: the connection stays as it is.
+    client.refresh_error = lifecycle.OAuthUnavailableError("down")
+    with pytest.raises(lifecycle.OAuthRefreshUnavailableError):
+        await svc.refresh_oauth_credential(
+            db_session, organization_id=org, connection_id=connection.id, now=NOW
+        )
+    assert connection.status == ConnectorConnectionStatus.active.value
+
     client.refresh_error = RuntimeError("provider said: secret-detail")
     with pytest.raises(OAuthRefreshError) as exc:
         await svc.refresh_oauth_credential(

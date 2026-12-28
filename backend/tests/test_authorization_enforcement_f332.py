@@ -32,10 +32,10 @@ os.environ.setdefault(
 )
 os.environ.setdefault("QDRANT_URL", "http://localhost:6333")
 os.environ.setdefault("QDRANT_COLLECTION", "documents")
-os.environ.setdefault("MINIO_ENDPOINT", "http://localhost:9000")
-os.environ.setdefault("MINIO_ACCESS_KEY", "minioadmin")
-os.environ.setdefault("MINIO_SECRET_KEY", "minioadmin")
-os.environ.setdefault("MINIO_BUCKET", "documents")
+os.environ.setdefault("OBJECT_STORAGE_ENDPOINT", "http://localhost:9000")
+os.environ.setdefault("OBJECT_STORAGE_ACCESS_KEY", "storageadmin")
+os.environ.setdefault("OBJECT_STORAGE_SECRET_KEY", "storageadmin")
+os.environ.setdefault("OBJECT_STORAGE_BUCKET", "documents")
 os.environ.setdefault("RABBITMQ_URL", "amqp://admin:admin123@localhost:5672//")
 os.environ.setdefault("REDIS_URL", "redis://localhost:6379/0")
 os.environ.setdefault("OPENAI_API_KEY", "sk-test")
@@ -58,7 +58,7 @@ from app.auth.policy_engine import (
 )
 from app.auth.resource_context_builder import (
     build_collection_resource_context,
-    build_connector_resource_context,
+    build_connector_resource_contexts,
 )
 from app.auth.source_authorization_adapter import (
     SourceAuthorizationAdapter,
@@ -861,12 +861,15 @@ class TestBuildCollectionResourceContext:
 
 
 class TestBuildConnectorResourceContext:
-    def test_builds_connector_context_correctly(self):
+    @pytest.mark.asyncio
+    async def test_builds_connector_context_correctly(self, db_session):
         connection = MagicMock()
         connection.id = uuid.UUID(CONN_1)
         org_id = uuid.UUID(ORG_A)
 
-        ctx = build_connector_resource_context(connection=connection, organization_id=org_id)
+        [ctx] = await build_connector_resource_contexts(
+            db_session, connections=[connection], organization_id=org_id
+        )
 
         assert ctx.resource_type is ResourceType.connector
         assert ctx.resource_id == CONN_1

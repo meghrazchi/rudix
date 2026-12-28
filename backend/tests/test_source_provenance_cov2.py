@@ -117,10 +117,7 @@ async def test_filter_active_chunks_edge_paths(db_session: AsyncSession) -> None
     org = uuid4()
     assert await service.filter_active_chunks(db_session, organization_id=org, chunks=[]) == []
     no_uuid = [SimpleNamespace(document_id="not-a-uuid", chunk_id=None)]
-    assert (
-        await service.filter_active_chunks(db_session, organization_id=org, chunks=no_uuid)
-        == no_uuid
-    )
+    assert await service.filter_active_chunks(db_session, organization_id=org, chunks=no_uuid) == []
     gone = [SimpleNamespace(document_id=uuid4(), chunk_id=None)]
     assert await service.filter_active_chunks(db_session, organization_id=org, chunks=gone) == []
 

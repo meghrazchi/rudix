@@ -36,12 +36,18 @@ class WireFeatures:
     content_parts: bool = True
     # R12-04: ``prompt_cache_key`` routes repeated prefixes to the same OpenAI cache.
     prompt_cache_key: bool = True
+    # R18-03: ``seed`` makes an evaluation answer reproducible where the endpoint honours it.
+    seed: bool = True
 
 
 OPENAI_FEATURES = WireFeatures()
 # Local OpenAI-compatible servers differ widely: send plain text, JSON object mode only.
 LOCAL_FEATURES = WireFeatures(
-    native_tools=False, json_schema_output=False, content_parts=False, prompt_cache_key=False
+    native_tools=False,
+    json_schema_output=False,
+    content_parts=False,
+    prompt_cache_key=False,
+    seed=False,
 )
 
 # The platform OpenAI API host; only it is known to accept ``prompt_cache_key``.
@@ -56,7 +62,7 @@ def openai_features_for(base_url: str | None) -> WireFeatures:
     to the platform host (R12-04)."""
     if base_url is None or urlsplit(base_url).hostname == OPENAI_PLATFORM_HOST:
         return OPENAI_FEATURES
-    return replace(OPENAI_FEATURES, prompt_cache_key=False)
+    return replace(OPENAI_FEATURES, prompt_cache_key=False, seed=False)
 
 
 def _content(message: ChatMessage, features: WireFeatures) -> object:

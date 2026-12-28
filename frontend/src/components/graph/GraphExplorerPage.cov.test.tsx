@@ -10,6 +10,10 @@ import {
 } from "@/lib/api/graph";
 import { renderWithProviders } from "@/test/render";
 
+vi.mock("next/navigation", async () =>
+  (await import("@/test/navigation")).buildLiveNavigationMock(),
+);
+
 vi.mock("@/lib/api/graph", async () => {
   const actual =
     await vi.importActual<typeof import("@/lib/api/graph")>("@/lib/api/graph");
@@ -75,6 +79,7 @@ function relation(overrides: Record<string, unknown> = {}) {
 
 describe("GraphExplorerPage coverage", () => {
   beforeEach(() => {
+    window.history.replaceState(null, "", "/graph");
     mockedStats.mockReset();
     mockedEntities.mockReset();
     mockedRelationships.mockReset();
@@ -147,47 +152,30 @@ describe("GraphExplorerPage coverage", () => {
       screen.getAllByText("Acme, ACME Inc, Acme Ltd").length,
     ).toBeGreaterThan(0);
     expect(screen.queryByText(/Fourth/)).not.toBeInTheDocument();
-    // initials: two words, hyphenated, single token, no tokens
-    expect(screen.getByText("AC")).toBeInTheDocument();
-    expect(screen.getByText("AL")).toBeInTheDocument();
-    expect(screen.getByText("SO")).toBeInTheDocument();
-    expect(screen.getByText("G")).toBeInTheDocument();
-    // confidence formatting and null placeholder
+    // confidence, and an invalid date as served
     expect(screen.getAllByText("95%").length).toBeGreaterThan(0);
-    // invalid date falls back to the raw value; null renders an em dash
     expect(screen.getByText("not-a-date")).toBeInTheDocument();
-    // badges by type with colour classes
-    expect(
-      screen.getByText("Organization", { selector: "span" }).className,
-    ).toContain("sky");
-    expect(
-      screen.getByText("Person", { selector: "span" }).className,
-    ).toContain("emerald");
-    expect(
-      screen.getByText("Vendor", { selector: "span" }).className,
-    ).toContain("amber");
-    expect(
-      screen.getByText("Customer", { selector: "span" }).className,
-    ).toContain("amber");
-    expect(
-      screen.getByText("Policy", { selector: "span" }).className,
-    ).toContain("violet");
-    expect(
-      screen.getByText("Contract", { selector: "span" }).className,
-    ).toContain("violet");
-    expect(
-      screen.getByText("Gadget", { selector: "span" }).className,
-    ).toContain("slate");
-    expect(
-      screen.getByText("Entity", { selector: "span" }),
-    ).toBeInTheDocument();
+    // known types are translated, others stay, a missing one is an entity
+    const cells = (name: string) =>
+      within(screen.getByRole("link", { name }).closest("tr")!)
+        .getAllByRole("cell")
+        .map((cell) => cell.textContent);
+    expect(cells("Weird Thing")[1]).toBe("Gadget");
+    expect(cells("Untyped")[1]).toBe("Entity");
+    expect(cells("---")[1]).toBe("Organization");
     // links encode the entity id
     expect(screen.getByRole("link", { name: "ana-lopez" })).toHaveAttribute(
       "href",
       "/graph/entities/e%2F2",
     );
-    const nullRow = rows.find((row) => within(row).queryByText("ana-lopez"));
-    expect(within(nullRow as HTMLElement).getAllByText("—").length).toBe(4);
+    expect(cells("ana-lopez")).toEqual([
+      "ana-lopez",
+      "Person",
+      "-",
+      "2",
+      "1",
+      "-",
+    ]);
   });
 
   it("pages through entities with previous and next", async () => {
@@ -210,7 +198,7 @@ describe("GraphExplorerPage coverage", () => {
     const next = await screen.findByRole("button", { name: "Next" });
     const prev = screen.getByRole("button", { name: "Previous" });
     expect(prev).toBeDisabled();
-    expect(screen.getByText(/Page 1 of 3/)).toBeInTheDocument();
+    expect(screen.getByText("Showing 20 of 45 entities")).toBeInTheDocument();
 
     await userEvent.click(next);
     await waitFor(() =>
@@ -218,7 +206,7 @@ describe("GraphExplorerPage coverage", () => {
         expect.objectContaining({ skip: 20, limit: 20 }),
       ),
     );
-    expect(await screen.findByText(/Page 2 of 3/)).toBeInTheDocument();
+    expect(await screen.findByText("N20")).toBeInTheDocument();
     await userEvent.click(screen.getByRole("button", { name: "Previous" }));
     await waitFor(() =>
       expect(mockedEntities).toHaveBeenLastCalledWith(
@@ -231,30 +219,38 @@ describe("GraphExplorerPage coverage", () => {
     mockedEntities.mockResolvedValue(entityPage([entity()], 1));
     renderWithProviders(<GraphExplorerPage />);
     await screen.findByText("Acme Corp");
+    await userEvent.click(screen.getByRole("button", { name: "Filters" }));
     await userEvent.type(screen.getByLabelText("Minimum confidence"), "5");
-    await userEvent.click(screen.getByRole("button", { name: "Search" }));
     await waitFor(() =>
       expect(mockedEntities).toHaveBeenLastCalledWith(
         expect.objectContaining({ min_confidence: 1 }),
       ),
     );
-    await userEvent.click(screen.getByRole("button", { name: "Reset" }));
+    await userEvent.click(
+      screen.getByRole("button", { name: "Clear filters" }),
+    );
     await waitFor(() =>
       expect(mockedEntities).toHaveBeenLastCalledWith(
         expect.objectContaining({ min_confidence: undefined }),
       ),
     );
+    if (!screen.queryByLabelText("Minimum confidence"))
+      await userEvent.click(screen.getByRole("button", { name: "Filters" }));
     expect(screen.getByLabelText("Minimum confidence")).toHaveValue(null);
   });
 
-  it("empty-state action clears the filters", async () => {
+  it("offers to clear the filters only when there are any", async () => {
     mockedEntities.mockResolvedValue(entityPage([], 0));
     renderWithProviders(<GraphExplorerPage />);
     await screen.findByText("No graph entities found");
-    await userEvent.click(
-      screen.getByRole("button", { name: "Clear filters" }),
-    );
-    expect(mockedEntities).toHaveBeenCalled();
+    expect(screen.queryByRole("button", { name: "Clear filters" })).toBeNull();
+
+    await userEvent.type(screen.getByLabelText("Search"), "x");
+    // One in the bar, one as the next step of the empty result.
+    const clear = screen.getAllByRole("button", { name: "Clear filters" });
+    expect(clear).toHaveLength(2);
+    await userEvent.click(clear[1]!);
+    expect(screen.getByLabelText("Search")).toHaveValue("");
   });
 
   it("retries after a non-forbidden error", async () => {
@@ -287,7 +283,7 @@ describe("GraphExplorerPage coverage", () => {
     );
     renderWithProviders(<GraphExplorerPage />);
     await userEvent.click(
-      await screen.findByRole("button", { name: "Relationships" }),
+      await screen.findByRole("tab", { name: "Relationships" }),
     );
 
     expect(await screen.findByText("from 0-0")).toBeInTheDocument();
@@ -296,14 +292,10 @@ describe("GraphExplorerPage coverage", () => {
       "/graph/entities/from%200-0",
     );
     expect(screen.getAllByText("70%").length).toBe(1);
-    expect(screen.getAllByText("—").length).toBeGreaterThan(0);
+    expect(screen.getAllByText("-").length).toBeGreaterThan(0);
 
-    const panel = screen.getByText("Relationship type").closest("section")!;
-    await userEvent.type(within(panel).getByPlaceholderText("OWNS"), " OWNS ");
-    await userEvent.type(within(panel).getByPlaceholderText("0.75"), "9");
-    await userEvent.click(
-      within(panel).getByRole("button", { name: "Filter" }),
-    );
+    await userEvent.type(screen.getByLabelText("Relationship type"), " OWNS ");
+    await userEvent.type(screen.getByLabelText("Minimum confidence"), "9");
     await waitFor(() =>
       expect(mockedRelationships).toHaveBeenLastCalledWith(
         expect.objectContaining({
@@ -314,23 +306,23 @@ describe("GraphExplorerPage coverage", () => {
       ),
     );
 
-    await userEvent.click(within(panel).getByRole("button", { name: "Next" }));
+    await userEvent.click(screen.getByRole("button", { name: "Next" }));
     await waitFor(() =>
       expect(mockedRelationships).toHaveBeenLastCalledWith(
         expect.objectContaining({ skip: 20 }),
       ),
     );
     expect(await screen.findByText("from 20-0")).toBeInTheDocument();
-    await userEvent.click(
-      within(panel).getByRole("button", { name: "Previous" }),
-    );
+    await userEvent.click(screen.getByRole("button", { name: "Previous" }));
     await waitFor(() =>
       expect(mockedRelationships).toHaveBeenLastCalledWith(
         expect.objectContaining({ skip: 0 }),
       ),
     );
 
-    await userEvent.click(within(panel).getByRole("button", { name: "Reset" }));
+    await userEvent.click(
+      screen.getByRole("button", { name: "Clear filters" }),
+    );
     await waitFor(() =>
       expect(mockedRelationships).toHaveBeenLastCalledWith(
         expect.objectContaining({
@@ -339,11 +331,11 @@ describe("GraphExplorerPage coverage", () => {
         }),
       ),
     );
-    expect(within(panel).getByPlaceholderText("OWNS")).toHaveValue("");
+    expect(screen.getByLabelText("Relationship type")).toHaveValue("");
   });
 
   it("clears relationship filters from the empty state", async () => {
-    mockedEntities.mockResolvedValue(entityPage([], 0));
+    window.history.replaceState(null, "", "/graph?tab=relationships");
     mockedRelationships.mockResolvedValue({
       items: [],
       total: 0,
@@ -352,13 +344,26 @@ describe("GraphExplorerPage coverage", () => {
       has_more: false,
     } as never);
     renderWithProviders(<GraphExplorerPage />);
+    await screen.findByText("No relationships found");
+    expect(screen.queryByRole("button", { name: "Clear filters" })).toBeNull();
+    await userEvent.type(screen.getByLabelText("Relationship type"), "X");
     await userEvent.click(
-      await screen.findByRole("button", { name: "Relationships" }),
+      screen.getAllByRole("button", { name: "Clear filters" })[1]!,
     );
-    const clear = await screen.findAllByRole("button", {
-      name: "Clear filters",
-    });
-    await userEvent.click(clear[clear.length - 1]);
-    expect(mockedRelationships).toHaveBeenCalled();
+    expect(screen.getByLabelText("Relationship type")).toHaveValue("");
+  });
+
+  it("shows a failed relationship request with a retry", async () => {
+    window.history.replaceState(null, "", "/graph?tab=relationships");
+    mockedRelationships.mockRejectedValueOnce(new Error("graph down"));
+    mockedRelationships.mockReturnValue(new Promise(() => {}));
+    renderWithProviders(<GraphExplorerPage />);
+    expect(
+      await screen.findByText("Relationships unavailable"),
+    ).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: /retry/i }));
+    expect(
+      await screen.findByText("Loading relationships…"),
+    ).toBeInTheDocument();
   });
 });

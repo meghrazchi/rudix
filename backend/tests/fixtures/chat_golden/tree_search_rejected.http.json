@@ -69,6 +69,7 @@
           "agreement_level": "full",
           "conflict_count": 0,
           "conflict_summary": null,
+          "conflict_summary_code": null,
           "conflicting_document_ids": [],
           "detected": false,
           "preferred_document_ids": []
@@ -84,6 +85,7 @@
           "extraction_warning_count": 0,
           "processing_warning_count": 0,
           "table_low_confidence_count": 0,
+          "warning_items": [],
           "warning_reasons": []
         },
         "freshness": {
@@ -95,6 +97,7 @@
           "stale_count": 0,
           "unreviewed_count": 0,
           "warning": false,
+          "warning_items": [],
           "warning_reason": null,
           "warning_reasons": []
         },
@@ -230,6 +233,7 @@
           "retrieval_profile_name": null,
           "retrieval_profile_scope": "all documents",
           "retrieval_profile_source": "system_default",
+          "retrieved_document_count": 2,
           "search_mode": "vector",
           "selected_count": 2,
           "source_scope_label": null,
@@ -245,6 +249,10 @@
           "override_source": null
         },
         "schema_version": "1",
+        "sentence_sources": {
+          "length": 60,
+          "ranges": []
+        },
         "stage_degradations": [],
         "stage_skips": [
           {
@@ -293,15 +301,15 @@
   "provider_calls": [
     {
       "kind": "tree_search",
-      "prompt_sha256": "f2440c4ecd68942236e32d9e794cfd58a8d47629588574534fdb283f4ec65082"
+      "prompt_sha256": "75a379211bcca196db8fc9830286af6c7c23c928ecec34cdd970fa93b9ed1f8b"
     },
     {
       "kind": "tree_search",
-      "prompt_sha256": "20bb1b94d629d3af609178886b92024f9880879d9850fbec52153d232d1918cd"
+      "prompt_sha256": "a7b851369cee8aa422a45be1e12a8533c98a58bb288d4d589f71afee06a524b5"
     },
     {
       "kind": "tree_search",
-      "prompt_sha256": "54461802c52275995aab10241f78a76735b695a4a84a37f7b803c150b9f570a7"
+      "prompt_sha256": "090060dcfa58cc0e534095a954db54f181820fdf78ac35f3a4309457d6ee58a9"
     }
   ],
   "questions_quota_delta": 1,
@@ -341,6 +349,7 @@
     "conflict_detected": false,
     "conflict_pairs": [],
     "conflict_summary": null,
+    "conflict_summary_code": null,
     "conflicting_document_ids": [],
     "debug": {
       "answer_language_used": null,
@@ -430,6 +439,7 @@
       "retrieval_profile_name": null,
       "retrieval_profile_scope": "all documents",
       "retrieval_profile_source": "system_default",
+      "retrieved_document_count": 2,
       "rewritten_query": null,
       "search_mode": "vector",
       "selected_count": 2,
@@ -453,7 +463,9 @@
     "policy_violated_rules": [],
     "policy_warning_flags": [],
     "preferred_document_ids": [],
+    "sentence_sources": [],
     "source_freshness_warning": false,
+    "source_freshness_warning_code": null,
     "source_freshness_warning_reason": null,
     "verification_failed": false
   },

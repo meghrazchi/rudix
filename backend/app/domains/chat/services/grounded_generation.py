@@ -16,6 +16,9 @@ Generate and Verify stages, with the same services and rules (``grounded_rules``
    strict mode refuses weak or conflicting support);
 6. the AI response policy post-generation check and disclaimer.
 
+With a ``topic_guard`` the question and the chunks are checked before step 1 and the answer
+after step 6, as in the chat (R19-05).
+
 ``finalize`` runs steps 3 to 6 on an answer that was already generated (a grounded tool's
 output), so a draft is held to exactly the same rules. Nothing here logs answer or chunk
 text.
@@ -27,6 +30,8 @@ from dataclasses import dataclass, field
 from typing import Literal
 from uuid import UUID
 
+from app.application.ai_security.answer_topics import UNCHECKED_ANSWER as UNCHECKED
+from app.application.ai_security.answer_topics import AnswerTopicGuard, TopicRefusal
 from app.domains.ai.profile.schemas import ResolvedTaskProfile
 from app.domains.ai_response_policy.services.policy_engine import (
     AiResponsePolicyEngine,
@@ -35,8 +40,13 @@ from app.domains.ai_response_policy.services.policy_engine import (
 )
 from app.domains.chat.schemas.chat import ChatCitationResponse
 from app.domains.chat.services.answer_output import ParsedCitation
+from app.domains.chat.services.answer_sources import AnswerSources
 from app.domains.chat.services.aux_llm import AuxCallUsage
-from app.domains.chat.services.citation_service import CitationContextChunk, CitationService
+from app.domains.chat.services.citation_service import (
+    CitationContextChunk,
+    CitationService,
+    renumber_markers,
+)
 from app.domains.chat.services.confidence_service import (
     ConfidenceChunkSignal,
     ConfidenceResult,
@@ -54,6 +64,12 @@ from app.domains.chat.services.grounded_rules import (
 )
 from app.domains.chat.services.llm_service import LLMAnswerResult, LLMService
 from app.domains.chat.services.prompt_service import PromptContextChunk, PromptService
+from app.domains.chat.services.sentence_sources import (
+    SentenceLink,
+    SourceRange,
+    place_links,
+)
+from app.domains.chat.services.sentence_support import SourceText
 from app.domains.chat.services.trust_records import _build_verifier_citations
 from app.domains.chat.services.untrusted_context import new_context_boundary
 
@@ -63,6 +79,9 @@ REASON_MODEL_NOT_FOUND = "model_not_found"
 REASON_NO_VALID_CITATIONS = "no_valid_citations"
 REASON_VERIFICATION_FAILED = "verification_failed"
 REASON_POLICY_BLOCKED = "policy_blocked"
+# R19-05: about a topic the organization keeps out of answers, or not possible to check.
+REASON_RESTRICTED_TOPIC = "restricted_topic"
+REASON_TOPIC_UNCHECKED = "topic_unchecked"
 
 
 @dataclass(frozen=True)
@@ -99,6 +118,8 @@ class GroundedAnswerRequest:
     verification: VerificationControls | None = None
     effective_policy: EffectivePolicy | None = None
     require_model_citations: bool = True
+    # The restricted topics of the organization; one guard per question.
+    topic_guard: AnswerTopicGuard | None = None
 
 
 @dataclass
@@ -108,6 +129,8 @@ class GroundedAnswer:
     confidence: ConfidenceResult
     reason: str | None = None
     citations: list[ChatCitationResponse] = field(default_factory=list)
+    # Where the sentences stand in ``answer``, with their chunks; ``None``: not known.
+    source_ranges: tuple[SourceRange, ...] | None = ()
     citation_validation_score: float = 1.0
     invalid_citation_count: int = 0
     # No model citation was valid and every chunk is cited instead (only without
@@ -117,8 +140,14 @@ class GroundedAnswer:
     verifier_result: GroundedVerifierResult | None = None
     policy_result: PolicyEvaluationResult | None = None
     llm_result: LLMAnswerResult | None = None
+    # Why a restricted topic withheld the answer; detector ids only.
+    topic_refusal: TopicRefusal | None = None
     # Helper-model calls (verifier) made for this answer; the generation is ``llm_result``.
     aux_usage: list[AuxCallUsage] = field(default_factory=list)
+
+
+def answer_sources(chunks: list[GroundedChunk]) -> AnswerSources:
+    return AnswerSources([SourceText(chunk.chunk_id, chunk.text) for chunk in chunks])
 
 
 class GroundedAnswerGenerator:
@@ -144,6 +173,11 @@ class GroundedAnswerGenerator:
         (``LLMServiceError``) propagate; the caller reports them safely."""
         if not request.chunks:
             return self._not_found(request, REASON_NO_CONTEXT)
+        refused = await self._topic_refusal(
+            request, [request.question], "question"
+        ) or await self._topic_refusal(request, [chunk.text for chunk in request.chunks], "context")
+        if refused is not None:
+            return refused
         layout = self._prompts.build_prompt_layout(
             question=request.question,
             not_found_answer=request.not_found_answer,
@@ -180,7 +214,18 @@ class GroundedAnswerGenerator:
             result = self._not_found(request, REASON_MODEL_NOT_FOUND)
             result.llm_result = llm_result
             return result
-        result = await self.finalize(request, answer=answer, model_citations=llm_result.citations)
+        citations = llm_result.citations
+        sources = None
+        if llm_result.source_marks is not None:
+            sources = answer_sources(request.chunks)
+            marked = sources.read_marks(answer, llm_result.source_marks, citations)
+            # Markers complete a citation list, they do not replace a missing one.
+            known = {chunk.chunk_id for chunk in request.chunks}
+            if any(citation.chunk_id in known for citation in citations):
+                citations = marked
+        result = await self.finalize(
+            request, answer=answer, model_citations=citations, sources=sources
+        )
         result.llm_result = llm_result
         return result
 
@@ -190,8 +235,10 @@ class GroundedAnswerGenerator:
         *,
         answer: str,
         model_citations: list[ParsedCitation],
+        sources: AnswerSources | None = None,
     ) -> GroundedAnswer:
-        """Validate, score, verify, and post-check an answer generated from the chunks."""
+        """Validate, score, verify, and post-check an answer generated from the chunks.
+        ``sources`` holds its source markers, when the prompt asked for them."""
         if not request.chunks:
             return self._not_found(request, REASON_NO_CONTEXT)
         citation_result = self._citations.build_citations(
@@ -199,7 +246,10 @@ class GroundedAnswerGenerator:
             answer=answer,
             retrieved_chunks=_citation_chunks(request.chunks),
             model_citations=model_citations,
+            question=request.question,
         )
+        if sources is None:
+            answer = renumber_markers(answer, citation_result.marker_numbers)
         if request.require_model_citations and citation_result.accepted_model_citation_count == 0:
             # The loop cannot answer from model memory: no valid chunk citation, no answer.
             result = self._not_found(request, REASON_NO_VALID_CITATIONS)
@@ -221,7 +271,44 @@ class GroundedAnswerGenerator:
             ),
         )
         await self._verify(request, result, signals)
+        links = self._links(result, sources)
         self._post_check(request, result)
+        if not result.not_found:
+            refused = await self._topic_refusal(request, [result.answer], "answer")
+            if refused is not None:
+                refused.aux_usage = result.aux_usage
+                return refused
+            result.source_ranges = place_links(result.answer, links) if links is not None else None
+        return result
+
+    @staticmethod
+    def _links(
+        result: GroundedAnswer, sources: AnswerSources | None
+    ) -> tuple[SentenceLink, ...] | None:
+        if sources is None:
+            return None
+        verifier = result.verifier_result
+        return sources.link(
+            result.answer,
+            claims=verifier.claims if verifier is not None and verifier.applied else [],
+            cited=[citation.chunk_id for citation in result.citations],
+        )
+
+    async def _topic_refusal(
+        self, request: GroundedAnswerRequest, texts: list[str], stage: str
+    ) -> GroundedAnswer | None:
+        """The answer that replaces one about a restricted topic, or one nobody could check."""
+        guard = request.topic_guard
+        refusal = await guard.check(texts, stage=stage) if guard is not None else None
+        if refusal is None:
+            return None
+        policy = request.effective_policy
+        message = policy.refusal_message if policy is not None else None
+        result = self._not_found(
+            request, REASON_RESTRICTED_TOPIC if refusal.matched else REASON_TOPIC_UNCHECKED
+        )
+        result.answer = (message or request.not_found_answer) if refusal.matched else UNCHECKED
+        result.topic_refusal = refusal
         return result
 
     async def _verify(
@@ -253,19 +340,18 @@ class GroundedAnswerGenerator:
         if verified.usage is not None:
             result.aux_usage.append(verified.usage)
         result.verifier_result = verified
-        if not verified.applied:
-            return
         outcome = apply_verifier_result(
             verified,
             mode=mode,
             threshold=controls.threshold,
             not_found_answer=request.not_found_answer,
         )
-        result.answer = outcome.answer
+        if verified.applied:
+            result.answer = outcome.answer
         result.verification_failed = outcome.verification_failed
         if outcome.not_found:
             self._refuse(request, result, REASON_VERIFICATION_FAILED, signals)
-        elif not outcome.verification_failed:
+        elif verified.applied and not outcome.verification_failed:
             result.confidence = self._confidence.score(
                 chunks=signals,
                 citation_count=len(result.citations),

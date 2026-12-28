@@ -8,7 +8,6 @@ vi.mock("@/lib/api/mfa", async (importOriginal) => ({
   getMfaStatus: mocks.getMfaStatus,
 }));
 
-import { FeaturePlaceholder } from "@/components/layout/FeaturePlaceholder";
 import MfaEnrolmentBanner from "@/components/layout/MfaEnrolmentBanner";
 import { renderWithProviders } from "@/test/render";
 
@@ -64,27 +63,5 @@ describe("MfaEnrolmentBanner", () => {
     const { container } = renderWithProviders(<MfaEnrolmentBanner />);
     await waitFor(() => expect(mocks.getMfaStatus).toHaveBeenCalled());
     expect(container).toBeEmptyDOMElement();
-  });
-});
-
-describe("FeaturePlaceholder", () => {
-  it("renders the title, summary, hints and a pipeline explorer link", () => {
-    renderWithProviders(
-      <FeaturePlaceholder
-        title="Evaluations"
-        summary="Measure answer quality."
-        hints={["Hint one", "Hint two"]}
-      />,
-    );
-    expect(
-      screen.getByRole("heading", { name: "Evaluations" }),
-    ).toBeInTheDocument();
-    expect(screen.getByText("Measure answer quality.")).toBeInTheDocument();
-    expect(screen.getAllByRole("listitem").map((li) => li.textContent)).toEqual(
-      ["Hint one", "Hint two"],
-    );
-    expect(
-      screen.getByRole("link", { name: "Pipeline Explorer" }),
-    ).toHaveAttribute("href", "/rag-pipeline");
   });
 });

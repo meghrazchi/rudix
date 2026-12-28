@@ -28,7 +28,6 @@ describe("Legal solution page (/solutions/legal)", () => {
         name: "Ask contracts and policies with source-backed answers.",
       }),
     ).toBeInTheDocument();
-    expect(screen.getByText("Legal Intelligence")).toBeInTheDocument();
   });
 
   it("renders the problem section with three pain-point cards", () => {

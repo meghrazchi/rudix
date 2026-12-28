@@ -18,7 +18,6 @@ function setSources(
     collectionDocs?: string[] | null;
     collectionLoading?: boolean;
     total?: number;
-    connectorDocs?: number;
   } = {},
 ) {
   const indexed = overrides.indexed ?? ["d1", "d2"];
@@ -31,7 +30,7 @@ function setSources(
       isLoading: overrides.collectionLoading ?? false,
     },
     totalIndexedDocuments: overrides.total ?? indexed.length,
-    connectorDocumentCount: overrides.connectorDocs ?? 0,
+    hasConnectorSources: false,
   };
 }
 
@@ -128,6 +127,20 @@ describe("useChatScope query parameters", () => {
     expect(view.result.current.scopeMode).toBe("all");
     expect(view.result.current.selectedConnectorConnectionIds).toEqual([]);
   });
+
+  it("returns to every source when the address drops the connector", () => {
+    const view = renderScope({ connectorId: "conn-9" });
+    view.rerender(noQuery);
+    expect(view.result.current.scopeMode).toBe("all");
+    expect(view.result.current.selectedConnectorConnectionIds).toEqual([]);
+  });
+
+  it("keeps a scope that was picked by hand after the connector link", () => {
+    const view = renderScope({ connectorId: "conn-9" });
+    act(() => view.result.current.applyScopeMode("none"));
+    view.rerender(noQuery);
+    expect(view.result.current.scopeMode).toBe("none");
+  });
 });
 
 describe("useChatScope derived values", () => {
@@ -136,19 +149,21 @@ describe("useChatScope derived values", () => {
     act(() => view.result.current.applyScopeMode("none"));
     expect(view.result.current.effectiveDocumentIds).toEqual([]);
     expect(view.result.current.requiresUploadedDocuments).toBe(false);
-    expect(view.result.current.buildScopeLabel()).toBe("No retrieval");
+    expect(view.result.current.buildScopeLabel()).toBe(
+      "General answer, not from your files",
+    );
     expect(view.result.current.buildSourceScopePayload()).toBeNull();
   });
 
   it("labels all-document scope with the total or the picked count", () => {
-    setSources({ total: 2, connectorDocs: 3 });
+    setSources({ total: 5 });
     const view = renderScope();
-    expect(view.result.current.buildScopeLabel()).toBe("all documents (5)");
+    expect(view.result.current.buildScopeLabel()).toBeNull();
     expect(view.result.current.contextScopeItemCount).toBe(5);
 
     act(() => view.result.current.toggleDocument("d1"));
     expect(view.result.current.buildScopeLabel()).toBe(
-      "all documents · 1 selected",
+      "All documents · 1 selected",
     );
     expect(view.result.current.contextScopeItemCount).toBe(1);
     expect(view.result.current.buildSourceScopePayload()).toBeNull();
@@ -160,7 +175,7 @@ describe("useChatScope derived values", () => {
   it("labels document scope and keeps the selection only in documents mode", () => {
     const view = renderScope();
     act(() => view.result.current.applyScopeMode("documents"));
-    expect(view.result.current.buildScopeLabel()).toBe("all documents (2)");
+    expect(view.result.current.buildScopeLabel()).toBeNull();
     act(() => view.result.current.toggleDocument("d2"));
     expect(view.result.current.buildScopeLabel()).toBe(
       "1 document(s) selected",
@@ -246,6 +261,6 @@ describe("useChatScope derived values", () => {
       view.result.current.applyScopeMode("legacy" as unknown as ChatScopeMode),
     );
     expect(view.result.current.effectiveDocumentIds).toEqual([]);
-    expect(view.result.current.buildScopeLabel()).toBe("all documents (2)");
+    expect(view.result.current.buildScopeLabel()).toBeNull();
   });
 });

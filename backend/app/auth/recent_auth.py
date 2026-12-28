@@ -120,6 +120,34 @@ async def _consume_reauth(
     raise reauth_error(action)
 
 
+async def verify_recent_auth(
+    request: Request,
+    principal: AuthenticatedPrincipal,
+    db_session: AsyncSession,
+    action: str,
+) -> None:
+    """Check (and consume) the fresh re-authentication for ``action``; commits the use.
+
+    For handlers that need the check only on some request shapes; ``require_recent_auth``
+    is the dependency form.
+    """
+    if is_exempt(principal):
+        return
+    if await step_up_applies(db_session, UUID(principal.user_id)):
+        await check_step_up(
+            db_session,
+            request=request,
+            principal=principal,
+            action=action,
+            max_age_seconds=RECENT_AUTH_MAX_AGE_SECONDS,
+        )
+    else:
+        await _consume_reauth(db_session, request=request, principal=principal, action=action)
+    # Commit the consumption now: a refused action rolls its own changes back, and the
+    # token must stay used either way (single use).
+    await db_session.commit()
+
+
 def require_recent_auth(action: str) -> Callable[..., Any]:
     """FastAPI dependency factory for a fresh re-authentication before ``action``.
 
@@ -137,19 +165,7 @@ def require_recent_auth(action: str) -> Callable[..., Any]:
         if is_exempt(principal):
             yield
             return
-        if await step_up_applies(db_session, UUID(principal.user_id)):
-            await check_step_up(
-                db_session,
-                request=request,
-                principal=principal,
-                action=action,
-                max_age_seconds=RECENT_AUTH_MAX_AGE_SECONDS,
-            )
-        else:
-            await _consume_reauth(db_session, request=request, principal=principal, action=action)
-        # Commit the consumption now: a refused action rolls its own changes back, and the
-        # token must stay used either way (single use).
-        await db_session.commit()
+        await verify_recent_auth(request, principal, db_session, action)
         marker = mark_step_up(action)
         try:
             yield

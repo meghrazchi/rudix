@@ -7,6 +7,7 @@ from uuid import UUID
 from sqlalchemy import and_, delete, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.application.ai_security.membership import membership_matters, queue_membership_scan
 from app.application.graph.relation_events import request_relation_sync
 from app.core.config import settings
 from app.core.logging import get_logger
@@ -175,7 +176,8 @@ class DynamicRuleService:
         )
 
         previous_ids: list[UUID] = []
-        if settings.enterprise_graph_enabled:
+        scanned = await membership_matters(session, org_id, collection.id)
+        if settings.enterprise_graph_enabled or scanned:
             previous_ids = list(
                 (
                     await session.execute(
@@ -200,6 +202,8 @@ class DynamicRuleService:
         # Only documents that joined or left the collection change their relations.
         changed = set(previous_ids).symmetric_difference(matching_ids)
         await request_relation_sync(session, changed, reason="dynamic_collection")
+        if scanned:
+            await queue_membership_scan(session, org_id, changed)
 
         _logger.info(
             "dynamic_collection.refreshed",

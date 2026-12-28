@@ -2,7 +2,7 @@
 
 Every blocking call runs in a worker thread so request handlers never stall the
 event loop. Workers keep using the sync client directly. Callers obtain the
-client via ``app.clients.minio_client.get_minio_client`` (lazy_init semantics
+client via ``app.clients.object_storage_client.get_object_storage_client`` (lazy_init semantics
 unchanged) and pass it in.
 """
 

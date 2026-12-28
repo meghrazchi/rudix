@@ -1,12 +1,15 @@
 """One evaluation question through the query pipeline: retrieve, rerank, answer, score.
 
-The pipeline opens no database session: retrieval, rerank, the LLM and the judge are
-provider calls, so concurrent questions (``target.py``) never share a session.
+The pipeline opens one short database session of its own (the AI restriction of the retrieved
+documents) and closes it before the next provider call, so concurrent questions (``target.py``)
+never share a session. ``db_lock`` is the lock under which the run writes its results: a run
+then uses one connection at a time, however many questions are in flight.
 """
 
 from __future__ import annotations
 
 import asyncio
+from contextlib import nullcontext
 from dataclasses import asdict, dataclass
 from decimal import Decimal
 from time import perf_counter
@@ -29,6 +32,7 @@ from app.domains.chat.services.query_retrieval_service import (
     RetrievedCandidate,
 )
 from app.domains.chat.services.rerank_service import RerankCandidate, RerankResult
+from app.domains.documents.services.ai_restriction import drop_restricted_chunks
 from app.domains.evaluations.services.evaluation_metrics_service import (
     EvaluationJudgeScores,
     EvaluationQuestionMetrics,
@@ -64,6 +68,8 @@ class EvaluationQuestionComputation:
     metrics: EvaluationQuestionMetrics
     latency_ms: int
     details: dict[str, Any]
+    # R18-06: the full selected passages, for the judge. Never stored.
+    context_chunks: tuple[RetrievedChunk, ...] = ()
 
 
 def _to_retrieved_chunk(candidate: RetrievedCandidate) -> RetrievedChunk:
@@ -253,6 +259,7 @@ async def _evaluate_question_pipeline_async(
     resolved_profile: ResolvedTaskProfile | None = None,
     retrieval_service: Any | None = None,
     offload_blocking: bool = False,
+    db_lock: asyncio.Lock | None = None,
 ) -> EvaluationQuestionComputation:
     f = facade()
     service = retrieval_service if retrieval_service is not None else f._query_retrieval_service
@@ -285,6 +292,11 @@ async def _evaluate_question_pipeline_async(
         initial_top_k=retrieval_top_k,
         index_version=index_version,
     )
+    async with db_lock or nullcontext(), f.SessionLocal() as session:
+        # R19-06: an evaluation is an assistant run; the same restriction holds.
+        retrieved_candidates = await drop_restricted_chunks(
+            session, organization_id=organization_id, chunks=retrieved_candidates
+        )
     retrieved_chunks = _with_original_ranks(
         [_to_retrieved_chunk(candidate) for candidate in retrieved_candidates]
     )
@@ -483,4 +495,5 @@ async def _evaluate_question_pipeline_async(
         metrics=question_metrics,
         latency_ms=total_latency_ms,
         details=details,
+        context_chunks=tuple(selected_chunks),
     )

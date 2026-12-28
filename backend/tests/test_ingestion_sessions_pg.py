@@ -68,7 +68,7 @@ def test_no_connection_is_held_while_providers_run(
     fakes = env.fakes
     fakes.embeddings.before_call = lambda _index: _observe("embed")
     fakes.qdrant.before_upsert = lambda _index: _observe("upsert")
-    real_get = fakes.minio.get_object
+    real_get = fakes.storage.get_object
     # R06-06: the per-run cleanup moved to the index stage (stale delete and count).
     real_delete = fakes.qdrant.delete_stale_document_points
     real_count = fakes.qdrant.count_document_points
@@ -100,7 +100,7 @@ def test_no_connection_is_held_while_providers_run(
                 },
             )()
 
-    env.monkeypatch.setattr(fakes.minio, "get_object", _get_object)
+    env.monkeypatch.setattr(fakes.storage, "get_object", _get_object)
     env.monkeypatch.setattr(fakes.qdrant, "delete_stale_document_points", _delete)
     env.monkeypatch.setattr(fakes.qdrant, "count_document_points", _count)
     env.monkeypatch.setattr(document_tasks, "_entity_extraction_service", _Extraction())

@@ -3,6 +3,7 @@
 from app.core.config import settings
 from app.domains.chat.schemas.trust_metadata import (
     EvidenceQualityRecord,
+    EvidenceWarningItem,
 )
 from app.domains.chat.services.confidence_service import ConfidenceChunkSignal
 from app.domains.chat.services.conflict_detection_service import (
@@ -14,12 +15,15 @@ from app.domains.chat.services.retrieved_chunk import RetrievedChunk
 def _to_confidence_signals(
     *, chunks: list[RetrievedChunk], rerank_applied: bool
 ) -> list[ConfidenceChunkSignal]:
+    # A chunk only the keyword search found has no measured similarity (0.0 is a placeholder):
+    # it says nothing about confidence as long as another chunk was measured.
+    measured = [chunk for chunk in chunks if chunk.retrieval_source != "keyword"] or chunks
     return [
         ConfidenceChunkSignal(
             similarity_score=chunk.similarity_score,
             rerank_score=chunk.rerank_score if rerank_applied else None,
         )
-        for chunk in chunks
+        for chunk in measured
     ]
 
 
@@ -124,19 +128,29 @@ def _build_evidence_quality_record(citations: list) -> "EvidenceQualityRecord":
     any_incomplete = processing_warn_count > 0
 
     warning_reasons: list[str] = []
+    warning_items: list[EvidenceWarningItem] = []
     if table_low_conf_count > 0:
+        warning_items.append(
+            EvidenceWarningItem(code="table_low_confidence", count=table_low_conf_count)
+        )
         warning_reasons.append(
             f"{table_low_conf_count} cited table chunk"
             f"{'s have' if table_low_conf_count > 1 else ' has'} low extraction confidence"
             " — table data may be inaccurate."
         )
     if extraction_warn_count > 0:
+        warning_items.append(
+            EvidenceWarningItem(code="extraction_quality_low", count=extraction_warn_count)
+        )
         warning_reasons.append(
             f"{extraction_warn_count} source document"
             f"{'s have' if extraction_warn_count > 1 else ' has'} poor extraction quality"
             " — text coverage may be incomplete."
         )
     if processing_warn_count > 0:
+        warning_items.append(
+            EvidenceWarningItem(code="processing_incomplete", count=processing_warn_count)
+        )
         warning_reasons.append(
             f"{processing_warn_count} source document"
             f"{'s have' if processing_warn_count > 1 else ' has'} incomplete or failed"
@@ -149,6 +163,7 @@ def _build_evidence_quality_record(citations: list) -> "EvidenceQualityRecord":
         processing_warning_count=processing_warn_count,
         any_incomplete_documents=any_incomplete,
         warning_reasons=warning_reasons,
+        warning_items=warning_items,
     )
 
 

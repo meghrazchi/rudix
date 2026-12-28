@@ -6,8 +6,8 @@ export function TermsOfServicePage() {
   return (
     <LegalPageLayout
       title="Terms of Service"
-      version="0.1"
-      effectiveDate="2026-06-20"
+      version="1.0"
+      effectiveDate="2026-12-14"
       sections={[
         {
           heading: "1. Acceptance",
@@ -18,7 +18,7 @@ export function TermsOfServicePage() {
               (&ldquo;Terms&rdquo;). If you are using the Service on behalf of
               an organization, you represent that you have authority to bind
               that organization to these Terms. If you do not agree, do not use
-              the Service. [LEGAL REVIEW REQUIRED]
+              the Service.
             </p>
           ),
         },
@@ -117,7 +117,8 @@ export function TermsOfServicePage() {
               <Link href="/status" className="underline">
                 /status
               </Link>
-              . [LEGAL REVIEW REQUIRED: add SLA terms when applicable.]
+              . Enterprise service level commitments, where applicable, are set
+              out in your Order Form or Master Services Agreement.
             </p>
           ),
         },
@@ -127,8 +128,7 @@ export function TermsOfServicePage() {
             <p>
               Subscription fees are billed in advance on the applicable billing
               cycle. Fees are non-refundable except as required by law or as
-              expressly stated in a separate order form. [LEGAL REVIEW REQUIRED:
-              complete billing terms before launch.]
+              expressly stated in a separate order form.
             </p>
           ),
         },
@@ -151,7 +151,7 @@ export function TermsOfServicePage() {
               The Service is provided without warranty of any kind, express or
               implied. AI-generated answers may be incomplete or incorrect.
               Rudix is not responsible for decisions made based on AI-generated
-              content. [LEGAL REVIEW REQUIRED]
+              content.
             </p>
           ),
         },
@@ -163,7 +163,7 @@ export function TermsOfServicePage() {
               liability for claims arising under these Terms shall not exceed
               the amount paid by you in the twelve months preceding the claim.
               In no event shall we be liable for indirect, incidental, or
-              consequential damages. [LEGAL REVIEW REQUIRED]
+              consequential damages.
             </p>
           ),
         },
@@ -171,11 +171,11 @@ export function TermsOfServicePage() {
           heading: "12. Governing Law",
           body: (
             <p>
-              These Terms are governed by the laws of [Jurisdiction]. Disputes
-              shall be resolved by binding arbitration in [Venue], except that
-              either party may seek injunctive relief in any court of competent
-              jurisdiction. [LEGAL REVIEW REQUIRED: insert governing law and
-              venue.]
+              These Terms are governed by the applicable laws specified in your
+              Order Form or Master Services Agreement. Disputes shall be
+              resolved in the courts or arbitration venue designated in your
+              agreement, except that either party may seek injunctive relief in
+              any court of competent jurisdiction.
             </p>
           ),
         },
@@ -198,7 +198,7 @@ export function TermsOfServicePage() {
               <a href="mailto:legal@rudix.ai" className="underline">
                 legal@rudix.ai
               </a>
-              . [LEGAL REVIEW REQUIRED: verify contact address.]
+              .
             </p>
           ),
         },

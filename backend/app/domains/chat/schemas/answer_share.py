@@ -3,6 +3,8 @@ from typing import Literal
 
 from pydantic import BaseModel, Field
 
+from app.domains.chat.schemas.chat import SentenceSourceResponse
+
 AnswerShareAccessMode = Literal["org_only", "specific_users"]
 
 
@@ -53,6 +55,8 @@ class SharedAnswerCitationResponse(BaseModel):
     filename: str | None = None
     page_number: int | None = None
     text_snippet: str | None = None
+    start_offset: int | None = None
+    end_offset: int | None = None
     source_provider_label: str | None = None
     source_title: str | None = None
     source_section: str | None = None
@@ -60,12 +64,16 @@ class SharedAnswerCitationResponse(BaseModel):
     source_trust_status: str | None = None
     source_freshness_warning: bool = False
     source_freshness_warning_reason: str | None = None
+    source_freshness_warning_code: Literal["source_not_current"] | None = None
 
 
 class SharedAnswerResponse(BaseModel):
     question: str
     answer: str
     citations: list[SharedAnswerCitationResponse]
+    # Numbers count ``citations``; ``None``: not known (an answer from before this field).
+    sentence_sources: list[SentenceSourceResponse] | None = None
+    not_found: bool = False
     confidence_score: float | None = None
     confidence_category: str | None = None
     shared_at: datetime

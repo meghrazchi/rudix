@@ -78,7 +78,7 @@ describe("SSO callback page", () => {
 
     await renderPage();
 
-    await waitFor(() => expect(nav.replace).toHaveBeenCalledWith("/dashboard"));
+    await waitFor(() => expect(nav.replace).toHaveBeenCalledWith("/chat"));
   });
 
   it("shows an error when the cookie gives no session", async () => {
@@ -111,7 +111,7 @@ describe("SSO callback page", () => {
 
     await renderPage();
 
-    await waitFor(() => expect(nav.replace).toHaveBeenCalledWith("/dashboard"));
+    await waitFor(() => expect(nav.replace).toHaveBeenCalledWith("/chat"));
     expect(readSessionFromStorage()?.accessToken).toBe(
       "header.legacy.signature",
     );

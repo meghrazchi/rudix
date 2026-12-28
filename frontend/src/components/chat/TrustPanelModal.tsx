@@ -9,7 +9,7 @@ import type { TrustPanelModalContent } from "@/components/chat/TrustPanelModalCo
 
 type TrustPanelModalProps = ComponentProps<typeof TrustPanelModalContent>;
 
-/** "Explain answer" dialog; the implementation loads when first opened (R07-03). */
+/** "Explain answer" drawer; the implementation loads when first opened (R07-03). */
 export const TrustPanelModal = dynamic<TrustPanelModalProps>(
   () =>
     import("@/components/chat/TrustPanelModalContent").then(
@@ -18,8 +18,8 @@ export const TrustPanelModal = dynamic<TrustPanelModalProps>(
   {
     ssr: false,
     loading: () => (
-      <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#171428]/60 p-6 backdrop-blur-[2px] md:p-8">
-        <div className="w-full max-w-5xl rounded-[28px] border border-[#d7d4e8] bg-[#fcf8ff] p-6">
+      <div className="bg-app-overlay fixed inset-0 z-50 flex justify-end">
+        <div className="bg-app-surface h-full w-full p-6 shadow-xl sm:max-w-[720px]">
           <SkeletonBlock rows={6} />
         </div>
       </div>

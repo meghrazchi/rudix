@@ -1,4 +1,4 @@
-# 02 — Production Stack
+# 02 - Production Stack
 
 ## Final stack
 
@@ -8,7 +8,7 @@
 | Backend | FastAPI | Python API service for RAG and app logic |
 | Database | PostgreSQL | Relational source of truth |
 | Vector search | Qdrant | Vector database for semantic retrieval |
-| File storage | MinIO | S3-compatible storage for uploaded files |
+| File storage | SeaweedFS, or any S3 store | S3 storage for uploaded files |
 | Auth | Supabase Auth or Clerk | User authentication |
 | Queue | Celery + RabbitMQ | Reliable background processing |
 | Cache | Redis | Cache, rate limiting, optional task result backend |
@@ -45,7 +45,6 @@ Use Next.js for the customer-facing app.
 | Forms | React Hook Form + Zod |
 | API calls | TanStack Query |
 | Tables | TanStack Table |
-| Diagrams | React Flow |
 | Auth UI | Clerk or Supabase Auth helpers |
 | Charts | Recharts |
 | Toasts | Sonner |
@@ -59,7 +58,7 @@ FastAPI handles all API endpoints and orchestrates RAG services.
 - Verify auth tokens.
 - Enforce authorization.
 - Create document records.
-- Generate MinIO upload/download links.
+- Store files in S3 object storage and serve them after a permission check.
 - Start Celery jobs.
 - Run real-time query pipeline.
 - Store chat messages and citations.
@@ -83,7 +82,7 @@ Store:
 - Usage events.
 - Audit logs.
 
-Do not store large PDF files in PostgreSQL. Store them in MinIO and keep only the object key in PostgreSQL.
+Do not store large PDF files in PostgreSQL. Store them in object storage and keep only the object key in PostgreSQL.
 
 ## Vector database: Qdrant
 
@@ -116,9 +115,11 @@ organization_id = current user's organization
 document_id in selected document IDs
 ```
 
-## File storage: MinIO
+## File storage: SeaweedFS (S3)
 
-Use MinIO for:
+Rudix speaks S3. The Compose files include SeaweedFS; AWS S3 and other S3 stores work as well.
+
+Use it for:
 
 - Original uploaded PDFs.
 - Original uploaded TXT/DOCX files.
@@ -240,7 +241,7 @@ Backend API: Docker container
 Workers: Docker containers
 PostgreSQL: managed or containerized
 Qdrant: managed or containerized
-MinIO: containerized or managed S3-compatible storage
+Object storage: containerized SeaweedFS or managed S3 storage
 RabbitMQ: containerized or managed
 Redis: managed or containerized
 ```

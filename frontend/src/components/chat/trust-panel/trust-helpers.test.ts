@@ -132,13 +132,13 @@ describe("trust panel helpers (R07-12)", () => {
     });
     expect(warnings).toEqual(
       expect.arrayContaining([
-        "Low confidence — validate this answer against cited sources.",
+        "Low confidence - validate this answer against cited sources.",
         "One or more sources may be stale or unreviewed.",
         "3 unsupported claim(s) were removed from the answer.",
         "2/4 claim(s) are not supported by citations.",
         "Source conflict: A vs B",
         "Policy note",
-        "Citation support is weak — review the mapped claims.",
+        "Citation support is weak - review the mapped claims.",
       ]),
     );
     const partial = buildTrustWarnings({

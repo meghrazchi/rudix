@@ -35,6 +35,7 @@ from app.auth.providers.app_provider import AppAuthProvider
 from app.auth.repository import AuthRepository
 from app.core.metrics import record_chat_ws_auth
 from app.domains.chat.services.ws_ticket_service import WsTicketClaims, WsTicketService
+from app.domains.portability.services import org_lifecycle
 
 WsAuthMethod = Literal["ticket", "header", "query_token"]
 
@@ -125,6 +126,27 @@ async def _authenticate_request(
         return None, "auth_error"
 
 
+ORGANIZATION_UNAVAILABLE = "organization_unavailable"
+
+
+async def _lifecycle_gate(
+    db_session: AsyncSession, principal: AuthenticatedPrincipal | None, failure: str | None
+) -> tuple[AuthenticatedPrincipal | None, str | None]:
+    """Refuse the handshake when the organization is read-only or being imported (R17-03).
+
+    Chat over WebSocket persists messages and usage, so it is a write like its HTTP twin.
+    """
+    if principal is None or principal.organization_id is None:
+        return principal, failure
+    try:
+        organization_id = UUID(principal.organization_id)
+    except ValueError:
+        return principal, failure
+    if await org_lifecycle.is_active(db_session, organization_id):
+        return principal, failure
+    return None, ORGANIZATION_UNAVAILABLE
+
+
 def _result(
     principal: AuthenticatedPrincipal | None, method: WsAuthMethod | None, failure: str | None
 ) -> WsAuthResult:
@@ -147,12 +169,14 @@ async def authenticate_ws_handshake(
         if claims is None:
             return _result(None, "ticket", "ticket_invalid")
         principal, failure = await _ticket_principal(db_session, claims)
+        principal, failure = await _lifecycle_gate(db_session, principal, failure)
         return _result(principal, "ticket", failure)
 
     if headers.get("authorization"):
         principal, failure = await _authenticate_request(
             _bearer_request(headers, client), db_session
         )
+        principal, failure = await _lifecycle_gate(db_session, principal, failure)
         return _result(principal, "header", failure)
 
     if (token or "").strip():

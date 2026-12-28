@@ -9,7 +9,7 @@ This folder contains a production-ready backend skeleton for the AI Document Q&A
 - Strict environment-based configuration and fail-fast validation.
 - SQLAlchemy async database foundation and Alembic scaffold.
 - Celery worker scaffold with RabbitMQ/Redis wiring.
-- Client scaffolds for Qdrant, MinIO, and ClamAV.
+- Clients for Qdrant, S3 object storage, and ClamAV.
 - Privacy-aware product analytics ingestion plus organization-level opt-out and admin-safe summaries.
 - Tenant-scoped operational report events and admin report APIs with bounded date ranges, indexed filters, pagination, and content-free payloads.
 - Dockerfile for API and worker images.
@@ -36,9 +36,9 @@ make up
 - `GET http://localhost:8000/api/v1/health`
 - `GET http://localhost:8000/api/v1/ready`
 - `GET http://localhost:8000/api/v1/configz` (sanitized settings snapshot, controlled by `FEATURE_EXPOSE_CONFIG_SNAPSHOT`)
-- `GET http://localhost:8000/docs` — Swagger UI (auto-generated from route and Pydantic model definitions)
-- `GET http://localhost:8000/redoc` — ReDoc UI
-- `GET http://localhost:8000/openapi.json` — Raw OpenAPI 3.1 schema
+- `GET http://localhost:8000/docs` - Swagger UI (auto-generated from route and Pydantic model definitions)
+- `GET http://localhost:8000/redoc` - ReDoc UI
+- `GET http://localhost:8000/openapi.json` - Raw OpenAPI 3.1 schema
 
 4. Apply database migrations:
 
@@ -56,9 +56,9 @@ make seed-dev
 
 - Root `.env` is set up with `localhost` infra endpoints for host-run API/worker.
 - `docker-compose.yml` overrides API/worker connection URLs to Docker service hostnames for container runtime.
-- Compose dependency startup uses healthchecks for PostgreSQL, Qdrant, MinIO, RabbitMQ, and Redis.
+- Compose dependency startup uses healthchecks for PostgreSQL, Qdrant, SeaweedFS, RabbitMQ, and Redis.
 - The API and worker fail at startup if required configuration is missing or malformed.
-- URL-like settings are strictly validated (database, Qdrant, MinIO, RabbitMQ, Redis, auth provider URLs when applicable, and service base URLs).
+- URL-like settings are strictly validated (database, Qdrant, object storage, RabbitMQ, Redis, auth provider URLs when applicable, and service base URLs).
 - App-managed auth is enabled by default (`AUTH_PROVIDER=app`) and uses a signed bearer token.
 - Session-hint cookie (R07-09): `APP_AUTH_SESSION_HINT_COOKIE_ENABLED` (default `false`), `APP_AUTH_SESSION_HINT_COOKIE_NAME` (default `rudix_session_hint`) and `APP_AUTH_SESSION_HINT_COOKIE_DOMAIN` (default host-only) add a non-secret `"1"` cookie (`HttpOnly`, refresh-cookie `Secure`/`SameSite`, `Path=/`) set with the refresh cookie on login, refresh and SSO, and cleared on logout, logout-all and refresh `401`/`403` rejections (invalid, revoked or reused token). It grants nothing; the frontend route gate only checks it exists. Code: `app/interfaces/http/auth_cookies.py`.
 - With `APP_AUTH_COOKIE_SAME_SITE=none`, `POST /auth/token/refresh` and `POST /auth/logout` reject a missing or foreign `Origin` (not in `CORS_ORIGINS`) with `403 csrf_origin_rejected`; metric `rudix_auth_csrf_origin_rejections_total{endpoint,reason}`. With `lax`/`strict` nothing changes.
@@ -68,7 +68,7 @@ make seed-dev
 - Organization embedding models (1.1.0, R11-08): with organization keys on, an owner can move the organization's index to another embedding provider and model (`GET`/`PUT /admin/vector-index/embedding`). `OPENAI_EMBEDDING_MODELS` (default `text-embedding-3-small:1536,text-embedding-3-large:3072`) and `GEMINI_EMBEDDING_MODELS` list the choices; the re-embed job `vector_index.org_build` runs on `CELERY_QUEUE_DOCUMENTS_REINDEX`, the old index serves queries until it completes, and `vector_index.org_purge` removes the old points after `ORG_EMBEDDING_RETIRE_GRACE_SECONDS` (default `900`). Details: `docs/03_RAG_WORKFLOW.md` "Organization embedding generations".
 - Dependency clients are initialized through centralized factories (`app/clients/factory.py`) for consistent timeout/retry handling.
 - Language-aware RAG is enabled by default (`FEATURE_ENABLE_LANGUAGE_AWARE_RAG=true`) and supports `en`, `de`, `es`, and `fr` for question detection, answer language selection, and document language metadata.
-- Startup bootstraps MinIO bucket and Qdrant collection idempotently when enabled (`MINIO_BOOTSTRAP_BUCKET`, `QDRANT_BOOTSTRAP_COLLECTION`).
+- Startup bootstraps the object storage bucket and Qdrant collection idempotently when enabled (`OBJECT_STORAGE_BOOTSTRAP_BUCKET`, `QDRANT_BOOTSTRAP_COLLECTION`).
 - Qdrant collection bootstrap validates vector schema (`QDRANT_VECTOR_SIZE`, `QDRANT_DISTANCE`) and fails fast on mismatch.
 - Celery uses explicit queues/routes for document processing, deletion, re-indexing, and evaluations.
 - Celery tasks use a shared retry policy (`CELERY_TASK_MAX_RETRIES`, backoff, jitter) and structured failure logging.
@@ -80,10 +80,10 @@ make seed-dev
   submissions, and sends email to `CONTACT_RECEIVER_EMAIL` when
   `EMAIL_ENABLED=true`; throttle it with `RATE_LIMIT_CONTACT_REQUESTS`.
 - Slack and Microsoft Teams bot ask events use bot-specific Redis rate limits (`RATE_LIMIT_BOT_REQUESTS`) keyed by provider workspace/team and external user.
-- Chunking/index metadata is environment-driven (`CHUNK_SIZE_TOKENS`, `CHUNK_OVERLAP_TOKENS`, `DOCUMENT_INDEX_VERSION`, `CHUNKING_STRATEGY`).
+- Chunking/index metadata is environment-driven (`CHUNK_SIZE_TOKENS`, `CHUNK_OVERLAP_TOKENS`, `DOCUMENT_INDEX_VERSION`, `CHUNKING_STRATEGY`). `EMBEDDING_CONTEXT_HEADER_ENABLED` (default `true`) embeds chunks with the document title and heading path.
 - Production retrieval only serves `DOCUMENT_INDEX_VERSION` plus `DOCUMENT_ACTIVE_INDEX_VERSIONS` (CSV, empty by default; `eval-` entries are rejected). List an old version there while reindexing after a version change. `scripts/purge_eval_index_versions.py` reports index versions per organization and purges leftover evaluation `eval-` versions (dry run by default, `--apply` to delete). It exits `2` when inactive non-eval versions exist. See `docs/12_EVALUATION_AND_MONITORING.md`.
-- `CHUNKING_STRATEGY` selects the default strategy for all document processing (default: `token_recursive`). Set to `adaptive_hybrid` to enable automatic per-document strategy selection based on file type, OCR status, and structure heuristics.
-- Upload malware scanning is environment-driven (`MALWARE_SCAN_*`) and runs before MinIO writes. In staging and production, settings validation fails when `MALWARE_SCAN_ENABLED=true` and `MALWARE_SCAN_CLAMAV_HOST` is a loopback address (`localhost`, `127.0.0.1`, `::1`, `0.0.0.0`); the deploy compose files set it to the `clamav` service. Set `MALWARE_SCAN_ENABLED=false` explicitly to run without a scanner.
+- `CHUNKING_STRATEGY` selects the default strategy for all document processing (default: `structured`, docs/03_RAG_WORKFLOW.md). Set to `adaptive_hybrid` to enable automatic per-document strategy selection based on file type, OCR status, and structure heuristics.
+- Upload malware scanning is environment-driven (`MALWARE_SCAN_*`) and runs before the file is stored. In staging and production, settings validation fails when `MALWARE_SCAN_ENABLED=true` and `MALWARE_SCAN_CLAMAV_HOST` is a loopback address (`localhost`, `127.0.0.1`, `::1`, `0.0.0.0`); the deploy compose files set it to the `clamav` service. Set `MALWARE_SCAN_ENABLED=false` explicitly to run without a scanner.
 - Production profile requires `SENTRY_DSN`.
 - Sentry runtime settings are environment-driven (`SENTRY_*`), including optional per-env sampling controls.
 - Non-production test event endpoint is available at `POST /api/v1/sentry-test` when enabled.
@@ -238,7 +238,7 @@ Current endpoint authorization:
   with `AUTH_EMAIL_VERIFICATION_ENFORCED_FROM`, token TTLs, the `AUTH_PASSWORD_*` policy,
   `RATE_LIMIT_AUTH_RECOVERY_*` and `RATE_LIMIT_AUTH_INVITATION_ACCEPT_IP_REQUESTS`.
 - `EMAIL_PROVIDER=capture` with `EMAIL_CAPTURE_DIR` writes each message as JSON
-  (`{to, subject, html, created_at}`) for the integration Playwright suite; refused outside
+  (`{to, subject, html, text, created_at}`) for the integration Playwright suite; refused outside
   development and test.
 - Multi-factor authentication (0.9.0, A2): TOTP and recovery codes under `/auth/mfa/*`
   (`app/interfaces/http/auth_mfa.py`, services in `app/domains/auth/services/` `totp.py`,
@@ -258,6 +258,12 @@ Current endpoint authorization:
 - Owner MFA reset: `POST /team/members/{member_id}/mfa/reset` (`team_mfa.py`); for a sole owner,
   `.venv/bin/python scripts/reset_user_mfa.py --email owner@example.com --reason "..." --confirm`
   (dry run without `--confirm`).
+- Reactivate a member: `POST /team/members/{member_id}/reactivate` (`team_reactivate.py`, logic in
+  `app/domains/team/services/reactivation.py`).
+- Member accounts: deactivating and setting a password are in
+  `app/domains/team/services/member_account.py`, the roles a person may give in `role_grants.py`
+  (rules: `docs/07_API_DESIGN.md`, "Team members"). `TeamRepository` has the member status in SQL
+  (`member_status()`); `TeamService.resolve_member_status` is the same rule in Python.
 - SAML and SCIM (0.9.0, A3, R09-10): SSO routes in `app/interfaces/http/auth_sso.py`;
   validation in `app/domains/sso/services/saml_signature.py` (XML signature),
   `saml_validation.py` (structure, conditions, audience, recipient), and `saml_state.py`
@@ -288,6 +294,54 @@ Current endpoint authorization:
   that loses a concurrent rotation counts as reuse. `POST /team/members/{id}/set-password`
   answers `403 foreign_identity` for a member whose account belongs to another organisation
   (`app/auth/foreign_identity.py`, `TEAM_RESTRICT_FOREIGN_IDENTITY_PASSWORD_SET`, default true).
+
+## Emails
+
+Emails go through the queue `celery_queue_email` and are sent only with `EMAIL_ENABLED=true`.
+
+SMTP with TLS (`SMTP_USE_TLS`, default true) checks the certificate and host name of the server.
+`SMTP_TLS_CA_FILE` names a PEM file with a private certificate authority to trust in addition.
+
+Account emails live in `app/domains/email/account/`: `catalog.py` lists them, `locales/*.json`
+holds the words (en, de, es, fr, ar, fa), `queue.py` queues them, `delivery.py` runs in the
+worker. The language is the one in the profile of the reader; an invitation to a new person uses
+the language of the inviter; English is the fallback. Every email has an HTML and a text form.
+
+| Email | Sent when | To | Can be turned off |
+|---|---|---|---|
+| `invite` | A person is invited, or the invitation is sent again | The invited person | No |
+| `invitation_accepted` | The invitation is accepted | The person who invited | Yes |
+| `account_welcome` | The invitation is accepted | The new member | Yes |
+| `password_reset` | "Forgot password?" for an eligible account | The user | No |
+| `verify_email` | A new confirmation link is asked for | The user | No |
+| `password_changed` | The password is reset by link or changed in the settings | The user | No |
+| `password_set_by_admin` | An administrator sets a password | The member | No |
+| `role_changed` | The role or custom role becomes another one | The member | No |
+| `account_deactivated` | A member is deactivated | The member | No |
+| `account_reactivated` | A member is activated again | The member | No |
+| `member_removed` | A member is removed from the organization | The former member | No |
+| `account_deleted` | A user deletes the own account | The address it had | No |
+| `account_locked` | Failed sign-ins lock the account; once per user in `EMAIL_ACCOUNT_LOCKED_COOLDOWN_HOURS` | The user | No |
+| `mfa_enabled`, `mfa_disabled` | Two-step verification is turned on or off | The user | No |
+| `recovery_codes_regenerated` | New recovery codes are made | The user | No |
+| `mfa_reset` | An owner or the operator script resets two-step verification | The member | No |
+| `email_changed`, `email_changed_old` | SCIM changes the address, with `EMAIL_SCIM_ACCOUNT_NOTICES` | The new and the old address | No |
+| `api_key_created`, `service_token_created` | An API key or a service account token is created | The person who created it | No |
+
+SCIM: with `EMAIL_SCIM_ACCOUNT_NOTICES=true` (default false) changes by a directory also send
+`account_deactivated`, `account_reactivated`, and `member_removed`. Creating a user through SCIM
+never sends an email.
+
+Other emails use their own template and are English only: `automation_result`, `upload_failure`,
+`connector_sync_failure`, `billing_warning`, `onboarding_reminder` (can be turned off),
+`security_alert` (cannot), and `contact_submission` to `CONTACT_RECEIVER_EMAIL`.
+
+To send an account email, call `queue_account_email(...)` in the transaction of the change and
+`send_queued_emails(...)` after the commit. Queue it only when something changed. The delivery log
+row has the id of the message, so a repeated task sends nothing twice. Failures of the provider
+are retried three times; an answer that refuses the message itself is not retried.
+
+An older worker does not know the task `send_account_email`: update the workers before the API.
 
 ## DDD layout
 
@@ -320,6 +374,7 @@ Legacy horizontal layers (`app/services`, `app/repositories`, `app/schemas`) wer
   - `AGENT_MAX_PARALLEL_TOOL_CALLS`
   - `AGENT_TOOL_MAX_CALLS_PER_RUN`
   - `AGENT_TOOL_TIMEOUT_MS`
+  - `AGENT_MODEL_TOOL_TIMEOUT_MS` (tools that call a model)
   - `AGENT_TOOL_MAX_INPUT_BYTES`
   - `AGENT_TOOL_MAX_OUTPUT_BYTES`
   - `AGENT_TOOL_MAX_RETRY_ATTEMPTS`
@@ -628,6 +683,12 @@ verify|golden|build` checks or regenerates the synthetic corpus in
 README); `scripts/ingest_stage_benchmark.py --label before|after [--repeats N]` measures each
 CPU-bound ingestion stage over it and writes `docs/roadmap/V1_5_0_INGEST_BASELINE.md`. OCR
 needs Tesseract language data for eng, deu, spa, and fra.
+`scripts/ocr_accuracy_benchmark.py [--set main|held-out|final-check] [--case NAME] [--json FILE]`
+measures OCR, table, and chart accuracy and time on generated pages (offline; needs the
+Tesseract program with eng, deu, fra, spa, ara, fas, and osd). Results:
+`docs/12_EVALUATION_AND_MONITORING.md`.
+`scripts/ingest_accuracy_benchmark.py [--set tuned|unseen] [--failed] [--speed]` counts the
+facts of generated PDF, DOCX, and TXT files that are right in the finished chunks (offline).
 `scripts/docproc_ocr_pages.py <dir>` renders the corpus OCR pages for the docproc OCR parity
 example (R15-04, `docs/roadmap/V1_5_0_OCR_PARITY.md`). With `INGEST_OCR_ENGINE=rust` the OCR
 step uses the docproc result object (`app/workers/ingestion/docproc_ocr.py`) and falls back
@@ -947,7 +1008,7 @@ CHAT_GOLDEN_UPDATE=1 .venv/bin/pytest tests/test_chat_golden_transcripts.py \
 ## Ingestion pipeline
 
 `documents.process` and `documents.reindex` (R06-01) run the ingestion stages in
-`app/workers/ingestion/stages/` in order: `extract` (MinIO read, text extraction, OCR),
+`app/workers/ingestion/stages/` in order: `extract` (object storage read, text extraction, OCR),
 `clean_detect` (cleaning, language), `dlp`, `chunk` (pages, chunk rows, table chunks),
 `graph_extract` (inline, only when document state is persisted), `embed` (embed and upsert
 per `INGEST_EMBED_BATCH_CHUNKS` chunks), `index` (stale point cleanup and count check since
@@ -978,7 +1039,7 @@ R06-06, connector source references), and `finalize` (the only writer of `indexe
   and graph run id it recorded. Embed parts record their batch size; a changed
   `INGEST_EMBED_BATCH_CHUNKS` between deliveries re-embeds every batch instead of skipping
   rows.
-- Sessions: every stage opens short sessions; none is open while MinIO, OCR, the
+- Sessions: every stage opens short sessions; none is open while object storage, OCR, the
   embedding provider, Qdrant, or Neo4j is called (`tests/test_ingestion_sessions_pg.py`).
 - Evaluation re-ingest (`persist_document_state=False`) runs the same stages with the stage
   state in memory (`MemoryStageStore`) and without graph extraction or status writes.
@@ -1265,9 +1326,12 @@ curl -sS "http://localhost:8000/api/v1/agent/runs/$AGENT_RUN_ID" \
   -H "Authorization: Bearer $TOKEN" \
   -H "X-Organization-ID: $ORG_ID" | jq
 
-# Verify uploaded object exists in MinIO
-docker compose run --rm minio-init /bin/sh -lc \
-  'mc alias set local http://minio:9000 "$MINIO_ROOT_USER" "$MINIO_ROOT_PASSWORD" >/dev/null && mc ls --recursive "local/$MINIO_BUCKET"'
+# Verify uploaded object exists in the object storage
+docker compose exec api python -c "
+from app.clients.object_storage_client import get_object_storage_client
+from app.core.config import settings
+for item in get_object_storage_client().list_objects_v2(Bucket=settings.object_storage_bucket).get('Contents', []):
+    print(item['Size'], item['Key'])"
 
 # Verify uploaded row lifecycle metadata in PostgreSQL
 docker compose exec -T postgres psql -U postgres -d rag_app -c \
@@ -1352,7 +1416,7 @@ Notes:
 - Worker normalization removes null/control characters, normalizes whitespace/blank lines, and records `cleaning_*` stats in processing logs.
 - Worker chunking stores `document_chunks` with deterministic `chunk_index`, `token_count`, `embedding_model`, and `index_version`; current-version chunks are replaced idempotently on reprocessing.
 - Chunking strategy is configurable per deployment via `CHUNKING_STRATEGY`. The `adaptive_hybrid` strategy automatically selects `page_aware` (OCR/multi-page PDFs), `heading_aware` (DOCX/Markdown/structured text), `paragraph_recursive` (short articles), or `token_recursive` (fallback) based on document signals. The selected strategy and reason codes are stored in `documents.chunking_config_snapshot` for debugging.
-- OCR language overrides accept `en`, `de`, `es`, and `fr` and are stored per document as Tesseract codes after validation.
+- OCR language overrides accept `en`, `de`, `es`, `fr`, `ar`, and `fa` and are stored per document as Tesseract codes after validation.
 - Reranking is configurable via `RERANK_DEFAULT_PROVIDER`, `RERANK_DEFAULT_MODEL_NAME`, `RERANK_DEFAULT_TIMEOUT_SECONDS`, `RERANK_DEFAULT_BATCH_SIZE`, `RERANK_DEFAULT_INPUT_CANDIDATES`, `RERANK_DEFAULT_CANDIDATE_CHARS`, `RERANK_DEFAULT_FALLBACK_BEHAVIOR`, `RERANK_INPUT_COST_PER_MILLION_TOKENS_USD`, and `RERANK_OUTPUT_COST_PER_MILLION_TOKENS_USD`. RAG profiles can override the active rerank provider, model, timeout, batch size, candidate limits, and fallback behavior per organization.
 - Conflict detection and source-agreement scoring are gated by `FEATURE_ENABLE_CONFLICT_DETECTION` and can be overridden per RAG profile with `conflict_detection_enabled`. When enabled, chat responses expose conflict diagnostics and per-citation conflict status so the UI can warn users when sources disagree.
 - Admins can force a specific strategy for all documents by setting `CHUNKING_STRATEGY=<name>`, or for individual documents by passing `force_strategy` in `strategy_options` when using `adaptive_hybrid`.
@@ -1396,6 +1460,8 @@ Celery beat is the scheduler that enqueues periodic tasks. It schedules these en
 - `connector-sync-schedule-poll` (`connectors.sync.schedule_poll`) every
   `CONNECTOR_SYNC_SCHEDULE_POLL_INTERVAL_SECONDS` seconds (default 60).
 - `agent-approvals-expire` (`agents.approvals.expire`) every 60 seconds.
+- `agents-traces-purge` (`agents.traces.purge`) daily at 03:30 UTC: deletes finished agent runs
+  past the `retain_days` their organization saved.
 - `documents-reap-stale` (`documents.reap_stale`) every `DOCUMENT_REAPER_INTERVAL_SECONDS`
   seconds (default 300).
 - `outbox-relay` (`outbox.relay`) every `OUTBOX_RELAY_INTERVAL_SECONDS` seconds (default 5):
@@ -1560,6 +1626,66 @@ invoices exactly as before. `stripe` turns on one adapter behind the provider-ne
   `httpx.MockTransport` and hand-written objects in `tests/fixtures/stripe/`; the Postgres lane
   adds strict-RLS and concurrent-delivery checks (`tests/test_billing_webhooks_pg.py`).
 
+## Organization export and import (1.7.0)
+
+Full organization archives (documents, files, chunks, vectors, graph, history) move between
+instances through an encrypted archive. Format, compatibility policy, runbook, and
+troubleshooting: `docs/38_ORGANIZATION_EXPORT_IMPORT.md`. Code lives in
+`app/domains/portability/` (registry, archive, services), `app/application/portability/`
+(workflows, CLI operations), and the Celery tasks `portability.export.run`,
+`portability.import.validate`, `portability.import.apply` on the `portability` queue
+(consumed by the ingest worker pool).
+
+```bash
+# Operator CLI (works with the owner API off); passphrase never on the command line
+python scripts/org_export.py --organization-id <uuid> --output /secure/org.rxa \
+  --passphrase-env ARCHIVE_PASSPHRASE
+python scripts/org_import.py validate --organization-id <uuid> --archive org.rxa \
+  --passphrase-env ARCHIVE_PASSPHRASE
+python scripts/org_import.py apply --organization-id <uuid> --job-id <job> \
+  --passphrase-env ARCHIVE_PASSPHRASE [--mapping members.json] [--owner EMAIL]
+python scripts/org_import.py resume|rollback|status --organization-id <uuid> --job-id <job>
+```
+
+- Settings (`app/core/settings/portability.py`, all in `.env.example`):
+  `FEATURE_ENABLE_ORGANIZATION_FULL_EXPORT` and `ORG_IMPORT_API_ENABLED` (both default
+  false), `RATE_LIMIT_PORTABILITY_REQUESTS`, `RATE_LIMIT_PORTABILITY_CHUNK_REQUESTS`, the
+  `PORTABILITY_*` caps, scrypt cost, upload, retention, and job limits, and
+  `CELERY_QUEUE_PORTABILITY`.
+- Import validation and apply need `DATABASE_MAINTENANCE_URL` when RLS is strict.
+- Archive upgrades: a migration that alters an exported table needs an upcaster or a
+  `no_change` marker in `app/domains/portability/upcasters.py`; a new table needs a registry
+  entry (`tests/test_portability_registry.py`, `tests/test_portability_upcasters.py`).
+- Metrics `rudix_portability_*` and the alert `RudixPortabilityJobsFailing`:
+  `docs/12_EVALUATION_AND_MONITORING.md`.
+
+## AI Protect (1.9.0)
+
+Activity events, detection policies, and issues. How it works: `docs/13` "Activity events and
+detection (1.9.0)"; API: `docs/07` "AI Protect (1.9.0)". Code:
+
+- `app/application/ai_security/`: emit, ingest, detection, issues, timeline, alerts, retention,
+  topics (`answer_topics`, `topic_tagging`), data scans (`data_scan`, `rescan`), and the check
+  before content leaves (`outbound_guard`, one function per exit in `outbound_points`);
+- `app/domains/ai_security/`: detectors, services, repositories, schemas;
+- `app/workers/ai_security_tasks.py` (default queue) and `app/interfaces/http/ai_security_*.py`.
+
+Beat runs `ai_security.activity.dispatch` every `AI_SECURITY_DISPATCH_INTERVAL_SECONDS`,
+`ai_security.partitions.ensure` daily at 02:20 UTC, and `ai_security.retention.purge` daily at
+02:40 UTC. Without beat, activity waits in `outbox_messages` and no issue is opened.
+
+To try it, set the flag `ai_security_monitoring` for one organization
+(`FEATURE_ENABLE_AI_SECURITY_MONITORING=true` turns it on for all) and enable policies with
+`PUT /api/v1/ai-security/policies/{id}`. All settings are in `.env.example` (`AI_SECURITY_*`,
+code: `app/core/settings/ai_security.py` and `ai_content.py`). The webhook dispatcher
+(`app/domains/webhooks/services/event_delivery.py`, task `webhooks.deliver_event`) carries
+`ai_security.issue_opened`; deliveries are signed when `MODEL_CREDENTIAL_ENCRYPTION_KEYS` was set
+at the time the webhook's secret was made.
+
+Two more flags are off by default: `data_scan_policies_v2` (policies at ingestion, `/data-scan`)
+and `ai_security_inline_guard` (blocked topics in answers, and the check before content leaves).
+A rescan runs on the default queue as `ai_security.rescan.run`.
+
 ## Prometheus & Grafana Observability
 
 - Enable application metrics with `METRICS_ENABLED=true` in `.env`.
@@ -1602,3 +1728,20 @@ backend/
   scripts/
   tests/
 ```
+
+## Automations
+
+Off by default (`FEATURE_ENABLE_AUTOMATIONS`, or the flag `automations` for one organization). Needs
+one Celery beat and a worker that reads `CELERY_QUEUE_AUTOMATIONS`. Settings:
+`app/core/settings/automations.py` and `.env.example`; code: `app/application/automations`,
+`app/domains/automations`. A recipe is one file in `app/domains/automations/recipes`, listed in
+`catalog.py`; it returns an outcome and never saves or sends. Routes: `docs/07_API_DESIGN.md`.
+Concurrency tests need PostgreSQL: `tests/test_automation_concurrency_pg.py`.
+
+## Evaluation run engine v2 (1.8.0)
+
+Off by default (`evaluation_run_engine_v2`; schedules need `evaluation_schedules` and one
+Celery beat). The settings are in `app/core/settings/evaluation_runs.py` and `.env.example`,
+the routes in `docs/07_API_DESIGN.md`, gates, comparisons and the scale baseline in
+`docs/12_EVALUATION_AND_MONITORING.md`. Scale measurement on demand:
+`EVALUATION_SCALE_BASELINE=1 pytest -s -m "" tests/test_evaluation_scale_baseline_r18_12.py`.

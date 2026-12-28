@@ -22,6 +22,7 @@ from starlette.exceptions import HTTPException as StarletteHTTPException
 from app.core.logging import get_logger
 from app.core.metrics_auth import record_scim_request
 from app.db.tenant_context import bind_resolved_tenant
+from app.domains.portability.services import org_lifecycle
 from app.domains.scim.schemas.scim import SCIM2ErrorResponse, ScimType
 from app.domains.scim.services.scim_service import SCIMService
 from app.models.org_scim_config import OrgSCIMConfig
@@ -105,7 +106,9 @@ class ScimRoute(APIRoute):
         return handler
 
 
-async def authenticate_scim(authorization: str | None, db_session: AsyncSession) -> OrgSCIMConfig:
+async def authenticate_scim(
+    authorization: str | None, db_session: AsyncSession, *, method: str = "GET"
+) -> OrgSCIMConfig:
     """Resolve the SCIM token's configuration and bind its organisation as the tenant.
 
     The tenant is bound before any read of users or write of audit rows, so strict row-level
@@ -126,6 +129,16 @@ async def authenticate_scim(authorization: str | None, db_session: AsyncSession)
             headers={"WWW-Authenticate": "Bearer"},
         )
     await bind_resolved_tenant(db_session, config.organization_id, path="scim")
+    if method.upper() not in org_lifecycle.SAFE_METHODS:
+        state = await org_lifecycle.get_state(db_session, config.organization_id)
+        if state is not None and state != org_lifecycle.State.active:
+            # Provisioning changes members; refuse while read-only or importing (R17-03).
+            raise ScimError(
+                status.HTTP_403_FORBIDDEN
+                if state == org_lifecycle.State.read_only
+                else status.HTTP_409_CONFLICT,
+                "This organization is read-only or being imported. Provisioning is paused.",
+            )
     return config
 
 

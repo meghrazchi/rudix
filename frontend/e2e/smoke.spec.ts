@@ -459,6 +459,11 @@ async function installApiMocks(page: Page): Promise<void> {
       return;
     }
 
+    if (path === "/evaluations/runs" && request.method() === "GET") {
+      await fulfillJson(route, { items: [], total: 0, limit: 200, offset: 0 });
+      return;
+    }
+
     if (path === "/evaluations/run" && request.method() === "POST") {
       await fulfillJson(
         route,
@@ -730,7 +735,7 @@ test.describe("frontend e2e smoke (no real backend)", () => {
     await expect(page).toHaveURL(/\/documents$/);
 
     await expect(
-      page.getByRole("heading", { name: "Upload Documents" }),
+      page.getByRole("heading", { name: "Documents", level: 1 }),
     ).toBeVisible();
   });
 
@@ -744,7 +749,7 @@ test.describe("frontend e2e smoke (no real backend)", () => {
     await page.getByRole("button", { name: "Sign in" }).click();
     await expect(page).toHaveURL(/\/documents$/);
     await expect(
-      page.getByRole("heading", { name: "Upload Documents" }),
+      page.getByRole("heading", { name: "Documents", level: 1 }),
     ).toBeVisible();
 
     const values = await page.evaluate(() =>
@@ -755,18 +760,20 @@ test.describe("frontend e2e smoke (no real backend)", () => {
     }
   });
 
-  test("loads dashboard with mocked APIs while authenticated", async ({
+  test("loads insights with mocked APIs while authenticated", async ({
     page,
   }) => {
     await installApiMocks(page);
     await seedAuthenticatedSession(page);
 
-    await page.goto("/dashboard");
+    await page.goto("/insights");
     await waitForSessionBootstrap(page);
     await expect(
-      page.getByRole("heading", { name: "Enterprise RAG Command Center" }),
+      page.getByRole("heading", { name: "Overview", level: 1 }),
     ).toBeVisible();
-    await expect(page.getByText("Recent activity")).toBeVisible();
+    await expect(
+      page.getByRole("heading", { name: "Latest documents" }),
+    ).toBeVisible();
   });
 
   test("loads documents and chat routes with mocked data", async ({ page }) => {
@@ -777,7 +784,8 @@ test.describe("frontend e2e smoke (no real backend)", () => {
     await waitForSessionBootstrap(page);
     await expect(
       page.getByRole("heading", {
-        name: "Upload Documents",
+        name: "Documents",
+        level: 1,
       }),
     ).toBeVisible();
     await expect(page.getByText("Employee-Handbook.pdf")).toBeVisible();
@@ -785,11 +793,14 @@ test.describe("frontend e2e smoke (no real backend)", () => {
     await page.goto("/chat");
     await waitForSessionBootstrap(page);
     await expect(
-      page.getByRole("heading", { name: "Conversation", level: 2 }),
+      page.getByRole("heading", {
+        name: "How can I help you today?",
+        level: 2,
+      }),
     ).toBeVisible();
     await expect(page.getByText("Onboarding FAQ")).toBeVisible();
     await expect(
-      page.getByPlaceholder("Type a message or use '/' for commands..."),
+      page.getByPlaceholder("Ask about your documents and sources"),
     ).toBeVisible();
   });
 
@@ -797,13 +808,14 @@ test.describe("frontend e2e smoke (no real backend)", () => {
     await installApiMocks(page);
     await seedAuthenticatedSession(page);
 
-    await page.goto("/settings?tab=organization");
+    await page.goto("/admin/sources/processing?tab=chunking");
     await waitForSessionBootstrap(page);
 
-    await expect(
-      page.getByRole("heading", { name: "Chunking Profiles", exact: true }),
-    ).toBeVisible();
-    await expect(page.getByLabel("Profile Name")).toHaveValue(
+    await page
+      .getByRole("table", { name: "Ways to split documents" })
+      .getByRole("button", { name: "Operations Default" })
+      .click();
+    await expect(page.getByRole("dialog").getByLabel(/^Name/)).toHaveValue(
       "Operations Default",
     );
   });
@@ -840,33 +852,24 @@ test.describe("frontend e2e smoke (no real backend)", () => {
     await waitForSessionBootstrap(page);
 
     await expect(
-      page.getByRole("heading", {
-        name: "Track RAG quality before shipping answers",
-      }),
+      page.getByRole("heading", { level: 1, name: "Question sets" }),
     ).toBeVisible();
     await expect(
-      page.getByRole("heading", { name: "Evaluation datasets" }),
-    ).toBeVisible();
-    await expect(
-      page.getByRole("button", { name: "Regression Set", exact: true }),
+      page.getByRole("link", { name: "Regression Set", exact: true }),
     ).toBeVisible();
 
-    await page
-      .getByRole("button", { name: "Start evaluation run", exact: true })
-      .click();
-    await expect(
-      page.getByRole("heading", { name: "Start evaluation run" }),
-    ).toBeVisible();
-    await page.getByRole("button", { name: "Queue run" }).click();
+    await page.getByRole("button", { name: "Check quality" }).click();
+    const dialog = page.getByRole("dialog");
+    await dialog.getByLabel("Question set").selectOption("set-1");
+    await dialog.getByRole("button", { name: "Start", exact: true }).click();
 
     await expect(page).toHaveURL(/\/evaluations\/runs\/run-e2e-1$/, {
       timeout: 15_000,
     });
-    // "Run detail" is both a view toggle button and the panel heading.
     await expect(
-      page.getByRole("heading", { name: "Run detail" }),
+      page.getByRole("heading", { level: 1, name: "E2E evaluation run" }),
     ).toBeVisible();
-    await expect(page.getByText("Case results")).toBeVisible();
+    await expect(page.getByText("What is the SLA?")).toBeVisible();
   });
 
   test("shows upload failure notification and deep-links to document", async ({
@@ -875,7 +878,7 @@ test.describe("frontend e2e smoke (no real backend)", () => {
     await installApiMocks(page);
     await seedAuthenticatedSession(page);
 
-    await page.goto("/dashboard");
+    await page.goto("/insights");
     await waitForSessionBootstrap(page);
 
     // Bell badge shows the unread count from the polling query.

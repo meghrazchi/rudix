@@ -144,12 +144,17 @@ describe("useDocumentDetail derived state", () => {
 
   it("opens the chunks tab and loads the cited chunk in full", async () => {
     mocks.params.set("chunk_id", "c1");
+    mocks.params.set("start", "12");
+    mocks.params.set("end", "9x");
     mocks.params.set("snippet", "alpha");
     const { result } = await setup();
     await waitFor(() => expect(result.current.selectedChunks).toBeDefined());
     expect(result.current.activeTab).toBe("chunks");
     expect(result.current.highlightedSnippet).toBe("alpha");
     expect(result.current.highlightedChunk?.chunk_id).toBe("c1");
+    expect(result.current.highlightedStart).toBe(12);
+    // Not a number: treated as unknown instead of marking a wrong place.
+    expect(result.current.highlightedEnd).toBeNull();
     expect(mocks.getDocumentChunks).toHaveBeenCalledWith("doc-1", {
       limit: 100,
       offset: 0,
@@ -227,7 +232,6 @@ describe("useDocumentDetail derived state", () => {
     const { result } = await setup();
     expect(result.current.canDelete).toBe(false);
     expect(result.current.canReindex).toBe(false);
-    expect(result.current.canShowMoreActions).toBe(false);
   });
 
   it("treats 404 and 403 loads as not found or inaccessible", async () => {

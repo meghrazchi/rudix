@@ -2,19 +2,14 @@ import { describe, expect, it } from "vitest";
 
 import {
   buildCitationDocumentHref,
-  buildCitationExcerptParts,
   citationCopyText,
   citationDisplayTitle,
   citationFreshnessLabel,
-  citationOrdinal,
+  citationIndexesByFile,
   citationProviderLabel,
-  conflictStatusLabel,
-  getCitationScore,
+  citedFileCount,
   getCitationSourceHref,
   isExternalHref,
-  splitMeaningfulCitationPhrase,
-  splitSentences,
-  toAbsoluteBrowserHref,
 } from "@/components/chat/chat-citations";
 
 function cit(over: Record<string, unknown> = {}) {
@@ -22,33 +17,16 @@ function cit(over: Record<string, unknown> = {}) {
 }
 
 describe("citation basics", () => {
-  it("picks the best available score", () => {
-    expect(
-      getCitationScore(cit({ rerank_score: 0.9, similarity_score: 0.5 })),
-    ).toBe(0.9);
-    expect(getCitationScore(cit({ similarity_score: 0.5, score: 0.1 }))).toBe(
-      0.5,
-    );
-    expect(getCitationScore(cit({ score: 0.1 }))).toBe(0.1);
-    expect(getCitationScore(cit())).toBeNull();
-  });
-
-  it("builds ordinals, titles and copy text", () => {
-    expect(citationOrdinal(0)).toBe("CIT-01");
-    expect(citationOrdinal(11)).toBe("CIT-12");
+  it("builds titles and copy text", () => {
     expect(
       citationDisplayTitle(cit({ source_title: "T", filename: "f" }), "x"),
     ).toBe("T");
     expect(citationDisplayTitle(cit({ filename: "f.pdf" }), "x")).toBe("f.pdf");
     expect(citationDisplayTitle(cit(), "fallback")).toBe("fallback");
     expect(
-      citationCopyText(
-        cit({ page_number: 4, text_snippet: "snip" }),
-        "Source 1",
-        "Doc",
-      ),
-    ).toBe("Source 1: Doc\nPage: 4\nExcerpt: snip");
-    expect(citationCopyText(cit(), "Source 1", "Doc")).toBe("Source 1: Doc");
+      citationCopyText(cit({ text_snippet: " snip " }), "Doc", "Page 4"),
+    ).toBe('"snip"\nDoc, Page 4');
+    expect(citationCopyText(cit(), "Doc", null)).toBe("Doc");
   });
 
   it("labels providers and conflict statuses", () => {
@@ -61,10 +39,6 @@ describe("citation basics", () => {
       "gdrive",
     );
     expect(citationProviderLabel(cit())).toBeNull();
-    expect(conflictStatusLabel("preferred")).toBe("Preferred");
-    expect(conflictStatusLabel("conflicting")).toBe("Conflicting");
-    expect(conflictStatusLabel("neutral")).toBeNull();
-    expect(conflictStatusLabel(undefined)).toBeNull();
   });
 });
 
@@ -90,86 +64,49 @@ describe("citation links", () => {
     expect(getCitationSourceHref(cit())).toBe(
       "/documents/doc%2F1?back=%2Fchat",
     );
+    expect(getCitationSourceHref(cit(), "s1")).toBe(
+      "/documents/doc%2F1?back=%2Fchat%3Fsession_id%3Ds1",
+    );
   });
 
-  it("detects external hrefs and absolutizes relative ones", () => {
+  it("detects external hrefs", () => {
     expect(isExternalHref("HTTPS://x.com")).toBe(true);
     expect(isExternalHref("http://x")).toBe(true);
     expect(isExternalHref("/documents/1")).toBe(false);
     expect(isExternalHref("ftp://x")).toBe(false);
-    expect(toAbsoluteBrowserHref("/documents/1")).toBe(
-      `${window.location.origin}/documents/1`,
-    );
-    expect(toAbsoluteBrowserHref("https://x.com/a")).toBe("https://x.com/a");
   });
 });
 
-describe("excerpt splitting", () => {
-  it("splits sentences and falls back to the whole trimmed value", () => {
-    expect(splitSentences("One. Two! Three? Tail")).toEqual([
-      "One.",
-      "Two!",
-      "Three?",
-      "Tail",
-    ]);
-    expect(splitSentences("  ")).toEqual([""]);
-  });
-
-  it("highlights the whole phrase when it contains a date, number or quote", () => {
-    for (const phrase of [
-      "Signed in March 2021 by all parties",
-      "Revenue grew in 2020 considerably over time",
-      "Growth was 12.5% across regions this year",
-      'The clause says "no refunds" in plain text',
-      "The clause says 'no refunds' in plain text",
-    ]) {
-      expect(splitMeaningfulCitationPhrase(phrase)).toEqual({
-        before: "",
-        highlighted: phrase,
-        after: "",
-      });
-    }
-  });
-
-  it("highlights short phrases entirely and the middle of long ones", () => {
-    expect(splitMeaningfulCitationPhrase("  few   words here ")).toEqual({
-      before: "",
-      highlighted: "few words here",
-      after: "",
-    });
+describe("places of a citation", () => {
+  it("counts files, not citations", () => {
+    expect(citedFileCount([])).toBe(0);
     expect(
-      splitMeaningfulCitationPhrase("alpha beta gamma delta epsilon zeta"),
-    ).toEqual({
-      before: "alpha",
-      highlighted: "beta gamma delta",
-      after: "epsilon zeta",
-    });
-    const long = Array.from({ length: 40 }, (_, i) => `w${i}`).join(" ");
-    const parts = splitMeaningfulCitationPhrase(long);
-    expect(parts.highlighted.split(" ")).toHaveLength(6);
-    expect(`${parts.before} ${parts.highlighted} ${parts.after}`).toBe(long);
+      citedFileCount([
+        cit({ document_id: "a" }),
+        cit({ document_id: "b" }),
+        cit({ document_id: "a" }),
+      ]),
+    ).toBe(2);
   });
 
-  it("builds excerpt parts for single and multi-sentence text", () => {
+  it("links to the exact offsets, only when both are known", () => {
     expect(
-      buildCitationExcerptParts("alpha beta gamma delta epsilon zeta"),
-    ).toEqual({
-      before: "",
-      highlightedPrefix: "alpha",
-      highlighted: "beta gamma delta",
-      highlightedSuffix: "epsilon zeta",
-      after: "",
-    });
-    const multi = buildCitationExcerptParts(
-      "First one. Second one here. Third has 5 items. Fourth one. Fifth one.",
+      buildCitationDocumentHref(cit({ start_offset: 0, end_offset: 9 })),
+    ).toContain("start=0&end=9");
+    expect(buildCitationDocumentHref(cit({ start_offset: 4 }))).not.toContain(
+      "start=",
     );
-    expect(multi.before).toBe("Second one here.");
-    expect(multi.highlighted).toBe("Third has 5 items.");
-    expect(multi.after).toBe("Fourth one.");
-    const edge = buildCitationExcerptParts("Aa. Bb.", true);
-    expect(edge.before).toBe("Aa.");
-    expect(edge.highlighted).toBe("Bb.");
-    expect(edge.after).toBe("");
+  });
+
+  it("finds the first citation of each file, in the order of the list", () => {
+    const list = [
+      cit({ document_id: "a" }),
+      cit({ document_id: "b" }),
+      cit({ document_id: "a" }),
+    ];
+    expect(citationIndexesByFile(list, ["b", "a", "b", "gone"])).toEqual([
+      0, 1,
+    ]);
   });
 });
 
@@ -179,8 +116,8 @@ describe("citationFreshnessLabel", () => {
       citationFreshnessLabel(cit({ doc_expired_warning: true })),
     ).toMatchObject({ label: "Expired" });
     expect(
-      citationFreshnessLabel(cit({ doc_review_status: "expired" }))?.className,
-    ).toContain("rose");
+      citationFreshnessLabel(cit({ doc_review_status: "expired" }))?.problem,
+    ).toBe("danger");
     expect(
       citationFreshnessLabel(cit({ doc_review_status: "stale" })),
     ).toMatchObject({ label: "Stale" });

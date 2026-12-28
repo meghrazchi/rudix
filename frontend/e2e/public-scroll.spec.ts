@@ -1,5 +1,7 @@
 import { expect, test, type Page, type Route } from "@playwright/test";
 
+import { ROLE_PERMISSIONS } from "../src/lib/role-permissions";
+
 const SESSION_STORAGE_KEY = "rudix.session.v1";
 const ORG_ID = "c8ae2f17-c58e-499e-88bf-e6b0a8648c21";
 
@@ -24,6 +26,12 @@ async function installChatApiMocks(page: Page): Promise<void> {
 
     if (request.method() === "OPTIONS") {
       await fulfillJson(route, {});
+      return;
+    }
+
+    // The shell only knows it is on the chat page when the member may chat.
+    if (path === "/auth/effective-permissions") {
+      await fulfillJson(route, { permissions: [...ROLE_PERMISSIONS.member] });
       return;
     }
 
@@ -126,7 +134,7 @@ test("chat route does not scroll the document or app main container", async ({
   await page.goto("/chat");
 
   await expect(
-    page.getByRole("heading", { name: "Conversation", level: 2 }),
+    page.getByRole("heading", { name: "How can I help you today?", level: 2 }),
   ).toBeVisible();
 
   const main = page.getByRole("main");

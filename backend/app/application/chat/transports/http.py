@@ -28,7 +28,9 @@ from app.domains.chat.schemas.chat import (
     ChatQueryRequest,
     ChatQueryResponse,
 )
+from app.domains.chat.schemas.trust_metadata import conflict_summary_code
 from app.domains.chat.services.chat_values import _list_or_empty
+from app.domains.chat.services.sentence_sources import numbered
 
 
 async def run_http_query(
@@ -75,6 +77,7 @@ def build_chat_query_response(ctx: ChatContext) -> ChatQueryResponse:
         for citation in citations
     )
     policy_applied = effective_policy.source != "none"
+    shown_citations = [] if gen.not_found else out.response_citations
     return ChatQueryResponse(
         chat_session_id=str(ctx.ids.chat_session_id),
         message_id=str(out.assistant_message.id),
@@ -98,12 +101,18 @@ def build_chat_query_response(ctx: ChatContext) -> ChatQueryResponse:
             thresholds=explanation.thresholds,
         ),
         not_found=gen.not_found,
-        citations=[] if gen.not_found else out.response_citations,
+        citations=shown_citations,
+        sentence_sources=numbered(
+            gen.source_ranges, [citation.chunk_id for citation in shown_citations]
+        ),
         citation_validation_failed=ver.citation_validation_failed,
         verification_failed=ver.verification_failed,
         agreement_level=conflict.agreement_level,
         conflict_detected=conflict.conflict_detected,
         conflict_summary=conflict.conflict_summary if conflict.conflict_detected else None,
+        conflict_summary_code=conflict_summary_code(
+            conflict.conflict_detected, conflict.agreement_level
+        ),
         conflicting_document_ids=cast(list[str], _list_or_empty(conflict.conflicting_document_ids)),
         preferred_document_ids=cast(list[str], _list_or_empty(conflict.preferred_document_ids)),
         conflict_pairs=[
@@ -121,8 +130,11 @@ def build_chat_query_response(ctx: ChatContext) -> ChatQueryResponse:
             if freshness_warning
             else None
         ),
+        source_freshness_warning_code="sources_not_current" if freshness_warning else None,
         policy_applied=policy_applied,
-        policy_outcome=ver.ai_policy_result.outcome if policy_applied else None,
+        policy_outcome=(
+            ver.ai_policy_result.outcome if policy_applied or ver.ai_policy_result.blocked else None
+        ),
         policy_violated_rules=ver.ai_policy_result.violated_rules,
         policy_warning_flags=ver.ai_policy_result.warning_flags,
         policy_disclaimer=ver.ai_policy_result.disclaimer_text

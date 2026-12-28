@@ -46,6 +46,8 @@ function citation(
     filename: null,
     page_number: null,
     text_snippet: null,
+    start_offset: null,
+    end_offset: null,
     source_provider_label: null,
     source_title: null,
     source_section: null,
@@ -153,7 +155,7 @@ describe("SharedAnswerPage states", () => {
     fireEvent.submit(unlock.closest("form") as HTMLFormElement);
     expect(mockedGetSharedAnswer).toHaveBeenCalledTimes(1);
 
-    const input = screen.getByPlaceholderText("Enter password");
+    const input = screen.getByLabelText("Enter password");
     fireEvent.change(input, { target: { value: "wrong" } });
     fireEvent.click(unlock);
     expect(
@@ -177,9 +179,7 @@ describe("SharedAnswerPage states", () => {
     mockedGetSharedAnswer.mockRejectedValue(apiError(403, PASSWORD_MESSAGE));
     renderPage();
 
-    expect(
-      await screen.findByPlaceholderText("Enter password"),
-    ).toBeInTheDocument();
+    expect(await screen.findByLabelText("Enter password")).toBeInTheDocument();
   });
 
   it("keeps access denied for a viewer outside the allowed users", async () => {
@@ -192,9 +192,7 @@ describe("SharedAnswerPage states", () => {
     renderPage();
 
     expect(await screen.findByText("Access denied")).toBeInTheDocument();
-    expect(
-      screen.queryByPlaceholderText("Enter password"),
-    ).not.toBeInTheDocument();
+    expect(screen.queryByLabelText("Enter password")).not.toBeInTheDocument();
   });
 });
 
@@ -260,15 +258,15 @@ describe("SharedAnswerPage content", () => {
     );
     renderPage();
 
-    expect(await screen.findByText("FILE")).toHaveClass("text-[#464555]");
-    expect(screen.getByText("MD")).toHaveClass("text-emerald-600");
-    expect(screen.getByText("CSV")).toHaveClass("text-amber-600");
-    expect(screen.getByText("PNG")).toHaveClass("text-[#464555]");
-    expect(screen.getByText("PDF")).toHaveClass("text-[#3525cd]");
+    expect(await screen.findByText("FILE")).toHaveClass("text-app-ink");
+    expect(screen.getByText("MD")).toHaveClass("text-app-success");
+    expect(screen.getByText("CSV")).toHaveClass("text-app-warning");
+    expect(screen.getByText("PNG")).toHaveClass("text-app-ink");
+    expect(screen.getByText("PDF")).toHaveClass("text-app-accent");
     expect(screen.getByText("Document")).toBeInTheDocument();
-    expect(screen.getByText("Expired")).toBeInTheDocument();
+    expect(screen.getByText("No longer valid")).toBeInTheDocument();
     expect(screen.getByText("Archived")).toBeInTheDocument();
-    expect(screen.getByText("Stale")).toBeInTheDocument();
+    expect(screen.getByText("May be out of date")).toBeInTheDocument();
     expect(screen.getByText("Page 0")).toBeInTheDocument();
     expect(
       screen.getByText(
@@ -277,7 +275,7 @@ describe("SharedAnswerPage content", () => {
     ).toBeInTheDocument();
   });
 
-  it("opens sibling citations at the chosen position and closes again", async () => {
+  it("opens the citations at the chosen position and closes again", async () => {
     mockedGetSharedAnswer.mockResolvedValue(
       answer({
         answer: "Leave is twenty days [1].",
@@ -295,12 +293,14 @@ describe("SharedAnswerPage content", () => {
     renderPage();
 
     fireEvent.click(await screen.findByRole("button", { name: /Beta/ }));
-    expect(screen.getByText("first,second@1")).toBeInTheDocument();
+    expect(screen.getByText("first,second,other@1")).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "close preview" }));
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole("button", { name: "Source 1: Alpha" }));
-    expect(screen.getByText("first,second@0")).toBeInTheDocument();
+    fireEvent.click(
+      await screen.findByRole("button", { name: "Source 1: Alpha" }),
+    );
+    expect(screen.getByText("first,second,other@0")).toBeInTheDocument();
   });
 
   it("disables citations that cannot be opened", async () => {
@@ -325,12 +325,12 @@ describe("SharedAnswerPage content", () => {
   });
 
   it.each([
-    ["stale", "Stale"],
-    ["deprecated", "Deprecated"],
-    ["superseded", "Deprecated"],
+    ["stale", "May be out of date"],
+    ["deprecated", "Replaced"],
+    ["superseded", "Replaced"],
     ["draft", "Draft"],
-    ["needs_review", "Unreviewed"],
-    ["unreviewed", "Unreviewed"],
+    ["needs_review", "Not checked yet"],
+    ["unreviewed", "Not checked yet"],
   ])("labels a %s source as %s", async (status, label) => {
     mockedGetSharedAnswer.mockResolvedValue(
       answer({
@@ -346,6 +346,23 @@ describe("SharedAnswerPage content", () => {
     renderPage();
 
     expect(await screen.findByText(label)).toBeInTheDocument();
-    expect(screen.queryByText("Expired")).not.toBeInTheDocument();
+    expect(screen.queryByText("No longer valid")).not.toBeInTheDocument();
+  });
+
+  it("shows the numbers of the sentence sources in the answer", async () => {
+    mockedGetSharedAnswer.mockResolvedValue(
+      answer({
+        answer: "Twenty days. More later.",
+        citations: [citation(), citation({ chunk_id: "chunk-2" })],
+        sentence_sources: [{ start: 0, end: 12, citation_numbers: [2] }],
+      }),
+    );
+    renderPage();
+    const sentence = await screen.findByText(/Twenty days\./);
+    await vi.waitFor(() =>
+      expect(sentence.closest("p, div")!.textContent).toMatch(
+        /Twenty days\.\u00A02 More later\./,
+      ),
+    );
   });
 });

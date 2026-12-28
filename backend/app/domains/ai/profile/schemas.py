@@ -21,13 +21,15 @@ class TaskType(StrEnum):
     # R12-03: which reranker the chat pipeline uses (provider_type is the adapter:
     # llm_listwise, api, or local; base_model the rerank model).
     rerank = "rerank"
+    # R18-06: the model that judges evaluation answers.
+    evaluation_judge = "evaluation_judge"
 
 
 ALL_TASK_TYPES = list(TaskType)
 
 # Task types that require JSON mode capability
 JSON_MODE_REQUIRED_TASKS: frozenset[TaskType] = frozenset(
-    {TaskType.evaluations, TaskType.comparison}
+    {TaskType.evaluations, TaskType.comparison, TaskType.evaluation_judge}
 )
 
 # Task types that must use an embedding-capable provider

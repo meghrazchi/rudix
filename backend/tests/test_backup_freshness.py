@@ -240,7 +240,7 @@ def test_release_gate_defaults_to_ssh() -> None:
     assert "marker) deploy/scripts/check_backup_markers.sh ;;" in run
     for name in (
         "DEPLOY_POSTGRES_BACKUP_PATH",
-        "DEPLOY_MINIO_BACKUP_PATH",
+        "DEPLOY_OBJECT_STORAGE_BACKUP_PATH",
         "DEPLOY_QDRANT_BACKUP_PATH",
         "DEPLOY_BACKUP_MAX_AGE_HOURS",
         "DEPLOY_APP_PATH",

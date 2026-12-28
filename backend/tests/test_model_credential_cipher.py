@@ -312,7 +312,7 @@ async def test_script_exit_code_one_when_rows_fail(monkeypatch: pytest.MonkeyPat
 def test_main_runs_script(monkeypatch: pytest.MonkeyPatch) -> None:
     module = _load_script()
 
-    async def fake_run(args: Any) -> int:
+    async def fake_run(args: Any, **_: Any) -> int:
         return 0
 
     monkeypatch.setattr(module, "run", fake_run)

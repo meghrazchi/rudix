@@ -109,14 +109,14 @@ test.describe("server-side route gate (RUDIX_ROUTE_GATE=enforce)", () => {
   test("redirects a signed-out app request before rendering the shell", async ({
     request,
   }) => {
-    const response = await request.get("/dashboard", { maxRedirects: 0 });
+    const response = await request.get("/chat", { maxRedirects: 0 });
 
     expect(response.status()).toBe(307);
     const location = response.headers()["location"] ?? "";
     expect(new URL(location, "http://gate.test").pathname).toBe("/en/login");
-    expect(location).toMatch(/\/en\/login\?next=%2Fdashboard$/);
+    expect(location).toMatch(/\/en\/login\?next=%2Fchat$/);
     const body = await response.text();
-    expect(body).not.toContain("Primary navigation");
+    expect(body).not.toContain("Main navigation");
     expect(body).not.toContain("Loading session");
   });
 
@@ -137,13 +137,13 @@ test.describe("server-side route gate (RUDIX_ROUTE_GATE=enforce)", () => {
     const api = await installApiMocks(page, { role: "admin", signedIn: true });
     await addHintCookie(page, baseURL!);
 
-    await page.goto("/dashboard");
+    await page.goto("/chat");
 
-    await expect(page).toHaveURL(/\/dashboard$/);
+    await expect(page).toHaveURL(/\/chat$/);
     await expect(
       page
-        .getByRole("navigation", { name: "Primary navigation" })
-        .getByRole("link", { name: "Dashboard" }),
+        .getByRole("navigation", { name: "Main navigation" })
+        .getByRole("link", { name: "Chat", exact: true }),
     ).toBeVisible({ timeout: 30_000 });
     expect(api.refreshCalls).toBeGreaterThanOrEqual(1);
     await expectNoTokenInLocalStorage(page);
@@ -164,21 +164,19 @@ test.describe("server-side route gate (RUDIX_ROUTE_GATE=enforce)", () => {
   test("normalises a locale-prefixed app path, then gates it", async ({
     request,
   }) => {
-    const prefixed = await request.get("/de/dashboard", { maxRedirects: 0 });
+    const prefixed = await request.get("/de/chat", { maxRedirects: 0 });
     expect(prefixed.status()).toBe(307);
     expect(
       new URL(prefixed.headers()["location"] ?? "", "http://gate.test")
         .pathname,
-    ).toBe("/dashboard");
+    ).toBe("/chat");
 
-    const gated = await request.get("/dashboard", {
+    const gated = await request.get("/chat", {
       maxRedirects: 0,
       headers: { cookie: "NEXT_LOCALE=de" },
     });
     expect(gated.status()).toBe(307);
-    expect(gated.headers()["location"]).toMatch(
-      /\/de\/login\?next=%2Fdashboard$/,
-    );
+    expect(gated.headers()["location"]).toMatch(/\/de\/login\?next=%2Fchat$/);
   });
 
   test("leaves public pages alone", async ({ request }) => {
@@ -202,7 +200,7 @@ test.describe("server-side route gate (RUDIX_ROUTE_GATE=enforce)", () => {
   }) => {
     const api = await installApiMocks(page, { role: "admin", signedIn: false });
 
-    await page.goto("/en/login?next=%2Fdashboard");
+    await page.goto("/en/login?next=%2Fchat");
     await page.getByLabel("Email").fill("admin@example.com");
     await page.getByLabel("Password").fill("password123");
     // The real API sets the HttpOnly hint cookie on sign-in; the mock
@@ -210,8 +208,10 @@ test.describe("server-side route gate (RUDIX_ROUTE_GATE=enforce)", () => {
     await addHintCookie(page, baseURL!);
     await page.getByRole("button", { name: "Sign in" }).click();
 
-    const nav = page.getByRole("navigation", { name: "Primary navigation" });
-    await expect(nav.getByRole("link", { name: "Dashboard" })).toBeVisible({
+    const nav = page.getByRole("navigation", { name: "Main navigation" });
+    await expect(
+      nav.getByRole("link", { name: "Chat", exact: true }),
+    ).toBeVisible({
       timeout: 30_000,
     });
     await expectNoTokenInLocalStorage(page);
@@ -219,8 +219,10 @@ test.describe("server-side route gate (RUDIX_ROUTE_GATE=enforce)", () => {
     const refreshesBeforeReload = api.refreshCalls;
     await page.reload();
 
-    await expect(page).toHaveURL(/\/dashboard$/);
-    await expect(nav.getByRole("link", { name: "Dashboard" })).toBeVisible({
+    await expect(page).toHaveURL(/\/chat$/);
+    await expect(
+      nav.getByRole("link", { name: "Chat", exact: true }),
+    ).toBeVisible({
       timeout: 30_000,
     });
     expect(api.refreshCalls).toBeGreaterThan(refreshesBeforeReload);

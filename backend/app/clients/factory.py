@@ -37,12 +37,12 @@ def get_rabbitmq_host_port(config: Settings) -> tuple[str, int]:
     return host, port
 
 
-def create_minio_client(config: Settings) -> Any:
+def create_object_storage_client(config: Settings) -> Any:
     return boto3.client(
         "s3",
-        endpoint_url=str(config.minio_endpoint),
-        aws_access_key_id=config.minio_access_key,
-        aws_secret_access_key=config.minio_secret_key.get_secret_value(),
+        endpoint_url=str(config.object_storage_endpoint),
+        aws_access_key_id=config.object_storage_access_key,
+        aws_secret_access_key=config.object_storage_secret_key.get_secret_value(),
         config=Config(
             connect_timeout=config.dependency_connect_timeout_seconds,
             read_timeout=config.dependency_read_timeout_seconds,
@@ -50,6 +50,26 @@ def create_minio_client(config: Settings) -> Any:
                 "mode": "standard",
                 "total_max_attempts": config.dependency_max_retries + 1,
             },
+            s3={"addressing_style": "path"},
+        ),
+    )
+
+
+def create_storage_copy_client(
+    config: Settings, *, endpoint: str, access_key: str, secret_key: str, max_connections: int
+) -> Any:
+    """S3 client of one side of ``scripts/storage_copy.py``: long reads, and retries, which
+    the request-path client leaves out."""
+    return boto3.client(
+        "s3",
+        endpoint_url=endpoint,
+        aws_access_key_id=access_key,
+        aws_secret_access_key=secret_key,
+        config=Config(
+            connect_timeout=max(5.0, config.dependency_connect_timeout_seconds),
+            read_timeout=max(60.0, config.dependency_read_timeout_seconds),
+            retries={"mode": "standard", "total_max_attempts": 5},
+            max_pool_connections=max_connections,
             s3={"addressing_style": "path"},
         ),
     )

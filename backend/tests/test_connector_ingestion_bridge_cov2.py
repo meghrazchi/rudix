@@ -33,6 +33,14 @@ from app.models.enums import DocumentStatus, GraphExtractionStatus
 _BRIDGE = "app.domains.connectors.services.ingestion_bridge"
 
 
+@pytest.fixture(autouse=True)
+def _no_data_scan_policies(monkeypatch: pytest.MonkeyPatch) -> None:
+    """The sessions here are mocks; tests/test_ai_scan_ingestion_r19_06.py has the policies."""
+    from app.application.ai_security import gate
+
+    monkeypatch.setattr(gate.data_scan, "enabled", AsyncMock(return_value=False))
+
+
 def _quota(allowed: bool) -> QuotaCheckResult:
     return QuotaCheckResult(
         quota_type="storage_bytes",
@@ -225,7 +233,10 @@ async def test_reingest_infected_and_dlp_blocked_documents_are_not_uploaded() ->
     src = _src()
     doc = _mock_doc(doc_id=src.document_id, checksum="a" * 64)
     upload = AsyncMock()
-    with patch(f"{_BRIDGE}._upload_to_storage", new=upload):
+    with (
+        patch(f"{_BRIDGE}._upload_to_storage", new=upload),
+        patch(f"{_BRIDGE}.create_document_version", new=AsyncMock()),
+    ):
         infected = await _reingest(
             _bridge(_infected_scan()),
             _session_with(doc),
@@ -259,11 +270,11 @@ async def test_reingest_storage_quota_and_upload_failures() -> None:
 
     with (
         patch(f"{_BRIDGE}.check_quota", new=AsyncMock(return_value=_quota(True))),
-        patch(f"{_BRIDGE}._upload_to_storage", new=AsyncMock(side_effect=RuntimeError("minio"))),
+        patch(f"{_BRIDGE}._upload_to_storage", new=AsyncMock(side_effect=RuntimeError("s3"))),
     ):
         failed = await _reingest(_bridge(), session, src, content=b"fresh bytes")
     assert failed.status == DocumentStatus.failed
-    assert failed.error == "storage upload failed on update: minio"
+    assert failed.error == "storage upload failed on update: s3"
 
 
 @pytest.mark.asyncio
@@ -302,14 +313,14 @@ def test_safe_filename_blank_and_text_extraction() -> None:
 async def test_upload_to_storage_requires_client_and_puts_object(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    from app.clients import minio_client
+    from app.clients import object_storage_client
 
-    monkeypatch.setattr(minio_client, "get_minio_client", lambda: None)
-    with pytest.raises(RuntimeError, match="MinIO client is not configured"):
+    monkeypatch.setattr(object_storage_client, "get_object_storage_client", lambda: None)
+    with pytest.raises(RuntimeError, match="object storage client is not configured"):
         await mod._upload_to_storage("documents", "k", b"abc", "text/plain")
 
     client = MagicMock()
-    monkeypatch.setattr(minio_client, "get_minio_client", lambda: client)
+    monkeypatch.setattr(object_storage_client, "get_object_storage_client", lambda: client)
     await mod._upload_to_storage("documents", "k", b"abc", "text/plain")
     kwargs = client.put_object.call_args.kwargs
     assert kwargs["Bucket"] == "documents" and kwargs["Key"] == "k"

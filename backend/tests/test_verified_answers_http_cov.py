@@ -319,3 +319,15 @@ async def test_create_from_feedback_item(client, member_h, member_user, other_h,
     # other organisation cannot promote this item
     r = await client.post(f"{BASE}/from-feedback/{item.id}", json={"title": "FB"}, headers=other_h)
     assert r.status_code == 404 and r.json()["detail"] == "Feedback item not found"
+
+
+@pytest.mark.asyncio
+async def test_create_from_message_uses_own_chats_only(
+    client, member_h, admin_h, other_h, member_user, db, org
+):
+    message = await _message(db, org, member_user, with_citation=True)
+    url = f"{BASE}/from-message/{message.id}"
+    for headers in (other_h, admin_h):
+        r = await client.post(url, json={"title": "x"}, headers=headers)
+        assert r.status_code == 404 and r.json()["detail"] == "Chat message not found"
+    assert (await client.post(url, json={"title": "x"}, headers=member_h)).status_code == 201

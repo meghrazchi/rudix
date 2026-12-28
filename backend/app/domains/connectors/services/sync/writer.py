@@ -3,22 +3,37 @@
 from __future__ import annotations
 
 import os
+from collections.abc import Callable
 from datetime import UTC, datetime
 from typing import TYPE_CHECKING, Any
 from uuid import UUID
 
-from sqlalchemy import select
+from celery.exceptions import SoftTimeLimitExceeded  # type: ignore[import-untyped]
+from sqlalchemy import DateTime, func, literal, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.application import outbox
+from app.application.automations.waking import SOURCES, request_wake
+from app.core.config import settings
 from app.core.logging import get_logger, log_connector_event
+from app.core.metrics_workers import record_connector_sync_stopped
 from app.domains.admin.services.audit_service import sanitize_metadata
 from app.domains.connectors.audit import ConnectorAuditAction
+from app.domains.connectors.schemas.access import ItemAccess
+from app.domains.connectors.services.deadline import with_deadline
+from app.domains.connectors.services.provider_adapter import (
+    ConnectorAuthError,
+    ConnectorContentError,
+    ConnectorRateLimitError,
+    Download,
+    download_item,
+)
 from app.domains.connectors.services.sync.common import (
     FILE_ITEM_TYPES,
     SyncRunResult,
     source_id_str,
 )
+from app.domains.connectors.services.sync.notices import notify_sync_issue
 from app.models.connector import ConnectorConnection, ExternalItem
 from app.models.connector_sync import ConnectorSyncRun
 from app.models.enums import ConnectorConnectionStatus, ConnectorSyncRunStatus, DocumentStatus
@@ -27,6 +42,24 @@ if TYPE_CHECKING:
     from app.domains.connectors.services.sync_engine import ConnectorSyncEngine
 
 _logger = get_logger("connectors.sync_engine")
+
+
+def _mark_failed(ext_item: ExternalItem | None) -> None:
+    if ext_item is not None:
+        ext_item.ingest_pending_at = datetime.now(UTC)
+        ext_item.ingest_attempts += 1
+
+
+def _clear_failed(ext_item: ExternalItem | None) -> None:
+    if ext_item is not None:
+        ext_item.ingest_pending_at = None
+        ext_item.ingest_attempts = 0
+
+
+def _log_id(ext_item: ExternalItem | None) -> str | None:
+    """How logs name an item. Its id in the source may hold a path or a name, and so may the
+    message of an unexpected error: neither is logged."""
+    return str(ext_item.id) if ext_item is not None else None
 
 
 def _provider_key(run: ConnectorSyncRun) -> str | None:
@@ -79,7 +112,7 @@ class SyncWriter:
             provider_key=norm_item.provider_key,
             connection_id=str(connection_id or run.connection_id),
             external_source_id=source_id_str(run),
-            external_item_id=str(ext_item.id) if ext_item is not None else None,
+            external_item_id=_log_id(ext_item),
             sync_run_id=str(run.id),
             organization_id=str(run.organization_id),
             **log_fields,
@@ -94,11 +127,17 @@ class SyncWriter:
         adapter: Any,
         norm_item: Any,
         decrypted_credential: dict,
+        on_failure: Callable[[Exception], None] | None = None,
+        on_access: Callable[[ItemAccess], None] | None = None,
     ) -> tuple[str, str] | None:
         """Download and ingest a file-type ExternalItem through the document lifecycle.
 
         Returns (document_id, user_id) when a document is ready for processing so the
-        caller can dispatch the task AFTER the transaction commits. Returns None on skip.
+        caller can dispatch the task AFTER the transaction commits. Returns None on skip and
+        on failure; a failure is remembered on the item and tried again. A rate limit or an
+        expired sign-in is raised: neither is a problem of the item. ``on_failure`` gets the
+        error of a failed download or ingestion, ``on_access`` the readers that came with
+        the text; the caller stores them in this transaction.
         """
         bridge = self.engine.ingestion_bridge
         if bridge is None or norm_item.item_type not in FILE_ITEM_TYPES:
@@ -114,12 +153,17 @@ class SyncWriter:
         ext_item = ext_item_result.scalar_one_or_none()
 
         try:
-            download = await adapter.download_file_content(
-                provider_item_id=norm_item.provider_item_id,
-                mime_type=norm_item.mime_type,
-                decrypted_credential=decrypted_credential,
+            download = await with_deadline(
+                download_item(adapter, norm_item, decrypted_credential),
+                settings.connector_sync_call_timeout_seconds,
             )
+        except (ConnectorRateLimitError, ConnectorAuthError, SoftTimeLimitExceeded):
+            raise
         except Exception as exc:
+            if not isinstance(exc, ConnectorContentError):
+                _mark_failed(ext_item)
+            if on_failure is not None:
+                on_failure(exc)
             await self._item_outcome(
                 session,
                 run=run,
@@ -132,11 +176,12 @@ class SyncWriter:
             )
             _logger.warning(
                 "connector.ingestion.download_failed",
-                provider_item_id=norm_item.provider_item_id,
-                error=str(exc)[:200],
+                external_item_id=_log_id(ext_item),
+                error=exc.__class__.__name__,
             )
             return None
 
+        _clear_failed(ext_item)
         if download is None:
             await self._item_outcome(
                 session,
@@ -149,6 +194,8 @@ class SyncWriter:
             )
             return None
 
+        if on_access is not None and isinstance(download, Download):
+            on_access(download.access)
         content, provider_filename, resolved_mime = download
         # Use the human-readable source title as the filename, keeping the
         # extension that came back from the download (handles Google-native export).
@@ -171,38 +218,46 @@ class SyncWriter:
             _logger.warning(
                 "connector.ingestion.no_uploader_user",
                 connection_id=str(connection.id),
-                provider_item_id=norm_item.provider_item_id,
+                external_item_id=_log_id(ext_item),
             )
             return None
         if ext_item is None:
             return None
 
         try:
-            result = await bridge.ingest_item(
-                session,
-                external_item_id=ext_item.id,
-                organization_id=run.organization_id,
-                collection_id=ext_item.collection_id,
-                sync_run_id=run.id,
-                uploader_user_id=uploader_user_id,
-                content=content,
-                filename=filename,
-                mime_type=resolved_mime,
-                source_url=norm_item.source_url,
-                title=norm_item.title,
-                metadata=_provenance_metadata(norm_item, connection),
-                sync_version=run.sync_version,
-            )
+            # A database error undoes this item only, not the page.
+            async with session.begin_nested():
+                result = await bridge.ingest_item(
+                    session,
+                    external_item_id=ext_item.id,
+                    organization_id=run.organization_id,
+                    collection_id=ext_item.collection_id,
+                    sync_run_id=run.id,
+                    uploader_user_id=uploader_user_id,
+                    content=content,
+                    filename=filename,
+                    mime_type=resolved_mime,
+                    source_url=norm_item.source_url,
+                    title=norm_item.title,
+                    metadata=_provenance_metadata(norm_item, connection),
+                    sync_version=run.sync_version,
+                )
             _logger.info(
                 "connector.ingestion.result",
-                provider_item_id=norm_item.provider_item_id,
+                external_item_id=_log_id(ext_item),
                 document_id=str(result.document_id) if result.document_id else None,
                 status=result.status,
             )
             if result.status == DocumentStatus.pending_scan and result.document_id is not None:
                 return (str(result.document_id), str(uploader_user_id))
             return None
+        except SoftTimeLimitExceeded:
+            raise
         except Exception as exc:
+            await session.refresh(ext_item)  # undone with the savepoint
+            _mark_failed(ext_item)
+            if on_failure is not None:
+                on_failure(exc)
             await self._item_outcome(
                 session,
                 run=run,
@@ -215,10 +270,33 @@ class SyncWriter:
             )
             _logger.error(
                 "connector.ingestion.bridge_error",
-                provider_item_id=norm_item.provider_item_id,
-                error=str(exc)[:300],
+                external_item_id=_log_id(ext_item),
+                error=exc.__class__.__name__,
             )
         return None
+
+    async def mark_ingest_pending(
+        self, session: AsyncSession, run: ConnectorSyncRun, norm_item: Any
+    ) -> None:
+        """Leave an item to the end of the run without counting an attempt. An item that waits
+        since an earlier run keeps that time, or this run would take it for one of its own
+        failures and never try it."""
+        if self.engine.ingestion_bridge is None or norm_item.item_type not in FILE_ITEM_TYPES:
+            return
+        await session.execute(
+            update(ExternalItem)
+            .where(
+                ExternalItem.organization_id == run.organization_id,
+                ExternalItem.connection_id == run.connection_id,
+                ExternalItem.provider_item_id == norm_item.provider_item_id,
+            )
+            .values(
+                ingest_pending_at=func.coalesce(
+                    ExternalItem.ingest_pending_at,
+                    literal(datetime.now(UTC), type_=DateTime(timezone=True)),
+                )
+            )
+        )
 
     # -- run progress and outcomes ---------------------------------------------
 
@@ -258,8 +336,10 @@ class SyncWriter:
         run.items_deleted = items_deleted
         run.cursor_after_json = cursor_after
         run.error_message = None
+        run.error_details_json = {}
         run.lease_owner = None
         await session.flush()
+        await request_wake(session, organization_id=run.organization_id, reason=SOURCES)
         return SyncRunResult(
             sync_run_id=run.id,
             status="completed",
@@ -284,6 +364,9 @@ class SyncWriter:
         run.error_message = message[:500]
         run.error_details_json = {"code": error_code, **(error_details or {})}
         run.lease_owner = None
+        run.waiting_reason = None
+        run.resume_at = None
+        record_connector_sync_stopped(error_code)
         await session.flush()
         common: dict[str, object] = {
             "sync_job_id": str(run.sync_job_id),
@@ -343,7 +426,8 @@ class SyncWriter:
             error_code=error_code,
             error=message[:200],
         )
-        return SyncRunResult(
+        await request_wake(session, organization_id=run.organization_id, reason=SOURCES)
+        result = SyncRunResult(
             sync_run_id=run.id,
             status="failed",
             items_seen=run.items_seen,
@@ -352,6 +436,10 @@ class SyncWriter:
             cursor_after=dict(run.cursor_before_json or {}),
             error_message=message,
         )
+        await notify_sync_issue(
+            session, organization_id=run.organization_id, connection_id=run.connection_id
+        )
+        return result
 
     async def is_cancelled(self, session: AsyncSession, *, run_id: UUID) -> bool:
         result = await session.execute(

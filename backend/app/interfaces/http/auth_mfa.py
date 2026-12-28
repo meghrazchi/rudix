@@ -44,6 +44,7 @@ from app.domains.auth.schemas.one_time_tokens import OneTimeTokenPurpose
 from app.domains.auth.services import lockout, mfa_challenge, one_time_tokens
 from app.domains.auth.services.login_policy import MfaEnforcement, load_policies, load_policy
 from app.domains.auth.services.mfa_service import MfaError, MfaService
+from app.domains.email.account.queue import queue_account_email, send_queued_emails
 from app.interfaces.http.auth_common import (
     _enforce_auth_rate_limit,
     _password_hasher,
@@ -129,6 +130,21 @@ async def _audit(
             **(extra or {}),
         },
     )
+
+
+async def _commit_and_tell(
+    db_session: AsyncSession, principal: AuthenticatedPrincipal, kind: str | None
+) -> None:
+    """Commit the change and email the user about it (``None``: nothing changed)."""
+    if kind is not None:
+        await queue_account_email(
+            db_session,
+            kind,
+            organization_id=_org_uuid(principal),
+            user_id=UUID(principal.user_id),
+        )
+    await db_session.commit()
+    await send_queued_emails(db_session)
 
 
 # ── Login-time routes (challenge token, no session) ──────────────────────────
@@ -305,7 +321,7 @@ async def confirm_totp(
     await _audit(
         db_session, principal, request, "auth.mfa.enrolled", extra={"sessions_revoked": revoked}
     )
-    await db_session.commit()
+    await _commit_and_tell(db_session, principal, "mfa_enabled")
     return MfaRecoveryCodesResponse(recovery_codes=codes)
 
 
@@ -377,7 +393,7 @@ async def regenerate_recovery_codes(
     except MfaError as exc:
         _raise(exc)
     await _audit(db_session, principal, request, "auth.mfa.recovery_codes_regenerated")
-    await db_session.commit()
+    await _commit_and_tell(db_session, principal, "recovery_codes_regenerated")
     return MfaRecoveryCodesResponse(recovery_codes=codes)
 
 
@@ -404,5 +420,5 @@ async def disable_totp(
         )
     removed = await _mfa.disable(db_session, user_id=user.id)
     await _audit(db_session, principal, request, "auth.mfa.disabled")
-    await db_session.commit()
+    await _commit_and_tell(db_session, principal, "mfa_disabled" if removed else None)
     return MfaDisableResponse(disabled=removed > 0)

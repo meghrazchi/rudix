@@ -65,8 +65,8 @@ def test_extract_docx_includes_paragraphs_and_tables() -> None:
     assert sections[0].text == "Paragraph content"
     assert sections[0].char_count == len("Paragraph content")
     assert sections[1].page_number == 2
-    assert sections[1].text == "H1 | H2\nR1 | R2"
-    assert sections[1].char_count == len("H1 | H2\nR1 | R2")
+    assert sections[1].text == "| H1 | H2 |\n| --- | --- |\n| R1 | R2 |"
+    assert sections[1].char_count == len(sections[1].text)
 
 
 @pytest.mark.parametrize(

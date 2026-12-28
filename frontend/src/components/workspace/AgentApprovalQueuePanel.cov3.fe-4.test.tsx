@@ -74,9 +74,8 @@ describe("AgentApprovalQueuePanel expiry and risk", () => {
 
     const far = await screen.findByText(/^Expires in (9|10)m \d+s$/);
     const near = screen.getByText(/^Expires in 1m \d+s$/);
-    expect(far).toHaveClass("text-[#777587]");
-    expect(far).not.toHaveClass("text-rose-600");
-    expect(near).toHaveClass("text-rose-600");
+    expect(far).not.toHaveClass("text-app-danger");
+    expect(near).toHaveClass("text-app-danger");
   });
 
   it("ticks the countdown until the approval expires", async () => {
@@ -94,8 +93,7 @@ describe("AgentApprovalQueuePanel expiry and risk", () => {
     expect(screen.queryByText(/Expires in/)).not.toBeInTheDocument();
   });
 
-  it("omits the countdown and tool chip and styles unknown risk neutrally", async () => {
-    vi.spyOn(console, "error").mockImplementation(() => {});
+  it("omits what is not known and shows an unknown risk as it is", async () => {
     mockApi.listAgentApprovals.mockResolvedValue(
       response([
         makeItem({
@@ -108,13 +106,10 @@ describe("AgentApprovalQueuePanel expiry and risk", () => {
     );
     renderPanel();
 
-    // no translation exists for an unknown level, so next-intl renders the key
-    expect(await screen.findByText("agentWorkspace.risk.severe")).toHaveClass(
-      "bg-[#e4e1ee]",
-    );
+    expect(await screen.findByText("SEVERE")).toBeInTheDocument();
+    expect(screen.getByText("Approval required")).toBeInTheDocument();
     expect(screen.queryByText(/Expire/)).not.toBeInTheDocument();
     expect(screen.queryByText("file_write")).not.toBeInTheDocument();
-    vi.restoreAllMocks();
   });
 });
 
@@ -225,6 +220,17 @@ describe("AgentApprovalQueuePanel actions", () => {
     expect(screen.queryByText("Comment rejected")).not.toBeInTheDocument();
   });
 
+  it("closes the comment field with the button that opened it", async () => {
+    const user = userEvent.setup();
+    renderPanel();
+    const toggle = await screen.findByRole("button", { name: "Add comment" });
+    await user.click(toggle);
+    await user.click(toggle);
+    expect(
+      screen.queryByPlaceholderText("Leave a comment without deciding…"),
+    ).not.toBeInTheDocument();
+  });
+
   it("refetches the queue from the retry button", async () => {
     const user = userEvent.setup();
     mockApi.listAgentApprovals
@@ -235,7 +241,9 @@ describe("AgentApprovalQueuePanel actions", () => {
 
     await user.click(await screen.findByRole("button", { name: "Retry" }));
 
-    expect(await screen.findByText("No pending approvals")).toBeInTheDocument();
+    expect(
+      await screen.findByText("Nothing is waiting for your approval."),
+    ).toBeInTheDocument();
     expect(mockApi.listAgentApprovals).toHaveBeenCalledTimes(2);
   });
 });

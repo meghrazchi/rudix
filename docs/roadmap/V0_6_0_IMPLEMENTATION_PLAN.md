@@ -1,4 +1,4 @@
-# v0.6.0 — Detailed Implementation Plan
+# v0.6.0 - Detailed Implementation Plan
 
 ## Metadata
 
@@ -168,7 +168,7 @@ comments named below (`# anchor: <task>`); a later task inserts directly after i
 
 ## 5. Steps per item
 
-### R06-01 part 1 — Stages, inline runner, facade (S1)
+### R06-01 part 1 - Stages, inline runner, facade (S1)
 
 1. First commit, before any code moves: behaviour fixtures recorded through the current code
    with the existing fakes, for upload, reindex, OCR, DLP warn and quarantine, hierarchical
@@ -190,7 +190,7 @@ comments named below (`# anchor: <task>`); a later task inserts directly after i
    start fresh until S2). Document deletion deletes stage rows and artifacts.
 6. Metric `rudix_ingest_stage_seconds{stage,outcome}`. Docs: backend README, docs/03, 06, 11.
 
-### R06-01 part 2 and deferrals — Distributed stages (S2)
+### R06-01 part 2 and deferrals - Distributed stages (S2)
 
 1. Migrations `20261128_0002` (outbox and the 0.6.0 schema below) and `20261128_0003`
    (indexes built concurrently, the `20261127_0002` pattern). Schema: `outbox_messages`;
@@ -221,7 +221,7 @@ comments named below (`# anchor: <task>`); a later task inserts directly after i
    (`INGEST_STAGE_ARTIFACT_TTL_HOURS`, 72).
 5. Runbook `docs/27_INGESTION_AND_WORKERS_RUNBOOK.md` and its `docs/README.md` entry.
 
-### R06-02, R06-06, R06-07 — Vector write path (A1)
+### R06-02, R06-06, R06-07 - Vector write path (A1)
 
 Stream the object to a temporary file (`INGEST_TEMP_DIR`, chunked copy, `body.read(n)`),
 extract PDFs page by page from the file path (extractors accept `bytes | Path`, additive),
@@ -235,7 +235,7 @@ worker startup and in `make migrate`; tuning settings default `None` (server def
 apply only when a collection is created; `QDRANT_STORE_PARENT_TEXT=true` with a Postgres
 resolver used when the payload lacks parent text.
 
-### R06-08 — Index generations and zero-downtime reindex (A2)
+### R06-08 - Index generations and zero-downtime reindex (A2)
 
 `QDRANT_COLLECTION_ALIAS` (unset = legacy direct collection). `scripts/vector_index.py
 adopt|plan|build|status|swap|rollback|drop-retired`; `vector_index.build` task (resumable per
@@ -245,14 +245,14 @@ Query embedding model follows the active generation. A changed model or dimensio
 registers a `building` generation and logs instead of raising. `GET /admin/vector-index/status`
 (owner, admin; own organisation only), `AdminVectorIndexPage`, `rudix_reindex_progress`.
 
-### R06-12 — Evaluation isolation (A3)
+### R06-12 - Evaluation isolation (A3)
 
 `QDRANT_EVALUATION_COLLECTION` (unset = current behaviour); eval re-ingest, retrieval, and
 cleanup use it; document deletion also deletes the document's eval points; bounded
 per-question concurrency (`EVALUATION_MAX_CONCURRENT_QUESTIONS`, default 1); split into
 `app/workers/evaluation/` by run type with `evaluation_tasks.py` as a facade.
 
-### R06-09, R06-10 — Keyword search and graph writes (B1)
+### R06-09, R06-10 - Keyword search and graph writes (B1)
 
 Chunk stage writes `organization_id`, `fts_config` (from the document language: `en`
 english, `de` german, `es` spanish, `fr` french, else `simple`), and `fts_vector`;
@@ -265,7 +265,7 @@ Graph: `UNWIND` batch methods, one write transaction per batch
 (`GRAPH_WRITE_BATCH_SIZE`), concurrent extraction batches
 (`ENTITY_EXTRACTION_MAX_CONCURRENT_BATCHES`, default 1).
 
-### R06-03, R06-04, R06-05 — Worker platform (C1)
+### R06-03, R06-04, R06-05 - Worker platform (C1)
 
 Per-task limits via `task_annotations` from `CELERY_TASK_TIME_LIMITS` (soft and hard per task
 name, with a default), `worker_max_tasks_per_child`, `worker_max_memory_per_child`,
@@ -278,7 +278,7 @@ app.workers.pools <name>`; staging and production compose run five services; dev
 `rudix.dead_letter`, consumer bootstep writing idempotent `FailedJob` rows,
 `rudix_celery_queue_depth{queue}`, `rudix_celery_queue_wait_seconds{queue}`, alerts.
 
-### R06-13 — Agent runs in workers (C2)
+### R06-13 - Agent runs in workers (C2)
 
 `AGENT_RUN_EXECUTION=inline|worker` (default `inline`). Worker mode: the API stores the run
 (`queued`, `request_snapshot`) and an outbox row, returns `201` at once; `agents.run.execute`
@@ -289,7 +289,7 @@ same idempotency key, and persists state after every step; approval writes an ou
 /agents/runs/{run_id}/stream` is SSE with the 0.5.0 framing, Redis buffer and pub/sub, and a
 database polling fallback. `runtime.py` split under 500 lines; MCP exposure unchanged.
 
-### R06-11 — Connector sync at tenant scale (D1)
+### R06-11 - Connector sync at tenant scale (D1)
 
 One transaction per page (items, seen markers, checkpoint, counters, heartbeat, outbox rows
 for created documents); cancel checks every `CONNECTOR_SYNC_CANCEL_CHECK_ITEMS`; resume from

@@ -10,6 +10,7 @@ from dataclasses import dataclass, field
 from datetime import datetime
 from typing import Literal
 
+from app.application.chat.pipeline.single_flight import Flight
 from app.domains.chat.schemas.chat import ChatCitationResponse
 
 AnswerCacheKind = Literal["exact", "semantic"]
@@ -41,5 +42,13 @@ class CacheState:
     retrieval_hit: bool = False
     answer_lookup: AnswerCacheLookup | None = None
     answer_hit: AnswerCacheHit | None = None
+    # Token efficiency: this run answers for the identical questions that wait for it.
+    flight: Flight | None = None
     pre_policy_answer: str | None = None
     pre_policy_citations: list[ChatCitationResponse] = field(default_factory=list)
+
+    def release_flight(self) -> None:
+        """Wake the waiting runs: the answer is stored, or there will be none."""
+        if self.flight is not None:
+            self.flight.release()
+            self.flight = None

@@ -24,6 +24,12 @@ from app.domains.auth.schemas.one_time_tokens import OneTimeTokenPurpose
 from app.domains.auth.services import lockout, one_time_tokens
 from app.domains.auth.services.mfa_service import EnrolmentStart, MfaError, MfaService
 from app.domains.auth.services.session_issuer import IssuedSession, issue_session
+from app.domains.email.account.queue import (
+    queue_account_email,
+    queue_account_locked,
+    send_queued_emails,
+)
+from app.domains.portability.services import org_lifecycle
 from app.interfaces.http.auth_common import _password_hasher, _record_auth_audit
 from app.models.auth_one_time_token import AuthOneTimeToken
 from app.models.organization_member import OrganizationMember
@@ -66,7 +72,12 @@ async def load_challenge(
     if user is None or not user.is_active:
         raise invalid_token_error()
     membership = next(
-        (m for m in user.memberships if m.organization_id == token.organization_id), None
+        (
+            m
+            for m in org_lifecycle.selectable_memberships(user.memberships)
+            if m.organization_id == token.organization_id
+        ),
+        None,
     )
     if membership is None:
         raise invalid_token_error()
@@ -198,7 +209,8 @@ async def complete_login_enrolment(
         codes = await _mfa.confirm_enrolment(db_session, user=ctx.user, code=code, now=now)
     except MfaError as exc:
         if exc.code == "invalid_mfa_code":
-            lockout.register_failed_attempt(ctx.user)
+            if lockout.register_failed_attempt(ctx.user):
+                await queue_account_locked(db_session, ctx.user)
             await _count_failure(
                 db_session,
                 ctx=ctx,
@@ -221,6 +233,12 @@ async def complete_login_enrolment(
         request=request,
         metadata={"status_code": 200, "result": "success", "severity": "info", "surface": "login"},
     )
+    await queue_account_email(
+        db_session,
+        "mfa_enabled",
+        organization_id=ctx.membership.organization_id,
+        user_id=ctx.user.id,
+    )
     issued = await issue_session(
         db_session,
         request=request,
@@ -231,4 +249,5 @@ async def complete_login_enrolment(
         audit_metadata={"mfa_method": "totp", "mfa_enrolled": True},
     )
     await db_session.commit()
+    await send_queued_emails(db_session)
     return session_response(ctx, issued), codes

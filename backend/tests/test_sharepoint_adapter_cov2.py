@@ -3,11 +3,9 @@
 from __future__ import annotations
 
 from typing import Any
-from uuid import uuid4
 
 import pytest
 
-from app.domains.connectors.providers.microsoft_sharepoint_onedrive import adapter as mod
 from app.domains.connectors.providers.microsoft_sharepoint_onedrive.adapter import (
     MicrosoftSharePointOneDriveConnectorAdapter,
 )
@@ -68,7 +66,7 @@ async def test_delta_site_scope_reports_remaining_drives_and_completion(
     assert second.next_cursor is None
 
 
-async def test_full_listing_with_include_deletions_still_ignores_deleted_items(
+async def test_full_listing_ignores_deleted_items(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     _install(
@@ -80,16 +78,12 @@ async def test_full_listing_with_include_deletions_still_ignores_deleted_items(
         },
     )
     adapter = MicrosoftSharePointOneDriveConnectorAdapter()
-    page = await adapter._page_for_scope(
-        mod._Scope(kind="drive", drive_id="d1"),
-        access_token="t",
+    page = await adapter.list_items(
+        provider_source_id="drive:d1",
         cursor={},
         page_size=10,
-        organization_id=uuid4(),
-        connection_id=uuid4(),
-        external_source_id=None,
         decrypted_credential=CRED,
-        include_deletions=True,
+        **_ids(),
     )
     assert [i.provider_item_id for i in page.items] == ["item:d1:f1"]
 

@@ -57,6 +57,28 @@ test:
 test-verbose:
 	$(PYTEST) -vv --timeout=60 --tb=short
 
+.PHONY: connector-check connector-coverage connector-catalog
+# Every connector against a simulated service of its provider: no account, key, or network.
+# -coverage writes docs/connectors/TEST_COVERAGE.md anew, -catalog docs/CONNECTORS.md and the
+# table in README.md.
+connector-check:
+	CONNECTOR_CHECK_SUMMARY=1 $(PYTEST) -q --no-cov --tb=short tests/connector_simulation
+
+connector-coverage:
+	PYTHONPATH=. $(PYTHON_VENV) -W ignore -c "import tests.conftest; from tests.connector_simulation import coverage; coverage.write()"
+
+connector-catalog:
+	PYTHONPATH=. $(PYTHON_VENV) -W ignore -c "import tests.conftest; from tests.connector_simulation import catalog; catalog.write()"
+
+.PHONY: token-accounting token-accounting-update
+# Offline token counts per stage (docs/roadmap/TOKEN_EFFICIENCY_PLAN.md): canned answers, so
+# tokens and calls only, never answer quality. -update records the CI budget anew.
+token-accounting:
+	$(PYTEST) tests/test_token_budget.py -s
+
+token-accounting-update:
+	TOKEN_ACCOUNTING_UPDATE=1 $(PYTEST) tests/test_token_budget.py -s
+
 .PHONY: test-cov
 # Prints coverage and fails below [tool.coverage.report] fail_under in pyproject.toml (R03-02).
 test-cov:
@@ -70,6 +92,12 @@ test-postgres:
 	@test -n "$(TEST_DATABASE_URL)" || (echo "TEST_DATABASE_URL must be set (postgresql+asyncpg://...)"; exit 1)
 	DATABASE_URL="$(TEST_DATABASE_URL)" $(ALEMBIC) upgrade head
 	TEST_DATABASE_URL="$(TEST_DATABASE_URL)" $(PYTEST) -m "requires_postgres or requires_redis" $(PYTEST_ARGS)
+
+# Object storage tests against a real S3 store (tests/test_object_storage_live.py).
+.PHONY: test-object-storage
+test-object-storage:
+	@test -n "$(TEST_OBJECT_STORAGE_URL)" || (echo "TEST_OBJECT_STORAGE_URL must be set (http://127.0.0.1:8333)"; exit 1)
+	TEST_OBJECT_STORAGE_URL="$(TEST_OBJECT_STORAGE_URL)" $(PYTEST) -m requires_object_storage $(PYTEST_ARGS)
 
 # Audits the locked set (hash-pinned), not whatever happens to be installed.
 audit: $(UV)

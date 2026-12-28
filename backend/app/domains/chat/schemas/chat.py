@@ -8,7 +8,7 @@ from app.domains.chat.schemas.examples import (
     CHAT_QUERY_REQUEST_CONFIG,
     CHAT_QUERY_RESPONSE_CONFIG,
 )
-from app.domains.chat.schemas.trust_metadata import AnswerTrustMetadataResponse
+from app.domains.chat.schemas.trust_metadata import AnswerTrustMetadataResponse, ConflictSummaryCode
 
 AnswerLanguageMode = Literal[
     "auto", "same_as_question", "workspace_default", "en", "de", "es", "fr"
@@ -171,6 +171,19 @@ class ChatMessageResponse(BaseModel):
     created_at: datetime
 
 
+class SentenceSourceResponse(BaseModel):
+    """One sentence of the answer and the citations that back it.
+
+    ``start`` and ``end`` (exclusive) count UTF-16 code units, so that
+    ``answer.slice(start, end)`` in JavaScript is the sentence. ``citation_numbers`` are
+    1-based positions in the ``citations`` list of the same response.
+    """
+
+    start: int = Field(ge=0)
+    end: int = Field(ge=1)
+    citation_numbers: list[int] = Field(min_length=1)
+
+
 class ChatSessionMessageResponse(BaseModel):
     message_id: str
     role: Literal["user", "assistant", "system"]
@@ -178,6 +191,11 @@ class ChatSessionMessageResponse(BaseModel):
     confidence_score: float | None = None
     confidence_category: Literal["low", "medium", "high"] | None = None
     citations: list["ChatCitationResponse"] = Field(default_factory=list)
+    # ``None``: not known (a message from before sentence sources); ``[]``: no sentence is backed.
+    sentence_sources: list[SentenceSourceResponse] | None = None
+    not_found: bool = False
+    citation_validation_failed: bool = False
+    verification_failed: bool = False
     created_at: datetime
 
 
@@ -274,6 +292,8 @@ class ChatDebugResponse(BaseModel):
     request_id: str | None = None
     trace_request_id: str | None = None
     retrieval_candidate_count: int = 0
+    # Different files among those chunks; null for answers from before it was recorded.
+    retrieved_document_count: int | None = None
     retrieval_count: int
     selected_count: int
     top_k: int = 0
@@ -409,16 +429,21 @@ class ChatQueryResponse(BaseModel):
     confidence_explanation: ChatConfidenceExplanationResponse
     not_found: bool
     citations: list[ChatCitationResponse] = Field(default_factory=list)
+    # ``None``: not known; ``[]``: no sentence is backed by a citation.
+    sentence_sources: list[SentenceSourceResponse] | None = None
     citation_validation_failed: bool = False
     verification_failed: bool = False
     agreement_level: Literal["full", "partial", "conflicting"] = "full"
     conflict_detected: bool = False
     conflict_summary: str | None = None
+    # Stable code of the conflict; the summary is the model's own sentence about it.
+    conflict_summary_code: ConflictSummaryCode | None = None
     conflicting_document_ids: list[str] = Field(default_factory=list)
     preferred_document_ids: list[str] = Field(default_factory=list)
     conflict_pairs: list[ChatConflictPairResponse] = Field(default_factory=list)
     source_freshness_warning: bool = False
     source_freshness_warning_reason: str | None = None
+    source_freshness_warning_code: Literal["sources_not_current"] | None = None
     # AI response policy (F268)
     policy_applied: bool = False
     policy_outcome: str | None = None  # "allowed" | "blocked" | "warned"

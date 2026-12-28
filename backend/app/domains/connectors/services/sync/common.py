@@ -15,7 +15,14 @@ MAX_INTERVAL_MINUTES = 60 * 24 * 7
 
 # Item types whose content should be downloaded and ingested as Documents.
 FILE_ITEM_TYPES: frozenset[str] = frozenset(
-    {ExternalItemType.cloud_file, ExternalItemType.attachment, ExternalItemType.wiki_page}
+    {
+        ExternalItemType.cloud_file,
+        ExternalItemType.attachment,
+        ExternalItemType.wiki_page,
+        ExternalItemType.issue,
+        ExternalItemType.thread,
+        ExternalItemType.record,
+    }
 )
 
 
@@ -39,6 +46,10 @@ class SyncRunResult:
 
 class SyncEngineError(Exception):
     """Raised for engine-level validation failures (not task-level retries)."""
+
+
+# ``last_full_run_at`` of a job whose settings changed while a run was active.
+FULL_PASS_NOW = datetime(1970, 1, 1, tzinfo=UTC)
 
 
 def schedule_interval_minutes(job: ConnectorSyncJob) -> int | None:

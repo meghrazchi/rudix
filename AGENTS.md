@@ -107,7 +107,7 @@ If a command cannot be run in the current environment, say exactly which command
 - Long-running document work belongs in Celery workers, not request/response paths.
 - Use Alembic for schema changes. Include migrations with model changes that alter persistence.
 - Keep worker jobs idempotent. Retries must not duplicate chunks, vectors, usage events, or terminal state transitions.
-- Use centralized client factories/config where available. Do not create ad-hoc Qdrant, MinIO, Redis, RabbitMQ, OpenAI, or database clients unless there is a clear reason.
+- Use centralized client factories/config where available. Do not create ad-hoc Qdrant, object storage, Redis, RabbitMQ, OpenAI, or database clients unless there is a clear reason.
 
 ## Agentic core standards
 
@@ -158,7 +158,7 @@ If a command cannot be run in the current environment, say exactly which command
 
 ## RAG and data-flow standards
 
-- Preserve the ingestion lifecycle: upload -> validate -> MinIO -> document row -> Celery task -> extract -> clean -> chunk -> embed -> PostgreSQL metadata -> Qdrant vectors -> indexed status.
+- Preserve the ingestion lifecycle: upload -> validate -> object storage (SeaweedFS) -> document row -> Celery task -> extract -> clean -> chunk -> embed -> PostgreSQL metadata -> Qdrant vectors -> indexed status.
 - Preserve the query lifecycle: auth -> organization/document permission checks -> embed query -> Qdrant search with metadata filters -> rerank -> prompt -> LLM -> citation validation -> confidence scoring -> persistence -> response.
 - Every Qdrant payload/filter path must include organization scoping. Retrieval must never return chunks from another organization or inaccessible document.
 - Store and propagate citation-safe metadata: `organization_id`, `user_id`, `document_id`, `chunk_id`, `filename`, `file_type`, `page_number`, `chunk_index`, `embedding_model`, and `index_version` where applicable.
@@ -195,7 +195,7 @@ If a command cannot be run in the current environment, say exactly which command
 - Verify authentication on protected API routes and enforce organization membership before returning organization-scoped data.
 - Document operations must check document ownership/access and return safe `404`/`403` behavior as designed.
 - Validate uploaded file extension, MIME type, size, and empty payloads. Never execute uploaded files.
-- Use private object storage and signed/backend-proxied access; do not expose public MinIO object URLs.
+- Use private object storage and signed/backend-proxied access; do not expose public object storage URLs.
 - Logs should include operational metadata such as request ID, user ID, organization ID, endpoint, latency, status, error type, model, tokens, and cost. Do not log full uploaded document text, full private prompts, full private LLM responses, auth tokens, or secrets by default.
 - Prompt-injection defenses are required for any code that handles retrieved document text.
 - For security vulnerabilities, do not create public issue text or examples that expose exploitable details.
@@ -262,4 +262,5 @@ Frontend:
 - Do not remove tests or weaken security checks to make tests pass.
 - Do not hard-code secrets, organization IDs, user IDs, model names, service URLs, or environment-specific values.
 - Do not fabricate citations, metrics, or confidence values.
+- Do not use em dashes in code comments, translations, UI copy, or documentation; use regular hyphens (` - `), commas, colons, or parentheses instead.
 - When unsure about intended behavior, look for docs/tests first; if still unclear, state the assumption before coding.

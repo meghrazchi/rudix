@@ -16,7 +16,7 @@ describe("safeNextPath URL parser backstop", () => {
         origin = "https://evil.example";
       },
     );
-    expect(safeNextPath("/documents")).toBe("/dashboard");
+    expect(safeNextPath("/documents")).toBe("/chat");
   });
 
   it("falls back when the parser rejects the value", () => {
@@ -28,6 +28,6 @@ describe("safeNextPath URL parser backstop", () => {
         }
       },
     );
-    expect(safeNextPath("/documents")).toBe("/dashboard");
+    expect(safeNextPath("/documents")).toBe("/chat");
   });
 });

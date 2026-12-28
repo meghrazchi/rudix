@@ -6,6 +6,8 @@ from app.core.config import settings
 from app.domains.bots.schemas.bots import BotAskResponse, BotCitationLinkResponse, BotErrorResponse
 from app.domains.chat.schemas.chat import ChatCitationResponse, ChatQueryResponse
 
+SOURCES_HEADING = "\n\nSources:\n"
+
 
 class BotResponseRenderer:
     def loading_text(self) -> str:
@@ -45,7 +47,7 @@ class BotResponseRenderer:
                 f"[{index}] {citation.label}: {citation.url}"
                 for index, citation in enumerate(citations, start=1)
             ]
-            citation_text = "\n\nSources:\n" + "\n".join(citation_lines)
+            citation_text = SOURCES_HEADING + "\n".join(citation_lines)
 
         return BotAskResponse(
             ok=True,

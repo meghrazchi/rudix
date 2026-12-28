@@ -22,6 +22,7 @@ const QUOTA_TYPE_LABELS: Partial<Record<QuotaType, string>> = {
   api_calls: "API calls",
   connectors: "connectors",
   agent_runs: "agent runs",
+  automation_runs: "automations",
 };
 
 function bannerMessage(
@@ -108,8 +109,8 @@ export function QuotaWarningBanner({
       className={[
         "flex items-start gap-3 rounded-md px-4 py-3 text-sm",
         isError
-          ? "bg-red-50 text-red-800 dark:bg-red-900/20 dark:text-red-300"
-          : "bg-amber-50 text-amber-800 dark:bg-amber-900/20 dark:text-amber-300",
+          ? "bg-app-danger-soft text-app-danger"
+          : "bg-app-warning-soft text-app-warning",
         className ?? "",
       ].join(" ")}
     >

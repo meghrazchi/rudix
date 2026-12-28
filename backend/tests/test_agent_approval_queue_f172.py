@@ -22,10 +22,10 @@ os.environ.setdefault(
 )
 os.environ.setdefault("QDRANT_URL", "http://localhost:6333")
 os.environ.setdefault("QDRANT_COLLECTION", "documents")
-os.environ.setdefault("MINIO_ENDPOINT", "http://localhost:9000")
-os.environ.setdefault("MINIO_ACCESS_KEY", "minioadmin")
-os.environ.setdefault("MINIO_SECRET_KEY", "minioadmin")
-os.environ.setdefault("MINIO_BUCKET", "documents")
+os.environ.setdefault("OBJECT_STORAGE_ENDPOINT", "http://localhost:9000")
+os.environ.setdefault("OBJECT_STORAGE_ACCESS_KEY", "storageadmin")
+os.environ.setdefault("OBJECT_STORAGE_SECRET_KEY", "storageadmin")
+os.environ.setdefault("OBJECT_STORAGE_BUCKET", "documents")
 os.environ.setdefault("RABBITMQ_URL", "amqp://admin:admin123@localhost:5672//")
 os.environ.setdefault("REDIS_URL", "redis://localhost:6379/0")
 os.environ.setdefault("OPENAI_API_KEY", "sk-test")
@@ -620,7 +620,7 @@ async def test_approval_response_includes_agent_run_id(
 
 
 @pytest.mark.asyncio
-async def test_approve_transitions_run_to_running(
+async def test_approve_ends_a_run_without_a_stored_request(
     approval_client: AsyncClient,
     db_session: AsyncSession,
 ) -> None:
@@ -645,7 +645,9 @@ async def test_approve_transitions_run_to_running(
         headers=_headers(token=token, organization_id=str(org.id)),
     )
     assert run_detail.status_code == 200
-    assert run_detail.json()["status"] == "running"
+    # Nothing could continue it; test_agent_approval_decision_state covers a run that goes on.
+    assert run_detail.json()["status"] == "failed"
+    assert run_detail.json()["error_details"]["code"] == "run_not_resumable"
 
 
 @pytest.mark.asyncio

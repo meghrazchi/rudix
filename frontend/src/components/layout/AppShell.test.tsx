@@ -1,43 +1,31 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import {
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { AppShell } from "@/components/layout/AppShell";
-import { APP_ROUTES, type AppNavigationItem } from "@/lib/app-routes";
 import type { AuthenticatedSession } from "@/lib/auth-session";
 import * as chatApi from "@/lib/api/chat";
 import * as documentsApi from "@/lib/api/documents";
 
 vi.mock("next/navigation", () => ({
-  usePathname: () => "/",
+  usePathname: () => "/insights",
   useRouter: () => ({ push: vi.fn(), replace: vi.fn() }),
   useSearchParams: () => new URLSearchParams(),
 }));
 
-function buildNavItems(
-  activeKey: string,
-  session: AuthenticatedSession,
-): AppNavigationItem[] {
-  return APP_ROUTES.map((route) => ({
-    ...route,
-    isActive: route.key === activeKey,
-    hidden: false,
-    disabled: !route.allowedRoles.includes(session.role),
-    disabledReason: route.allowedRoles.includes(session.role)
-      ? null
-      : "insufficient_role",
-  }));
-}
-
 function renderShell({
   session,
   onSignOut = vi.fn(),
-  activeRouteKey = "dashboard",
 }: {
   session: AuthenticatedSession;
   onSignOut?: () => void;
-  activeRouteKey?: AppNavigationItem["key"];
 }) {
   const queryClient = new QueryClient({
     defaultOptions: {
@@ -46,52 +34,19 @@ function renderShell({
     },
   });
 
-  const activeRoute =
-    APP_ROUTES.find((route) => route.key === activeRouteKey) ?? APP_ROUTES[0];
-  const navItems = buildNavItems(activeRoute.key, session);
-
   return render(
     <QueryClientProvider client={queryClient}>
-      <AppShell
-        activeRoute={activeRoute}
-        navItems={navItems}
-        session={session}
-        onSignOut={onSignOut}
-      >
+      <AppShell session={session} onSignOut={onSignOut}>
         <div>Page content</div>
       </AppShell>
     </QueryClientProvider>,
   );
 }
 
-describe("AppShell top bar menus", () => {
-  it("keeps the search icon and command hint on separate anchored sides", () => {
-    renderShell({
-      session: {
-        userId: "user-search-layout",
-        email: "member@example.com",
-        role: "member",
-        organizationId: "org-1",
-        organizationName: "Org One",
-        accessToken: "token-search-layout",
-      },
-    });
+const helpMenuButton = () =>
+  within(screen.getByRole("banner")).getByRole("button", { name: "Help" });
 
-    const search = screen.getByTestId("header-search-full");
-    expect(search).toHaveClass("ps-10", "md:pe-24");
-    expect(screen.getByTestId("header-search-icon")).toHaveClass(
-      "absolute",
-      "start-3",
-    );
-    expect(screen.getByTestId("header-command-hint")).toHaveClass(
-      "absolute",
-      "end-2",
-    );
-    expect(screen.getByTestId("header-command-hint")).toHaveAttribute(
-      "dir",
-      "ltr",
-    );
-  });
+describe("AppShell top bar menus", () => {
   const originalEnv = { ...process.env };
 
   beforeEach(() => {
@@ -166,14 +121,10 @@ describe("AppShell top bar menus", () => {
     });
     expect(workspace).not.toHaveAttribute("aria-label");
     expect(workspace).toHaveTextContent("Org One");
-    // Full search bar: visible placeholder, then the hint.
-    const search = screen.getByTestId("header-search-full");
-    expect(search).not.toHaveAttribute("aria-label");
+    // Search: the hidden name plus the placeholder, icon only on small screens.
     expect(
-      screen.getByRole("button", {
-        name: /Search knowledge base\.\.\.\s*Open global search/,
-      }),
-    ).toBe(search);
+      screen.getByRole("button", { name: "Open global search" }),
+    ).toHaveTextContent("Search knowledge base...");
     // Profile button: no aria-label override, hint after the visible initials.
     const profile = screen.getByRole("button", { name: /Profile menu$/ });
     expect(profile).not.toHaveAttribute("aria-label");
@@ -200,17 +151,13 @@ describe("AppShell top bar menus", () => {
 
     expect(await screen.findByText("admin")).toBeInTheDocument();
     expect(screen.getByText("admin@example.com")).toBeInTheDocument();
-    expect(screen.getByText("Organization: Org One")).toBeInTheDocument();
+    expect(screen.getByText("Org One, Owner")).toBeInTheDocument();
     expect(screen.getByRole("menuitem", { name: /Profile/i })).toHaveAttribute(
       "href",
       "/user/profile",
     );
-    expect(screen.getByRole("menuitem", { name: "Settings" })).toHaveAttribute(
-      "href",
-      "/settings",
-    );
     expect(
-      screen.getByRole("menuitem", { name: "Admin Console" }),
+      screen.getByRole("menuitem", { name: "Admin console" }),
     ).toHaveAttribute("href", "/admin");
 
     await userEvent.click(screen.getByRole("menuitem", { name: "Sign out" }));
@@ -236,7 +183,7 @@ describe("AppShell top bar menus", () => {
 
     const menu = screen.getByRole("menu", { name: "Profile menu panel" });
     expect(menu).toHaveClass("end-0");
-    expect(menu.className).toContain("max-w-[calc(100vw-1rem)]");
+    expect(menu.className).toContain("calc(100vw-1.5rem)");
   });
 
   it("shows help menu with in-app actions and external links", async () => {
@@ -251,10 +198,7 @@ describe("AppShell top bar menus", () => {
       },
     });
 
-    const helpButton = screen.getByRole("button", { name: "Help" });
-    const helpIcon = helpButton.querySelector("svg");
-    expect(helpIcon).toHaveClass("h-5", "w-5");
-
+    const helpButton = helpMenuButton();
     await userEvent.click(helpButton);
 
     // In-app buttons
@@ -262,7 +206,6 @@ describe("AppShell top bar menus", () => {
       name: "Help Center",
     });
     expect(helpCenterItem).toBeInTheDocument();
-    expect(helpCenterItem.querySelector("svg")).toHaveClass("h-4", "w-4");
     expect(
       screen.getByRole("menuitem", { name: /Keyboard shortcuts/i }),
     ).toBeInTheDocument();
@@ -281,17 +224,6 @@ describe("AppShell top bar menus", () => {
       "href",
       "https://support.example.com",
     );
-    for (const label of [
-      "Documentation",
-      "Changelog",
-      "Status",
-      "Support",
-      "Project README",
-    ]) {
-      expect(
-        screen.getByRole("menuitem", { name: label }).querySelector("svg"),
-      ).toHaveClass("h-4", "w-4");
-    }
     expect(
       screen.getByRole("menuitem", { name: "Project README" }),
     ).toHaveAttribute("href", "https://github.com/example/project#readme");
@@ -313,7 +245,7 @@ describe("AppShell top bar menus", () => {
       },
     });
 
-    await userEvent.click(screen.getByRole("button", { name: "Help" }));
+    await userEvent.click(helpMenuButton());
     await userEvent.click(
       await screen.findByRole("menuitem", { name: /Keyboard shortcuts/i }),
     );
@@ -388,7 +320,7 @@ describe("AppShell top bar menus", () => {
       },
     });
 
-    await userEvent.click(screen.getByRole("button", { name: "Help" }));
+    await userEvent.click(helpMenuButton());
     await userEvent.click(
       await screen.findByRole("menuitem", { name: "Help Center" }),
     );
@@ -452,20 +384,19 @@ describe("AppShell top bar menus", () => {
 
     fireEvent.keyDown(document, { key: "k", ctrlKey: true });
 
+    const dialog = await screen.findByRole("dialog", {
+      name: "Global search and quick navigation",
+    });
     expect(
-      await screen.findByRole("dialog", {
-        name: "Global search and quick navigation",
+      within(dialog).getByRole("link", { name: /^Documents/i }),
+    ).toHaveAttribute("href", "/documents");
+    expect(
+      await within(dialog).findByRole("link", {
+        name: /Retention Policy\.pdf/i,
       }),
-    ).toBeInTheDocument();
-
-    expect(
-      await screen.findByRole("link", { name: /Dashboard/i }),
-    ).toHaveAttribute("href", "/dashboard");
-    expect(
-      screen.getByRole("link", { name: /Retention Policy\.pdf/i }),
     ).toHaveAttribute("href", "/documents/doc-1");
     expect(
-      screen.getByRole("link", { name: /Retention policy questions/i }),
+      within(dialog).getByRole("link", { name: /Retention policy questions/i }),
     ).toHaveAttribute("href", "/chat?session_id=session-1");
   });
 
@@ -481,41 +412,23 @@ describe("AppShell top bar menus", () => {
       },
     });
 
-    // Two search buttons exist (icon + full bar); click either one
     await userEvent.click(
-      screen.getAllByRole("button", { name: "Open global search" })[0],
+      screen.getByRole("button", { name: "Open global search" }),
     );
     await userEvent.type(
-      screen.getByRole("textbox", {
+      screen.getByRole("searchbox", {
         name: "Search across pages, documents, and chats",
       }),
       "admin",
     );
 
     expect(
-      screen.queryByRole("link", { name: /^Admin$/i }),
+      screen.queryByRole("link", { name: /admin console/i }),
     ).not.toBeInTheDocument();
     expect(
-      screen.getByText(
+      await screen.findByText(
         "No matching results. Try a filename, status, chat title, or page name.",
       ),
     ).toBeInTheDocument();
-  });
-
-  it("keeps the chat route from scrolling the app main container", () => {
-    renderShell({
-      activeRouteKey: "chat",
-      session: {
-        userId: "user-6",
-        email: "member@example.com",
-        role: "member",
-        organizationId: "org-1",
-        organizationName: "Org One",
-        accessToken: "token-6",
-      },
-    });
-
-    expect(screen.getByRole("main")).toHaveClass("overflow-hidden");
-    expect(screen.getByRole("main")).not.toHaveClass("overflow-auto");
   });
 });

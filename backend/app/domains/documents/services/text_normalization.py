@@ -2,11 +2,15 @@ from __future__ import annotations
 
 import re
 import unicodedata
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 
 from app.domains.documents.services.text_extraction import ExtractedSection
 
 _HORIZONTAL_WHITESPACE_RE = re.compile(r"[ \t\f\v]+")
+# Control characters except tab and line end, and lone surrogates.
+_INVALID_CHARACTERS_RE = re.compile("[\x00-\x08\x0b-\x1f\x7f-\x9f\ud800-\udfff]")
+# Glyph variants that PDF text layers contain: Latin ligatures and Arabic letter shapes.
+_PRESENTATION_FORMS_RE = re.compile("[\ufb00-\ufb06\ufb50-\ufdff\ufe70-\ufefc]+")
 
 
 @dataclass
@@ -33,23 +37,14 @@ class TextCleaningStats:
         }
 
 
+def expand_presentation_forms(text: str) -> str:
+    """Plain letters for ligatures and positional Arabic letters, so that a search for the
+    typed word finds them; everything else stays as it is."""
+    return _PRESENTATION_FORMS_RE.sub(lambda m: unicodedata.normalize("NFKC", m[0]), text)
+
+
 def _strip_invalid_characters(text: str) -> tuple[str, int]:
-    cleaned_chars: list[str] = []
-    removed = 0
-    for char in text:
-        if char == "\n" or char == "\t":
-            cleaned_chars.append(char)
-            continue
-        codepoint = ord(char)
-        category = unicodedata.category(char)
-        if category == "Cs":
-            removed += 1
-            continue
-        if (codepoint < 32) or (127 <= codepoint <= 159):
-            removed += 1
-            continue
-        cleaned_chars.append(char)
-    return "".join(cleaned_chars), removed
+    return _INVALID_CHARACTERS_RE.subn("", text)
 
 
 def _normalize_whitespace(text: str) -> tuple[str, int, int]:
@@ -107,13 +102,7 @@ def clean_extracted_sections(
     cleaned_sections: list[ExtractedSection] = []
     for section in sections:
         cleaned_text, stats = clean_page_text(section.text)
-        cleaned_sections.append(
-            ExtractedSection(
-                page_number=section.page_number,
-                text=cleaned_text,
-                char_count=len(cleaned_text),
-            )
-        )
+        cleaned_sections.append(replace(section, text=cleaned_text, char_count=len(cleaned_text)))
         aggregated.pages_modified += stats.pages_modified
         aggregated.null_bytes_removed += stats.null_bytes_removed
         aggregated.invalid_characters_removed += stats.invalid_characters_removed

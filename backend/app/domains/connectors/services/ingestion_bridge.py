@@ -8,7 +8,7 @@ The bridge enforces the same security controls as a manual upload:
   2. SHA-256 checksum + duplicate detection (new items) / existing-item update (re-syncs)
   3. ClamAV malware scan  →  status: infected
   4. Basic text extraction for DLP scan  →  status: blocked
-  5. Object-storage upload (MinIO/S3)
+  5. Object-storage upload (S3)
   6. Document + SourceDocument record creation (or in-place update on re-sync)
   7. SourceReference records (document-level, chunk_id=None; chunk-level refs added later)
 
@@ -35,6 +35,7 @@ from uuid import UUID
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.application.ai_security.data_scan import scan_connector_text
 from app.core.logging import get_logger
 from app.domains.documents.services.archive_limits import (
     ArchiveLimitError,
@@ -48,6 +49,7 @@ from app.domains.documents.services.malware_scan import (
     MalwareScanService,
     scan_error_is_bypassable,
 )
+from app.domains.documents.services.version_service import create_document_version
 from app.domains.quota.schemas.quota_schemas import QuotaType
 from app.domains.quota.services.quota_service import check_quota, increment_quota_usage
 from app.models.connector_source import SourceDocument, SourceReference
@@ -55,6 +57,7 @@ from app.models.document import Document
 from app.models.enums import (
     DocumentIngestionSource,
     DocumentStatus,
+    DocumentVersionChangeReason,
     GraphExtractionStatus,
 )
 
@@ -412,7 +415,14 @@ class ConnectorIngestionBridge:
         # 4. DLP scan (on raw bytes interpreted as text where possible)
         # ------------------------------------------------------------------
         dlp_text = _extract_text_for_dlp(content, extension)
-        dlp_result = _run_dlp(dlp_text)
+        dlp_result = await _dlp_decision(
+            session,
+            organization_id=organization_id,
+            collection_id=collection_id,
+            external_item_id=external_item_id,
+            document_id=None,
+            text=dlp_text,
+        )
         dlp_dict = dlp_result.to_dict()
 
         if dlp_result.action in {"quarantine", "reject"}:
@@ -597,8 +607,23 @@ class ConnectorIngestionBridge:
         )
         session.add(doc)
         await session.flush()
+        await self._record_version(session, doc, uploader_user_id=uploader_user_id)
         await session.refresh(doc)
         return doc
+
+    @staticmethod
+    async def _record_version(
+        session: AsyncSession, document: Document, *, uploader_user_id: UUID
+    ) -> None:
+        """One version per content of a synced item (AU-01): the callers get here only for a
+        new item or a new checksum, so a repeated sync adds none."""
+        await create_document_version(
+            session,
+            document=document,
+            change_reason=DocumentVersionChangeReason.connector_sync,
+            content_hash=document.checksum,
+            created_by_user_id=uploader_user_id,
+        )
 
     async def _upsert_source_document(
         self,
@@ -824,7 +849,14 @@ class ConnectorIngestionBridge:
         }
 
         dlp_text = _extract_text_for_dlp(content, extension)
-        dlp_result = _run_dlp(dlp_text)
+        dlp_result = await _dlp_decision(
+            session,
+            organization_id=organization_id,
+            collection_id=None,
+            external_item_id=external_item_id,
+            document_id=existing_src.document_id,
+            text=dlp_text,
+        )
         dlp_dict = dlp_result.to_dict()
 
         # Determine final Document status before touching storage.
@@ -925,6 +957,7 @@ class ConnectorIngestionBridge:
                 doc.storage_bucket = "documents"
                 doc.storage_object_key = storage_key
             await session.flush()
+            await self._record_version(session, doc, uploader_user_id=uploader_user_id)
             await session.refresh(doc)
 
         # Update SourceDocument lineage.
@@ -1001,6 +1034,27 @@ def _extract_text_for_dlp(content: bytes, extension: str) -> str:
     return ""
 
 
+async def _dlp_decision(
+    session: AsyncSession,
+    *,
+    organization_id: UUID,
+    collection_id: UUID | None,
+    external_item_id: UUID,
+    document_id: UUID | None,
+    text: str,
+) -> DlpScanResult:
+    """The connector's rule, or a stricter data scan policy of the organization (R19-06)."""
+    return await scan_connector_text(
+        session,
+        organization_id=organization_id,
+        collection_id=collection_id,
+        external_item_id=external_item_id,
+        document_id=document_id,
+        text=text,
+        installation=_run_dlp(text),
+    )
+
+
 def _run_dlp(text: str) -> DlpScanResult:
     from app.domains.documents.services.dlp_service import scan_text_for_dlp
 
@@ -1008,16 +1062,16 @@ def _run_dlp(text: str) -> DlpScanResult:
 
 
 async def _upload_to_storage(bucket: str, key: str, content: bytes, mime_type: str) -> None:
-    """Upload file bytes to object storage (MinIO/S3).
+    """Upload file bytes to object storage (S3).
 
-    Delegates to the same MinIO client used by the document upload API.
+    Delegates to the same storage client used by the document upload API.
     Raises on any storage error so the caller can handle the failure.
     """
-    from app.clients import minio_client as minio_module
+    from app.clients import object_storage_client as storage_client_module
 
-    client = minio_module.get_minio_client()
+    client = storage_client_module.get_object_storage_client()
     if client is None:
-        raise RuntimeError("MinIO client is not configured")
+        raise RuntimeError("object storage client is not configured")
     import asyncio
 
     await asyncio.to_thread(

@@ -2,6 +2,8 @@
 
 import { useTranslations } from "next-intl";
 
+import { buttonClass } from "@/components/ui/Button";
+
 type LoadMoreFooterProps = {
   shown: number;
   total: number | null;
@@ -30,7 +32,7 @@ export function LoadMoreFooter({
     <div
       className={
         className ??
-        "flex flex-wrap items-center justify-between gap-3 px-1 py-2 text-xs text-[#6a6780]"
+        "text-app-ink-muted flex flex-wrap items-center justify-between gap-3 px-1 py-2 text-sm"
       }
     >
       <p aria-live="polite" data-testid="load-more-count">
@@ -50,7 +52,7 @@ export function LoadMoreFooter({
           onClick={onLoadMore}
           disabled={isLoadingMore}
           aria-busy={isLoadingMore}
-          className="rounded-lg border border-[#d2cee6] bg-white px-3 py-1.5 text-xs font-semibold text-[#3e376f] hover:bg-[#f5f3ff] disabled:cursor-not-allowed disabled:opacity-60"
+          className={buttonClass("secondary", "sm")}
         >
           {isLoadingMore ? t("loadingMore") : t("loadMore")}
         </button>

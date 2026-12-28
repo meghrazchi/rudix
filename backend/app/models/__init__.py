@@ -14,11 +14,29 @@ from app.models.agent import (
     AgentTraceShareToken,
 )
 from app.models.agent_policy import AgentToolPolicyOverride
+from app.models.ai_activity import (
+    AiActivityEvent,
+    AiSecurityEngineState,
+    OrgAiSecuritySettings,
+)
+from app.models.ai_content import (
+    ContentDetector,
+    ContentFinding,
+    DataScanPolicy,
+    DataScanRun,
+)
 from app.models.ai_response_policy import (
     CollectionAiResponsePolicyOverride,
     OrgAiResponsePolicy,
     PolicyEvaluationLog,
 )
+from app.models.ai_security import (
+    AiSecurityIssue,
+    AiSecurityIssueEvent,
+    AiSecurityIssueNote,
+    AiSecurityPolicy,
+)
+from app.models.ai_security_stats import AiSecurityDailyStat
 from app.models.answer_share import AnswerShare
 from app.models.api_key import ApiKey
 from app.models.auth_one_time_token import AuthOneTimeToken
@@ -31,6 +49,18 @@ from app.models.authorization import (
     ResourceAccessGrant,
     RolePermission,
     SourceAclMapping,
+)
+from app.models.automation import (
+    Automation,
+    AutomationOrgSettings,
+    AutomationRun,
+    AutomationSeenDocument,
+)
+from app.models.automation_result import (
+    AutomationResult,
+    AutomationResultPart,
+    AutomationResultRead,
+    AutomationResultSource,
 )
 from app.models.billing import (
     BillingCustomer,
@@ -52,14 +82,33 @@ from app.models.connector import (
     ExternalItem,
     ExternalSource,
 )
+from app.models.connector_access import (
+    ExternalGroupMember,
+    ExternalItemAccess,
+    ExternalItemReader,
+    ExternalPrincipal,
+)
+from app.models.connector_account_link import ConnectorAccountLink
 from app.models.connector_credential import ConnectorCredential, ConnectorOAuthState
 from app.models.connector_source import ExternalItemTombstone, SourceDocument, SourceReference
 from app.models.connector_sync import ConnectorSyncJob, ConnectorSyncRun, SyncConflict
 from app.models.contact import ContactSubmission
 from app.models.custom_role import CustomRole, CustomRolePermission
+from app.models.data_scope import DataScopeAssignment, DataScopeLabel, DataScopeMetadataRule
 from app.models.document import Document, DocumentChunk, DocumentPage
 from app.models.document_processing import DocumentProcessingStage, DocumentStageArtifact
-from app.models.document_reference import DocumentReference, ReferenceMatchKind, ReferenceStatus
+from app.models.document_reference import (
+    DocumentReference,
+    ReferenceIntent,
+    ReferenceMatchKind,
+    ReferenceStatus,
+)
+from app.models.document_relation import (
+    DocumentLinkKey,
+    LinkKind,
+    LinkRole,
+    StoredDocumentRelation,
+)
 from app.models.document_version import DocumentVersion
 from app.models.email import EmailDeliveryLog, UserNotificationPreference
 from app.models.evaluation import (
@@ -67,8 +116,17 @@ from app.models.evaluation import (
     EvaluationQuestion,
     EvaluationResult,
     EvaluationRun,
+    EvaluationRunItem,
     EvaluationSet,
 )
+from app.models.evaluation_judge import (
+    EvaluationCalibrationExample,
+    EvaluationItemReview,
+    EvaluationJudgeCache,
+    EvaluationJudgeCalibration,
+)
+from app.models.evaluation_reference import EvaluationReferenceRun
+from app.models.evaluation_schedule import EvaluationSchedule
 from app.models.failed_job import FailedJob, FailedJobAuditLog
 from app.models.feature_flags import OrgFeatureFlagOverride
 from app.models.feedback_review_item import FeedbackReviewItem
@@ -129,6 +187,13 @@ __all__ = [
     "AgentToolPolicyOverride",
     "AgentTraceRetentionPolicy",
     "AgentTraceShareToken",
+    "AiActivityEvent",
+    "AiSecurityDailyStat",
+    "AiSecurityEngineState",
+    "AiSecurityIssue",
+    "AiSecurityIssueEvent",
+    "AiSecurityIssueNote",
+    "AiSecurityPolicy",
     "AnswerShare",
     "ApiKey",
     "AuditLog",
@@ -136,6 +201,14 @@ __all__ = [
     "AuthRefreshSession",
     "AuthorizationConflict",
     "AuthorizationDecisionLog",
+    "Automation",
+    "AutomationOrgSettings",
+    "AutomationResult",
+    "AutomationResultPart",
+    "AutomationResultRead",
+    "AutomationResultSource",
+    "AutomationRun",
+    "AutomationSeenDocument",
     "BillingCustomer",
     "BillingInvoice",
     "BillingPlan",
@@ -151,6 +224,7 @@ __all__ = [
     "CollectionAccessGrant",
     "CollectionAiResponsePolicyOverride",
     "CollectionDocument",
+    "ConnectorAccountLink",
     "ConnectorConnection",
     "ConnectorCredential",
     "ConnectorOAuthState",
@@ -159,10 +233,18 @@ __all__ = [
     "ConnectorSyncJob",
     "ConnectorSyncRun",
     "ContactSubmission",
+    "ContentDetector",
+    "ContentFinding",
     "CustomRole",
     "CustomRolePermission",
+    "DataScanPolicy",
+    "DataScanRun",
+    "DataScopeAssignment",
+    "DataScopeLabel",
+    "DataScopeMetadataRule",
     "Document",
     "DocumentChunk",
+    "DocumentLinkKey",
     "DocumentMetadata",
     "DocumentPage",
     "DocumentProcessingStage",
@@ -170,13 +252,24 @@ __all__ = [
     "DocumentStageArtifact",
     "DocumentVersion",
     "EmailDeliveryLog",
+    "EvaluationCalibrationExample",
     "EvaluationDatasetVersion",
+    "EvaluationItemReview",
+    "EvaluationJudgeCache",
+    "EvaluationJudgeCalibration",
     "EvaluationQuestion",
+    "EvaluationReferenceRun",
     "EvaluationResult",
     "EvaluationRun",
+    "EvaluationRunItem",
+    "EvaluationSchedule",
     "EvaluationSet",
+    "ExternalGroupMember",
     "ExternalItem",
+    "ExternalItemAccess",
+    "ExternalItemReader",
     "ExternalItemTombstone",
+    "ExternalPrincipal",
     "ExternalSource",
     "FailedJob",
     "FailedJobAuditLog",
@@ -185,11 +278,14 @@ __all__ = [
     "Incident",
     "IncidentNote",
     "KnowledgeGap",
+    "LinkKind",
+    "LinkRole",
     "MessageFeedback",
     "MetadataAuditLog",
     "MetadataField",
     "Notification",
     "OrgAiResponsePolicy",
+    "OrgAiSecuritySettings",
     "OrgDomainVerification",
     "OrgEmbeddingGeneration",
     "OrgEmbeddingGenerationDocument",
@@ -227,6 +323,7 @@ __all__ = [
     "RagProfile",
     "RagProfileCollectionOverride",
     "RagProfileVersion",
+    "ReferenceIntent",
     "ReferenceMatchKind",
     "ReferenceStatus",
     "ReportEvent",
@@ -241,6 +338,7 @@ __all__ = [
     "SourceAclMapping",
     "SourceDocument",
     "SourceReference",
+    "StoredDocumentRelation",
     "SyncConflict",
     "UsageEvent",
     "User",

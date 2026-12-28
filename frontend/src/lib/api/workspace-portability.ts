@@ -27,17 +27,30 @@ export type WorkspacePortabilityStatus =
   | "validation_failed"
   | "expired";
 
-export type WorkspacePortabilityJob = Served<
-  Schemas["WorkspacePortabilityJobResponse"]
+// Fields added for full exports (1.7.0) stay optional here so F186 callers and fixtures
+// keep working; the full-export client reads them through its own schema.
+type FullJobFields =
+  | "kind"
+  | "stage"
+  | "progress"
+  | "cancel_requested_at"
+  | "archive_sha256"
+  | "format_version"
+  | "target_organization_id";
+
+export type WorkspacePortabilityJob = WithOptional<
+  Served<Schemas["PortabilityJobResponse"]>,
+  FullJobFields
 >;
 
-export type WorkspacePortabilityJobList = Served<
-  Schemas["WorkspacePortabilityJobListResponse"]
->;
+export type WorkspacePortabilityJobList = Omit<
+  Served<Schemas["PortabilityJobListResponse"]>,
+  "items"
+> & { items: WorkspacePortabilityJob[] };
 
 export type CreateWorkspaceExportRequest = WithOptional<
   Schemas["WorkspaceExportRequest"],
-  "max_rows_per_section"
+  "max_rows_per_section" | "kind"
 >;
 
 export type CreateWorkspaceImportRequest = Schemas["WorkspaceImportRequest"];

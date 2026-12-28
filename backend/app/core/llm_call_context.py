@@ -83,6 +83,41 @@ _CREDENTIAL_SOURCE: ContextVar[tuple[str, str | None] | None] = ContextVar(
 )
 
 
+@dataclass
+class LLMCallCollector:
+    """The traces of the model calls made inside (``trace_llm_call`` appends them), and what
+    they are made for: an evaluation run and item (R18-08), so a unit of work can book its
+    own usage and its traces can be linked to the run."""
+
+    evaluation_run_id: str | None = None
+    run_item_id: str | None = None
+    calls: list[Any] = field(default_factory=list)
+
+
+_COLLECTOR: ContextVar[LLMCallCollector | None] = ContextVar(
+    "rudix_llm_call_collector", default=None
+)
+
+
+@contextmanager
+def collect_llm_calls(
+    *, evaluation_run_id: object | None = None, run_item_id: object | None = None
+) -> Iterator[LLMCallCollector]:
+    collector = LLMCallCollector(
+        evaluation_run_id=str(evaluation_run_id) if evaluation_run_id is not None else None,
+        run_item_id=str(run_item_id) if run_item_id is not None else None,
+    )
+    token = _COLLECTOR.set(collector)
+    try:
+        yield collector
+    finally:
+        _COLLECTOR.reset(token)
+
+
+def current_call_collector() -> LLMCallCollector | None:
+    return _COLLECTOR.get()
+
+
 @contextmanager
 def llm_task(
     task_type: str | None = None,

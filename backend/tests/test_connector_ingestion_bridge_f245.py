@@ -21,10 +21,10 @@ os.environ.setdefault(
 )
 os.environ.setdefault("QDRANT_URL", "http://localhost:6333")
 os.environ.setdefault("QDRANT_COLLECTION", "documents")
-os.environ.setdefault("MINIO_ENDPOINT", "http://localhost:9000")
-os.environ.setdefault("MINIO_ACCESS_KEY", "minioadmin")
-os.environ.setdefault("MINIO_SECRET_KEY", "minioadmin")
-os.environ.setdefault("MINIO_BUCKET", "documents")
+os.environ.setdefault("OBJECT_STORAGE_ENDPOINT", "http://localhost:9000")
+os.environ.setdefault("OBJECT_STORAGE_ACCESS_KEY", "storageadmin")
+os.environ.setdefault("OBJECT_STORAGE_SECRET_KEY", "storageadmin")
+os.environ.setdefault("OBJECT_STORAGE_BUCKET", "documents")
 os.environ.setdefault("RABBITMQ_URL", "amqp://admin:admin123@localhost:5672//")
 os.environ.setdefault("REDIS_URL", "redis://localhost:6379/0")
 os.environ.setdefault("OPENAI_API_KEY", "sk-test")
@@ -581,7 +581,7 @@ async def test_ingest_storage_failure_returns_failed_status(db_session: AsyncSes
 
     with patch(
         "app.domains.connectors.services.ingestion_bridge._upload_to_storage",
-        new=AsyncMock(side_effect=RuntimeError("MinIO unavailable")),
+        new=AsyncMock(side_effect=RuntimeError("object storage unavailable")),
     ):
         result = await bridge.ingest_item(
             db_session,
@@ -893,6 +893,7 @@ async def test_reingest_changed_bytes_updates_document_in_place() -> None:
     bridge = _bridge()
     with (
         patch.object(bridge, "_upsert_source_reference", new=AsyncMock()),
+        patch.object(bridge, "_record_version", new=AsyncMock()) as record_version,
         patch(
             "app.domains.connectors.services.ingestion_bridge._upload_to_storage",
             new=AsyncMock(),
@@ -929,6 +930,7 @@ async def test_reingest_changed_bytes_updates_document_in_place() -> None:
     assert result.document_id == doc_id
     assert result.source_document_id == src_doc.id
     mock_upload.assert_called_once()
+    record_version.assert_awaited_once()
     assert doc.checksum == new_checksum
     assert doc.status == DocumentStatus.pending_scan.value
     assert doc.graph_extraction_status == GraphExtractionStatus.pending.value

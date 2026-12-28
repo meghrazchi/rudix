@@ -1,5 +1,6 @@
 //! `POST /v1/ocr` (R15-04): reads the PDF through the scoped store, runs the page pipeline
-//! on a blocking thread, writes the result (page text included) to `options.result_key`, and
+//! in a worker process (`DOCPROC_ISOLATE_PDFIUM`, [`crate::worker`]) or on a blocking
+//! thread, writes the result (page text included) to `options.result_key`, and
 //! returns the manifest (no text).
 //!
 //! Idempotent: a stored result for the same source bytes and options is returned as is
@@ -11,7 +12,10 @@
 //!
 //! The job slot moves into the blocking thread with the work: when the request times out,
 //! the slot is freed only once the pages already in flight have finished, so the
-//! `max_concurrent_jobs` x `max_job_memory_bytes` cap holds for abandoned jobs too.
+//! `max_concurrent_jobs` x `max_job_memory_bytes` cap holds for abandoned jobs too. With a
+//! worker process the slot is freed once the killed worker has exited. A worker that dies
+//! or answers nothing valid fails the request with `pdf_malformed` (nothing is stored; the
+//! backend falls back to the Python path).
 
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Arc;
@@ -20,6 +24,7 @@ use std::time::{Duration, Instant};
 use docproc_core::ocr::options::hex;
 use docproc_core::ocr::{OcrDocument, OcrOptions, PageStatus};
 use docproc_core::scope::key_within_prefix;
+use docproc_core::sniff::has_pdf_header;
 use docproc_core::ErrorCode;
 use docproc_ocr::engine::pages_in_flight;
 use docproc_ocr::{OcrEngine, OcrJob};
@@ -30,13 +35,17 @@ use sha2::{Digest, Sha256};
 
 use crate::error::ApiError;
 use crate::executor::JobContext;
+use crate::worker::{ocr_in_worker, response_cap, WorkerRunner};
 
-/// The OCR operation: engine, the languages a request may use, metrics.
+/// The OCR operation: engine, the languages a request may use, metrics, and the worker
+/// runner when PDFium is isolated.
 #[derive(Debug)]
 pub struct OcrOperation {
     engine: Arc<OcrEngine>,
     languages: Vec<String>,
     metrics: Metrics,
+    worker: Option<Arc<WorkerRunner>>,
+    threads: usize,
 }
 
 /// Sets the job's cancellation flag when the request stops waiting (timeout, client gone),
@@ -66,11 +75,28 @@ pub(crate) fn millis(elapsed: Duration) -> u64 {
 impl OcrOperation {
     /// An operation over `engine` accepting the Tesseract `languages`.
     pub fn new(engine: Arc<OcrEngine>, languages: Vec<String>, metrics: Metrics) -> OcrOperation {
+        let engine_threads = engine.threads();
         OcrOperation {
             engine,
             languages,
             metrics,
+            worker: None,
+            threads: engine_threads,
         }
+    }
+
+    /// Runs rendering and recognition of each job in a worker process started by `worker`
+    /// (`None`: in process).
+    pub fn with_worker(mut self, worker: Option<Arc<WorkerRunner>>) -> OcrOperation {
+        self.worker = worker;
+        self
+    }
+
+    /// The recognition pool size a job is planned for (the worker's, when isolated; the
+    /// in-process pool's by default).
+    pub fn with_threads(mut self, threads: usize) -> OcrOperation {
+        self.threads = threads.max(1);
+        self
     }
 
     /// Runs one `/v1/ocr` job.
@@ -111,19 +137,29 @@ impl OcrOperation {
             max_in_flight: pages_in_flight(
                 limits.max_job_memory_bytes,
                 limits.max_page_pixels,
-                self.engine.threads(),
+                self.threads,
             ),
         };
         let started = Instant::now();
-        let cancel = Arc::new(AtomicBool::new(false));
-        let _cancel_on_drop = CancelOnDrop(cancel.clone());
-        let engine = self.engine.clone();
-        let pages = tokio::task::spawn_blocking(move || {
-            let _slot = slot;
-            engine.run(&source, &job, &cancel)
-        })
-        .await
-        .map_err(|_| fail(ErrorCode::Internal))?;
+        // Bytes without a PDF header never reach PDFium: the in-process path answers them
+        // before opening anything, exactly as with isolation off, so no worker is started.
+        let worker = self.worker.as_ref().filter(|_| has_pdf_header(&source));
+        let pages = if let Some(worker) = worker {
+            let cap = response_cap(limits.max_job_memory_bytes);
+            ocr_in_worker(worker, &job, &source, cap, slot)
+                .await
+                .map_err(fail)?
+        } else {
+            let cancel = Arc::new(AtomicBool::new(false));
+            let _cancel_on_drop = CancelOnDrop(cancel.clone());
+            let engine = self.engine.clone();
+            tokio::task::spawn_blocking(move || {
+                let _slot = slot;
+                engine.run(&source, &job, &cancel)
+            })
+            .await
+            .map_err(|_| fail(ErrorCode::Internal))?
+        };
         for page in &pages {
             let outcome = page.warning.map_or("completed", |warning| warning.as_str());
             self.metrics.ocr_pages.with_label_values(&[outcome]).inc();

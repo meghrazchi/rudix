@@ -102,15 +102,17 @@ describe("EmbeddingSettingsSection", () => {
     await waitFor(() => expect(api.getOrgEmbedding).toHaveBeenCalledTimes(2));
   });
 
-  it("changing the selection hides a pending confirmation", async () => {
+  it("needs a chosen model before it can switch", async () => {
     api.getOrgEmbedding.mockResolvedValue(status());
     wrap();
     const select = await screen.findByLabelText("Embedding model");
+    expect(screen.getByRole("button", { name: "Switch" })).toBeDisabled();
     const user = userEvent.setup();
     await user.selectOptions(select, "openai::text-embedding-3-large");
     await user.click(screen.getByRole("button", { name: "Switch" }));
-    await user.selectOptions(select, "");
-    expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument();
+    expect(
+      screen.getByRole("dialog", { name: "Switch to text-embedding-3-large?" }),
+    ).toBeInTheDocument();
   });
 
   it("shows a safe error when the switch fails", async () => {

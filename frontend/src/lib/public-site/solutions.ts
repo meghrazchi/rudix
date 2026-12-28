@@ -111,7 +111,7 @@ export const SOLUTION_AUDIENCES: SolutionAudience[] = [
       },
     ],
     riskNote:
-      "Rudix provides grounded answers from uploaded documents — it does not make employment decisions, legal determinations, or compliance rulings. Sensitive employee information should be governed under your organization's data policies. Role-scoped access controls ensure employees only retrieve content appropriate to their access level.",
+      "Rudix provides grounded answers from uploaded documents - it does not make employment decisions, legal determinations, or compliance rulings. Sensitive employee information should be governed under your organization's data policies. Role-scoped access controls ensure employees only retrieve content appropriate to their access level.",
     outcomes: [
       "Faster policy lookups for employees and HR teams",
       "Fewer repetitive policy questions routed to the HR inbox",
@@ -292,7 +292,7 @@ export const SOLUTION_AUDIENCES: SolutionAudience[] = [
       },
     ],
     riskNote:
-      "Rudix surfaces answers from approved uploaded documents — it does not generate commercial commitments, finalize pricing, or replace legal review. All deal-specific terms must be validated by the appropriate owner before being communicated to prospects.",
+      "Rudix surfaces answers from approved uploaded documents - it does not generate commercial commitments, finalize pricing, or replace legal review. All deal-specific terms must be validated by the appropriate owner before being communicated to prospects.",
     outcomes: [
       "Faster RFP and proposal response cycles",
       "Consistent competitive positioning across the team",
@@ -337,7 +337,7 @@ export const SOLUTION_AUDIENCES: SolutionAudience[] = [
       {
         title: "Upload SOPs",
         description:
-          "Drag and drop unstructured documents — PDFs, Notion pages, and structured files — into a governed workspace.",
+          "Drag and drop unstructured documents - PDFs, Notion pages, and structured files - into a governed workspace.",
       },
       {
         title: "Vector index",
@@ -356,7 +356,7 @@ export const SOLUTION_AUDIENCES: SolutionAudience[] = [
       },
     ],
     riskNote:
-      "Rudix surfaces answers from uploaded documents — it does not make HR decisions, approve budgets, or replace manager judgment. Role-scoped access controls ensure employees only retrieve content appropriate to their access level.",
+      "Rudix surfaces answers from uploaded documents - it does not make HR decisions, approve budgets, or replace manager judgment. Role-scoped access controls ensure employees only retrieve content appropriate to their access level.",
     outcomes: [
       "Faster answers to common employee questions",
       "Reduced onboarding time with instant policy lookups",
@@ -372,7 +372,7 @@ export const SOLUTION_AUDIENCES: SolutionAudience[] = [
     routePath: "/solutions/procurement",
     teamLabel: "Procurement and Supply Chain",
     painPoint:
-      "Vendor documentation is voluminous and unstructured — security questionnaires, SOC2 reports, and contracts take weeks to manually parse and compare.",
+      "Vendor documentation is voluminous and unstructured - security questionnaires, SOC2 reports, and contracts take weeks to manually parse and compare.",
     rudixWorkflow:
       "Index supplier documents, surface cited answers to due-diligence questions, and track compliance evidence without replacing approval workflows.",
     exampleQuestions: [
@@ -420,7 +420,7 @@ export const SOLUTION_AUDIENCES: SolutionAudience[] = [
       },
     ],
     riskNote:
-      "Rudix surfaces answers from uploaded documents — it does not make final procurement approvals, legal determinations, or vendor selection decisions. All sourced answers should be verified by qualified procurement and legal teams before acting on them.",
+      "Rudix surfaces answers from uploaded documents - it does not make final procurement approvals, legal determinations, or vendor selection decisions. All sourced answers should be verified by qualified procurement and legal teams before acting on them.",
     outcomes: [
       "Faster vendor due diligence cycles",
       "Consistent policy answers across procurement reviewers",
@@ -465,7 +465,7 @@ export const SOLUTION_AUDIENCES: SolutionAudience[] = [
       {
         title: "Approve client-facing docs",
         description:
-          "Your team selects which documentation clients are allowed to query — onboarding guides, product docs, and support knowledge.",
+          "Your team selects which documentation clients are allowed to query - onboarding guides, product docs, and support knowledge.",
       },
       {
         title: "Index and scope access",
@@ -484,7 +484,7 @@ export const SOLUTION_AUDIENCES: SolutionAudience[] = [
       },
     ],
     riskNote:
-      "Rudix surfaces answers from approved uploaded documents — it does not replace a full external client portal, manage client identity and access, or make account-level decisions. All client-facing content must be reviewed and approved by your team before indexing.",
+      "Rudix surfaces answers from approved uploaded documents - it does not replace a full external client portal, manage client identity and access, or make account-level decisions. All client-facing content must be reviewed and approved by your team before indexing.",
     outcomes: [
       "Fewer repetitive support questions from clients",
       "Faster customer onboarding with self-service answers",

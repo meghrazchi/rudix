@@ -60,8 +60,8 @@ export function LanguageSwitcher({
             className={[
               "rounded px-2 py-1 text-xs font-semibold transition-colors",
               locale === currentLocale
-                ? "bg-[#3525cd] text-white"
-                : "text-[#5d58a8] hover:bg-[#ece9ff]",
+                ? "bg-app-accent text-app-on-accent"
+                : "text-app-accent hover:bg-app-subtle",
               isPending ? "cursor-wait opacity-60" : "",
             ]
               .filter(Boolean)
@@ -88,7 +88,7 @@ export function LanguageSwitcher({
         aria-label={t("ariaLabel")}
         className={[
           selectClassName ??
-            "rounded-lg border border-[#d2cee6] bg-white px-2 py-1 text-xs font-medium text-[#4e5160] transition focus:border-[#3525cd] focus:ring-2 focus:ring-[#3525cd]/20 focus:outline-none",
+            "border-app-border text-app-ink-muted focus:border-app-accent focus:ring-app-accent/20 bg-app-surface rounded-lg border px-2 py-1 text-xs font-medium transition focus:ring-2 focus:outline-none",
           isPending ? "cursor-wait opacity-60" : "cursor-pointer",
         ].join(" ")}
       >

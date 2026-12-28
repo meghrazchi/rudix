@@ -3,7 +3,7 @@
 This guide covers development and production installation for the current stack:
 
 - FastAPI API + Celery worker
-- PostgreSQL, Qdrant, MinIO, RabbitMQ, Redis
+- PostgreSQL, Qdrant, SeaweedFS (S3 storage for files), RabbitMQ, Redis
 - Docker Compose as the default runtime
 
 ## 1. Prerequisites
@@ -77,7 +77,7 @@ Update `.env` before first start:
 Connection URL strategy in this repo:
 
 - `.env` uses `localhost` endpoints so host-run API/worker works out of the box.
-- `docker-compose.yml` overrides API/worker connection URLs to Docker service hostnames (`postgres`, `redis`, `rabbitmq`, `minio`, `qdrant`).
+- `docker-compose.yml` overrides API/worker connection URLs to Docker service hostnames (`postgres`, `redis`, `rabbitmq`, `seaweedfs`, `qdrant`).
 
 ## 3. Development installation
 
@@ -102,10 +102,49 @@ make up-d
 Services:
 
 - API: `http://localhost:8000`
-- MinIO API: `http://localhost:9000`
-- MinIO Console: `http://localhost:9001`
+- Object storage (S3): `http://localhost:9000`, on this computer only
 - RabbitMQ UI: `http://localhost:15672`
 - Qdrant: `http://localhost:6333`
+
+### File storage
+
+Nothing to do: Rudix starts SeaweedFS and creates a private bucket. For anything other than a
+trial on your own computer, set your own values in `.env` before the first start:
+
+```env
+OBJECT_STORAGE_ROOT_USER=rudix-admin
+OBJECT_STORAGE_ROOT_PASSWORD=<openssl rand -hex 24>
+OBJECT_STORAGE_ACCESS_KEY=rudix-app
+OBJECT_STORAGE_SECRET_KEY=<openssl rand -hex 24>
+```
+
+Up to version 1.9 these settings started with `MINIO_`. An older `.env` keeps working
+([docs/10](./10_DEPLOYMENT_DOCKER.md#names-up-to-19)).
+
+**You used Rudix with MinIO before?** The start stops with a message as long as your old files
+were not copied. Follow [runbooks/MINIO_TO_SEAWEEDFS.md](./runbooks/MINIO_TO_SEAWEEDFS.md).
+
+#### Other S3 storage
+
+Rudix works with any S3 store. SeaweedFS then stays idle.
+
+AWS S3: create a private bucket and a key that can only reach it, then set:
+
+```env
+OBJECT_STORAGE_ENDPOINT=https://s3.<region>.amazonaws.com
+OBJECT_STORAGE_ACCESS_KEY=<access-key>
+OBJECT_STORAGE_SECRET_KEY=<secret-key>
+OBJECT_STORAGE_BUCKET=<bucket>
+OBJECT_STORAGE_BOOTSTRAP_BUCKET=false
+AWS_DEFAULT_REGION=<region>
+```
+
+With the `docproc` profile also set `DOCPROC_S3_REGION=<region>` and its own key.
+
+Programs that run outside Docker use the same address. When it is only reachable from the
+containers, set another one in the shell that starts them.
+When the store is not the bundled one, remove the `seaweedfs` job from the Prometheus configuration.
+Rudix is tested against SeaweedFS; the other stores use the same S3 calls but are not part of CI.
 
 ### 3.2 Validate startup
 
@@ -119,7 +158,7 @@ Notes:
 
 - Startup is fail-fast. API and worker stop immediately on invalid or missing required configuration.
 - `/api/v1/configz` returns a sanitized snapshot and never exposes secret values.
-- Docker waits for healthchecks on API dependencies: PostgreSQL, Qdrant, MinIO, RabbitMQ, and Redis.
+- Docker waits for healthchecks on API dependencies: PostgreSQL, Qdrant, SeaweedFS, RabbitMQ, and Redis.
 
 ### 3.3 Run database migrations and seed data
 
@@ -141,7 +180,7 @@ make downgrade
 Keep infrastructure containers up, but run API/worker from host:
 
 ```bash
-docker compose up -d postgres qdrant minio minio-init rabbitmq redis
+docker compose up -d postgres qdrant seaweedfs seaweedfs-init rabbitmq redis
 cd backend
 make install
 make run-api
@@ -294,11 +333,11 @@ QDRANT_DISTANCE=cosine
 QDRANT_TIMEOUT_SECONDS=2
 QDRANT_BOOTSTRAP_COLLECTION=true
 
-MINIO_ENDPOINT=https://<minio-or-s3-endpoint>
-MINIO_ACCESS_KEY=<access-key>
-MINIO_SECRET_KEY=<secret-key>
-MINIO_BUCKET=documents
-MINIO_BOOTSTRAP_BUCKET=true
+OBJECT_STORAGE_ENDPOINT=https://<s3-endpoint>
+OBJECT_STORAGE_ACCESS_KEY=<access-key>
+OBJECT_STORAGE_SECRET_KEY=<secret-key>
+OBJECT_STORAGE_BUCKET=documents
+OBJECT_STORAGE_BOOTSTRAP_BUCKET=true
 
 RABBITMQ_URL=amqps://<user>:<password>@<host>/<vhost>
 RABBITMQ_CONNECT_TIMEOUT_SECONDS=2
@@ -395,7 +434,7 @@ Dependency initialization behavior:
 
 - Redis initializes with configured socket timeouts and an initial ping check.
 - RabbitMQ broker URL is parsed/validated during startup and readiness checks.
-- MinIO client uses shared retry/timeout settings and can auto-create bucket idempotently.
+- The object storage client uses shared retry/timeout settings and can auto-create bucket idempotently.
 - Qdrant client uses shared timeout settings and can auto-create collection idempotently.
 - Celery queues/routes are explicit for `documents.process`, `documents.delete`, `documents.reindex`, and `evaluations.run`.
 - Celery retries transient task failures with backoff/jitter and logs terminal failures with task/job identifiers.
@@ -543,9 +582,12 @@ curl -sS http://localhost:8000/api/v1/chat \
   -H "Content-Type: application/json" \
   -d "{\"question\":\"What does this document say?\",\"chat_session_id\":\"$CHAT_SESSION_ID\",\"document_ids\":[\"$DOC_ID\"],\"top_k\":5,\"rerank\":true}" | jq
 
-# Confirm uploaded object is present in MinIO
-docker compose run --rm minio-init /bin/sh -lc \
-  'mc alias set local http://minio:9000 "$MINIO_ROOT_USER" "$MINIO_ROOT_PASSWORD" >/dev/null && mc ls --recursive "local/$MINIO_BUCKET"'
+# Confirm uploaded object is present in the object storage
+docker compose exec api python -c "
+from app.clients.object_storage_client import get_object_storage_client
+from app.core.config import settings
+for item in get_object_storage_client().list_objects_v2(Bucket=settings.object_storage_bucket).get('Contents', []):
+    print(item['Size'], item['Key'])"
 
 # Confirm lifecycle row exists in PostgreSQL
 docker compose exec -T postgres psql -U postgres -d rag_app -c \
@@ -596,7 +638,7 @@ curl -i http://localhost:8000/api/v1/documents/11111111-1111-1111-1111-111111111
 
 Upload behavior note:
 
-- Duplicate file uploads are accepted and stored as separate documents. Each upload gets a new `document_id` and a new MinIO object key.
+- Duplicate file uploads are accepted and stored as separate documents. Each upload gets a new `document_id` and a new object key.
 - Each successful upload enqueues `documents.process`; if publish fails, API returns `503` and leaves the document in `uploaded` for retry/recovery.
 - Worker extraction supports PDF (page-by-page), TXT (UTF-8 with replacement fallback), and DOCX (paragraphs and tables).
 - Worker normalization removes null/control characters, normalizes whitespace/blank lines, and emits `cleaning_*` stats in worker logs.

@@ -73,6 +73,15 @@ class ConnectorSyncJob(UUIDPrimaryKeyMixin, TimestampMixin, Base):
     # 0.6.0 (migration 20261128_0002): when the job is next due; chain D maintains it.
     next_run_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
 
+    # When a full pass last completed; the schedule repeats one every
+    # ``CONNECTOR_SYNC_FULL_PASS_DAYS`` (migration 20261227_0003).
+    last_full_run_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
+    # The full pass that found too many items missing and removed nothing; only a second one
+    # may remove them (migration 20261228_0006). Not a foreign key: the run may be deleted.
+    deletions_held_run_id: Mapped[UUID | None] = mapped_column(Uuid(as_uuid=True), nullable=True)
+
     organization = relationship("Organization")
     connection = relationship("ConnectorConnection", back_populates="sync_jobs")
     external_source = relationship("ExternalSource", back_populates="sync_jobs")
@@ -149,6 +158,29 @@ class ConnectorSyncRun(UUIDPrimaryKeyMixin, TimestampMixin, Base):
     heartbeat_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     lease_owner: Mapped[str | None] = mapped_column(String(255), nullable=True)
     pages_committed: Mapped[int] = mapped_column(
+        Integer, nullable=False, default=0, server_default="0"
+    )
+    # Migration 20261228_0006. ``heartbeat_at`` says a worker is alive, ``last_progress_at``
+    # that something was committed. The three counts go back to 0 with every progress.
+    last_progress_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
+    retry_count: Mapped[int] = mapped_column(Integer, nullable=False, default=0, server_default="0")
+    deferral_count: Mapped[int] = mapped_column(
+        Integer, nullable=False, default=0, server_default="0"
+    )
+    resume_count: Mapped[int] = mapped_column(
+        Integer, nullable=False, default=0, server_default="0"
+    )
+    # Why nobody works on the run now (rate_limit, error, cap, confirm), and until when.
+    waiting_reason: Mapped[str | None] = mapped_column(String(32), nullable=True)
+    resume_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    # Hashes of the last cursors and the number of pages without a new item.
+    paging_state: Mapped[dict | None] = mapped_column(JSON, nullable=True)
+    items_skipped: Mapped[int] = mapped_column(
+        Integer, nullable=False, default=0, server_default="0"
+    )
+    deletions_held: Mapped[int] = mapped_column(
         Integer, nullable=False, default=0, server_default="0"
     )
 

@@ -71,7 +71,7 @@ def test_kill_during_embed_resumes_at_embed_on_postgres(chain_pg: ChainHarness) 
     assert final["status"] == DocumentStatus.indexed.value
     assert final["chunk_count"] == 6 and final["usage"] == 1 and final["audits"] == 1
     assert final["completed"] == ALL_STAGES
-    assert env.fakes.minio.reads == 1
+    assert env.fakes.storage.reads == 1
     embedded = [cid for batch in env.fakes.embeddings.batches for cid in batch]
     assert len(embedded) == len(set(embedded)) == 6
     assert env.fakes.qdrant.points == final["point_ids"]
@@ -243,7 +243,7 @@ def test_chain_with_a_wrong_organization_writes_nothing(
     after = env.run_async(_footprint(env, victim.document_id, orgs))
     assert after == before
     assert chain_pg.messages == []
-    assert env.fakes.minio.reads == 0
+    assert env.fakes.storage.reads == 0
 
 
 def test_reaper_query_and_artifact_purge_on_postgres(chain_pg: ChainHarness) -> None:  # noqa: F811

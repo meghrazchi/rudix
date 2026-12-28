@@ -31,6 +31,11 @@ class EmailBotsSettings(BaseModel):
     email_from_name: str = Field(default="Rudix", min_length=1, max_length=120)
     email_reply_to: str | None = Field(default=None, max_length=255)
     email_max_retries: int = Field(default=3, ge=0, le=10)
+    # Emails about accounts that a SCIM identity provider deactivates, activates, removes, or
+    # renames. Off by default: a directory sync can touch every member at once.
+    email_scim_account_notices: bool = False
+    # At most one "account locked" email per user in a window of this many hours.
+    email_account_locked_cooldown_hours: int = Field(default=24, ge=1, le=168)
     contact_receiver_email: str | None = Field(
         default=None,
         max_length=255,
@@ -41,6 +46,8 @@ class EmailBotsSettings(BaseModel):
     smtp_username: str | None = Field(default=None, max_length=255)
     smtp_password: SecretStr | None = None
     smtp_use_tls: bool = True
+    # PEM file with a private certificate authority, trusted in addition to the public ones.
+    smtp_tls_ca_file: str | None = Field(default=None, max_length=1024)
     smtp_timeout_seconds: float = Field(default=10.0, ge=1.0, le=60.0)
     resend_api_key: SecretStr | None = None
     postmark_server_token: SecretStr | None = None

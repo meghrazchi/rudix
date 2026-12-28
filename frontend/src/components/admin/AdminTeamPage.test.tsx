@@ -3,9 +3,16 @@ import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
+import { setAddress } from "@/test/live-navigation";
+import { chooseRowAction, openRowMenu } from "@/test/row-menu";
+
 import { AdminTeamPage } from "@/components/admin/AdminTeamPage";
 import type { TeamMember } from "@/lib/api/team";
 import type { OrganizationInvitation } from "@/lib/api/team-invitations";
+
+vi.mock("next/navigation", () => import("@/test/live-navigation"));
+
+beforeEach(() => setAddress("/admin/people/members"));
 
 // ── Mock auth session ──────────────────────────────────────────────────────
 
@@ -189,7 +196,7 @@ describe("AdminTeamPage", () => {
 
     renderPage();
 
-    expect(screen.getByText("Team Management")).toBeDefined();
+    expect(screen.getByRole("heading", { name: "Members" })).toBeDefined();
   });
 
   it("shows members in the table", async () => {
@@ -241,6 +248,7 @@ describe("AdminTeamPage", () => {
   });
 
   it("shows pending invitations", async () => {
+    setAddress("/admin/people/members?tab=invitations");
     mockTeamApi.listTeamMembers.mockResolvedValue({
       items: [],
       total: 0,
@@ -263,6 +271,7 @@ describe("AdminTeamPage", () => {
   });
 
   it("shows empty state when no pending invitations", async () => {
+    setAddress("/admin/people/members?tab=invitations");
     mockTeamApi.listTeamMembers.mockResolvedValue({
       items: [],
       total: 0,
@@ -306,7 +315,7 @@ describe("AdminTeamPage", () => {
     await user.click(inviteBtn);
 
     expect(
-      screen.getByRole("dialog", { name: /invite team member/i }),
+      await screen.findByRole("dialog", { name: /invite team member/i }),
     ).toBeDefined();
   });
 
@@ -362,7 +371,7 @@ describe("AdminTeamPage", () => {
       await screen.findByRole("button", { name: /invite member/i }),
     );
     await user.type(
-      screen.getByPlaceholderText(/colleague@company.com/i),
+      await screen.findByPlaceholderText(/colleague@company.com/i),
       "new@example.com",
     );
     await user.click(screen.getByRole("button", { name: /send invite/i }));
@@ -396,7 +405,7 @@ describe("AdminTeamPage", () => {
       await screen.findByRole("button", { name: /invite member/i }),
     );
     await user.type(
-      screen.getByPlaceholderText(/colleague@company.com/i),
+      await screen.findByPlaceholderText(/colleague@company.com/i),
       "not-an-email",
     );
     await user.click(screen.getByRole("button", { name: /send invite/i }));
@@ -421,14 +430,12 @@ describe("AdminTeamPage", () => {
       limit: 100,
       offset: 0,
     });
-    const user = userEvent.setup();
 
     renderPage();
 
-    const removeBtn = await screen.findByRole("button", { name: /^remove$/i });
-    await user.click(removeBtn);
+    await chooseRowAction("Remove");
 
-    expect(screen.getByRole("alertdialog")).toBeDefined();
+    expect(screen.getByRole("dialog")).toBeDefined();
     expect(mockTeamApi.removeTeamMember).not.toHaveBeenCalled();
   });
 
@@ -451,9 +458,13 @@ describe("AdminTeamPage", () => {
 
     renderPage();
 
-    await user.click(await screen.findByRole("button", { name: /^remove$/i }));
-    const dialog = screen.getByRole("alertdialog");
-    await user.click(within(dialog).getByRole("button", { name: /^remove$/i }));
+    await chooseRowAction("Remove");
+    const dialog = screen.getByRole("dialog");
+    const remove = within(dialog).getByRole("button", { name: "Remove" });
+    // Removal cannot be undone, so the email must be typed first.
+    expect(remove).toBeDisabled();
+    await user.type(within(dialog).getByRole("textbox"), member.email);
+    await user.click(remove);
 
     await waitFor(() => {
       expect(mockTeamApi.removeTeamMember).toHaveBeenCalledWith(
@@ -480,16 +491,16 @@ describe("AdminTeamPage", () => {
 
     renderPage();
 
-    await user.click(await screen.findByRole("button", { name: /^remove$/i }));
+    await chooseRowAction("Remove");
     await user.click(screen.getByRole("button", { name: /^cancel$/i }));
 
     await waitFor(() => {
-      expect(screen.queryByRole("alertdialog")).toBeNull();
+      expect(screen.queryByRole("dialog")).toBeNull();
     });
     expect(mockTeamApi.removeTeamMember).not.toHaveBeenCalled();
   });
 
-  it("does not show remove/deactivate for owner role", async () => {
+  it("shows an admin no actions for an owner", async () => {
     const owner = makeMember({ role: "owner", name: "Owner" });
     mockTeamApi.listTeamMembers.mockResolvedValue({
       items: [owner],
@@ -506,12 +517,14 @@ describe("AdminTeamPage", () => {
 
     renderPage();
 
-    await screen.findByText("Owner");
-    // Owner row should not have remove button
-    expect(screen.queryByRole("button", { name: /^remove$/i })).toBeNull();
+    expect(await screen.findByRole("cell", { name: "Owner" })).toBeVisible();
+    for (const name of [/^actions for /i, "Set password", /^remove$/i]) {
+      expect(screen.queryByRole("button", { name })).toBeNull();
+    }
   });
 
   it("resends an invitation", async () => {
+    setAddress("/admin/people/members?tab=invitations");
     mockTeamApi.listTeamMembers.mockResolvedValue({
       items: [],
       total: 0,
@@ -529,12 +542,11 @@ describe("AdminTeamPage", () => {
       invitation_id: "inv-1",
       resent: true,
     });
-    const user = userEvent.setup();
 
     renderPage();
 
     await screen.findByText("pending@example.com");
-    await user.click(screen.getByRole("button", { name: /resend/i }));
+    await chooseRowAction("Resend");
 
     await waitFor(() => {
       expect(mockInvApi.resendInvitation).toHaveBeenCalledWith("inv-1");
@@ -542,6 +554,7 @@ describe("AdminTeamPage", () => {
   });
 
   it("shows revoke confirmation before revoking an invitation", async () => {
+    setAddress("/admin/people/members?tab=invitations");
     mockTeamApi.listTeamMembers.mockResolvedValue({
       items: [],
       total: 0,
@@ -555,14 +568,13 @@ describe("AdminTeamPage", () => {
       limit: 100,
       offset: 0,
     });
-    const user = userEvent.setup();
 
     renderPage();
 
     await screen.findByText("pending@example.com");
-    await user.click(screen.getByRole("button", { name: /revoke/i }));
+    await chooseRowAction("Revoke");
 
-    expect(screen.getByRole("alertdialog")).toBeDefined();
+    expect(screen.getByRole("dialog")).toBeDefined();
     expect(mockInvApi.revokeInvitation).not.toHaveBeenCalled();
   });
 
@@ -600,7 +612,7 @@ describe("AdminTeamPage", () => {
 
   it("hides invite button when invite capability is disabled", async () => {
     mockTeamApi.getTeamCapabilities.mockReturnValue(
-      makeCapabilities({ inviteEnabled: false }),
+      makeCapabilities({ inviteEnabled: false, listMembersEnabled: false }),
     );
     mockTeamApi.listTeamMembers.mockResolvedValue({
       items: [],
@@ -617,7 +629,10 @@ describe("AdminTeamPage", () => {
 
     renderPage();
 
-    await waitFor(() => screen.getByText("Team Management"));
+    await screen.findByRole("heading", { name: "Members" });
+    expect(
+      screen.getByText("The member list is not set up on this installation"),
+    ).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /invite member/i })).toBeNull();
   });
 
@@ -638,9 +653,8 @@ describe("AdminTeamPage", () => {
 
     renderPage();
 
-    await waitFor(() => {
-      expect(screen.getByRole("button", { name: /deactivate/i })).toBeDefined();
-    });
+    await openRowMenu();
+    expect(screen.getByRole("button", { name: /deactivate/i })).toBeDefined();
   });
 
   it("shows invitation count badge when invitations exist", async () => {
@@ -668,7 +682,7 @@ describe("AdminTeamPage", () => {
     renderPage();
 
     await waitFor(() => {
-      expect(screen.getByText("2")).toBeDefined();
+      expect(screen.getByRole("tab", { name: "Invitations 2" })).toBeDefined();
     });
   });
 });
@@ -722,7 +736,7 @@ describe("AdminTeamPage - owner-only MFA reset (R09-02)", () => {
   it("hides the Reset MFA action from admins", async () => {
     signInAs("admin");
     renderPage();
-    await screen.findByText("Bob");
+    await openRowMenu("Bob");
     expect(screen.queryByRole("button", { name: "Reset MFA" })).toBeNull();
   });
 
@@ -735,11 +749,11 @@ describe("AdminTeamPage - owner-only MFA reset (R09-02)", () => {
       sessions_revoked: 2,
     });
     renderPage();
-    await screen.findByText("Bob");
-    const buttons = screen.getAllByRole("button", { name: "Reset MFA" });
     // Not offered on the owner's own row.
-    expect(buttons).toHaveLength(1);
-    await userEvent.click(buttons[0]);
+    await openRowMenu("Me");
+    expect(screen.queryByRole("button", { name: "Reset MFA" })).toBeNull();
+    await userEvent.keyboard("{Escape}");
+    await chooseRowAction("Reset MFA", "Bob");
     const dialog = await screen.findByRole("dialog");
     await userEvent.type(within(dialog).getByLabelText("Reason"), "lost phone");
     await userEvent.click(
@@ -758,9 +772,7 @@ describe("AdminTeamPage - owner-only MFA reset (R09-02)", () => {
     signInAs("owner");
     mockMfaApi.resetTeamMemberMfa.mockRejectedValue(new Error("boom"));
     renderPage();
-    await userEvent.click(
-      (await screen.findAllByRole("button", { name: "Reset MFA" }))[0],
-    );
+    await chooseRowAction("Reset MFA", "Bob");
     const dialog = await screen.findByRole("dialog");
     await userEvent.type(within(dialog).getByLabelText("Reason"), "lost phone");
     await userEvent.click(

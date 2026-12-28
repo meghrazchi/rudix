@@ -116,6 +116,7 @@
           "agreement_level": "full",
           "conflict_count": 0,
           "conflict_summary": null,
+          "conflict_summary_code": null,
           "conflicting_document_ids": [],
           "detected": false,
           "preferred_document_ids": []
@@ -131,6 +132,7 @@
           "extraction_warning_count": 0,
           "processing_warning_count": 0,
           "table_low_confidence_count": 0,
+          "warning_items": [],
           "warning_reasons": []
         },
         "freshness": {
@@ -142,6 +144,7 @@
           "stale_count": 0,
           "unreviewed_count": 0,
           "warning": false,
+          "warning_items": [],
           "warning_reason": null,
           "warning_reasons": []
         },
@@ -271,6 +274,7 @@
           "retrieval_profile_name": "Golden default",
           "retrieval_profile_scope": "all documents",
           "retrieval_profile_source": "org_default",
+          "retrieved_document_count": 2,
           "search_mode": "vector",
           "selected_count": 2,
           "source_scope_label": null,
@@ -286,6 +290,10 @@
           "override_source": null
         },
         "schema_version": "1",
+        "sentence_sources": {
+          "length": 52,
+          "ranges": []
+        },
         "stage_degradations": [],
         "stage_skips": [
           {
@@ -574,7 +582,8 @@
         "citations",
         "confidence_category",
         "confidence_score",
-        "not_found"
+        "not_found",
+        "sentence_sources"
       ]
     },
     {
@@ -609,7 +618,7 @@
     },
     {
       "kind": "answer",
-      "prompt_sha256": "74483306fad677010302934dc903573d595c9b0e0b256398a473fba476b5c0ad"
+      "prompt_sha256": "859ff2fc74ebbf2e56c3dd088c7384fa7a828d51814fbff69fdb45d1ce05d1bf"
     },
     {
       "kind": "verifier",
@@ -708,6 +717,7 @@
     "conflict_detected": false,
     "conflict_pairs": [],
     "conflict_summary": null,
+    "conflict_summary_code": null,
     "conflicting_document_ids": [],
     "debug": {
       "answer_language_used": null,
@@ -797,6 +807,7 @@
       "retrieval_profile_name": "Golden default",
       "retrieval_profile_scope": "all documents",
       "retrieval_profile_source": "org_default",
+      "retrieved_document_count": 2,
       "rewritten_query": "annual leave days",
       "search_mode": "vector",
       "selected_count": 2,
@@ -820,7 +831,9 @@
     "policy_violated_rules": [],
     "policy_warning_flags": [],
     "preferred_document_ids": [],
+    "sentence_sources": [],
     "source_freshness_warning": false,
+    "source_freshness_warning_code": null,
     "source_freshness_warning_reason": null,
     "verification_failed": false
   },

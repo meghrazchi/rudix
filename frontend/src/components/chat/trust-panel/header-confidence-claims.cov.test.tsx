@@ -43,8 +43,8 @@ describe("TrustPanelHeader", () => {
     const props = headerProps({ hideHeader: true });
     renderWithProviders(<TrustPanelHeader {...props} />);
     expect(screen.queryByText("Answer Explanation")).not.toBeInTheDocument();
-    const basic = screen.getByRole("tab", { name: "Basic" });
-    const expert = screen.getByRole("tab", { name: "Expert" });
+    const basic = screen.getByRole("tab", { name: "Simple" });
+    const expert = screen.getByRole("tab", { name: "Technical" });
     expect(basic).toHaveAttribute("aria-selected", "true");
     expect(expert).toHaveAttribute("aria-selected", "false");
     fireEvent.click(expert);
@@ -68,7 +68,7 @@ describe("TrustPanelHeader", () => {
         {...headerProps({ hideHeader: true, diagnosticsMode: "expert" })}
       />,
     );
-    expect(screen.getByRole("tab", { name: "Expert" })).toHaveAttribute(
+    expect(screen.getByRole("tab", { name: "Technical" })).toHaveAttribute(
       "aria-selected",
       "true",
     );
@@ -82,12 +82,12 @@ describe("TrustPanelHeader", () => {
     renderWithProviders(<TrustPanelHeader {...props} />);
     expect(screen.getByText("Answer Explanation")).toBeInTheDocument();
     expect(screen.getByText("Guided")).toHaveClass("badge-x");
-    expect(screen.getByRole("tab", { name: "Expert" })).toHaveAttribute(
+    expect(screen.getByRole("tab", { name: "Technical" })).toHaveAttribute(
       "aria-selected",
       "true",
     );
-    fireEvent.click(screen.getByRole("tab", { name: "Basic" }));
-    fireEvent.click(screen.getByRole("tab", { name: "Expert" }));
+    fireEvent.click(screen.getByRole("tab", { name: "Simple" }));
+    fireEvent.click(screen.getByRole("tab", { name: "Technical" }));
     expect(props.setDiagnosticsMode).toHaveBeenNthCalledWith(1, "basic");
     expect(props.setDiagnosticsMode).toHaveBeenNthCalledWith(2, "expert");
     expect(
@@ -193,7 +193,7 @@ describe("ConfidenceSection", () => {
     const bar = screen.getByRole("progressbar", { name: "Confidence score" });
     expect(bar).toHaveAttribute("aria-valuenow", "50");
     expect(bar).toHaveStyle({ width: "50%" });
-    expect(bar.className).toContain("bg-amber-400");
+    expect(bar.className).toContain("bg-app-warning");
     expect(screen.getByText("50.0%")).toBeInTheDocument();
     expect(screen.getByText("medium")).toBeInTheDocument();
     expect(screen.queryByTestId("trust-level-badge")).not.toBeInTheDocument();
@@ -242,7 +242,7 @@ describe("ConfidenceSection", () => {
     expect(screen.getByText("Extraction quality factor")).toBeInTheDocument();
     expect(screen.getByText("+10.0%")).toBeInTheDocument();
     expect(screen.getByRole("progressbar").className).toContain(
-      "bg-emerald-500",
+      "bg-app-success",
     );
   });
 
@@ -269,7 +269,9 @@ describe("ConfidenceSection", () => {
       />,
     );
     expect(screen.getByText("low")).toBeInTheDocument();
-    expect(screen.getByRole("progressbar").className).toContain("bg-rose-400");
+    expect(screen.getByRole("progressbar").className).toContain(
+      "bg-app-danger",
+    );
     expect(screen.queryByTestId("confidence-reasons")).not.toBeInTheDocument();
     for (const label of [
       "Freshness factor",

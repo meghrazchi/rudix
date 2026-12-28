@@ -26,6 +26,7 @@ type TimelineStep = {
 
 type DetailTab =
   | "overview"
+  | "quality"
   | "chunks"
   | "errors"
   | "versions"
@@ -279,13 +280,6 @@ function buildErrorRows(
   return rows;
 }
 
-function severityBadgeClass(value: ErrorRow["severity"]): string {
-  if (value === "critical") {
-    return "bg-rose-100 text-rose-700";
-  }
-  return "bg-amber-100 text-amber-700";
-}
-
 type RecMessages = {
   retryIndexing: string;
   openPipeline: string;
@@ -329,7 +323,6 @@ export {
   deriveRecommendations,
   extractOcrMetadata,
   isSafeNotFoundError,
-  severityBadgeClass,
 };
 export type {
   DetailTab,

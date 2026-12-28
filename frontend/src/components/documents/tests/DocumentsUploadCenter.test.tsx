@@ -33,7 +33,7 @@ const defaultProps = {
 describe("DocumentsUploadModal (upload center)", () => {
   it("renders the drop zone and title", () => {
     render(<DocumentsUploadModal {...defaultProps} />);
-    expect(screen.getByText("Upload Center")).toBeInTheDocument();
+    expect(screen.getByText("Upload documents")).toBeInTheDocument();
     expect(
       screen.getByText(/Drop files here or click to browse/i),
     ).toBeInTheDocument();
@@ -41,7 +41,7 @@ describe("DocumentsUploadModal (upload center)", () => {
 
   it("does not render when isOpen is false", () => {
     render(<DocumentsUploadModal {...defaultProps} isOpen={false} />);
-    expect(screen.queryByText("Upload Center")).not.toBeInTheDocument();
+    expect(screen.queryByText("Upload documents")).not.toBeInTheDocument();
   });
 
   it("calls onRequestClose when close button is clicked", async () => {
@@ -68,25 +68,6 @@ describe("DocumentsUploadModal (upload center)", () => {
     expect(screen.getByText(/Uploads are running/i)).toBeInTheDocument();
   });
 
-  it("shows file type badges when no progress", () => {
-    render(<DocumentsUploadModal {...defaultProps} />);
-    expect(screen.getByText("PDF")).toBeInTheDocument();
-    expect(screen.getByText("DOCX")).toBeInTheDocument();
-    expect(screen.getByText("TXT")).toBeInTheDocument();
-  });
-
-  it("does not show file type badges during upload progress", () => {
-    const progress: UploadProgressState = {
-      total: 1,
-      completed: 0,
-      currentFileName: "report.pdf",
-      items: [{ fileName: "report.pdf", state: "uploading" }],
-    };
-    render(<DocumentsUploadModal {...defaultProps} progress={progress} />);
-    const badges = screen.queryAllByText(/^PDF$|^DOCX$|^TXT$/);
-    expect(badges.length).toBe(0);
-  });
-
   describe("upload queue", () => {
     it("shows queue items with correct state badges", () => {
       const progress: UploadProgressState = {
@@ -108,7 +89,7 @@ describe("DocumentsUploadModal (upload center)", () => {
       expect(screen.getByText("a.pdf")).toBeInTheDocument();
       expect(screen.getByText("b.pdf")).toBeInTheDocument();
       expect(screen.getByText("c.pdf")).toBeInTheDocument();
-      expect(screen.getByText(/queued for indexing/i)).toBeInTheDocument();
+      expect(screen.getByText("Uploaded, being prepared")).toBeInTheDocument();
       expect(screen.getByText(/Server error/i)).toBeInTheDocument();
     });
 
@@ -140,11 +121,11 @@ describe("DocumentsUploadModal (upload center)", () => {
         />,
       );
       const retryBtn = screen.getByRole("button", {
-        name: /retry upload for bad\.pdf/i,
+        name: "Upload bad.pdf again",
       });
       expect(retryBtn).toBeInTheDocument();
       expect(
-        screen.queryByRole("button", { name: /retry upload for good\.pdf/i }),
+        screen.queryByRole("button", { name: "Upload good.pdf again" }),
       ).not.toBeInTheDocument();
       fireEvent.click(retryBtn);
       expect(onRetryItem).toHaveBeenCalledWith(1);
@@ -169,7 +150,7 @@ describe("DocumentsUploadModal (upload center)", () => {
         />,
       );
       const cancelBtns = screen.getAllByRole("button", {
-        name: /cancel upload for/i,
+        name: /^Cancel the upload of/,
       });
       expect(cancelBtns).toHaveLength(2);
       fireEvent.click(cancelBtns[0]);
@@ -212,11 +193,10 @@ describe("DocumentsUploadModal (upload center)", () => {
           { fileName: "d.pdf", state: "pending" },
         ],
       };
-      const { container } = render(
-        <DocumentsUploadModal {...defaultProps} progress={progress} />,
-      );
-      const bar = container.querySelector(".bg-\\[\\#4b39db\\]");
-      expect(bar).toHaveStyle({ width: "50%" });
+      render(<DocumentsUploadModal {...defaultProps} progress={progress} />);
+      const bar = screen.getByRole("progressbar", { name: "2/4 done" });
+      expect(bar).toHaveAttribute("value", "2");
+      expect(bar).toHaveAttribute("max", "4");
     });
   });
 
@@ -261,66 +241,15 @@ describe("DocumentsUploadModal (upload center)", () => {
   });
 
   describe("upload history", () => {
-    it("shows history button when there are past batches", () => {
-      const history: UploadBatchRecord[] = [
-        {
-          id: "batch-1",
-          startedAt: new Date().toISOString(),
-          total: 2,
-          succeeded: 1,
-          failed: 1,
-          canceled: 0,
-          files: ["doc1.pdf", "doc2.pdf"],
-        },
-      ];
-      render(
-        <DocumentsUploadModal {...defaultProps} uploadHistory={history} />,
-      );
-      expect(
-        screen.getByRole("button", { name: /upload history/i }),
-      ).toBeInTheDocument();
-    });
-
-    it("does not show history button when history is empty", () => {
+    it("has no history before the first upload", () => {
       render(<DocumentsUploadModal {...defaultProps} uploadHistory={[]} />);
       expect(
-        screen.queryByRole("button", { name: /upload history/i }),
+        screen.queryByText("Uploaded since you opened this page"),
       ).not.toBeInTheDocument();
-    });
-
-    it("toggles history panel on click", async () => {
-      const history: UploadBatchRecord[] = [
-        {
-          id: "batch-1",
-          startedAt: new Date().toISOString(),
-          total: 1,
-          succeeded: 1,
-          failed: 0,
-          canceled: 0,
-          files: ["report.pdf"],
-        },
-      ];
-      render(
-        <DocumentsUploadModal {...defaultProps} uploadHistory={history} />,
-      );
-      const btn = screen.getByRole("button", { name: /upload history/i });
-      expect(screen.queryByText(/Upload History/i)).not.toBeInTheDocument();
-      await userEvent.click(btn);
-      expect(screen.getByText(/Upload History/i)).toBeInTheDocument();
     });
   });
 
   describe("metadata form", () => {
-    it("expands metadata section on toggle", async () => {
-      render(<DocumentsUploadModal {...defaultProps} />);
-      const toggle = screen.getByRole("button", {
-        name: /upload details/i,
-      });
-      expect(screen.queryByLabelText(/Tags/i)).not.toBeInTheDocument();
-      await userEvent.click(toggle);
-      expect(screen.getByLabelText(/Tags/i)).toBeInTheDocument();
-    });
-
     it("shows collection selector when collections are provided", async () => {
       const collections: CollectionListItemResponse[] = [
         {
@@ -341,9 +270,7 @@ describe("DocumentsUploadModal (upload center)", () => {
       render(
         <DocumentsUploadModal {...defaultProps} collections={collections} />,
       );
-      await userEvent.click(
-        screen.getByRole("button", { name: /upload details/i }),
-      );
+      await userEvent.click(screen.getByText(/upload details/i));
       expect(screen.getByText("Legal Documents")).toBeInTheDocument();
     });
 
@@ -355,9 +282,13 @@ describe("DocumentsUploadModal (upload center)", () => {
           onFilesSelected={onFilesSelected}
         />,
       );
-      await userEvent.click(
-        screen.getByRole("button", { name: /upload details/i }),
+      // The dialog takes the focus one frame after it opens; typing starts after.
+      await vi.waitFor(() =>
+        expect(screen.getByRole("dialog")).toContainElement(
+          document.activeElement as HTMLElement,
+        ),
       );
+      await userEvent.click(screen.getByText(/upload details/i));
       const tagsInput = screen.getByLabelText(/Tags/i);
       await userEvent.type(tagsInput, "compliance, legal");
 

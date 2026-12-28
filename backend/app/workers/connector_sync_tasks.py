@@ -6,17 +6,28 @@ from datetime import UTC, datetime
 from typing import Any
 from uuid import UUID
 
+from celery.exceptions import SoftTimeLimitExceeded  # type: ignore[import-untyped]
+
 from app.core.config import settings
 from app.core.logging import get_logger
-from app.core.metrics_workers import record_connector_sync_deferred
+from app.core.metrics_workers import (
+    record_connector_sync_deferred,
+    set_connector_sync_stalled,
+)
 from app.db.session import SessionLocal, maintenance_session
 from app.domains.connectors.services.ingestion_bridge import ConnectorIngestionBridge
 from app.domains.connectors.services.oauth_http_client import HttpOAuthTokenClient
 from app.domains.connectors.services.oauth_lifecycle import ConnectorOAuthLifecycleService
-from app.domains.connectors.services.sync.lease import reap_stale_runs
+from app.domains.connectors.services.sync.errors import describe, is_temporary
+from app.domains.connectors.services.sync.expiry import notify_expiring_keys
+from app.domains.connectors.services.sync.lease import (
+    count_stalled_runs,
+    give_back,
+    reap_stale_runs,
+)
 from app.domains.connectors.services.sync_engine import ConnectorSyncEngine, SyncEngineError
 from app.workers.async_runtime import run_async
-from app.workers.base_task import PermanentTaskError, RudixTask, TransientTaskError
+from app.workers.base_task import PermanentTaskError, RudixTask
 from app.workers.celery_app import celery_app
 
 _logger = get_logger("worker.connector_sync")
@@ -85,7 +96,10 @@ async def _mark_run_failed_async(
     sync_run_id: str,
     organization_id: str,
     error_message: str,
+    lease_owner: str | None = None,
 ) -> None:
+    """End a run whose task failed for good, also one no task could start. A run that another
+    worker holds is left alone."""
     try:
         run_uuid = UUID(sync_run_id)
         org_uuid = UUID(organization_id)
@@ -97,15 +111,29 @@ async def _mark_run_failed_async(
         async with SessionLocal() as session:
             async with session.begin():
                 run = await engine.get_sync_run(session, organization_id=org_uuid, run_id=run_uuid)
-                if run is not None and run.status == "running":
+                if (
+                    run is not None
+                    and run.status in ("queued", "running")
+                    and run.lease_owner in (None, lease_owner)
+                ):
                     await engine._fail_run(
                         session,
                         run,
                         error_message,
                         error_code="task_terminal_failure",
                     )
-    except Exception:
-        pass
+    except Exception as exc:  # connectors.sync.reap finds the run
+        _logger.warning(
+            "connector.sync.mark_failed_error",
+            sync_run_id=sync_run_id,
+            organization_id=organization_id,
+            error=type(exc).__name__,
+        )
+
+
+async def _give_back_async(*, sync_run_id: str, organization_id: str, lease_owner: str) -> None:
+    async with SessionLocal() as session, session.begin():
+        await give_back(session, run_id=UUID(sync_run_id), owner=lease_owner)
 
 
 async def _poll_schedule_async() -> dict[str, Any]:
@@ -125,6 +153,10 @@ async def _poll_schedule_async() -> dict[str, Any]:
             },
         )
         dispatched_count += 1
+
+    # On its own, after the runs are sent: a problem here never holds up a sync.
+    async with maintenance_session() as session, session.begin():
+        await notify_expiring_keys(session, now=datetime.now(UTC))
 
     if dispatched_count:
         _logger.info(
@@ -149,12 +181,14 @@ class ConnectorSyncTask(RudixTask):
         organization_id = kwargs.get("organization_id")
         if not sync_run_id or not organization_id:
             return
+        message = describe(exc)[1]
         try:
             run_async(
                 _mark_run_failed_async(
                     sync_run_id=sync_run_id,
                     organization_id=organization_id,
-                    error_message=str(exc),
+                    error_message=message,
+                    lease_owner=getattr(self.request, "id", None),
                 )
             )
         except Exception:
@@ -163,7 +197,7 @@ class ConnectorSyncTask(RudixTask):
             "connector.sync.task_terminal_failure",
             sync_run_id=sync_run_id,
             organization_id=organization_id,
-            error=str(exc),
+            error=type(exc).__name__,
         )
         try:
             from datetime import UTC
@@ -176,11 +210,37 @@ class ConnectorSyncTask(RudixTask):
                 organization_id=organization_id,
                 user_id=_org_owner_id,
                 connector_name=kwargs.get("connector_name"),
-                error_summary=str(exc)[:256],
+                error_summary=message[:256],
                 failed_at=_dt.now(UTC).strftime("%Y-%m-%d %H:%M"),
             )
         except Exception:
             pass
+
+
+def _left_to_the_sweep(sync_run_id: str, organization_id: str, exc: Exception) -> dict[str, Any]:
+    _logger.warning(
+        "connector.sync.interrupted",
+        sync_run_id=sync_run_id,
+        organization_id=organization_id,
+        error=type(exc).__name__,
+    )
+    return {"sync_run_id": sync_run_id, "status": "interrupted"}
+
+
+def _after_time_limit(sync_run_id: str, organization_id: str, owner: str | None) -> dict[str, Any]:
+    """The soft time limit hit inside a page. That page was rolled back; the run goes on at
+    its checkpoint in a new task. ``CONNECTOR_SYNC_MAX_RESUMES`` ends a page that never fits."""
+    record_connector_sync_deferred("time_limit")
+    try:
+        run_async(
+            _give_back_async(
+                sync_run_id=sync_run_id, organization_id=organization_id, lease_owner=owner or ""
+            )
+        )
+    except Exception as exc:
+        return _left_to_the_sweep(sync_run_id, organization_id, exc)
+    _requeue(sync_run_id=sync_run_id, organization_id=organization_id, countdown=1)
+    return {"sync_run_id": sync_run_id, "status": "running", "requeue_after_seconds": 1}
 
 
 @celery_app.task(
@@ -197,16 +257,24 @@ def run_connector_sync(
     request_id: str | None = None,
 ) -> dict[str, Any]:
     """Execute (or resume) a single connector sync run."""
+    owner = getattr(self.request, "id", None)
     try:
         outcome = run_async(
             _run_sync_async(
-                sync_run_id=sync_run_id,
-                organization_id=organization_id,
-                lease_owner=getattr(self.request, "id", None),
+                sync_run_id=sync_run_id, organization_id=organization_id, lease_owner=owner
             )
         )
-    except TransientTaskError as exc:
-        raise self.retry(exc=exc) from exc
+    except SoftTimeLimitExceeded:
+        return _after_time_limit(sync_run_id, organization_id, owner)
+    except Exception as exc:
+        if not is_temporary(exc):
+            raise
+        # The run could not even store that it waits (the database is away). It keeps its
+        # checkpoint: try again soon, and later connectors.sync.reap picks it up. It is not
+        # failed, because nothing is wrong with it.
+        if self.request.retries < (self.max_retries or 0):
+            raise self.retry(exc=exc) from exc
+        return _left_to_the_sweep(sync_run_id, organization_id, exc)
     countdown = outcome.get("requeue_after_seconds")
     if countdown:
         _requeue(sync_run_id=sync_run_id, organization_id=organization_id, countdown=countdown)
@@ -225,15 +293,17 @@ def poll_connector_sync_schedule(self: RudixTask) -> dict[str, Any]:
 
 
 async def _reap_stale_async() -> dict[str, Any]:
-    """Re-enqueue running runs whose heartbeat is older than CONNECTOR_SYNC_STALE_SECONDS."""
+    """Send runs again that nobody works on, and count the ones without progress."""
     # Cross-tenant beat task: maintenance session (BYPASSRLS role when configured).
+    now = datetime.now(UTC)
     async with maintenance_session() as session:
         async with session.begin():
             rows = await reap_stale_runs(
-                session,
-                now=datetime.now(UTC),
-                limit=settings.connector_sync_poll_batch_size,
+                session, now=now, limit=settings.connector_sync_poll_batch_size
             )
+            stalled = await count_stalled_runs(session, now=now)
+    for state, count in stalled.items():
+        set_connector_sync_stalled(state, count)
     for run_id, org_id in rows:
         record_connector_sync_deferred("stale")
         celery_app.send_task(

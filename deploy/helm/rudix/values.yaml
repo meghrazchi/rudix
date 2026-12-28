@@ -290,7 +290,7 @@ dataStores:
     state: persistent-with-replica
     cache: optional-evicting
   objectStorage:
-    # Versioning on the application bucket (MINIO_BUCKET_VERSIONING on Compose) and on the
+    # Versioning on the application bucket (OBJECT_STORAGE_BUCKET_VERSIONING on Compose) and on the
     # backup bucket, with a noncurrent-version expiry.
     versioning: true
 
@@ -378,6 +378,10 @@ workers:
     failureThreshold: 5
     startupPeriodSeconds: 20
     startupFailureThreshold: 15
+  # Process 1 of a worker pod is the pause process, which reaps ended page worker processes.
+  # A sidecar injected into the pod could then see the worker's processes; set it to false in
+  # that case and use an image with an init process instead.
+  shareProcessNamespace: true
   # Defaults for every pool; a pool's own `resources` replaces them.
   resources:
     requests:
@@ -399,6 +403,7 @@ workers:
         - documents.processing
         - documents.deletion
         - documents.reindex
+        - portability
       resources: {}
     graph:
       enabled: true
@@ -725,13 +730,14 @@ docproc:
   # never receives the application Secret or ConfigMap.
   existingSecret: ""
   s3:
-    # Required when enabled, e.g. http://minio.storage.svc:9000.
+    # Required when enabled, e.g. http://seaweedfs-s3.storage.svc:8333.
     endpoint: ""
-    # Required when enabled: the documents bucket (MINIO_BUCKET).
+    # Required when enabled: the documents bucket (OBJECT_STORAGE_BUCKET).
     bucket: ""
     region: us-east-1
     pathStyle: true
-  # Extra non-secret DOCPROC_* settings (limits), e.g. DOCPROC_MAX_CONCURRENT_JOBS: "2".
+  # Extra non-secret DOCPROC_* settings (limits, DOCPROC_ISOLATE_PDFIUM: default "true"),
+  # e.g. DOCPROC_MAX_CONCURRENT_JOBS: "2".
   env: {}
   terminationGracePeriodSeconds: 30
   preStopSleepSeconds: 5
@@ -739,9 +745,10 @@ docproc:
     requests:
       cpu: 500m
       memory: 512Mi
+    # Two jobs at DOCPROC_WORKER_MEMORY_BYTES (1 GiB) plus the service.
     limits:
       cpu: "2"
-      memory: 2Gi
+      memory: 2560Mi
   podAnnotations: {}
   nodeSelector: {}
   tolerations: []

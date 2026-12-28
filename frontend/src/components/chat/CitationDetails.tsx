@@ -1,282 +1,204 @@
-import Link from "next/link";
 import { useTranslations } from "next-intl";
 
 import {
-  citationDisplayTitle,
+  citationCopyText,
   citationFreshnessLabel,
-  citationOrdinal,
   citationProviderLabel,
 } from "@/components/chat/chat-citations";
-import {
-  formatDate,
-  formatScorePercent,
-  getFileIcon,
-  getFileTypeColorClass,
-  getFileTypeLabel,
-} from "@/components/chat/chat-format";
-import {
-  renderChunkCitationExcerpt,
-  renderCitationExcerpt,
-} from "@/components/chat/citation-excerpts";
+import { formatDate } from "@/components/chat/chat-format";
 import type { CitationPanelController } from "@/components/chat/hooks/useCitationPanel";
-import { citationCopyText } from "@/components/chat/chat-citations";
+import { CitedPassage } from "@/components/citations/CitedPassage";
+import { Button, buttonClass } from "@/components/ui/Button";
 import type { ChatCitationResponse } from "@/lib/api/chat";
+import { getApiErrorMessage } from "@/lib/api/errors";
 import { copyToClipboard } from "@/lib/export-utils";
 
+/** One opened source: the file, the cited sentence marked in it, the way to the file. */
 export function CitationDetails({
   panel,
-  activePreviewCitation,
+  citation,
+  onOpenDetails,
 }: {
   panel: CitationPanelController;
-  activePreviewCitation: ChatCitationResponse;
+  citation: ChatCitationResponse;
+  /** Shows how the source was found; only for people who maintain Rudix. */
+  onOpenDetails?: () => void;
 }) {
   const tc = useTranslations("chat.page");
-  const tt = useTranslations("chat.trustPanel");
+  const tf = useTranslations("chat.citationPreview.freshness");
   const {
-    previewCitationSet,
-    setPreviewCitationSet,
-    previewCitationIndex,
-    activePreviewCitationChunkQuery,
-    activePreviewCitationChunk,
+    showPreviewCitation,
+    copiedCitationKey,
+    setCopiedCitationKey,
+    citationDownloadMutation,
+    activePreviewCitationKey,
     activePreviewCitationTitle,
-    activePreviewCitationDocumentHref,
-    activePreviewCitationScore,
-    activePreviewCitationScorePercent,
+    activePreviewCitationSourceHref,
+    isActivePreviewCitationSourceExternal,
     relatedPreviewCitations,
   } = panel;
 
+  // Both are set as long as a source is open.
+  const title = activePreviewCitationTitle!;
+  const sourceHref = activePreviewCitationSourceHref!;
+  const provider = citationProviderLabel(citation);
+  const freshness = citationFreshnessLabel(citation);
+  const place = citation.page_number
+    ? tc("citationPositionPage", { page: citation.page_number })
+    : (citation.source_section ?? null);
+  // The passage names its place itself, with the number of pages.
+  const facts = [provider, citation.chunk_id ? null : place].filter(Boolean);
+  const openLabel =
+    isActivePreviewCitationSourceExternal && provider
+      ? tc("citationOpenIn", { provider })
+      : tc("citationOpenSource");
+
+  function copyQuote() {
+    void copyToClipboard(citationCopyText(citation, title, place)).then(() => {
+      setCopiedCitationKey(activePreviewCitationKey);
+      window.setTimeout(() => setCopiedCitationKey(null), 1800);
+    });
+  }
+
   return (
-    <div className="space-y-6 p-6">
-      <section className="rounded-2xl border border-[#e4e1ee] bg-white p-4 shadow-sm">
-        <div className="flex items-start gap-3">
-          <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-[#f0ecf9] text-[#3525cd] shadow-inner">
-            <span
-              className="material-symbols-outlined text-[26px]"
-              aria-hidden="true"
-            >
-              {getFileIcon(activePreviewCitation.filename)}
-            </span>
-          </div>
-          <div className="min-w-0 flex-1">
-            <p className="text-[10px] font-black tracking-[0.18em] text-[#3525cd] uppercase">
-              {citationOrdinal(previewCitationIndex)}
-            </p>
-            <h3
-              className="mt-1 line-clamp-2 text-lg leading-tight font-black tracking-tight text-[#1b1b24]"
-              title={activePreviewCitationTitle ?? undefined}
-            >
-              {activePreviewCitationTitle}
-            </h3>
-            <div className="mt-3 flex flex-wrap items-center gap-2">
-              <span
-                className={`rounded-lg bg-[#f5f2ff] px-2 py-1 text-[10px] font-black tracking-wider uppercase ${getFileTypeColorClass(activePreviewCitation.filename)}`}
-              >
-                {citationProviderLabel(activePreviewCitation) ??
-                  getFileTypeLabel(activePreviewCitation.filename)}
-              </span>
-              {citationFreshnessLabel(activePreviewCitation) ? (
+    <>
+      <div className="rudix-chat-scrollbar flex-1 space-y-5 overflow-y-auto px-4 pb-6">
+        <header>
+          <h2
+            data-panel-title
+            tabIndex={-1}
+            className="text-app-ink text-base leading-snug font-semibold break-words outline-none"
+          >
+            <bdi>{title}</bdi>
+          </h2>
+          {facts.length > 0 || freshness?.key ? (
+            <p className="text-app-ink-muted mt-1 flex flex-wrap gap-x-3 text-sm">
+              {facts.map((fact) => (
+                <bdi key={fact}>{fact}</bdi>
+              ))}
+              {freshness?.key ? (
                 <span
                   className={
-                    citationFreshnessLabel(activePreviewCitation)?.className
+                    freshness.problem === "danger"
+                      ? "text-app-danger"
+                      : "text-app-warning"
                   }
                 >
-                  {citationFreshnessLabel(activePreviewCitation)?.label}
+                  {tf(freshness.key)}
                 </span>
               ) : null}
-            </div>
-          </div>
-          <Link
-            href={activePreviewCitationDocumentHref ?? "#"}
-            aria-label={`${tc("citationFullDocument")}: ${
-              activePreviewCitationTitle ?? tc("unknownDocument")
-            }`}
-            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-[#e4e1ee] bg-white text-[#777587] transition-colors hover:border-[#3525cd] hover:text-[#3525cd]"
-          >
-            <span
-              className="material-symbols-outlined text-[18px]"
-              aria-hidden="true"
-            >
-              open_in_new
-            </span>
-          </Link>
-        </div>
-        <div className="mt-5 grid w-full grid-cols-2 items-stretch gap-3">
-          <div className="h-full w-full rounded-2xl border border-[#e4e1ee] bg-[#faf9ff] px-3 pt-4 pb-3 shadow-[inset_0_1px_0_rgba(255,255,255,0.7)]">
-            <p className="text-[10px] font-black tracking-[0.18em] text-[#777587] uppercase">
-              {tc("citationPositionMetric")}
             </p>
-            <p className="mt-3 text-[15px] font-black tracking-tight text-[#1b1b24]">
-              {activePreviewCitation.page_number
-                ? tc("citationPositionPage", {
-                    page: activePreviewCitation.page_number,
-                  })
-                : activePreviewCitation.chunk_id
-                  ? tc("citationPositionChunk", {
-                      chunk: activePreviewCitation.chunk_id.slice(0, 8),
-                    })
-                  : "—"}
-            </p>
-          </div>
-          <div className="h-full w-full rounded-2xl border border-[#e4e1ee] bg-[#faf9ff] px-3 pt-4 pb-3 shadow-[inset_0_1px_0_rgba(255,255,255,0.7)]">
-            <p className="text-[10px] font-black tracking-[0.18em] text-[#777587] uppercase">
-              {tc("citationRelevanceMetric")}
-            </p>
-            <div className="mt-3 flex items-center gap-3">
-              <div className="h-2 min-w-0 flex-1 overflow-hidden rounded-full bg-[#e4e1ee]">
-                <div
-                  className="h-full rounded-full bg-[#3525cd]"
-                  style={{
-                    width: `${activePreviewCitationScorePercent ?? 0}%`,
-                  }}
-                />
-              </div>
-              <p className="shrink-0 text-[15px] font-black tracking-tight text-[#3525cd]">
-                {formatScorePercent(activePreviewCitationScore)}
-              </p>
-            </div>
-          </div>
-        </div>
-      </section>
+          ) : null}
+        </header>
 
-      <section>
-        <p className="mb-3 text-[10px] font-black tracking-[0.18em] text-[#464555] uppercase">
-          {tc("citationReferencedContext")}
-        </p>
-        <div className="rounded-2xl border border-[#e4e1ee] bg-white p-4 shadow-sm">
-          {activePreviewCitationChunkQuery.isLoading ? (
-            <p className="rounded-2xl border border-dashed border-[#d7d4e8] bg-[#faf9ff] p-4 text-sm text-[#6a6780]">
-              {tc("loadingChunkText")}
-            </p>
-          ) : (
-            (renderChunkCitationExcerpt(
-              activePreviewCitationChunk,
-              activePreviewCitation.text_snippet,
-              tt("excerpt.chunk"),
-            ) ??
-            renderCitationExcerpt(activePreviewCitation.text_snippet, {
-              label: tt("excerpt.cited"),
-            }))
-          )}
-          <div className="mt-4 flex flex-wrap gap-2">
-            {activePreviewCitation.page_number ? (
-              <span className="rounded-full bg-[#f0ecf9] px-3 py-1 font-mono text-[10px] font-bold text-[#464555]">
-                {tc("citationPositionPage", {
-                  page: activePreviewCitation.page_number,
-                })}
-              </span>
-            ) : null}
-            {activePreviewCitation.source_section ? (
-              <span className="rounded-full bg-[#f0ecf9] px-3 py-1 text-[10px] font-bold text-[#464555]">
-                {tc("citationSection", {
-                  section: activePreviewCitation.source_section,
-                })}
-              </span>
-            ) : null}
-            {activePreviewCitation.source_last_synced_at ? (
-              <span className="rounded-full bg-[#f0ecf9] px-3 py-1 text-[10px] font-bold text-[#464555]">
-                {tc("citationSynced", {
-                  date: formatDate(activePreviewCitation.source_last_synced_at),
-                })}
-              </span>
-            ) : null}
-          </div>
-        </div>
-      </section>
-
-      <section className="grid grid-cols-2 gap-3">
-        <Link
-          href={activePreviewCitationDocumentHref ?? "#"}
-          className="flex items-center justify-center gap-2 rounded-2xl bg-[#1b1b24] px-4 py-3 text-sm font-black text-white shadow-sm transition-colors hover:bg-[#3525cd]"
-        >
-          <span
-            className="material-symbols-outlined text-[18px]"
-            aria-hidden="true"
+        {citation.chunk_id ? (
+          <CitedPassage
+            documentId={citation.document_id}
+            chunkId={citation.chunk_id}
+            start={citation.start_offset}
+            end={citation.end_offset}
+            snippet={citation.text_snippet}
+            page={citation.page_number}
+          />
+        ) : citation.text_snippet ? (
+          <blockquote
+            dir="auto"
+            className="border-app-border text-app-ink border-s-2 ps-4 text-start text-sm leading-relaxed"
           >
-            article
-          </span>
-          {tc("citationFullDocument")}
-        </Link>
-        <button
-          type="button"
-          onClick={() => {
-            void copyToClipboard(
-              citationCopyText(
-                activePreviewCitation,
-                citationOrdinal(previewCitationIndex),
-                activePreviewCitationTitle ?? tc("unknownDocument"),
-              ),
-            );
-          }}
-          className="flex cursor-pointer items-center justify-center gap-2 rounded-2xl border border-[#e4e1ee] bg-white px-4 py-3 text-sm font-black text-[#464555] shadow-sm transition-colors hover:border-[#3525cd] hover:text-[#3525cd]"
-        >
-          <span
-            className="material-symbols-outlined text-[18px]"
-            aria-hidden="true"
-          >
-            ios_share
-          </span>
-          {tc("citationShare")}
-        </button>
-      </section>
+            {citation.text_snippet}
+          </blockquote>
+        ) : null}
 
-      <section>
-        <p className="mb-3 text-[10px] font-black tracking-[0.18em] text-[#464555] uppercase">
-          {tc("citationOtherFindings")}
-        </p>
+        {citation.source_last_synced_at ? (
+          <p className="text-app-ink-muted text-xs">
+            {tc("citationSynced", {
+              date: formatDate(citation.source_last_synced_at),
+            })}
+          </p>
+        ) : null}
+
         {relatedPreviewCitations.length > 0 ? (
-          <div className="space-y-2">
-            {relatedPreviewCitations.map(({ citation, index }) => {
-              const title = citationDisplayTitle(
-                citation,
-                tc("unknownDocument"),
-              );
-              return (
-                <button
-                  key={`related:${citation.document_id}:${citation.chunk_id}:${index}`}
-                  type="button"
-                  onClick={() => {
-                    setPreviewCitationSet({
-                      citations: previewCitationSet?.citations ?? [
-                        activePreviewCitation,
-                      ],
-                      initialIndex: index,
-                    });
-                  }}
-                  className="group w-full rounded-2xl border border-[#e4e1ee] bg-white p-3 text-left shadow-sm transition-colors hover:border-[#3525cd]"
-                >
-                  <div className="mb-1 flex items-center justify-between gap-3">
-                    <span className="text-[10px] font-black tracking-[0.18em] text-[#3525cd] uppercase">
-                      {citationOrdinal(index)}
+          <section>
+            <h3 className="text-app-ink-muted mb-1 text-sm font-medium">
+              {tc("citationOtherFindings")}
+            </h3>
+            <ul className="-mx-2">
+              {relatedPreviewCitations.map(({ citation: other, index }) => (
+                <li key={index}>
+                  <button
+                    type="button"
+                    onClick={() => showPreviewCitation(index)}
+                    className="app-focus hover:bg-app-subtle w-full rounded-lg p-2 text-start text-sm"
+                  >
+                    <span className="text-app-ink-muted text-xs">
+                      {tc("sourceNumber", { number: index + 1 })}
+                      {other.page_number
+                        ? ` · ${tc("citationPositionPage", { page: other.page_number })}`
+                        : null}
                     </span>
-                    {citation.page_number ? (
-                      <span className="rounded-full bg-[#f0ecf9] px-2 py-0.5 font-mono text-[9px] font-bold text-[#464555]">
-                        {tc("citationPositionPage", {
-                          page: citation.page_number,
-                        })}
+                    {other.text_snippet ? (
+                      <span
+                        dir="auto"
+                        className="text-app-ink line-clamp-2 text-start"
+                      >
+                        {other.text_snippet}
                       </span>
                     ) : null}
-                  </div>
-                  <p className="truncate text-sm font-black text-[#1b1b24]">
-                    {title}
-                  </p>
-                  {citation.text_snippet ? (
-                    <div className="mt-2">
-                      {renderCitationExcerpt(citation.text_snippet, {
-                        compact: true,
-                        label: tt("excerpt.cited"),
-                      })}
-                    </div>
-                  ) : null}
-                </button>
-              );
-            })}
-          </div>
-        ) : (
-          <p className="rounded-2xl border border-dashed border-[#d7d4e8] bg-white/70 p-4 text-sm text-[#6a6780]">
-            {tc("citationRelatedEmpty")}
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </section>
+        ) : null}
+
+        {onOpenDetails ? (
+          <button
+            type="button"
+            onClick={onOpenDetails}
+            className="app-focus text-app-ink-muted rounded text-xs hover:underline"
+          >
+            {tc("citationTechnicalDetails")}
+          </button>
+        ) : null}
+      </div>
+
+      <div className="border-app-border space-y-2 border-t p-4">
+        {citationDownloadMutation.isError ? (
+          <p role="alert" className="text-app-danger text-sm">
+            {getApiErrorMessage(citationDownloadMutation.error)}
           </p>
-        )}
-      </section>
-    </div>
+        ) : null}
+        <div className="flex flex-wrap gap-2">
+          {isActivePreviewCitationSourceExternal ? (
+            <a
+              href={sourceHref}
+              target="_blank"
+              rel="noopener noreferrer"
+              className={buttonClass("primary", "sm")}
+            >
+              {openLabel}
+            </a>
+          ) : (
+            <Button variant="primary" size="sm" href={sourceHref}>
+              {openLabel}
+            </Button>
+          )}
+          <Button size="sm" onClick={copyQuote}>
+            {copiedCitationKey === activePreviewCitationKey
+              ? tc("citationCopied")
+              : tc("citationCopyQuote")}
+          </Button>
+          <Button
+            size="sm"
+            disabled={citationDownloadMutation.isPending}
+            onClick={() => citationDownloadMutation.mutate(citation)}
+          >
+            {citationDownloadMutation.isPending
+              ? tc("citationDownloading")
+              : tc("citationDownload")}
+          </Button>
+        </div>
+      </div>
+    </>
   );
 }

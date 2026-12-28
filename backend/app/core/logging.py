@@ -25,6 +25,8 @@ _HANDLER_MARKER = "_rudix_structured_handler"
 _SENSITIVE_EXACT_KEYS = {
     "access_token",
     "api_token",
+    "passphrase",
+    "passphrase_confirm",
     "password",
     "private_key",
     "refresh_token",
@@ -47,6 +49,7 @@ _SENSITIVE_SUFFIXES = (
     "_api_token",
     "_client_secret",
     "_id_token",
+    "_passphrase",
     "_password",
     "_private_key",
     "_refresh_token",
@@ -190,6 +193,8 @@ def configure_logging(
             existing_handler.setLevel(resolved_level)
 
     install_query_credential_redaction()
+    # httpx logs every request URL at INFO; connector URLs name customer records.
+    logging.getLogger("httpx").setLevel(max(resolved_level, logging.WARNING))
 
     renderer: Any
     if resolved_format == LOG_FORMAT_JSON:

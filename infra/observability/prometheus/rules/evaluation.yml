@@ -1,0 +1,30 @@
+# Evaluation run alerts (1.8.0, R18-08). Series come from
+# backend/app/core/metrics_evaluation.py (workers of the evaluation pool, queue "evaluations",
+# and the pool that runs the recovery task).
+# Runbook: docs/12_EVALUATION_AND_MONITORING.md "Evaluation run alerts".
+groups:
+  - name: rudix-evaluation
+    rules:
+      - alert: RudixEvaluationRunsStuck
+        expr: sum(increase(rudix_evaluation_run_recoveries_total{action="failed"}[30m])) > 0 or sum(increase(rudix_evaluation_run_recoveries_total{action="requeued"}[30m])) > 3
+        for: 0m
+        labels:
+          severity: warning
+          service: evaluation
+        annotations:
+          summary: "Evaluation runs lost their worker"
+          description: "In the last 30 minutes the recovery task failed a stuck evaluation run or had to re-enqueue several. Check the evaluation workers for restarts or memory kills, and the runs with error code worker_lost."
+          runbook: "docs/12_EVALUATION_AND_MONITORING.md#evaluation-run-alerts"
+      - alert: RudixEvaluationItemErrorRateHigh
+        expr: >
+          sum(increase(rudix_evaluation_items_total{status="errored"}[30m]))
+          / sum(increase(rudix_evaluation_items_total{status=~"scored|errored"}[30m])) > 0.2
+          and sum(increase(rudix_evaluation_items_total{status=~"scored|errored"}[30m])) > 20
+        for: 5m
+        labels:
+          severity: warning
+          service: evaluation
+        annotations:
+          summary: "More than 20 percent of evaluation items fail"
+          description: "Items of evaluation runs error at a high rate. Read the error codes of the affected runs; provider limits and a missing provider configuration are the usual causes."
+          runbook: "docs/12_EVALUATION_AND_MONITORING.md#evaluation-run-alerts"

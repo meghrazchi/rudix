@@ -1,10 +1,12 @@
 import logging
+import os
 from time import perf_counter
 from typing import Any
 
 from celery import Celery  # type: ignore[import-untyped]
 from celery.schedules import crontab  # type: ignore[import-untyped]
 from celery.signals import (  # type: ignore[import-untyped]
+    celeryd_after_setup,
     task_failure,
     task_postrun,
     task_prerun,
@@ -39,6 +41,7 @@ INCLUDE: list[str] = [
     "app.workers.document_tasks",
     "app.workers.document_reaper_tasks",
     "app.workers.email_tasks",
+    "app.workers.account_email_tasks",
     "app.workers.evaluation_tasks",
     "app.workers.connector_sync_tasks",
     "app.workers.agent_tasks",
@@ -76,6 +79,15 @@ INCLUDE: list[str] = [
     "app.workers.chat_history_tasks",
     # 1.4.0 (R14-03): document relation sync after changes outside ingestion.
     "app.workers.graph_relation_tasks",
+    # 1.7.0 (R17-03): organization archive jobs and retention.
+    "app.workers.portability_tasks",
+    "app.workers.portability_import_tasks",
+    # 1.9.0 (AI Protect).
+    "app.workers.ai_security_tasks",
+    "app.workers.data_scan_tasks",
+    "app.workers.webhook_tasks",
+    # AU-03: automations.
+    "app.workers.automation_tasks",
 ]
 
 # Stage tasks of the staged ingestion chain (R06-01): extract..chunk on the processing
@@ -88,17 +100,23 @@ TASK_ROUTES: dict[str, dict[str, str]] = {
     "documents.delete": _route(settings.celery_queue_documents_deletion),
     "documents.reindex": _route(settings.celery_queue_documents_reindex),
     "evaluations.run": _route(settings.celery_queue_evaluations),
+    # 1.8.0 (R18-02): control task, no model calls.
+    "evaluations.runs.recover": _route(settings.celery_task_default_queue),
+    "evaluations.schedules.run_due": _route(settings.celery_task_default_queue),
+    "evaluations.judge.calibrate": _route(settings.celery_queue_evaluations),
     "connectors.sync.run": _route(settings.celery_queue_connector_sync),
     "connectors.sync.schedule_poll": _route(settings.celery_queue_connector_sync),
     "documents.graph_reindex": _route(settings.celery_queue_documents_reindex),
     "documents.backfill": _route(settings.celery_queue_documents_reindex),
     "safety_evals.run": _route(settings.celery_queue_evaluations),
     "agents.approvals.expire": _route(settings.celery_task_default_queue),
+    "agents.traces.purge": _route(settings.celery_task_default_queue),
     "usage.touch.flush": _route(settings.celery_task_default_queue),
     "documents.reap_stale": _route(settings.celery_task_default_queue),
     "maintenance.retention.purge": _route(settings.celery_task_default_queue),
     "maintenance.partitions.ensure": _route(settings.celery_task_default_queue),
     "app.workers.email_tasks.send_transactional_email": _route(settings.celery_queue_email),
+    "app.workers.account_email_tasks.send_account_email": _route(settings.celery_queue_email),
     # anchor: S2
     **{
         f"documents.ingest.{stage}": _route(settings.celery_queue_documents_processing)
@@ -149,6 +167,28 @@ TASK_ROUTES: dict[str, dict[str, str]] = {
     "billing.purge_webhook_events": _route(settings.celery_task_default_queue),
     # anchor: v100-D2
     "ops.status_page.probe": _route(settings.celery_task_default_queue),
+    # 1.7.0 (R17-03)
+    "portability.archives.purge_expired": _route(settings.celery_task_default_queue),
+    "portability.export.run": _route(settings.celery_queue_portability),
+    "portability.import.validate": _route(settings.celery_queue_portability),
+    "portability.import.apply": _route(settings.celery_queue_portability),
+    # 1.9.0 (AI Protect)
+    "ai_security.activity.dispatch": _route(settings.celery_task_default_queue),
+    "ai_security.activity.process": _route(settings.celery_task_default_queue),
+    "ai_security.activity.tag_topics": _route(settings.celery_task_default_queue),
+    "webhooks.deliver_event": _route(settings.celery_task_default_queue),
+    "ai_security.partitions.ensure": _route(settings.celery_task_default_queue),
+    "ai_security.retention.purge": _route(settings.celery_task_default_queue),
+    "ai_security.stats.mark_quiet": _route(settings.celery_task_default_queue),
+    "ai_security.stats.recount": _route(settings.celery_task_default_queue),
+    "ai_security.rescan.run": _route(settings.celery_task_default_queue),
+    "ai_security.document.rescan": _route(settings.celery_task_default_queue),
+    "ai_security.rescan.resume": _route(settings.celery_task_default_queue),
+    "ai_security.over_shared.refresh": _route(settings.celery_task_default_queue),
+    **{
+        f"automations.{task}": _route(settings.celery_queue_automations)
+        for task in ("poll", "run.execute", "wake", "deliver", "email", "maintain")
+    },
 }
 
 BEAT_SCHEDULE: dict[str, dict[str, Any]] = {
@@ -171,6 +211,10 @@ BEAT_SCHEDULE: dict[str, dict[str, Any]] = {
     "maintenance-retention-purge": {
         "task": "maintenance.retention.purge",
         "schedule": crontab(hour=3, minute=15),
+    },
+    "agents-traces-purge": {
+        "task": "agents.traces.purge",
+        "schedule": crontab(hour=3, minute=30),
     },
     "maintenance-partitions-ensure": {
         "task": "maintenance.partitions.ensure",
@@ -199,6 +243,16 @@ BEAT_SCHEDULE: dict[str, dict[str, Any]] = {
         "schedule": settings.agent_run_reap_interval_seconds,
     },
     # anchor: D1
+    # 1.8.0 (R18-02): re-enqueue or fail evaluation runs that lost their worker.
+    "evaluations-runs-recover": {
+        "task": "evaluations.runs.recover",
+        "schedule": settings.evaluation_stuck_run_check_interval_seconds,
+    },
+    # 1.8.0 (R18-11): start due evaluation schedules and report regressions.
+    "evaluations-schedules-run-due": {
+        "task": "evaluations.schedules.run_due",
+        "schedule": settings.evaluation_schedule_poll_interval_seconds,
+    },
     "connector-sync-reap": {
         "task": "connectors.sync.reap",
         "schedule": settings.connector_sync_reap_interval_seconds,
@@ -236,6 +290,45 @@ BEAT_SCHEDULE: dict[str, dict[str, Any]] = {
         "task": "billing.purge_webhook_events",
         "schedule": crontab(hour=3, minute=40),
     },
+    # 1.7.0 (R17-03): delete expired organization archives and uploads.
+    "portability-archives-purge-expired": {
+        "task": "portability.archives.purge_expired",
+        "schedule": settings.portability_retention_interval_seconds,
+    },
+    # 1.9.0 (R19-02): a no-op query while no organization has monitoring on.
+    "ai-security-activity-dispatch": {
+        "task": "ai_security.activity.dispatch",
+        "schedule": settings.ai_security_dispatch_interval_seconds,
+        "options": {"expires": settings.ai_security_dispatch_interval_seconds * 6},
+    },
+    "ai-security-rescan-resume": {
+        "task": "ai_security.rescan.resume",
+        "schedule": 300,
+        "options": {"expires": 300},
+    },
+    "ai-security-over-shared-refresh": {
+        "task": "ai_security.over_shared.refresh",
+        "schedule": settings.ai_security_over_shared_interval_seconds,
+        "options": {"expires": settings.ai_security_over_shared_interval_seconds},
+    },
+    "ai-security-partitions-ensure": {
+        "task": "ai_security.partitions.ensure",
+        "schedule": crontab(hour=2, minute=20),
+    },
+    "ai-security-retention-purge": {
+        "task": "ai_security.retention.purge",
+        "schedule": crontab(hour=2, minute=40),
+    },
+    # 1.9.0 (R19-08): tells quiet days from days on which nobody watched.
+    "ai-security-stats-mark-quiet": {
+        "task": "ai_security.stats.mark_quiet",
+        "schedule": crontab(minute=10),
+        "options": {"expires": 3600},
+    },
+    "ai-security-stats-recount": {
+        "task": "ai_security.stats.recount",
+        "schedule": crontab(hour=1, minute=20),
+    },
     # R14-06: re-queues documents whose relation sync failed; a no-op while the graph is off.
     "documents-graph-relations-repair": {
         "task": "documents.graph_relations_repair",
@@ -247,6 +340,16 @@ BEAT_SCHEDULE: dict[str, dict[str, Any]] = {
         "task": "ops.status_page.probe",
         "schedule": settings.status_page_probe_interval_seconds,
         "options": {"expires": settings.status_page_probe_interval_seconds},
+    },
+    # AU-03: a few indexed queries while nothing is due.
+    "automations-poll": {
+        "task": "automations.poll",
+        "schedule": settings.automation_poll_seconds,
+        "options": {"expires": settings.automation_poll_seconds},
+    },
+    "automations-maintain": {
+        "task": "automations.maintain",
+        "schedule": crontab(hour=3, minute=5),
     },
 }
 
@@ -305,6 +408,29 @@ def _check_worker_limits(*_: object, **__: object) -> None:
         check_consumer_timeout(settings)
     except ConsumerTimeoutConfigError as exc:
         raise SystemExit(str(exc)) from exc
+
+
+@celeryd_after_setup.connect
+def _publish_pool_size(sender: Any = None, instance: Any = None, **__: object) -> None:
+    """The page worker budget reserves memory for every process of this pool. Set in the
+    environment before the pool starts, because forked and spawned children inherit it."""
+    from app.workers.ingestion.page_workers.slots import POOL_SIZE_ENV
+
+    autoscale_max = getattr(instance, "max_concurrency", None) or 0
+    os.environ[POOL_SIZE_ENV] = str(max(int(instance.concurrency or 1), int(autoscale_max)))
+
+
+@worker_init.connect
+def _remove_stale_copies(*_: object, **__: object) -> None:
+    """Document copies of a killed worker; a failure must not keep the worker from starting."""
+    from app.workers.ingestion.temp_files import remove_stale_copies
+
+    try:
+        remove_stale_copies()
+    except Exception as exc:
+        logging.getLogger(__name__).warning(
+            "worker.stale_copy_cleanup_failed: %s", type(exc).__name__
+        )
 
 
 @worker_process_init.connect

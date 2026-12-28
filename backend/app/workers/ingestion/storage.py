@@ -2,26 +2,26 @@
 
 from __future__ import annotations
 
-import tempfile
 from collections.abc import Iterator
-from contextlib import contextmanager
+from contextlib import ExitStack, contextmanager
 from pathlib import Path
-from typing import Any
+from typing import IO, Any
 
 from botocore.exceptions import ClientError  # type: ignore[import-untyped]
 
-from app.clients import minio_client as minio_module
+from app.clients import object_storage_client as storage_client_module
 from app.core.config import settings
 from app.workers.base_task import PermanentTaskError, TransientTaskError
+from app.workers.ingestion.temp_files import temporary_copy
 
 
 def _open_object_body(*, bucket: str, object_key: str) -> Any:
-    minio = minio_module.get_minio_client()
-    if minio is None:
+    client = storage_client_module.get_object_storage_client()
+    if client is None:
         raise TransientTaskError("Object storage is unavailable")
 
     try:
-        response = minio.get_object(Bucket=bucket, Key=object_key)
+        response = client.get_object(Bucket=bucket, Key=object_key)
     except ClientError as exc:
         error_code = str(exc.response.get("Error", {}).get("Code", ""))
         if error_code in {"NoSuchKey", "404", "NotFound"}:
@@ -68,11 +68,11 @@ def _read_object_bytes(*, bucket: str, object_key: str) -> bytes:
 
 def _write_object_bytes(*, bucket: str, object_key: str, data: bytes, content_type: str) -> None:
     """Write one small object (the docproc text stages' staged input, R15-06)."""
-    minio = minio_module.get_minio_client()
-    if minio is None:
+    client = storage_client_module.get_object_storage_client()
+    if client is None:
         raise TransientTaskError("Object storage is unavailable")
     try:
-        minio.put_object(Bucket=bucket, Key=object_key, Body=data, ContentType=content_type)
+        client.put_object(Bucket=bucket, Key=object_key, Body=data, ContentType=content_type)
     except Exception as exc:
         raise TransientTaskError("Object storage write failed") from exc
 
@@ -85,24 +85,25 @@ def download_to_tempfile(bucket: str, key: str) -> Iterator[Path]:
     one ``INGEST_DOWNLOAD_CHUNK_BYTES`` read whatever the object size.
     """
     body = _open_object_body(bucket=bucket, object_key=key)
-    try:
-        handle = tempfile.NamedTemporaryFile(
-            prefix="rudix-ingest-", dir=settings.ingest_temp_dir, delete=False
-        )
-    except OSError as exc:
-        _close(body)
-        raise TransientTaskError("Ingestion temporary file could not be created") from exc
-    path = Path(handle.name)
-    try:
-        with handle:
-            for data in _iter_body(body):
-                try:
-                    handle.write(data)
-                except OSError as exc:
-                    raise TransientTaskError("Ingestion temporary file write failed") from exc
+    with ExitStack() as stack:
+        try:
+            path, handle = stack.enter_context(temporary_copy())
+        except OSError as exc:
+            _close(body)
+            raise TransientTaskError("Ingestion temporary file could not be created") from exc
+        for data in _iter_body(body):
+            _write(handle, data)
+        _write(handle, b"", flush=True)
         yield path
-    finally:
-        path.unlink(missing_ok=True)
+
+
+def _write(handle: IO[bytes], data: bytes, *, flush: bool = False) -> None:
+    try:
+        handle.write(data)
+        if flush:
+            handle.flush()
+    except OSError as exc:
+        raise TransientTaskError("Ingestion temporary file write failed") from exc
 
 
 def _object_key_prefix(object_key: str) -> str:
@@ -116,8 +117,8 @@ def _object_key_prefix(object_key: str) -> str:
 
 
 def _delete_objects_by_prefix(*, bucket: str, prefix: str) -> int:
-    minio = minio_module.get_minio_client()
-    if minio is None:
+    client = storage_client_module.get_object_storage_client()
+    if client is None:
         raise TransientTaskError("Object storage is unavailable")
 
     deleted_count = 0
@@ -127,7 +128,7 @@ def _delete_objects_by_prefix(*, bucket: str, prefix: str) -> int:
         if continuation_token:
             list_kwargs["ContinuationToken"] = continuation_token
         try:
-            response = minio.list_objects_v2(**list_kwargs)
+            response = client.list_objects_v2(**list_kwargs)
         except Exception as exc:
             raise TransientTaskError("Object storage listing failed") from exc
 
@@ -137,7 +138,7 @@ def _delete_objects_by_prefix(*, bucket: str, prefix: str) -> int:
             if not isinstance(key, str) or not key:
                 continue
             try:
-                minio.delete_object(Bucket=bucket, Key=key)
+                client.delete_object(Bucket=bucket, Key=key)
             except ClientError as exc:
                 error_code = str(exc.response.get("Error", {}).get("Code", ""))
                 if error_code in {"NoSuchKey", "404", "NotFound"}:

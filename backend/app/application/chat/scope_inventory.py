@@ -7,6 +7,7 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.application.chat.citation_access import filter_chunks_by_cite_access
+from app.application.chat.citation_places import readable_page
 from app.application.chat.pipeline.deps import default_deps
 from app.auth.models import AuthenticatedPrincipal
 from app.auth.policy_engine import Action
@@ -23,6 +24,7 @@ from app.domains.chat.services.retrieved_chunk import RetrievedChunk
 from app.domains.chat.services.source_scope_service import (
     ResolvedSourceScope,
 )
+from app.domains.documents.services.ai_restriction import visible_to_ai
 from app.models.document import Document, DocumentChunk
 from app.models.enums import DocumentStatus
 
@@ -210,6 +212,7 @@ async def _build_scope_inventory_result(
     statement = select(Document).where(
         Document.organization_id == organization_id,
         Document.status == DocumentStatus.indexed.value,
+        visible_to_ai(),
     )
     if document_ids is not None:
         if not document_ids:
@@ -310,14 +313,12 @@ async def _build_scope_inventory_result(
             document_id=str(document.document_id),
             chunk_id=str(listed_chunk.id),
             filename=document.filename,
-            page_number=listed_chunk.page_number,
+            page_number=readable_page(listed_chunk.page_number, document.file_type),
             score=1.0,
             similarity_score=1.0,
             original_rank=rank,
             final_rank=rank,
             text_snippet=_scope_inventory_snippet(listed_chunk.text),
-            start_offset=listed_chunk.source_start_offset,
-            end_offset=listed_chunk.source_end_offset,
         )
         citations.append(
             _with_provenance(

@@ -68,18 +68,19 @@ describe("ConnectorPermissionReviewPanel", () => {
   it("shows loading state initially", () => {
     mockApi.getPermissionReview.mockReturnValue(new Promise(() => {}));
     renderPanel();
-    expect(screen.getByText(/loading permission review/i)).toBeInTheDocument();
+    expect(screen.getByRole("status")).toBeInTheDocument();
+    expect(screen.queryByTestId("confirm-permission-review")).toBeNull();
   });
 
-  it("shows pending badge when review is not confirmed", async () => {
+  it("shows the pending state when review is not confirmed", async () => {
     mockApi.getPermissionReview.mockResolvedValue(makeReview());
     renderPanel();
     await waitFor(() =>
-      expect(screen.getByText(/pending review/i)).toBeInTheDocument(),
+      expect(screen.getByText(/not confirmed yet/i)).toBeInTheDocument(),
     );
   });
 
-  it("shows confirmed badge when review is confirmed", async () => {
+  it("shows the confirmed state when review is confirmed", async () => {
     mockApi.getPermissionReview.mockResolvedValue(
       makeReview({
         is_confirmed: true,
@@ -88,9 +89,9 @@ describe("ConnectorPermissionReviewPanel", () => {
     );
     renderPanel();
     await waitFor(() =>
-      expect(screen.getByText(/^confirmed$/i)).toBeInTheDocument(),
+      expect(screen.getByText(/^permissions confirmed/i)).toBeInTheDocument(),
     );
-    expect(screen.queryByText(/pending review/i)).not.toBeInTheDocument();
+    expect(screen.queryByText(/not confirmed yet/i)).not.toBeInTheDocument();
   });
 
   it("shows confirm button when not confirmed", async () => {
@@ -228,13 +229,13 @@ describe("ConnectorPermissionReviewPanel", () => {
     expect(screen.getByText(/folder-1, folder-2/i)).toBeInTheDocument();
   });
 
-  it("shows policy summary cards", async () => {
+  it("shows the policy summary", async () => {
     mockApi.getPermissionReview.mockResolvedValue(makeReview());
     renderPanel();
     await waitFor(() => {
-      expect(screen.getByText(/sync direction/i)).toBeInTheDocument();
+      expect(screen.getByText(/^direction$/i)).toBeInTheDocument();
       expect(screen.getByText(/retention/i)).toBeInTheDocument();
-      expect(screen.getByText(/access/i)).toBeInTheDocument();
+      expect(screen.getByText(/^access$/i)).toBeInTheDocument();
     });
   });
 
@@ -242,9 +243,7 @@ describe("ConnectorPermissionReviewPanel", () => {
     mockApi.getPermissionReview.mockRejectedValue(new Error("Network error"));
     renderPanel();
     await waitFor(() =>
-      expect(
-        screen.getByText(/unable to load permission review/i),
-      ).toBeInTheDocument(),
+      expect(screen.getByText(/network error/i)).toBeInTheDocument(),
     );
   });
 

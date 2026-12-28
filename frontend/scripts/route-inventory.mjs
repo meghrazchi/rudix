@@ -1,13 +1,21 @@
 #!/usr/bin/env node
 // Generates docs/roadmap/V1_6_0_UI_INVENTORY.md (R16-01): every route under
 // src/app with its navigation entry, role and permission gates, feature flags
-// and primary task. Everything is read from source text, nothing is executed.
+// and primary task. Page files are read as text; the navigation definition is
+// plain data and is imported (Node strips its types).
 //
 //   node scripts/route-inventory.mjs           write the document
 //   node scripts/route-inventory.mjs --check   fail when the document is stale
 import { existsSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+
+import { MOVED_ROUTES } from "../config/route-redirects.mjs";
+import {
+  ADMIN_GROUPS,
+  NAVIGATION,
+  findNavItem,
+} from "../src/lib/navigation/definition.ts";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const root = path.resolve(here, "..");
@@ -36,69 +44,6 @@ export function routeOfPage(relFile) {
   const area = segments[0] === "[locale]" ? "public" : "app";
   const kept = segments.filter((s) => !/^\(.*\)$/.test(s) && s !== "[locale]");
   return { url: `/${kept.join("/")}`.replace(/\/$/, "") || "/", area };
-}
-
-/**
- * Role constants and APP_ROUTES entries of src/lib/app-routes.ts.
- * @param {string} text
- */
-export function parseAppRoutes(text) {
-  const constants = {};
-  for (const m of text.matchAll(
-    /const (\w+_ROLES): AppRole\[\] = \[([^\]]*)\];/g,
-  )) {
-    constants[m[1]] = m[2];
-  }
-  const expand = (/** @type {string} */ list) => {
-    const roles = [];
-    for (const part of list.split(",").map((p) => p.trim())) {
-      if (!part) continue;
-      const spread = part.match(/^\.\.\.(\w+)$/);
-      if (spread) roles.push(...expand(constants[spread[1]] ?? ""));
-      else roles.push(part.replace(/"/g, ""));
-    }
-    return roles;
-  };
-  const start = text.indexOf("export const APP_ROUTES");
-  const body = start === -1 ? "" : text.slice(start);
-  const routes = [];
-  for (const block of body.split(/\n  \{\n/).slice(1)) {
-    const field = (/** @type {string} */ name) =>
-      block.match(new RegExp(`${name}:\\s*"([^"]*)"`))?.[1] ?? null;
-    const prefixes = block.match(/matchPrefixes:\s*\[([^\]]*)\]/)?.[1] ?? "";
-    const rolesRaw = block.match(/allowedRoles:\s*(\[[^\]]*\]|\w+)/)?.[1] ?? "";
-    const rolesList = rolesRaw.startsWith("[")
-      ? rolesRaw.slice(1, -1)
-      : `...${rolesRaw}`;
-    const description =
-      block.match(/description:\s*\n?\s*"([^"]*)"/)?.[1] ?? "";
-    routes.push({
-      key: field("key"),
-      href: field("href"),
-      label: field("label"),
-      description,
-      matchPrefixes: [...prefixes.matchAll(/"([^"]*)"/g)].map((p) => p[1]),
-      allowedRoles: expand(rolesList),
-      requiredPermission: field("requiredPermission"),
-      hideInNav: /hideInNav:\s*true/.test(block),
-    });
-  }
-  return routes;
-}
-
-/**
- * Section and card order of the admin landing page.
- * @param {string} text AdminLandingPage.tsx source
- */
-export function parseAdminLanding(text) {
-  const cards = [];
-  let section = null;
-  const token = /sectionKey="(\w+)"|cardKey="(\w+)"\s+href="([^"]+)"/g;
-  for (const m of text.matchAll(token)) {
-    if (m[1]) section = m[1];
-    else cards.push({ section, cardKey: m[2], href: m[3] });
-  }
-  return cards;
 }
 
 /**
@@ -157,15 +102,6 @@ export function pageComponent(pageText) {
   return null;
 }
 
-/** @param {string} url @param {ReturnType<typeof parseAppRoutes>} routes */
-function navMeta(url, routes) {
-  return (
-    routes.find((r) =>
-      r.matchPrefixes.some((p) => url === p || url.startsWith(`${p}/`)),
-    ) ?? null
-  );
-}
-
 const read = (/** @type {string} */ f) => readFileSync(f, "utf8");
 /**
  * A markdown table cell: backslashes are escaped before pipes, so a value ending in a
@@ -177,43 +113,36 @@ export function tableCell(v) {
   return s === "" ? "-" : s.replace(/\\/g, "\\\\").replace(/\|/g, "\\|");
 }
 
+/** @typedef {import("../src/lib/navigation/definition").NavItem} NavItem */
+
+/**
+ * Who may open a page, in words.
+ * @param {NavItem} item
+ */
+export function accessOf({ access }) {
+  if (access.anyAdminPage) return "anyone with an admin page";
+  return [
+    access.roles?.join(", ") ?? "by permission",
+    ...(access.permission ? [`and \`${access.permission}\``] : []),
+  ].join(" ");
+}
+
 /**
  * Where a signed-in user can click to reach a route.
  * @param {string} url
- * @param {ReturnType<typeof navMeta>} meta
- * @param {Map<string, { section: string | null, title: string }>} landing
+ * @param {NavItem | null} item
  */
-function reachedFrom(url, meta, landing) {
-  const via = [];
-  if (meta && !meta.hideInNav && meta.href === url) via.push("sidebar");
-  if (url === "/admin" || url === "/settings" || url === "/user/profile")
-    via.push("profile menu");
-  const card = landing.get(url);
-  if (card) via.push(`admin landing (${card.section})`);
-  return via.length ? via.join(", ") : "none (deep link only)";
+export function reachedFrom(url, item) {
+  if (!item || item.href !== url || item.hidden) return "a link in a page";
+  if (item.group === "account") return "profile menu";
+  return item.area === "admin" ? "admin sidebar" : "sidebar";
 }
 
 /** Builds the markdown document. */
 export function buildInventory() {
-  const routes = parseAppRoutes(read(path.join(root, "src/lib/app-routes.ts")));
-  const messages = JSON.parse(
+  const { nav } = JSON.parse(
     read(path.join(root, "src/i18n/messages/en.json")),
   );
-  const cardTitles = messages.adminLanding?.cards ?? {};
-  const sectionTitles = messages.adminLanding?.sections ?? {};
-  const landingCards = parseAdminLanding(
-    read(path.join(root, "src/components/admin/AdminLandingPage.tsx")),
-  );
-  const landing = new Map(
-    landingCards.map((c) => [
-      c.href,
-      {
-        section: sectionTitles[c.section] ?? c.section,
-        title: cardTitles[c.cardKey] ?? c.cardKey,
-      },
-    ]),
-  );
-
   const pages = pageFiles(appDir).map((file) => {
     const rel = path.relative(appDir, file).split(path.sep).join("/");
     const pageText = read(file);
@@ -227,11 +156,12 @@ export function buildInventory() {
       area,
       comp,
       gates,
-      meta: area === "app" ? navMeta(url, routes) : null,
+      item: area === "app" ? findNavItem(url) : null,
     };
   });
   const appPages = pages.filter((p) => p.area === "app");
   const publicPages = pages.filter((p) => p.area === "public");
+  const known = new Set(appPages.map((p) => p.url));
 
   const out = [];
   out.push(
@@ -239,25 +169,33 @@ export function buildInventory() {
     "",
     "<!-- Generated by frontend/scripts/route-inventory.mjs. Do not edit by hand. -->",
     "",
-    "Generated from source text (route files, `src/lib/app-routes.ts`, the admin landing",
-    "page and the English message file). Regenerate with `npm run inventory:routes` in",
-    "`frontend/`. In-page gates are read from the page component file only; gates in",
-    'child components are not followed, so treat an empty gate column as "none at page',
-    'level" and not as "open to everyone".',
+    "Generated from the route files, `src/lib/navigation/definition.ts`, the redirects in",
+    "`config/route-redirects.mjs` and the English messages. Regenerate with",
+    "`npm run inventory:routes` in `frontend/`. In-page gates are read from the page component",
+    "file only; gates in child components are not followed, so treat an empty gate column as",
+    '"none at page level" and not as "open to everyone".',
     "",
     `- App routes (signed-in): ${appPages.length}`,
     `- Public routes: ${publicPages.length}`,
-    `- App routes with no entry in \`APP_ROUTES\` (no route-level role guard): ${appPages.filter((p) => !p.meta).length}`,
-    `- App routes reachable only by typing the URL: ${appPages.filter((p) => reachedFrom(p.url, p.meta, landing) === "none (deep link only)").length}`,
+    `- App routes without a navigation entry (no route guard): ${appPages.filter((p) => !p.item).length}`,
+    `- Old addresses that redirect: ${MOVED_ROUTES.length}`,
     "",
-    "## 1. Navigation definition (`APP_ROUTES`)",
+    "## 1. Navigation definition",
     "",
-    "| Key | Href | Label | In sidebar | Roles | Permission | Primary task |",
-    "|---|---|---|---|---|---|---|",
+    "| Key | Area | Group | Href | Label | Listed | Who may open it | Purpose | Route exists |",
+    "|---|---|---|---|---|---|---|---|---|",
   );
-  for (const r of routes) {
+  for (const item of NAVIGATION) {
+    const text = nav.items[item.key];
+    const listed = item.hidden
+      ? "no"
+      : item.shownTo
+        ? `to ${item.shownTo.join(", ")}`
+        : item.flag
+          ? `with flag ${item.flag}`
+          : "yes";
     out.push(
-      `| ${r.key} | \`${r.href}\` | ${r.label} | ${r.hideInNav ? "no" : "yes"} | ${tableCell(r.allowedRoles)} | ${tableCell(r.requiredPermission)} | ${tableCell(r.description)} |`,
+      `| ${item.key} | ${item.area} | ${item.group} | \`${item.href}\` | ${tableCell(text?.label)} | ${listed} | ${tableCell(accessOf(item))} | ${tableCell(text?.description)} | ${known.has(item.href) ? "yes" : "no"} |`,
     );
   }
 
@@ -265,12 +203,12 @@ export function buildInventory() {
     "",
     "## 2. Signed-in routes",
     "",
-    "Roles come from the matching `APP_ROUTES` entry (first matching entry, as `findRouteMeta`;",
-    "route-level guard). Page gates are role helpers (`canView...`), permission strings and feature",
-    "flags found in the page component.",
+    "The entry is the most specific one of the definition that covers the route; its access is the",
+    "route guard. Page gates are role helpers (`canView...`), permission strings and feature flags",
+    "found in the page component.",
     "",
-    "| Route | Page component | Nav entry | Reached from | Route roles | Route permission | Page gates | Flags | Primary task |",
-    "|---|---|---|---|---|---|---|---|---|",
+    "| Route | Page component | Nav entry | Reached from | Who may open it | Page gates | Flags | Primary task |",
+    "|---|---|---|---|---|---|---|---|",
   );
   for (const p of appPages) {
     const g = p.gates;
@@ -280,35 +218,28 @@ export function buildInventory() {
       ...(g.forbiddenState ? ["ForbiddenState"] : []),
       ...(g.redirects ? ["redirects"] : []),
     ];
+    const own = p.item?.href === p.url ? nav.items[p.item.key] : null;
     const task =
-      landing.get(p.url)?.title ??
-      (p.meta && p.meta.href === p.url ? p.meta.description : null) ??
-      (p.comp ? humanize(p.comp.name) : "-");
+      own?.description ?? (p.comp ? humanize(p.comp.name) : undefined);
     out.push(
-      `| \`${p.url}\` | ${p.comp?.name ?? "-"} | ${p.meta ? `${p.meta.key}${p.meta.hideInNav ? " (hidden)" : ""}` : "none"} | ${reachedFrom(p.url, p.meta, landing)} | ${tableCell(p.meta?.allowedRoles)} | ${tableCell(p.meta?.requiredPermission)} | ${tableCell(gateList)} | ${tableCell(g.flags)} | ${tableCell(task)} |`,
+      `| \`${p.url}\` | ${p.comp?.name ?? "-"} | ${p.item?.key ?? "none"} | ${reachedFrom(p.url, p.item)} | ${p.item ? tableCell(accessOf(p.item)) : "-"} | ${tableCell(gateList)} | ${tableCell(g.flags)} | ${tableCell(task)} |`,
     );
   }
 
-  out.push(
-    "",
-    "## 3. Admin landing page",
-    "",
-    "| Section | Card | Route | Route exists |",
-    "|---|---|---|---|",
-  );
-  const known = new Set(appPages.map((p) => p.url));
-  for (const c of landingCards) {
+  out.push("", "## 3. Admin console groups", "");
+  for (const group of ADMIN_GROUPS) {
+    const entries = NAVIGATION.filter((i) => i.group === group && !i.hidden);
     out.push(
-      `| ${sectionTitles[c.section] ?? c.section} | ${cardTitles[c.cardKey] ?? c.cardKey} | \`${c.href}\` | ${known.has(c.href) ? "yes" : "NO"} |`,
+      `- ${nav.groups[group]}: ${entries.map((i) => `${nav.items[i.key].label} (\`${i.href}\`)`).join(", ")}`,
     );
   }
-  const linked = new Set(landingCards.map((c) => c.href));
-  const unlisted = appPages
-    .filter((p) => p.url.startsWith("/admin/") && !linked.has(p.url))
-    .map((p) => `\`${p.url}\``);
   out.push(
     "",
-    `Admin routes without a landing card: ${unlisted.join(", ") || "none"}.`,
+    "Old addresses, redirected for one release with their query string:",
+    "",
+    "| Old | New |",
+    "|---|---|",
+    ...MOVED_ROUTES.map(([from, to]) => `| \`${from}\` | \`${to}\` |`),
   );
 
   const byComponent = new Map();

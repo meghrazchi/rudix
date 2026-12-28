@@ -119,6 +119,12 @@ function renderDrawer(role: AppRole = "member") {
   );
 }
 
+/** Answers the question of the confirm dialog with "Remove". */
+async function confirmRemoval() {
+  const dialog = screen.getByRole("dialog", { name: /Remove/ });
+  await userEvent.click(within(dialog).getByRole("button", { name: "Remove" }));
+}
+
 beforeEach(() => {
   vi.clearAllMocks();
   mockApi.getCollection.mockResolvedValue(detail());
@@ -141,7 +147,7 @@ describe("CollectionDetailDrawer query states", () => {
     ).toBeInTheDocument();
     expect(screen.queryByRole("link")).not.toBeInTheDocument();
 
-    await userEvent.click(screen.getByRole("button", { name: "close" }));
+    await userEvent.click(screen.getByRole("button", { name: "Close" }));
     expect(onClose).toHaveBeenCalledTimes(1);
   });
 
@@ -158,17 +164,18 @@ describe("CollectionDetailDrawer query states", () => {
     expect(await screen.findByText("detail broke")).toBeInTheDocument();
 
     await userEvent.click(screen.getByRole("button", { name: "Retry" }));
-    expect(await screen.findByText("Collection Metadata")).toBeInTheDocument();
+    expect(await screen.findByText("Access Policy")).toBeInTheDocument();
   });
 
   it("passes the loaded collection to onEdit and links to chat", async () => {
     renderDrawer();
-    await screen.findByText("Collection Metadata");
+    await screen.findByText("Access Policy");
     await userEvent.click(screen.getByRole("button", { name: "Edit" }));
     expect(onEdit).toHaveBeenCalledWith(detail());
-    expect(
-      screen.getByRole("link", { name: /Open Chat for this Collection/ }),
-    ).toHaveAttribute("href", "/chat?collection_id=col-1");
+    expect(screen.getByRole("link", { name: "Ask in Chat" })).toHaveAttribute(
+      "href",
+      "/chat?collection_id=col-1",
+    );
   });
 });
 
@@ -176,31 +183,33 @@ describe("drawer overview", () => {
   it("shows a read-only policy card for a member", async () => {
     renderDrawer();
     expect(await screen.findByText("All the docs")).toBeInTheDocument();
-    expect(screen.getByText("80%")).toBeInTheDocument();
+    expect(screen.getByText("4 of 5 indexed")).toBeInTheDocument();
     expect(screen.getByText("owner@example.com")).toBeInTheDocument();
     expect(screen.getByText("Admin-only")).toBeInTheDocument();
-    expect(screen.getByText("admin_panel_settings")).toBeInTheDocument();
-    expect(screen.queryByText("Membership rules")).not.toBeInTheDocument();
+    expect(screen.queryByText("Rules")).not.toBeInTheDocument();
   });
 
   it.each<[number, number, string]>([
-    [4, 4, "100%"],
-    [4, 1, "25%"],
-    [0, 0, "0%"],
-  ])("computes %i/%i as %s", async (total, indexed, expected) => {
-    mockApi.getCollection.mockResolvedValue(
-      detail({
-        document_count: total,
-        indexed_count: indexed,
-        description: null,
-        owner_email: null,
-      }),
-    );
-    renderDrawer();
-    expect(await screen.findByText(expected)).toBeInTheDocument();
-    expect(screen.getByText("—")).toBeInTheDocument();
-    expect(screen.queryByText("All the docs")).not.toBeInTheDocument();
-  });
+    [4, 4, "4"],
+    [4, 1, "1 of 4 indexed"],
+    [0, 0, "0"],
+  ])(
+    "shows %i documents with %i indexed as %s",
+    async (total, indexed, expected) => {
+      mockApi.getCollection.mockResolvedValue(
+        detail({
+          document_count: total,
+          indexed_count: indexed,
+          description: null,
+          owner_email: null,
+        }),
+      );
+      renderDrawer();
+      expect(await screen.findByText(expected)).toBeInTheDocument();
+      expect(screen.getByText("-")).toBeInTheDocument();
+      expect(screen.queryByText("All the docs")).not.toBeInTheDocument();
+    },
+  );
 
   it("lists dynamic rules and reports a refresh", async () => {
     mockApi.getCollection.mockResolvedValue(
@@ -219,12 +228,12 @@ describe("drawer overview", () => {
     mockApi.refreshCollectionRules.mockResolvedValue({ matched_count: 1 });
     renderDrawer();
 
-    expect(await screen.findByText("pdf, txt")).toBeInTheDocument();
+    expect(await screen.findByText("PDF, TXT")).toBeInTheDocument();
     expect(screen.getByText("hr")).toBeInTheDocument();
-    expect(screen.getByText(/any condition/)).toBeInTheDocument();
-    expect(screen.getByText(/Last evaluated:/)).toHaveTextContent("just now");
+    expect(screen.getByText("Matches any of these")).toBeInTheDocument();
+    expect(screen.getByText(/Last checked/)).toBeInTheDocument();
     expect(
-      screen.getByText(/This dynamic collection has no matching documents/),
+      screen.getByText(/No document matches the rules yet/),
     ).toBeInTheDocument();
     // Dynamic membership cannot be edited by hand.
     expect(
@@ -233,7 +242,7 @@ describe("drawer overview", () => {
 
     await userEvent.click(screen.getByRole("button", { name: /Refresh now/ }));
     expect(
-      await screen.findByText("Rules refreshed — 1 document matched."),
+      await screen.findByText("Rules refreshed: 1 document matched."),
     ).toBeInTheDocument();
     expect(mockApi.refreshCollectionRules).toHaveBeenCalledWith("col-1");
   });
@@ -250,11 +259,11 @@ describe("drawer overview", () => {
     );
     mockApi.refreshCollectionRules.mockResolvedValue({ matched_count: 2 });
     renderDrawer();
-    expect(await screen.findByText(/all conditions/)).toBeInTheDocument();
+    expect(await screen.findByText("Matches all of these")).toBeInTheDocument();
 
     await userEvent.click(screen.getByRole("button", { name: /Refresh now/ }));
     expect(
-      await screen.findByText("Rules refreshed — 2 documents matched."),
+      await screen.findByText("Rules refreshed: 2 documents matched."),
     ).toBeInTheDocument();
   });
 
@@ -267,9 +276,7 @@ describe("drawer overview", () => {
       }),
     );
     renderDrawer();
-    expect(
-      await screen.findByText("No rules configured yet."),
-    ).toBeInTheDocument();
+    expect(await screen.findByText(/No rules/)).toBeInTheDocument();
 
     await userEvent.click(screen.getByRole("button", { name: /Refresh now/ }));
     expect(
@@ -283,7 +290,7 @@ describe("drawer overview", () => {
   it("hides edit and refresh controls from a viewer", async () => {
     mockApi.getCollection.mockResolvedValue(detail({ is_dynamic: true }));
     renderDrawer("viewer");
-    await screen.findByText("Membership rules");
+    await screen.findByText("Rules");
     expect(
       screen.queryByRole("button", { name: /Refresh now/ }),
     ).not.toBeInTheDocument();
@@ -302,14 +309,12 @@ describe("drawer documents", () => {
     );
   });
 
-  it("shows status and file-type icons per document", async () => {
+  it("shows the status of every document", async () => {
     renderDrawer();
-    expect(await screen.findByText("Ready")).toBeInTheDocument();
-    expect(screen.getByText("Indexing…")).toBeInTheDocument();
-    expect(screen.getByText("failed")).toBeInTheDocument();
-    expect(screen.getByText("picture_as_pdf")).toBeInTheDocument();
-    expect(screen.getByText("article")).toBeInTheDocument();
-    expect(screen.getByText("description")).toBeInTheDocument();
+    expect(await screen.findByText("a.pdf")).toBeInTheDocument();
+    expect(screen.getByText("Processing")).toBeInTheDocument();
+    expect(screen.getByText("Failed")).toBeInTheDocument();
+    expect(screen.getByText("Indexed")).toBeInTheDocument();
     expect(screen.getByText("3 total")).toBeInTheDocument();
     const link = screen.getByRole("link", { name: "a.pdf" });
     expect(link).toHaveAttribute("href", "/documents/a");
@@ -319,19 +324,24 @@ describe("drawer documents", () => {
   });
 
   it("removes a document only after confirmation", async () => {
-    const confirm = vi.spyOn(window, "confirm").mockReturnValue(false);
     renderDrawer();
-    await screen.findByText("Ready");
+    await screen.findByText("a.pdf");
     const remove = screen.getAllByRole("button", { name: "Remove" })[0]!;
 
     await userEvent.click(remove);
-    expect(confirm).toHaveBeenCalledWith(
-      'Remove "a.pdf" from this collection?',
-    );
+    expect(
+      screen.getByText('Remove "a.pdf" from this collection?'),
+    ).toBeInTheDocument();
+    // Escape closes the question only, not the drawer under it.
+    await userEvent.keyboard("{Escape}");
+    expect(
+      screen.queryByText('Remove "a.pdf" from this collection?'),
+    ).not.toBeInTheDocument();
+    expect(onClose).not.toHaveBeenCalled();
     expect(mockApi.removeDocumentFromCollection).not.toHaveBeenCalled();
 
-    confirm.mockReturnValue(true);
     await userEvent.click(remove);
+    await confirmRemoval();
     expect(
       await screen.findByText("Document removed from collection."),
     ).toBeInTheDocument();
@@ -342,21 +352,21 @@ describe("drawer documents", () => {
   });
 
   it("reports a removal failure", async () => {
-    vi.spyOn(window, "confirm").mockReturnValue(true);
     mockApi.removeDocumentFromCollection.mockRejectedValue(
       new Error("remove failed"),
     );
     renderDrawer();
-    await screen.findByText("Ready");
+    await screen.findByText("a.pdf");
     await userEvent.click(
       screen.getAllByRole("button", { name: "Remove" })[0]!,
     );
+    await confirmRemoval();
     expect(await screen.findByText("remove failed")).toBeInTheDocument();
   });
 
   it("hides manage and remove controls from a viewer", async () => {
     renderDrawer("viewer");
-    await screen.findByText("Ready");
+    await screen.findByText("a.pdf");
     expect(screen.queryByRole("button", { name: "Remove" })).toBeNull();
     expect(screen.queryByRole("button", { name: "Add documents" })).toBeNull();
   });
@@ -391,20 +401,20 @@ describe("drawer manage documents", () => {
 
   async function openPicker() {
     renderDrawer();
-    await screen.findByText("Ready");
+    await screen.findByText("a.pdf");
     await userEvent.click(
       screen.getByRole("button", { name: "Add documents" }),
     );
     const heading = screen.getByRole("heading", { name: "Manage documents" });
-    await screen.findByRole("button", { name: /b\.pdf/ });
+    await screen.findByRole("checkbox", { name: "b.pdf" });
     return heading;
   }
 
   it("adds and removes the changed documents", async () => {
     await openPicker();
     await screen.findByText("1 document selected");
-    await userEvent.click(screen.getByRole("button", { name: /a\.pdf/ }));
-    await userEvent.click(screen.getByRole("button", { name: /b\.pdf/ }));
+    await userEvent.click(screen.getByRole("checkbox", { name: "a.pdf" }));
+    await userEvent.click(screen.getByRole("checkbox", { name: "b.pdf" }));
     await userEvent.click(
       screen.getByRole("button", { name: "Update documents" }),
     );
@@ -426,17 +436,14 @@ describe("drawer manage documents", () => {
   it("keeps the picker open with the save error until cancelled", async () => {
     mockApi.addDocumentToCollection.mockRejectedValue(new Error("add failed"));
     const heading = await openPicker();
-    await userEvent.click(screen.getByRole("button", { name: /b\.pdf/ }));
+    await userEvent.click(screen.getByRole("checkbox", { name: "b.pdf" }));
     await userEvent.click(
       screen.getByRole("button", { name: "Update documents" }),
     );
     expect(await screen.findByText("add failed")).toBeInTheDocument();
     expect(heading).toBeInTheDocument();
 
-    const header = heading.parentElement!.parentElement!;
-    await userEvent.click(
-      within(header).getByRole("button", { name: "Cancel" }),
-    );
+    await userEvent.click(screen.getByRole("button", { name: "Cancel" }));
     await waitFor(() => expect(heading).not.toBeInTheDocument());
     expect(screen.queryByText("add failed")).not.toBeInTheDocument();
   });

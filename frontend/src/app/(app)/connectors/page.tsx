@@ -1,5 +1,5 @@
-import { ConnectorsPage } from "@/components/connectors/ConnectorsPage";
+import { ConnectedSourcesPage } from "@/components/connectors/ConnectedSourcesPage";
 
-export default function ConnectorsRoutePage() {
-  return <ConnectorsPage />;
+export default function Page() {
+  return <ConnectedSourcesPage />;
 }

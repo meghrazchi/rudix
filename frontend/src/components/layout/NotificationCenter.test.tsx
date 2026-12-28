@@ -231,7 +231,7 @@ describe("NotificationCenter", () => {
 
       await screen.findByText("Document processing failed");
       const badges = screen.getAllByText("Error");
-      expect(badges.some((b) => b.className.includes("rose"))).toBe(true);
+      expect(badges.some((b) => b.className.includes("danger"))).toBe(true);
     });
 
     it("does not render when isOpen is false", () => {

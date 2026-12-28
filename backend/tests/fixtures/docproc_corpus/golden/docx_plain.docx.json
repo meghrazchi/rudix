@@ -137,6 +137,22 @@
     ],
     "total_tokens": 73
    },
+   "structured": {
+    "chunk_count": 1,
+    "chunks": [
+     {
+      "chars": 386,
+      "chunk_hash": "f27d22d05fc981c8a45eafcd8ff0cbace4eb9d44b1704824a599d8f8957b4164",
+      "chunk_index": 0,
+      "chunk_level": 0,
+      "page_number": 3,
+      "parent_chunk_index": null,
+      "section_path": "Warehouse operations handbook",
+      "token_count": 74
+     }
+    ],
+    "total_tokens": 74
+   },
    "token_fixed": {
     "chunk_count": 1,
     "chunks": [

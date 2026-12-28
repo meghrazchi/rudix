@@ -15,7 +15,7 @@ from typing import Any
 import fitz  # type: ignore[import-untyped]
 import pytest
 
-from app.clients import minio_client as minio_module
+from app.clients import object_storage_client as storage_client_module
 from app.core.config import settings
 from app.domains.documents.extraction.extraction_service import (
     ResultExtractionStream,
@@ -31,7 +31,7 @@ from app.domains.documents.services.text_extraction import (
     iter_txt_sections,
 )
 from app.workers.base_task import PermanentTaskError, TransientTaskError
-from app.workers.ingestion import storage
+from app.workers.ingestion import storage, temp_files
 
 _MIB = 1024 * 1024
 _LINE = b"Travel reimbursement rules apply to every approved business trip.\n"
@@ -61,7 +61,7 @@ class _GeneratedBody:
         self.closed = True
 
 
-class _Minio:
+class _ObjectStorage:
     def __init__(self, body: Any) -> None:
         self.body = body
 
@@ -78,7 +78,9 @@ def temp_dir(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
 
 
 def _use_body(monkeypatch: pytest.MonkeyPatch, body: Any) -> None:
-    monkeypatch.setattr(minio_module, "get_minio_client", lambda: _Minio(body))
+    monkeypatch.setattr(
+        storage_client_module, "get_object_storage_client", lambda: _ObjectStorage(body)
+    )
 
 
 def test_download_streams_in_sized_reads_and_removes_the_file(
@@ -129,7 +131,7 @@ def test_download_reports_storage_errors(monkeypatch: pytest.MonkeyPatch, temp_d
         def get_object(self, **_: Any) -> Any:
             raise ClientError({"Error": {"Code": "NoSuchKey"}}, "GetObject")
 
-    monkeypatch.setattr(minio_module, "get_minio_client", lambda: _Missing())
+    monkeypatch.setattr(storage_client_module, "get_object_storage_client", lambda: _Missing())
     with pytest.raises(PermanentTaskError), storage.download_to_tempfile("b", "k"):
         pass
 
@@ -150,17 +152,17 @@ def test_download_reports_write_errors(monkeypatch: pytest.MonkeyPatch, temp_dir
         def __init__(self) -> None:
             Path(self.name).write_bytes(b"")
 
+        def fileno(self) -> int:
+            raise OSError("no locks here")
+
         def write(self, _: bytes) -> int:
             raise OSError("no space left on device")
 
-        def __enter__(self) -> _FullDisk:
-            return self
-
-        def __exit__(self, *_: object) -> None:
-            return None
+        def close(self) -> None:
+            raise OSError("no space left on device")
 
     _use_body(monkeypatch, _GeneratedBody(10))
-    monkeypatch.setattr(storage.tempfile, "NamedTemporaryFile", lambda **_: _FullDisk())
+    monkeypatch.setattr(temp_files.tempfile, "NamedTemporaryFile", lambda **_: _FullDisk())
     with pytest.raises(TransientTaskError), storage.download_to_tempfile("b", "k"):
         pass
     assert list(temp_dir.iterdir()) == []

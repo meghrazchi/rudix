@@ -120,8 +120,6 @@ export const queryKeys = {
   teamMemberPolicyPicker: ["team", "members", "policy-picker"] as const,
   teamMemberPicker: (scope: string, search: string) =>
     ["team", "members", scope, { search }] as const,
-  citationChunk: (documentId: string, chunkId: string) =>
-    ["citation-chunk", documentId, chunkId] as const,
   collections: {
     all: ["collections"] as const,
     list: (params?: Record<string, unknown>) =>
@@ -143,6 +141,12 @@ export const queryKeys = {
       ["documents", "status", documentId] as const,
     chunks: (documentId: string, params?: Record<string, unknown>) =>
       ["documents", "chunks", documentId, params ?? {}] as const,
+    passage: (
+      documentId: string,
+      chunkId: string,
+      start?: number | null,
+      end?: number | null,
+    ) => ["documents", "passage", documentId, chunkId, start, end] as const,
     versions: (documentId: string) =>
       ["documents", "versions", documentId] as const,
     // R14-09: related documents and their small relation graph.
@@ -194,6 +198,27 @@ export const queryKeys = {
       ["evaluations", "language-breakdown", evaluationRunId] as const,
     languageCoverage: (evaluationSetId: string) =>
       ["evaluations", "language-coverage", evaluationSetId] as const,
+    referenceRun: (evaluationSetId: string) =>
+      ["evaluations", "reference-run", evaluationSetId] as const,
+    schedules: (params?: Record<string, unknown>) =>
+      ["evaluations", "schedules", params ?? {}] as const,
+    calibration: (part: "status" | "examples") =>
+      ["evaluations", "calibration", part] as const,
+    passMarks: (part: "list" | "runs") =>
+      ["evaluations", "pass-marks", part] as const,
+    abTests: (params: Record<string, unknown>) =>
+      ["evaluations", "ab-tests", params] as const,
+  },
+  automations: {
+    all: ["automations"] as const,
+    gallery: ["automations", "gallery"] as const,
+    list: ["automations", "list"] as const,
+    results: (params?: Record<string, unknown>) =>
+      params
+        ? (["automations", "results", params] as const)
+        : (["automations", "results"] as const),
+    result: (resultId: string) => ["automations", "result", resultId] as const,
+    run: (runId: string) => ["automations", "run", runId] as const,
   },
   graph: {
     all: ["graph"] as const,
@@ -261,6 +286,8 @@ export const queryKeys = {
     chatToolsAvailability: ["admin", "chat-tools", "availability"] as const,
     orgMemoryWorkflows: (params?: Record<string, unknown>) =>
       ["admin", "memory", "workflows", params ?? {}] as const,
+    automations: (part: "settings" | "list") =>
+      ["admin", "automations", part] as const,
     failedJobs: (params?: Record<string, unknown>) =>
       ["admin", "failed-jobs", params ?? {}] as const,
     failedJobDetail: (jobId: string) =>
@@ -416,6 +443,13 @@ export const queryKeys = {
   connectorConnections: ["connectors", "connections"] as const,
   connectorConnection: (connectionId: string) =>
     ["connectors", "connections", connectionId] as const,
+  connectorSetup: (connectionId: string) =>
+    ["connectors", connectionId, "setup"] as const,
+  connectorSources: (connectionId: string, query: string) =>
+    ["connectors", connectionId, "sources", query] as const,
+  accountLinks: ["connectors", "account-links"] as const,
+  connectorSourceAccess: (connectionId: string) =>
+    ["connectors", connectionId, "source-access"] as const,
   connectorPermissionReview: (connectionId: string) =>
     ["connectors", "permission-review", connectionId] as const,
   connectorSyncJobs: (connectionId: string) =>
@@ -528,6 +562,9 @@ export const queryKeys = {
       ] as const,
   },
   // v090-C1
+  // Only the key that live updates need; the others are in `protect-keys.ts`, because this
+  // file is part of every page.
+  protect: { issueLists: ["protect", "issues"] as const },
   adminBots: {
     all: ["admin", "bots"] as const,
     installations: ["admin", "bots", "installations"] as const,

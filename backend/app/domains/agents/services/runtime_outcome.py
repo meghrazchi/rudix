@@ -13,6 +13,7 @@ from uuid import UUID
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.application.ai_security.activity_sources import emit_agent_answer
 from app.auth.models import AuthenticatedPrincipal
 from app.core.config import settings
 from app.core.logging import log_agent_event
@@ -73,6 +74,7 @@ def build_outcome(*, context: _RuntimeContext) -> AgentRuntimeOutcome:
         if isinstance(output.get("confidence"), dict)
         else {},
         not_found=bool(output.get("not_found", False)),
+        sentence_sources=output.get("sentence_sources"),
         mode=context.mode,
         budget_reached=context.budget_reached,
     )
@@ -122,6 +124,14 @@ async def complete_run(
             "provider_key": run_provider_key,
             "provider_type": run_provider_type,
         },
+    )
+    await emit_agent_answer(
+        session,
+        organization_id=organization_id,
+        principal=principal,
+        run_id=run_id,
+        output=context.latest_output,
+        citations=outcome.citations,
     )
     confidence = outcome.confidence if isinstance(outcome.confidence, dict) else None
     log_agent_event(

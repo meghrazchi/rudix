@@ -1,5 +1,7 @@
 import { useTranslations } from "next-intl";
 
+import { buttonClass } from "@/components/ui/Button";
+
 type RetryActionProps = {
   onRetry?: (() => void) | null;
   label?: string;
@@ -23,10 +25,7 @@ export function RetryAction({
       type="button"
       onClick={onRetry}
       disabled={disabled}
-      className={
-        className ??
-        "rounded border border-[#cbc5e6] bg-white px-3 py-1 text-xs font-semibold text-[#3e376f] hover:bg-[#f5f3ff] disabled:cursor-not-allowed disabled:opacity-60"
-      }
+      className={className ?? buttonClass("secondary", "sm")}
     >
       {label ?? t("retry")}
     </button>

@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 import os
+import smtplib
+import ssl
 from types import SimpleNamespace
 from typing import Any, ClassVar
 
@@ -17,10 +19,10 @@ os.environ.setdefault(
 )
 os.environ.setdefault("QDRANT_URL", "http://localhost:6333")
 os.environ.setdefault("QDRANT_COLLECTION", "documents")
-os.environ.setdefault("MINIO_ENDPOINT", "http://localhost:9000")
-os.environ.setdefault("MINIO_ACCESS_KEY", "minioadmin")
-os.environ.setdefault("MINIO_SECRET_KEY", "minioadmin")
-os.environ.setdefault("MINIO_BUCKET", "documents")
+os.environ.setdefault("OBJECT_STORAGE_ENDPOINT", "http://localhost:9000")
+os.environ.setdefault("OBJECT_STORAGE_ACCESS_KEY", "storageadmin")
+os.environ.setdefault("OBJECT_STORAGE_SECRET_KEY", "storageadmin")
+os.environ.setdefault("OBJECT_STORAGE_BUCKET", "documents")
 os.environ.setdefault("RABBITMQ_URL", "amqp://admin:admin123@localhost:5672//")
 os.environ.setdefault("REDIS_URL", "redis://localhost:6379/0")
 os.environ.setdefault("OPENAI_API_KEY", "sk-test")
@@ -255,7 +257,10 @@ class _SMTP:
     instances: ClassVar[list[_SMTP]] = []
     fail = False
 
-    def __init__(self, host: str, port: int, timeout: float) -> None:
+    def __init__(
+        self, host: str, port: int, timeout: float, context: ssl.SSLContext | None = None
+    ) -> None:
+        self.context = context
         self.calls: list[str] = []
         self.sent: Any = None
         _SMTP.instances.append(self)
@@ -266,7 +271,8 @@ class _SMTP:
     def __exit__(self, *a: object) -> None:
         return None
 
-    def starttls(self) -> None:
+    def starttls(self, *, context: ssl.SSLContext) -> None:
+        self.context = context
         self.calls.append("starttls")
 
     def login(self, u: str, p: str) -> None:
@@ -279,10 +285,47 @@ class _SMTP:
         self.sent = body
 
 
+def _verifies(context: ssl.SSLContext | None) -> bool:
+    return (
+        context is not None and context.check_hostname and context.verify_mode == ssl.CERT_REQUIRED
+    )
+
+
+@pytest.mark.anyio
+async def test_smtp_trusts_a_private_ca_in_addition(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Any
+) -> None:
+    import certifi
+
+    pem = open(certifi.where()).read()
+    end = "-----END CERTIFICATE-----"
+    ca_file = tmp_path / "ca.pem"
+    ca_file.write_text(pem[pem.index("-----BEGIN CERTIFICATE-----") : pem.index(end)] + end + "\n")
+    loaded: list[str] = []
+    load = ssl.SSLContext.load_verify_locations
+
+    def record(self: ssl.SSLContext, cafile: Any = None, *args: Any, **kwargs: Any) -> None:
+        loaded.append(str(cafile))
+        load(self, cafile, *args, **kwargs)
+
+    monkeypatch.setattr(ssl.SSLContext, "load_verify_locations", record)
+    monkeypatch.setattr(smtplib, "SMTP", _SMTP)
+    monkeypatch.setattr(settings, "email_provider", "smtp")
+    monkeypatch.setattr(settings, "smtp_tls_ca_file", str(ca_file))
+    provider = email_factory.build_email_provider()
+    assert (await provider.send(_msg())).success
+    assert str(ca_file) in loaded
+    assert _verifies(_SMTP.instances[-1].context)
+
+    # Without a readable file nothing is sent.
+    monkeypatch.setattr(settings, "smtp_tls_ca_file", str(tmp_path / "missing.pem"))
+    refused = await email_factory.build_email_provider().send(_msg())
+    assert not refused.success and refused.retryable
+    assert _SMTP.instances[-1].calls == []
+
+
 @pytest.mark.anyio
 async def test_smtp_provider(monkeypatch: pytest.MonkeyPatch) -> None:
-    import smtplib
-
     monkeypatch.setattr(smtplib, "SMTP", _SMTP)
     monkeypatch.setattr(smtplib, "SMTP_SSL", _SMTP)
     _SMTP.instances.clear()
@@ -293,10 +336,17 @@ async def test_smtp_provider(monkeypatch: pytest.MonkeyPatch) -> None:
     inst = _SMTP.instances[-1]
     assert inst.calls == ["starttls", "login:u", "sendmail"]
     assert "Reply-To: r@example.com" in inst.sent
+    assert _verifies(inst.context)
 
-    ssl = SMTPEmailProvider("h", 465, None, None, True, 5.0)
-    await ssl.send(_msg())
+    implicit_tls = SMTPEmailProvider("h", 465, None, None, True, 5.0)
+    await implicit_tls.send(_msg())
     assert _SMTP.instances[-1].calls == ["sendmail"]
+    assert _verifies(_SMTP.instances[-1].context)
+
+    plain = SMTPEmailProvider("h", 25, None, None, False, 5.0)
+    await plain.send(_msg())
+    assert _SMTP.instances[-1].calls == ["sendmail"]
+    assert _SMTP.instances[-1].context is None
 
     _SMTP.fail = True
     try:
@@ -347,3 +397,65 @@ def test_email_factory_branches(monkeypatch: pytest.MonkeyPatch, tmp_path: Any) 
         email_factory.build_email_provider()
     monkeypatch.setattr(settings, "postmark_server_token", SecretStr("t"))
     assert isinstance(email_factory.build_email_provider(), PostmarkEmailProvider)
+
+
+@pytest.mark.anyio
+async def test_providers_tell_a_refusal_from_a_failure(
+    monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
+) -> None:
+    provider = ResendEmailProvider("key")
+    for status_code, retryable in ((422, False), (429, True), (503, True)):
+        answer = httpx.Response(status_code, text="no mailbox to@example.com")
+        fake = _patch_httpx(monkeypatch, "resend", answer)
+        result = await provider.send(_msg(idempotency_key="m-1"))
+        assert result.retryable is retryable
+        assert result.error_detail == f"HTTP {status_code}: no mailbox [recipient]"
+        assert fake.posts[0]["headers"]["Idempotency-Key"] == "m-1"
+    assert "to@example.com" not in caplog.text
+
+
+@pytest.mark.parametrize(
+    ("error", "retryable"),
+    [
+        (smtplib.SMTPRecipientsRefused({"to@example.com": (550, b"unknown")}), False),
+        (smtplib.SMTPRecipientsRefused({"to@example.com": (450, b"busy")}), True),
+        (smtplib.SMTPAuthenticationError(535, b"wrong password"), True),
+        (smtplib.SMTPDataError(554, b"refused"), False),
+        (smtplib.SMTPDataError(451, b"later"), True),
+        (TimeoutError("slow"), True),
+    ],
+)
+@pytest.mark.anyio
+async def test_smtp_retries_only_what_can_change(
+    monkeypatch: pytest.MonkeyPatch, error: Exception, retryable: bool
+) -> None:
+    class Refusing(_SMTP):
+        def sendmail(self, frm: str, to: list[str], body: str) -> None:
+            assert "Message-ID: <m-1@rudix>" in body
+            raise error
+
+    monkeypatch.setattr(smtplib, "SMTP", Refusing)
+    result = await SMTPEmailProvider("h", 25, None, None, False, 5.0).send(
+        _msg(idempotency_key="m-1")
+    )
+    assert result.success is False and result.retryable is retryable
+    assert "to@example.com" not in str(result.error_detail)
+
+
+def test_headers_stay_on_one_line() -> None:
+    message = _msg(subject="Hi\r\nBcc: x@evil.test", from_name="A\nB", reply_to="r@example.com\n")
+    assert (message.subject, message.from_name) == ("Hi Bcc: x@evil.test", "A B")
+    assert message.reply_to == "r@example.com"
+
+
+def test_email_metric_counts_by_type_and_status(monkeypatch: pytest.MonkeyPatch) -> None:
+    from app.core.metrics_email import EMAIL_MESSAGES_TOTAL, record_email_message
+
+    counter = EMAIL_MESSAGES_TOTAL.labels(event_type="role_changed", status="sent")
+    before = counter._value.get()
+    monkeypatch.setattr(settings, "metrics_enabled", False)
+    record_email_message("role_changed", "sent")
+    assert counter._value.get() == before
+    monkeypatch.setattr(settings, "metrics_enabled", True)
+    record_email_message("role_changed", "sent")
+    assert counter._value.get() == before + 1

@@ -1,4 +1,4 @@
-# v1.0.0 — Detailed Implementation Plan
+# v1.0.0 - Detailed Implementation Plan
 
 ## Metadata
 

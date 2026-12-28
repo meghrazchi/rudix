@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "Rudix Public API",
-    "version": "1.0.0",
+    "version": "1.10.0-rc.1",
     "description": "Upload documents, organise them in collections, and ask grounded questions with citations.\nThe full guide, quickstart, and deprecation policy are in\n`docs/29_PUBLIC_API_AND_DEPRECATION_POLICY.md`.\n\n## Authentication\n\nSend `Authorization: Bearer <token>` with either an **API key** (`rudix_...`, created under\nAdmin -> API keys, limited to its scopes) or a\n**service-account token** (`svc_...`). Both are bound to one organisation, so no\norganisation header is needed. Keys are shown once; store them as secrets.\n\nScopes: `documents:read` (list and read documents), `documents:write` (also upload and\ndelete), `collections:read` (list and read collections and their documents),\n`collections:write` (also create, update, delete, and change membership), `chat:write`\n(ask questions, list chat sessions and messages).\n\nAn API key acts for the member who created it. Service-account tokens can read documents,\ntheir status, and collections; upload, delete, collection changes, and chat need an API key\n(`403 CREDENTIAL_NOT_LINKED_TO_USER`).\n\nSearch: `search` is the search parameter of every list that has one; `filename_query` and\n`name_query` are deprecated aliases (they send `Deprecation` and `Link` headers).\n\n## Pagination\n\nList endpoints take `limit` and either `offset` or `cursor`. A response with `next_cursor`\nhas more items; pass it back as `cursor`. With a cursor, `total` may be `null` unless\n`include_total=true`.\n\n## Errors\n\nEvery error has the same body: `{\"error\": {\"code\", \"message\", \"request_id\", \"details\"},\n\"detail\"}`. `code` is stable and machine-readable (see docs/29 for the list); `request_id`\nis also returned in the `X-Request-ID` header. `detail` is a legacy alias.\n\n## Rate limits\n\nA limited request answers `429` with `Retry-After` (seconds), `X-RateLimit-Limit`,\n`X-RateLimit-Remaining`, `X-RateLimit-Reset` (Unix seconds), and sometimes\n`X-RateLimit-Scope`. Retry after the indicated delay.\n\n## Versioning\n\n`/api/v1` changes only additively. Deprecated operations are marked `deprecated` and send\n`Deprecation`, `Sunset`, and `Link` headers at least 90 days before removal.\n"
   },
   "servers": [
@@ -2581,6 +2581,17 @@
             "title": "Retrieval Candidate Count",
             "default": 0
           },
+          "retrieved_document_count": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Retrieved Document Count"
+          },
           "retrieval_count": {
             "type": "integer",
             "title": "Retrieval Count"
@@ -3495,6 +3506,20 @@
             "type": "array",
             "title": "Citations"
           },
+          "sentence_sources": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/SentenceSourceResponse"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sentence Sources"
+          },
           "citation_validation_failed": {
             "type": "boolean",
             "title": "Citation Validation Failed",
@@ -3530,6 +3555,21 @@
               }
             ],
             "title": "Conflict Summary"
+          },
+          "conflict_summary_code": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "sources_disagree",
+                  "sources_partly_disagree"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Conflict Summary Code"
           },
           "conflicting_document_ids": {
             "items": {
@@ -3567,6 +3607,18 @@
               }
             ],
             "title": "Source Freshness Warning Reason"
+          },
+          "source_freshness_warning_code": {
+            "anyOf": [
+              {
+                "type": "string",
+                "const": "sources_not_current"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source Freshness Warning Code"
           },
           "policy_applied": {
             "type": "boolean",
@@ -3846,6 +3898,35 @@
             },
             "type": "array",
             "title": "Citations"
+          },
+          "sentence_sources": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/SentenceSourceResponse"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sentence Sources"
+          },
+          "not_found": {
+            "type": "boolean",
+            "title": "Not Found",
+            "default": false
+          },
+          "citation_validation_failed": {
+            "type": "boolean",
+            "title": "Citation Validation Failed",
+            "default": false
+          },
+          "verification_failed": {
+            "type": "boolean",
+            "title": "Verification Failed",
+            "default": false
           },
           "created_at": {
             "type": "string",
@@ -5238,6 +5319,21 @@
               }
             ],
             "title": "Conflict Summary"
+          },
+          "conflict_summary_code": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "sources_disagree",
+                  "sources_partly_disagree"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Conflict Summary Code"
           }
         },
         "type": "object",
@@ -7145,11 +7241,67 @@
             },
             "type": "array",
             "title": "Warning Reasons"
+          },
+          "warning_items": {
+            "items": {
+              "$ref": "#/components/schemas/EvidenceWarningItem"
+            },
+            "type": "array",
+            "title": "Warning Items"
           }
         },
         "type": "object",
         "title": "EvidenceQualityRecord",
         "description": "Aggregated evidence quality signals across all cited sources (F315).\n\nCaptures table extraction confidence, document extraction health, and\nprocessing completeness issues that may reduce answer reliability."
+      },
+      "EvidenceWarningItem": {
+        "properties": {
+          "code": {
+            "type": "string",
+            "enum": [
+              "table_low_confidence",
+              "extraction_quality_low",
+              "processing_incomplete"
+            ],
+            "title": "Code"
+          },
+          "count": {
+            "type": "integer",
+            "title": "Count",
+            "default": 0
+          }
+        },
+        "type": "object",
+        "required": [
+          "code"
+        ],
+        "title": "EvidenceWarningItem"
+      },
+      "FreshnessWarningItem": {
+        "properties": {
+          "code": {
+            "type": "string",
+            "enum": [
+              "all_excluded_fallback",
+              "stale_sources",
+              "unreviewed_sources",
+              "draft_sources",
+              "deprecated_sources",
+              "excluded_sources"
+            ],
+            "title": "Code"
+          },
+          "count": {
+            "type": "integer",
+            "title": "Count",
+            "default": 0
+          }
+        },
+        "type": "object",
+        "required": [
+          "code"
+        ],
+        "title": "FreshnessWarningItem"
       },
       "GroundedVerificationRecord": {
         "properties": {
@@ -7486,6 +7638,40 @@
         "type": "object",
         "title": "ModelMetadataRecord",
         "description": "LLM and prompt template metadata.\n\nExcludes the internal prompt_template_version_id UUID."
+      },
+      "OutdatedSourceRecord": {
+        "properties": {
+          "document_id": {
+            "type": "string",
+            "title": "Document Id"
+          },
+          "filename": {
+            "type": "string",
+            "title": "Filename"
+          },
+          "current_document_id": {
+            "type": "string",
+            "title": "Current Document Id"
+          },
+          "current_filename": {
+            "type": "string",
+            "title": "Current Filename"
+          },
+          "removed": {
+            "type": "boolean",
+            "title": "Removed",
+            "default": false
+          }
+        },
+        "type": "object",
+        "required": [
+          "document_id",
+          "filename",
+          "current_document_id",
+          "current_filename"
+        ],
+        "title": "OutdatedSourceRecord",
+        "description": "A source found by the search that a newer version, readable for the person, replaces."
       },
       "PipelineDepthRecord": {
         "properties": {
@@ -7999,6 +8185,18 @@
             "title": "Injection Dropped Count",
             "default": 0
           },
+          "copies_removed_count": {
+            "type": "integer",
+            "title": "Copies Removed Count",
+            "default": 0
+          },
+          "outdated": {
+            "items": {
+              "$ref": "#/components/schemas/OutdatedSourceRecord"
+            },
+            "type": "array",
+            "title": "Outdated"
+          },
           "sources": {
             "items": {
               "$ref": "#/components/schemas/RelatedSourceRecord"
@@ -8009,7 +8207,7 @@
         },
         "type": "object",
         "title": "RelatedSourcesRecord",
-        "description": "Outcome of the related-document expansion; ``None`` on the answer when it did not run.\n\n``unavailable`` is true when the graph could not be read (the answer used the reranked\ncontext as it was). ``superseded_document_ids`` are top sources moved after their\nsuccessor. ``injection_dropped_count`` counts related chunks left out because their text\nmatched a prompt-injection pattern."
+        "description": "Outcome of the related-document expansion; ``None`` on the answer when it did not run.\n\n``unavailable`` is true when the graph could not be read (the answer used the reranked\ncontext as it was). ``superseded_document_ids`` are top sources moved after their\nsuccessor. ``injection_dropped_count`` counts related chunks left out because their text\nmatched a prompt-injection pattern. ``outdated`` names the newer version of a source, and\n``copies_removed_count`` counts texts left out because a copy already gave them."
       },
       "ResultCacheRecord": {
         "properties": {
@@ -8115,6 +8313,17 @@
             "type": "integer",
             "title": "Retrieval Candidate Count",
             "default": 0
+          },
+          "retrieved_document_count": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Retrieved Document Count"
           },
           "retrieval_count": {
             "type": "integer",
@@ -8453,6 +8662,36 @@
         ],
         "title": "RuleCondition"
       },
+      "SentenceSourceResponse": {
+        "properties": {
+          "start": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Start"
+          },
+          "end": {
+            "type": "integer",
+            "minimum": 1.0,
+            "title": "End"
+          },
+          "citation_numbers": {
+            "items": {
+              "type": "integer"
+            },
+            "type": "array",
+            "minItems": 1,
+            "title": "Citation Numbers"
+          }
+        },
+        "type": "object",
+        "required": [
+          "start",
+          "end",
+          "citation_numbers"
+        ],
+        "title": "SentenceSourceResponse",
+        "description": "One sentence of the answer and the citations that back it.\n\n``start`` and ``end`` (exclusive) count UTF-16 code units, so that\n``answer.slice(start, end)`` in JavaScript is the sentence. ``citation_numbers`` are\n1-based positions in the ``citations`` list of the same response."
+      },
       "SourceFreshnessRecord": {
         "properties": {
           "warning": {
@@ -8477,6 +8716,13 @@
             },
             "type": "array",
             "title": "Warning Reasons"
+          },
+          "warning_items": {
+            "items": {
+              "$ref": "#/components/schemas/FreshnessWarningItem"
+            },
+            "type": "array",
+            "title": "Warning Items"
           },
           "stale_count": {
             "type": "integer",

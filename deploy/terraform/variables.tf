@@ -144,7 +144,7 @@ variable "postgres_backup_path" {
   default     = ""
 }
 
-variable "minio_backup_path" {
+variable "object_storage_backup_path" {
   description = "Deprecated: unused by Terraform; the release workflow checks backups. Still set by release.yml."
   type        = string
   default     = ""
@@ -159,7 +159,7 @@ variable "qdrant_backup_path" {
 variable "infra_services" {
   description = "Space-separated services started with --wait before migrations. Must name only services defined in the environment's compose file."
   type        = string
-  default     = "postgres rabbitmq redis minio qdrant"
+  default     = "postgres rabbitmq redis seaweedfs qdrant"
 }
 
 variable "compose_profiles" {

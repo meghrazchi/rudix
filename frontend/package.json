@@ -1,6 +1,6 @@
 {
   "name": "frontend",
-  "version": "1.0.0",
+  "version": "1.10.0-rc.1",
   "private": true,
   "scripts": {
     "dev": "next dev",
@@ -9,6 +9,7 @@
     "lint": "eslint .",
     "format": "prettier . --check",
     "format:write": "prettier . --write",
+    "colors:check": "node scripts/check-app-colors.mjs",
     "icons:check": "node scripts/material-symbols-subset.mjs --check",
     "inventory:routes": "node scripts/route-inventory.mjs",
     "inventory:routes:check": "node scripts/route-inventory.mjs --check",
@@ -30,7 +31,6 @@
     "@sentry/browser": "11.12.0",
     "@tanstack/react-query": "^5.100.9",
     "@tanstack/react-virtual": "^3.13.24",
-    "@xyflow/react": "^12.10.2",
     "clsx": "^2.1.1",
     "intro.js": "^8.3.2",
     "lucide-react": "^1.14.0",

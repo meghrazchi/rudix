@@ -29,7 +29,7 @@ from app.models.document import Document
 from app.workers import document_tasks
 from app.workers.ingestion.options import IngestionOptions
 from app.workers.ingestion.pipeline import extract_and_store
-from app.workers.ingestion.stages import chunk as chunk_stage
+from app.workers.ingestion.stages import chunk_tables
 
 TEXT = b"Annual leave is twenty days. Requests go through the people portal in advance."
 
@@ -86,7 +86,7 @@ def test_object_read_failures(
     def _fail(**_: Any) -> Any:
         raise ClientError({"Error": {"Code": error_code}}, "GetObject")
 
-    ingestion_env.monkeypatch.setattr(ingestion_env.fakes.minio, "get_object", _fail)
+    ingestion_env.monkeypatch.setattr(ingestion_env.fakes.storage, "get_object", _fail)
     assert _code(ingestion_env, ingestion_env.seed()) == expected
 
 
@@ -324,7 +324,7 @@ def test_adaptive_strategy_snapshot(ingestion_env: IngestionEnv) -> None:  # noq
 def test_table_without_text_is_skipped(ingestion_env: IngestionEnv) -> None:  # noqa: F811
     env = ingestion_env
     patch_extraction(env.monkeypatch, _table_extraction)
-    real = chunk_stage.build_table_chunk
+    real = chunk_tables.build_table_chunk
 
     def _empty(table: Any, **kwargs: Any) -> Any:
         result = real(table, **kwargs)
@@ -332,7 +332,7 @@ def test_table_without_text_is_skipped(ingestion_env: IngestionEnv) -> None:  # 
             text=" ", table_metadata=result.table_metadata, is_valid=result.is_valid
         )
 
-    env.monkeypatch.setattr(chunk_stage, "build_table_chunk", _empty)
+    env.monkeypatch.setattr(chunk_tables, "build_table_chunks", lambda table, **_: [_empty(table)])
     env.set_content(b"%PDF-fake")
     seeded = env.seed(file_type="pdf")
     _run(env, seeded)

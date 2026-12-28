@@ -54,11 +54,13 @@ def task_queue_names(config: Settings) -> list[str]:
         config.celery_queue_email,
         config.celery_queue_documents_embedding,
         config.celery_queue_documents_graph,
+        config.celery_queue_portability,
     ]
     # C2 adds CELERY_QUEUE_AGENTS (default ``default``); read it when present.
     agents = getattr(config, "celery_queue_agents", None)
     if isinstance(agents, str) and agents:
         names.append(agents)
+    names.append(config.celery_queue_automations)
     return list(dict.fromkeys(names))
 
 

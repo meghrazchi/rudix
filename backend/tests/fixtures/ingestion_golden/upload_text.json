@@ -28,8 +28,8 @@
   "document": {
     "chunk_count": 1,
     "chunking_config_snapshot": {
-      "chunk_overlap_tokens": 120,
-      "chunk_size_tokens": 700,
+      "chunk_overlap_tokens": 60,
+      "chunk_size_tokens": 400,
       "document_profile": "text_based",
       "embedding_model": "text-embedding-3-small",
       "embedding_provider_type": "fake",
@@ -37,7 +37,7 @@
       "index_version": "v1",
       "ocr_applied": false,
       "profile_source": "system_default",
-      "strategy": "token_recursive",
+      "strategy": "structured",
       "strategy_version": "1.0",
       "total_chunk_count": 1,
       "total_chunk_tokens": 120,
@@ -45,7 +45,7 @@
       "total_table_blocks": 0
     },
     "chunking_profile_version": "1.0",
-    "chunking_strategy": "token_recursive",
+    "chunking_strategy": "structured",
     "dlp_scan_result": null,
     "embedding_provider_type": "fake",
     "embedding_vector_dimension": 1536,
@@ -91,7 +91,6 @@
     ]
   ],
   "graph_calls": [],
-  "minio_reads": 1,
   "ocr_calls": [],
   "outcome": {
     "chunk_count": 1,
@@ -99,9 +98,9 @@
     "document_id": "document",
     "embedding_batch_count": 1,
     "embedding_cost_usd": 2e-06,
-    "embedding_input_tokens": 120,
+    "embedding_input_tokens": 124,
     "embedding_retry_count": 0,
-    "embedding_total_tokens": 120,
+    "embedding_total_tokens": 124,
     "index_version": "v1",
     "page_count": 1,
     "status": "indexed"
@@ -135,7 +134,7 @@
   "qdrant_upserts": [
     {
       "chunking_profile_version": "1.0",
-      "chunking_strategy": "token_recursive",
+      "chunking_strategy": "structured",
       "collection_name": null,
       "parent_text_chunks": [],
       "point_ids": [
@@ -145,11 +144,12 @@
     }
   ],
   "source_references": [],
+  "storage_reads": 1,
   "usage_events": [
     {
       "cost_usd": "0.000002",
       "event_type": "document.embedding",
-      "input_tokens": 120,
+      "input_tokens": 124,
       "metadata": {
         "batch_count": 1,
         "chunk_count": 1,
@@ -159,7 +159,7 @@
         "qdrant_batch_count": 1,
         "qdrant_upserted_count": 1,
         "retry_count": 0,
-        "total_tokens": 120
+        "total_tokens": 124
       },
       "model_name": "text-embedding-3-small",
       "output_tokens": null

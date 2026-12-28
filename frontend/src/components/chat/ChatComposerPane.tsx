@@ -13,10 +13,14 @@ import type { ChatScopeController } from "@/components/chat/hooks/useChatScope";
 import type { ChatSessionController } from "@/components/chat/hooks/useChatSession";
 import type { ChatSettingsController } from "@/components/chat/hooks/useChatSettings";
 import type { ChatSubmitController } from "@/components/chat/hooks/useChatSubmit";
+import { useIsOffline } from "@/components/chat/hooks/useIsOffline";
 import { ErrorState } from "@/components/states/ErrorState";
 import { ForbiddenState } from "@/components/states/ForbiddenState";
+import { Button } from "@/components/ui/Button";
 import { getApiErrorMessage } from "@/lib/api/errors";
 import { extractRequestIdFromError } from "@/lib/forbidden";
+
+const NOTICE_CLASS = "mx-auto w-full max-w-[720px] px-4 pb-3 md:px-0";
 
 /** Composer error states plus the composer itself. */
 export function ChatComposerPane({
@@ -35,6 +39,7 @@ export function ChatComposerPane({
   submit: ChatSubmitController;
 }) {
   const tc = useTranslations("chat.page");
+  const isOffline = useIsOffline();
   const { submitRequestId } = session;
   const {
     stream,
@@ -65,7 +70,6 @@ export function ChatComposerPane({
     selectedConnectorConnectionIds,
     selectedProviderSourceIds,
     selectedDocumentIds,
-    documentSearchQuery,
     setDocumentSearchQuery,
     toggleCollection,
     toggleConnectorConnection,
@@ -87,7 +91,7 @@ export function ChatComposerPane({
   return (
     <>
       {composerForbidden ? (
-        <div className="border-t border-[#e2dff1] px-4 py-3">
+        <div className={NOTICE_CLASS}>
           <ForbiddenState
             compact
             title={tc("queryForbiddenTitle")}
@@ -98,7 +102,7 @@ export function ChatComposerPane({
       ) : null}
 
       {composerError && !composerForbidden ? (
-        <div className="border-t border-[#e2dff1] px-4 py-3">
+        <div className={NOTICE_CLASS}>
           <ErrorState
             title={tc("queryErrorTitle")}
             error={composerError}
@@ -108,8 +112,26 @@ export function ChatComposerPane({
                 : getApiErrorMessage(composerError)
             }
             requestId={submitRequestId}
+            onRetry={submit.lastAsked ? submit.askAgain : undefined}
           />
         </div>
+      ) : null}
+
+      {submit.stoppedQuestion && !session.pendingQuestion ? (
+        <div className={`${NOTICE_CLASS} flex flex-wrap items-center gap-2`}>
+          <p role="status" className="text-app-ink-muted text-sm">
+            {tc("stoppedNotice")}
+          </p>
+          <Button variant="ghost" size="sm" onClick={submit.askAgain}>
+            {tc("askAgain")}
+          </Button>
+        </div>
+      ) : null}
+
+      {isOffline ? (
+        <p role="status" className={`${NOTICE_CLASS} text-app-ink text-sm`}>
+          {tc("offlineNotice")}
+        </p>
       ) : null}
 
       <ChatComposer
@@ -132,7 +154,7 @@ export function ChatComposerPane({
         isGenerating={CHAT_WEBSOCKET_ENABLED && stream.isPending}
         maxTopK={MAX_TOP_K}
         minTopK={MIN_TOP_K}
-        onStop={() => stream.cancel()}
+        onStop={submit.stopAnswer}
         onSubmit={submitQuestion}
         onToggleCollection={toggleCollection}
         onToggleConnectorConnection={toggleConnectorConnection}
@@ -147,7 +169,6 @@ export function ChatComposerPane({
         selectedConnectorConnectionIds={selectedConnectorConnectionIds}
         selectedProviderSourceIds={selectedProviderSourceIds}
         selectedDocumentIds={selectedDocumentIds}
-        documentSearchQuery={documentSearchQuery}
         setAgenticMode={setAgenticMode}
         setAnswerLanguage={setAnswerLanguage}
         setQuestion={setQuestion}

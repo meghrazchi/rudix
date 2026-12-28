@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { render, screen } from "@testing-library/react";
+import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -52,21 +52,22 @@ beforeEach(() => {
 });
 
 describe("ConnectorPermissionReviewPanel details", () => {
-  it("shows a load error", async () => {
+  it("shows a load error and retries", async () => {
     mockApi.getPermissionReview.mockRejectedValue(new Error("nope"));
     renderPanel();
-    expect(
-      await screen.findByText("Unable to load permission review."),
-    ).toBeInTheDocument();
+    expect(await screen.findByText("nope")).toBeInTheDocument();
+    mockApi.getPermissionReview.mockResolvedValue(makeReview());
+    await userEvent.click(screen.getByRole("button", { name: /retry/i }));
+    expect(await screen.findByText("Not confirmed yet")).toBeInTheDocument();
   });
 
   it("applies policy defaults for an empty snapshot", async () => {
     mockApi.getPermissionReview.mockResolvedValue(makeReview());
     renderPanel();
 
-    expect(await screen.findByText("read only")).toBeInTheDocument();
+    expect(await screen.findByText("Read only")).toBeInTheDocument();
     expect(
-      screen.getByText("indexed until connector removed"),
+      screen.getByText("Kept until the connector is removed"),
     ).toBeInTheDocument();
     expect(screen.getByText("All organisation members")).toBeInTheDocument();
     expect(screen.queryByText("Granted scopes")).not.toBeInTheDocument();
@@ -126,21 +127,20 @@ describe("ConnectorPermissionReviewPanel details", () => {
     expect(await screen.findByText("Write access")).toBeInTheDocument();
     expect(screen.getByText("drive.write")).toBeInTheDocument();
     expect(screen.getByText("mystery_risk")).toBeInTheDocument();
-    expect(screen.getByText("edit_off")).toBeInTheDocument();
-    // the fallback row icon plus the broad-scope banner icon
-    expect(screen.getAllByText("warning")).toHaveLength(2);
     expect(
       screen.getByText("Broad permission scope detected"),
     ).toBeInTheDocument();
   });
 
-  it("shows a dash when a confirmed review has no review date", async () => {
+  it("leaves the date out when a confirmed review has none", async () => {
     mockApi.getPermissionReview.mockResolvedValue(
       makeReview({ is_confirmed: true, is_broad_scope: true }),
     );
     renderPanel();
 
-    expect(await screen.findByText("Confirmed —")).toBeInTheDocument();
+    expect(
+      await screen.findByText("Permissions confirmed"),
+    ).toBeInTheDocument();
     expect(
       screen.queryByText("Broad permission scope detected"),
     ).not.toBeInTheDocument();
@@ -153,8 +153,7 @@ describe("ConnectorPermissionReviewPanel details", () => {
 
     const button = await screen.findByTestId("confirm-permission-review");
     await userEvent.click(button);
-    expect(await screen.findByText("Confirming…")).toBeInTheDocument();
-    expect(button).toBeDisabled();
+    await waitFor(() => expect(button).toBeDisabled());
   });
 
   it("shows the error when confirmation fails", async () => {
@@ -168,6 +167,6 @@ describe("ConnectorPermissionReviewPanel details", () => {
       await screen.findByTestId("confirm-permission-review"),
     );
     expect(await screen.findByText("admin role required")).toBeInTheDocument();
-    expect(screen.getByText("Pending review")).toBeInTheDocument();
+    expect(screen.getByText("Not confirmed yet")).toBeInTheDocument();
   });
 });

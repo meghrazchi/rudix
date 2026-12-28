@@ -14,6 +14,10 @@ import { expect, test, type Page, type Route } from "@playwright/test";
 
 import allowlist from "./a11y-allowlist.json";
 import { mockCorsHeaders } from "./support/mock-cors";
+import {
+  installProtectBackend,
+  seedProtectSession,
+} from "./support/protect-backend";
 
 type AllowlistEntry = {
   rule: string;
@@ -41,14 +45,31 @@ const PUBLIC_PAGES = [
 ];
 
 const APP_PAGES = [
-  "/dashboard",
+  "/insights",
   "/documents",
   "/chat",
-  "/settings",
+  "/connectors",
+  "/automations",
+  "/user/profile",
   "/admin",
   // Added in 0.9.0 (C1).
-  "/admin/bots",
-  "/admin/email",
+  "/admin/ai/bots",
+  "/admin/organization/email",
+  "/admin/ai/automations",
+];
+
+// Added in 1.9.0 (R19-12). They run with data, so tables, charts, and the open
+// drawer are checked too.
+const PROTECT_PAGES = [
+  "/protect",
+  "/protect/issues",
+  "/protect/issues/issue-1",
+  "/protect/policies",
+  "/protect/content",
+  "/protect/findings",
+  "/protect/scan-policies",
+  "/protect/detectors",
+  "/protect/settings",
 ];
 
 const SESSION_STORAGE_KEY = "rudix.session.v1";
@@ -175,8 +196,39 @@ test.describe("accessibility: app pages", () => {
   }
 });
 
+test.describe("accessibility: AI Protect", () => {
+  for (const pagePath of PROTECT_PAGES) {
+    test(`axe finds no serious or critical issue on ${pagePath}`, async ({
+      page,
+    }) => {
+      await installProtectBackend(page);
+      await seedProtectSession(page);
+      await page.goto(pagePath);
+      // The data is there: a list page shows its table, the others a section.
+      await expect(
+        page
+          .getByRole("heading", { level: 2 })
+          .or(page.getByRole("table"))
+          .first(),
+      ).toBeVisible();
+      await audit(page, pagePath);
+    });
+  }
+
+  test("axe finds no serious or critical issue in the policy form", async ({
+    page,
+  }) => {
+    await installProtectBackend(page);
+    await seedProtectSession(page);
+    await page.goto("/protect/policies");
+    await page.getByRole("button", { name: "New policy" }).click();
+    await expect(page.getByRole("dialog")).toBeVisible();
+    await audit(page, "/protect/policies");
+  });
+});
+
 test("every allowlist entry names a listed page and gives a reason", () => {
-  const pages = new Set([...PUBLIC_PAGES, ...APP_PAGES]);
+  const pages = new Set([...PUBLIC_PAGES, ...APP_PAGES, ...PROTECT_PAGES]);
   for (const entry of allowlist as AllowlistEntry[]) {
     expect(pages.has(entry.page), entry.page).toBe(true);
     expect(entry.rule).toBeTruthy();

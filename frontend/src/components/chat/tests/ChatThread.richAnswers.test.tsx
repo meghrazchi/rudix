@@ -70,6 +70,37 @@ describe("rich answers in the chat thread (R05-12)", () => {
     expect(props.panel.setPreviewCitationSet).toHaveBeenCalled();
   });
 
+  it("uses the sentence sources of the server, not the verified words", async () => {
+    const turn = citedTurn();
+    turn.response.answer = "Staff get 25 days. See [1] for more.";
+    turn.response.sentence_sources = [
+      { start: 0, end: 18, citation_numbers: [2] },
+    ];
+    render(wrap(<ChatThread {...makeThreadProps({ thread: [turn] })} />));
+    expect(
+      await screen.findByRole("button", { name: "Source 2: Handbook.docx" }),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: "Source 1: Leave-Policy.pdf" }),
+    ).toBeNull();
+    expect(screen.getByText(/See \[1\] for more/)).toBeInTheDocument();
+  });
+
+  it("says once, by its code, why an agent run stopped", async () => {
+    const turn = citedTurn();
+    turn.response.answer = "Run cancelled";
+    turn.response.citations = [];
+    turn.response.agent_run_error = {
+      code: "cancelled",
+      message: "Run cancelled",
+    } as NonNullable<ChatTurn["response"]["agent_run_error"]>;
+    render(wrap(<ChatThread {...makeThreadProps({ thread: [turn] })} />));
+    expect(
+      await screen.findByText("It stopped because: the run was cancelled."),
+    ).toBeInTheDocument();
+    expect(screen.queryByText("Run cancelled")).toBeNull();
+  });
+
   it("streams Markdown into blocks and keeps closed blocks in place", async () => {
     const frames = manualFrames();
     const store = createStreamingTextStore(frames.scheduler);
@@ -98,5 +129,18 @@ describe("rich answers in the chat thread (R05-12)", () => {
     expect(answer.querySelector('[data-answer-block="closed"] p')).toBe(closed);
     expect(answer.querySelector("pre")).toHaveTextContent("code");
     expect(answer).toHaveAttribute("data-stream-state", "provisional");
+
+    // The final text brings its numbers along, before the turn is stored.
+    expect(answer.querySelector("button")).toBeNull();
+    act(() => {
+      store.replace("**First** block.\n\nSecond block.", {
+        final: true,
+        sources: [{ start: 0, end: 16, citation_numbers: [1] }],
+        citations: [citation("a", "Leave-Policy.pdf")],
+      });
+      frames.frame();
+    });
+    expect(answer).toHaveTextContent("First block.");
+    expect(answer.querySelector("p")!.textContent).toBe("First block.\u00A01");
   });
 });

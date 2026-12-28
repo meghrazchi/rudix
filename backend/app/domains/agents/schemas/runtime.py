@@ -6,7 +6,7 @@ from typing import Any
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
-from app.domains.chat.schemas.chat import SourceScopeRequest
+from app.domains.chat.schemas.chat import SentenceSourceResponse, SourceScopeRequest
 
 
 class AgentRuntimeMode(StrEnum):
@@ -122,6 +122,8 @@ class AgentRuntimeError(BaseModel):
 class AgentRuntimeOutcome(BaseModel):
     answer: str
     citations: list[dict[str, Any]] = Field(default_factory=list)
+    # Which sentence of ``answer`` rests on which of ``citations``; ``None``: not known.
+    sentence_sources: list[SentenceSourceResponse] | None = None
     confidence: dict[str, Any] = Field(default_factory=dict)
     not_found: bool = False
     mode: AgentRuntimeMode

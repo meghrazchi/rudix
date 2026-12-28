@@ -94,26 +94,39 @@ describe("feedback-review client", () => {
     ]);
   });
 
-  it("builds export URLs", () => {
-    expect(feedbackReview.buildFeedbackReviewExportUrl()).toBe(
+  it("downloads the filtered queue with the session of the caller", async () => {
+    await feedbackReview.exportFeedbackReview();
+    expect(last()).toEqual([
       "/feedback-review/export",
-    );
-    expect(
-      feedbackReview.buildFeedbackReviewExportUrl({
+      { query: {}, responseType: "blob" },
+    ]);
+    await feedbackReview.exportFeedbackReview({
+      status: "new",
+      category: "c",
+      workspace_id: "w",
+      document_id: "d",
+      model_name: "m",
+      confidence_min: 0,
+      confidence_max: 1,
+      severity: "low",
+      rating: "up",
+      reason: "r",
+    } as never);
+    expect(last()[1]).toEqual({
+      query: {
         status: "new",
         category: "c",
-        workspace_id: "w",
-        document_id: "d",
-        model_name: "m",
+        workspace: "w",
+        document: "d",
+        model: "m",
         confidence_min: 0,
         confidence_max: 1,
         severity: "low",
         rating: "up",
         reason: "r",
-      } as never),
-    ).toBe(
-      "/feedback-review/export?status=new&category=c&workspace=w&document=d&model=m&confidence_min=0&confidence_max=1&severity=low&rating=up&reason=r",
-    );
+      },
+      responseType: "blob",
+    });
   });
 });
 

@@ -24,6 +24,7 @@ from app.application.chat.pipeline.context import ChatContext
 from app.core.config import settings
 from app.core.logging import log_query_event
 from app.core.metrics import record_chat_retrieval_quality
+from app.core.token_profile import token_flag
 from app.domains.chat.services.near_duplicates import collapse_near_duplicates
 from app.domains.chat.services.query_filters import QueryFilters, extract_query_filters
 from app.domains.chat.services.retrieved_chunk import RetrievedChunk
@@ -146,7 +147,7 @@ async def collapse_duplicate_chunks(
     ctx: ChatContext, db_session: AsyncSession, chunks: list[RetrievedChunk]
 ) -> list[RetrievedChunk]:
     """Collapse chunks sharing a ``chunk_hash``; the best-scored of each group survives."""
-    if not settings.chat_near_duplicate_collapse_enabled or len(chunks) < 2:
+    if not token_flag("chat_near_duplicate_collapse_enabled") or len(chunks) < 2:
         return chunks
     rows = await db_session.execute(
         select(DocumentChunk.id, DocumentChunk.chunk_hash)

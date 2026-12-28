@@ -8,7 +8,6 @@ import { SourceScopeSelector } from "@/components/chat/SourceScopeSelector";
 type SelectorProps = ComponentProps<typeof SourceScopeSelector>;
 
 const props: SelectorProps = {
-  headingLabel: "Scope",
   triggerLabel: "Current scope",
   labels: {
     triggerAriaLabel: "Select scope",
@@ -87,5 +86,19 @@ describe("SourceScopeSelector repositioning", () => {
 
     expect(measure).toHaveBeenCalledTimes(2);
     expect(screen.queryByRole("menu")).not.toBeInTheDocument();
+  });
+
+  it.each([
+    [700, 740, { bottom: "76px" }],
+    [100, 140, { top: "148px" }],
+  ])("opens towards the larger space (trigger at %i)", (top, bottom, place) => {
+    vi.spyOn(Element.prototype, "getBoundingClientRect").mockReturnValue({
+      top,
+      bottom,
+      left: 20,
+    } as DOMRect);
+    render(<SourceScopeSelector {...props} />);
+    fireEvent.click(screen.getByText("Current scope").closest("button")!);
+    expect(screen.getByRole("menu")).toHaveStyle(place);
   });
 });

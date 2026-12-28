@@ -9,6 +9,8 @@ x-logging: &default-logging
 # and logging as the 0.5.0 single worker. Each pool adds its command and healthcheck.
 x-worker: &worker
   image: ${RUDIX_WORKER_IMAGE}
+  # Process 1 reaps page worker processes whose task process was killed.
+  init: true
   restart: unless-stopped
   # Long grace period so Celery can finish acknowledged (acks_late) tasks.
   stop_grace_period: 120s
@@ -27,7 +29,10 @@ x-worker: &worker
     APP_AUTH_AUTO_PROVISION_USERS: "false"
     DATABASE_URL: postgresql+asyncpg://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB}
     QDRANT_URL: http://qdrant:6333
-    MINIO_ENDPOINT: http://minio:9000
+    OBJECT_STORAGE_ENDPOINT: ${OBJECT_STORAGE_ENDPOINT:-http://seaweedfs:8333}
+    # The name up to 1.9, for a rollback to an image that reads only that one: an old env file
+    # may still name the removed MinIO host here.
+    MINIO_ENDPOINT: ${OBJECT_STORAGE_ENDPOINT:-http://seaweedfs:8333}
     RABBITMQ_URL: amqp://${RABBITMQ_DEFAULT_USER}:${RABBITMQ_DEFAULT_PASS}@rabbitmq:5672//
     REDIS_URL: redis://:${REDIS_PASSWORD:-}@redis:6379/0
     MALWARE_SCAN_CLAMAV_HOST: clamav
@@ -38,11 +43,11 @@ x-worker: &worker
       condition: service_healthy
     redis:
       condition: service_healthy
-    minio:
+    seaweedfs:
       condition: service_healthy
     qdrant:
       condition: service_healthy
-    minio-init:
+    seaweedfs-init:
       condition: service_completed_successfully
     clamav:
       condition: service_started
@@ -143,7 +148,8 @@ services:
       APP_AUTH_AUTO_PROVISION_USERS: "false"
       DATABASE_URL: postgresql+asyncpg://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB}
       QDRANT_URL: http://qdrant:6333
-      MINIO_ENDPOINT: http://minio:9000
+      OBJECT_STORAGE_ENDPOINT: ${OBJECT_STORAGE_ENDPOINT:-http://seaweedfs:8333}
+      MINIO_ENDPOINT: ${OBJECT_STORAGE_ENDPOINT:-http://seaweedfs:8333}
       RABBITMQ_URL: amqp://${RABBITMQ_DEFAULT_USER}:${RABBITMQ_DEFAULT_PASS}@rabbitmq:5672//
       REDIS_URL: redis://:${REDIS_PASSWORD:-}@redis:6379/0
       MALWARE_SCAN_CLAMAV_HOST: clamav
@@ -160,11 +166,11 @@ services:
         condition: service_healthy
       redis:
         condition: service_healthy
-      minio:
+      seaweedfs:
         condition: service_healthy
       qdrant:
         condition: service_healthy
-      minio-init:
+      seaweedfs-init:
         condition: service_completed_successfully
       clamav:
         condition: service_started
@@ -285,7 +291,8 @@ services:
       APP_AUTH_AUTO_PROVISION_USERS: "false"
       DATABASE_URL: postgresql+asyncpg://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB}
       QDRANT_URL: http://qdrant:6333
-      MINIO_ENDPOINT: http://minio:9000
+      OBJECT_STORAGE_ENDPOINT: ${OBJECT_STORAGE_ENDPOINT:-http://seaweedfs:8333}
+      MINIO_ENDPOINT: ${OBJECT_STORAGE_ENDPOINT:-http://seaweedfs:8333}
       RABBITMQ_URL: amqp://${RABBITMQ_DEFAULT_USER}:${RABBITMQ_DEFAULT_PASS}@rabbitmq:5672//
       REDIS_URL: redis://:${REDIS_PASSWORD:-}@redis:6379/0
       MALWARE_SCAN_CLAMAV_HOST: clamav
@@ -322,7 +329,8 @@ services:
       FORWARDED_ALLOW_IPS: ${FORWARDED_ALLOW_IPS:-*}
       DATABASE_URL: postgresql+asyncpg://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB}
       QDRANT_URL: http://qdrant:6333
-      MINIO_ENDPOINT: http://minio:9000
+      OBJECT_STORAGE_ENDPOINT: ${OBJECT_STORAGE_ENDPOINT:-http://seaweedfs:8333}
+      MINIO_ENDPOINT: ${OBJECT_STORAGE_ENDPOINT:-http://seaweedfs:8333}
       RABBITMQ_URL: amqp://${RABBITMQ_DEFAULT_USER}:${RABBITMQ_DEFAULT_PASS}@rabbitmq:5672//
       REDIS_URL: redis://:${REDIS_PASSWORD:-}@redis:6379/0
       MALWARE_SCAN_CLAMAV_HOST: clamav
@@ -333,11 +341,11 @@ services:
         condition: service_healthy
       redis:
         condition: service_healthy
-      minio:
+      seaweedfs:
         condition: service_healthy
       qdrant:
         condition: service_healthy
-      minio-init:
+      seaweedfs-init:
         condition: service_completed_successfully
     healthcheck:
       test:
@@ -351,7 +359,7 @@ services:
 
   # Rust document-processing service (v1.5.0, R15-02; docs/roadmap/V1_5_0_IMPLEMENTATION_PLAN.md).
   # Internal only: no published port; workers reach http://docproc:8091. It gets no
-  # application env file, only its token secret and its own bucket-limited MinIO credentials
+  # application env file, only its token secret and its own bucket-limited storage credentials
   # (DOCPROC_S3_ACCESS_KEY / DOCPROC_S3_SECRET_KEY in deploy/compose/.env). The worker engine
   # switches (R15-03) stay on `python` until the profile is enabled and verified.
   docproc:
@@ -369,21 +377,23 @@ services:
       resources:
         limits:
           cpus: "2.0"
-          memory: 2g
+          memory: ${DOCPROC_MEMORY_LIMIT:-2560m}
     environment:
       DOCPROC_SHARED_SECRET: ${DOCPROC_SHARED_SECRET:-}
       DOCPROC_SHARED_SECRET_PREVIOUS: ${DOCPROC_SHARED_SECRET_PREVIOUS:-}
-      DOCPROC_S3_ENDPOINT: http://minio:9000
-      DOCPROC_S3_BUCKET: ${MINIO_BUCKET}
+      DOCPROC_S3_ENDPOINT: ${OBJECT_STORAGE_ENDPOINT:-http://seaweedfs:8333}
+      DOCPROC_S3_REGION: ${DOCPROC_S3_REGION:-us-east-1}
+      DOCPROC_S3_BUCKET: ${OBJECT_STORAGE_BUCKET:-${MINIO_BUCKET:-}}
       DOCPROC_S3_ACCESS_KEY: ${DOCPROC_S3_ACCESS_KEY:-}
       DOCPROC_S3_SECRET_KEY: ${DOCPROC_S3_SECRET_KEY:-}
       DOCPROC_MAX_CONCURRENT_JOBS: ${DOCPROC_MAX_CONCURRENT_JOBS:-2}
       DOCPROC_MAX_QUEUED_JOBS: ${DOCPROC_MAX_QUEUED_JOBS:-8}
+      DOCPROC_WORKER_MEMORY_BYTES: ${DOCPROC_WORKER_MEMORY_BYTES:-1073741824}
       DOCPROC_REQUEST_TIMEOUT_MS: ${DOCPROC_REQUEST_TIMEOUT_MS:-300000}
     depends_on:
-      minio:
+      seaweedfs:
         condition: service_healthy
-      minio-init:
+      seaweedfs-init:
         condition: service_completed_successfully
     healthcheck:
       test: ["CMD", "/usr/local/bin/rudix-docproc", "healthcheck"]
@@ -444,45 +454,79 @@ services:
       timeout: 5s
       retries: 10
 
-  minio:
-    image: ${MINIO_IMAGE:-cgr.dev/chainguard/minio:latest}
-    user: "0:0"
-    command: server /data --console-address ":9001"
+  # Object storage (ADR 0002): one SeaweedFS node with its S3 gateway. Only S3 (8333, signed
+  # requests) and metrics (9327) listen on the internal network; master, volume server, and
+  # filer listen on the container's loopback. See docs/10_DEPLOYMENT_DOCKER.md.
+  seaweedfs:
+    image: ${SEAWEEDFS_IMAGE:-chrislusf/seaweedfs:4.59@sha256:99e4fa17c0e5e449e75faa67957a6216b4c342f9c5ab868474c25d5f028c3aef}
+    user: "1000:1000"
+    init: true
     restart: unless-stopped
     logging: *default-logging
+    read_only: true
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    # It closes its files on SIGTERM, which takes about ten seconds.
+    stop_grace_period: 60s
+    entrypoint: ["/bin/sh", "/opt/rudix/start.sh"]
     environment:
-      MINIO_ROOT_USER: ${MINIO_ROOT_USER}
-      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD}
+      OBJECT_STORAGE_ROOT_USER: ${OBJECT_STORAGE_ROOT_USER:-${MINIO_ROOT_USER:-}}
+      OBJECT_STORAGE_ROOT_PASSWORD: ${OBJECT_STORAGE_ROOT_PASSWORD:-${MINIO_ROOT_PASSWORD:-}}
+      OBJECT_STORAGE_BUCKET: ${OBJECT_STORAGE_BUCKET:-${MINIO_BUCKET:-}}
+      # Each optional pair becomes its own identity, limited to OBJECT_STORAGE_BUCKET.
+      OBJECT_STORAGE_ACCESS_KEY: ${OBJECT_STORAGE_ACCESS_KEY:-${MINIO_ACCESS_KEY:-}}
+      OBJECT_STORAGE_SECRET_KEY: ${OBJECT_STORAGE_SECRET_KEY:-${MINIO_SECRET_KEY:-}}
+      DOCPROC_S3_ACCESS_KEY: ${DOCPROC_S3_ACCESS_KEY:-}
+      DOCPROC_S3_SECRET_KEY: ${DOCPROC_S3_SECRET_KEY:-}
+      OBJECT_STORAGE_READONLY_ACCESS_KEY: ${OBJECT_STORAGE_READONLY_ACCESS_KEY:-}
+      OBJECT_STORAGE_READONLY_SECRET_KEY: ${OBJECT_STORAGE_READONLY_SECRET_KEY:-}
+      OBJECT_STORAGE_ENDPOINT: ${OBJECT_STORAGE_ENDPOINT:-}
+      SEAWEEDFS_VOLUME_SIZE_MB: ${SEAWEEDFS_VOLUME_SIZE_MB:-1024}
+      SEAWEEDFS_MIN_FREE_SPACE: ${SEAWEEDFS_MIN_FREE_SPACE:-1GiB}
     volumes:
-      - minio_data:/data
+      - seaweedfs_data:/data
+      - ./seaweedfs:/opt/rudix:ro
+    tmpfs:
+      - /tmp:mode=1777
+      - /run/seaweedfs:uid=1000,gid=1000,mode=0700
     healthcheck:
-      test: ["CMD-SHELL", "bash -ec 'exec 3<>/dev/tcp/127.0.0.1/9000'"]
-      interval: 10s
+      test: ["CMD", "/bin/sh", "/opt/rudix/healthcheck.sh"]
+      interval: 5s
       timeout: 5s
-      retries: 10
+      retries: 24
+      start_period: 30s
 
-  minio-init:
-    image: ${MINIO_IMAGE:-cgr.dev/chainguard/minio:latest}
+  # Creates the private bucket, and stops when files of an earlier MinIO installation were not copied yet
+  # (docs/runbooks/MINIO_TO_SEAWEEDFS.md).
+  seaweedfs-init:
+    image: ${SEAWEEDFS_IMAGE:-chrislusf/seaweedfs:4.59@sha256:99e4fa17c0e5e449e75faa67957a6216b4c342f9c5ab868474c25d5f028c3aef}
+    # Root without capabilities: it reads the old MinIO files, which root owns.
+    user: "0:0"
+    restart: "no"
     logging: *default-logging
+    read_only: true
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
     depends_on:
-      minio:
+      seaweedfs:
         condition: service_healthy
+    entrypoint: ["/bin/sh", "/opt/rudix/init.sh"]
     environment:
-      MINIO_ROOT_USER: ${MINIO_ROOT_USER}
-      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD}
-      MINIO_BUCKET: ${MINIO_BUCKET}
-      # R08-05: opt-in object versioning on the bucket. Overwritten and deleted objects
-      # keep old versions, so storage grows until a lifecycle rule expires them (docs/10).
-      MINIO_BUCKET_VERSIONING: ${MINIO_BUCKET_VERSIONING:-false}
-    entrypoint: >
-      /bin/sh -c "
-      mc alias set local http://minio:9000 $${MINIO_ROOT_USER} $${MINIO_ROOT_PASSWORD};
-      mc mb --ignore-existing local/$${MINIO_BUCKET};
-      mc anonymous set none local/$${MINIO_BUCKET};
-      if [ "$${MINIO_BUCKET_VERSIONING}" = "true" ]; then
-      mc version enable local/$${MINIO_BUCKET};
-      fi;
-      "
+      OBJECT_STORAGE_ROOT_USER: ${OBJECT_STORAGE_ROOT_USER:-${MINIO_ROOT_USER:-}}
+      OBJECT_STORAGE_ROOT_PASSWORD: ${OBJECT_STORAGE_ROOT_PASSWORD:-${MINIO_ROOT_PASSWORD:-}}
+      OBJECT_STORAGE_BUCKET: ${OBJECT_STORAGE_BUCKET:-${MINIO_BUCKET:-}}
+      # Opt-in object versioning (R08-05). Overwritten and deleted objects keep old versions,
+      # so storage grows until they are removed (docs/10).
+      OBJECT_STORAGE_BUCKET_VERSIONING: ${OBJECT_STORAGE_BUCKET_VERSIONING:-${MINIO_BUCKET_VERSIONING:-false}}
+      MINIO_DATA_MIGRATED: ${MINIO_DATA_MIGRATED:-false}
+      OBJECT_STORAGE_ENDPOINT: ${OBJECT_STORAGE_ENDPOINT:-}
+    volumes:
+      - ./seaweedfs:/opt/rudix:ro
+      - minio_data:/legacy:ro
 
   clamav:
     image: ${CLAMAV_IMAGE:-clamav/clamav-debian:stable}
@@ -584,6 +628,9 @@ services:
       - .env
     environment:
       <<: *worker-env
+      # Backups only read the bucket, so they can use the read-only pair when it is set.
+      OBJECT_STORAGE_ACCESS_KEY: ${OBJECT_STORAGE_READONLY_ACCESS_KEY:-${OBJECT_STORAGE_ACCESS_KEY:-${MINIO_ACCESS_KEY:-}}}
+      OBJECT_STORAGE_SECRET_KEY: ${OBJECT_STORAGE_READONLY_SECRET_KEY:-${OBJECT_STORAGE_SECRET_KEY:-${MINIO_SECRET_KEY:-}}}
       BACKUP_WORK_DIR: /backup
       BACKUP_ENCRYPTION_KEY_FILE: /run/secrets/rudix-backup.key
     volumes:
@@ -690,6 +737,8 @@ services:
 volumes:
   postgres_data:
   qdrant_data:
+  seaweedfs_data:
+  # Files of an earlier MinIO installation. Never removed automatically.
   minio_data:
   redis_data:
   rabbitmq_data:

@@ -601,6 +601,8 @@ export interface components {
              * @default 0
              */
             retrieval_candidate_count: number;
+            /** Retrieved Document Count */
+            retrieved_document_count?: number | null;
             /** Retrieval Count */
             retrieval_count: number;
             /** Selected Count */
@@ -1089,6 +1091,8 @@ export interface components {
             not_found: boolean;
             /** Citations */
             citations?: components["schemas"]["ChatCitationResponse"][];
+            /** Sentence Sources */
+            sentence_sources?: components["schemas"]["SentenceSourceResponse"][] | null;
             /**
              * Citation Validation Failed
              * @default false
@@ -1112,6 +1116,8 @@ export interface components {
             conflict_detected: boolean;
             /** Conflict Summary */
             conflict_summary?: string | null;
+            /** Conflict Summary Code */
+            conflict_summary_code?: ("sources_disagree" | "sources_partly_disagree") | null;
             /** Conflicting Document Ids */
             conflicting_document_ids?: string[];
             /** Preferred Document Ids */
@@ -1125,6 +1131,8 @@ export interface components {
             source_freshness_warning: boolean;
             /** Source Freshness Warning Reason */
             source_freshness_warning_reason?: string | null;
+            /** Source Freshness Warning Code */
+            source_freshness_warning_code?: "sources_not_current" | null;
             /**
              * Policy Applied
              * @default false
@@ -1189,6 +1197,23 @@ export interface components {
             confidence_category?: ("low" | "medium" | "high") | null;
             /** Citations */
             citations?: components["schemas"]["ChatCitationResponse"][];
+            /** Sentence Sources */
+            sentence_sources?: components["schemas"]["SentenceSourceResponse"][] | null;
+            /**
+             * Not Found
+             * @default false
+             */
+            not_found: boolean;
+            /**
+             * Citation Validation Failed
+             * @default false
+             */
+            citation_validation_failed: boolean;
+            /**
+             * Verification Failed
+             * @default false
+             */
+            verification_failed: boolean;
             /**
              * Created At
              * Format: date-time
@@ -1677,6 +1702,8 @@ export interface components {
             preferred_document_ids?: string[];
             /** Conflict Summary */
             conflict_summary?: string | null;
+            /** Conflict Summary Code */
+            conflict_summary_code?: ("sources_disagree" | "sources_partly_disagree") | null;
         };
         /**
          * ContextInjectionRecord
@@ -2214,6 +2241,34 @@ export interface components {
             any_incomplete_documents: boolean;
             /** Warning Reasons */
             warning_reasons?: string[];
+            /** Warning Items */
+            warning_items?: components["schemas"]["EvidenceWarningItem"][];
+        };
+        /** EvidenceWarningItem */
+        EvidenceWarningItem: {
+            /**
+             * Code
+             * @enum {string}
+             */
+            code: "table_low_confidence" | "extraction_quality_low" | "processing_incomplete";
+            /**
+             * Count
+             * @default 0
+             */
+            count: number;
+        };
+        /** FreshnessWarningItem */
+        FreshnessWarningItem: {
+            /**
+             * Code
+             * @enum {string}
+             */
+            code: "all_excluded_fallback" | "stale_sources" | "unreviewed_sources" | "draft_sources" | "deprecated_sources" | "excluded_sources";
+            /**
+             * Count
+             * @default 0
+             */
+            count: number;
         };
         /**
          * GroundedVerificationRecord
@@ -2347,6 +2402,25 @@ export interface components {
             prompt_format?: ("lean" | "legacy") | null;
             /** Prompt Format Version */
             prompt_format_version?: number | null;
+        };
+        /**
+         * OutdatedSourceRecord
+         * @description A source found by the search that a newer version, readable for the person, replaces.
+         */
+        OutdatedSourceRecord: {
+            /** Document Id */
+            document_id: string;
+            /** Filename */
+            filename: string;
+            /** Current Document Id */
+            current_document_id: string;
+            /** Current Filename */
+            current_filename: string;
+            /**
+             * Removed
+             * @default false
+             */
+            removed: boolean;
         };
         /**
          * PipelineDepthRecord
@@ -2582,7 +2656,8 @@ export interface components {
          *     ``unavailable`` is true when the graph could not be read (the answer used the reranked
          *     context as it was). ``superseded_document_ids`` are top sources moved after their
          *     successor. ``injection_dropped_count`` counts related chunks left out because their text
-         *     matched a prompt-injection pattern.
+         *     matched a prompt-injection pattern. ``outdated`` names the newer version of a source, and
+         *     ``copies_removed_count`` counts texts left out because a copy already gave them.
          */
         RelatedSourcesRecord: {
             /**
@@ -2607,6 +2682,13 @@ export interface components {
              * @default 0
              */
             injection_dropped_count: number;
+            /**
+             * Copies Removed Count
+             * @default 0
+             */
+            copies_removed_count: number;
+            /** Outdated */
+            outdated?: components["schemas"]["OutdatedSourceRecord"][];
             /** Sources */
             sources?: components["schemas"]["RelatedSourceRecord"][];
         };
@@ -2677,6 +2759,8 @@ export interface components {
              * @default 0
              */
             retrieval_candidate_count: number;
+            /** Retrieved Document Count */
+            retrieved_document_count?: number | null;
             /**
              * Retrieval Count
              * @default 0
@@ -2862,6 +2946,22 @@ export interface components {
             value: unknown;
         };
         /**
+         * SentenceSourceResponse
+         * @description One sentence of the answer and the citations that back it.
+         *
+         *     ``start`` and ``end`` (exclusive) count UTF-16 code units, so that
+         *     ``answer.slice(start, end)`` in JavaScript is the sentence. ``citation_numbers`` are
+         *     1-based positions in the ``citations`` list of the same response.
+         */
+        SentenceSourceResponse: {
+            /** Start */
+            start: number;
+            /** End */
+            end: number;
+            /** Citation Numbers */
+            citation_numbers: number[];
+        };
+        /**
          * SourceFreshnessRecord
          * @description Source freshness warning summary (F297/F311).
          */
@@ -2875,6 +2975,8 @@ export interface components {
             warning_reason?: string | null;
             /** Warning Reasons */
             warning_reasons?: string[];
+            /** Warning Items */
+            warning_items?: components["schemas"]["FreshnessWarningItem"][];
             /**
              * Stale Count
              * @default 0

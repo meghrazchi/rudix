@@ -50,6 +50,8 @@ def build_chat_payload(
         payload["max_tokens"] = request.max_tokens
     if request.prompt_cache_key is not None and features.prompt_cache_key:
         payload["prompt_cache_key"] = request.prompt_cache_key
+    if request.seed is not None and features.seed:
+        payload["seed"] = request.seed
     return payload
 
 

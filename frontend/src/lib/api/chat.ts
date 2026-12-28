@@ -192,6 +192,8 @@ export type ChatDebugOverrides = {
   conflict_detection_model?: string | null;
   conflict_detection_provider?: string | null;
 };
+/** One sentence of an answer with the numbers of its citations. */
+export type SentenceSourceResponse = Schemas["SentenceSourceResponse"];
 export type ChatConflictPairResponse = Schemas["ChatConflictPairResponse"];
 export type ChatConfidenceExplanationResponse =
   Schemas["ChatConfidenceExplanationResponse"];
@@ -210,6 +212,7 @@ export type ChatQueryOverrides = {
   conflict_pairs?: ChatConflictPairResponse[];
   source_freshness_warning?: boolean;
   source_freshness_warning_reason?: string | null;
+  source_freshness_warning_code?: string | null;
   verification_failed?: boolean;
   policy_applied?: boolean;
   policy_outcome?: string | null;
@@ -223,7 +226,10 @@ export type ChatMessageResponse = Schemas["ChatMessageResponse"] & {
   trust_metadata?: AnswerTrustMetadataResponse | null;
 };
 export type ChatSessionMessageResponse = Overlay<
-  Schemas["ChatSessionMessageResponse"],
+  WithOptional<
+    Schemas["ChatSessionMessageResponse"],
+    "not_found" | "citation_validation_failed" | "verification_failed"
+  >,
   {
     citations?: ChatCitationResponse[];
     trust_metadata?: AnswerTrustMetadataResponse | null;

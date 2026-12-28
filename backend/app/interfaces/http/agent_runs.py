@@ -12,8 +12,12 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm.attributes import set_committed_value
 
 from app.application import outbox
-from app.application.agents import run_stream_http, run_submission
-from app.auth.dependencies import require_roles
+from app.application.agents import approval_decision, run_stream_http, run_submission
+from app.application.agents.run_access import visible_run_or_404
+from app.application.ai_security.activity_sources import SharedContent, emit_share
+from app.application.ai_security.outbound_points import check_share
+from app.application.ai_security.outbound_texts import leaves
+from app.auth.dependencies import require_permission, require_roles
 from app.auth.models import AuthenticatedPrincipal
 from app.clients import redis_client as redis_module
 from app.core.config import settings
@@ -31,11 +35,15 @@ from app.domains.agents import (
 from app.domains.agents.repositories import AgentRunWorkerRepository
 from app.domains.agents.schemas.run_usage import AgentRunUsage, run_usage_from_ledger
 from app.domains.agents.schemas.trace import AgentTraceResponse
-from app.domains.agents.services.run_stream import build_run_events
-from app.domains.agents.services.trace_service import AgentTraceService
+from app.domains.agents.services.run_stream import TERMINAL_STATUSES, build_run_events
+from app.domains.agents.services.trace_service import AgentTraceService, RetentionPolicySnapshot
 from app.domains.quota.schemas.quota_schemas import QuotaType
 from app.domains.quota.services.plan_enforcement_service import plan_enforcement_service
+from app.interfaces.http.outbound_refusal import refuse_or_continue
+from app.models.agent import AgentRun
+from app.models.ai_activity import AudienceKind, DestinationType
 from app.models.enums import AgentRunStatus, OrganizationRole
+from app.models.permissions import PermissionType
 from app.rate_limit import RateLimitScope, enforce_rate_limit
 
 _logger = get_logger("agent.api")
@@ -47,6 +55,23 @@ agent_run_worker_repository = AgentRunWorkerRepository()
 audit_log_service = AuditLogService()
 usage_repository = UsageRepository()
 agent_trace_service = AgentTraceService()
+
+AgentUser = Annotated[
+    AuthenticatedPrincipal, Depends(require_permission(PermissionType.agents_use))
+]
+
+
+async def _require_run_editor(principal: AgentUser) -> AuthenticatedPrincipal:
+    """Viewers start and read their runs; cancelling, exporting, and sharing need more."""
+    if {role.strip().lower() for role in principal.roles} == {OrganizationRole.viewer.value}:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Insufficient role for requested operation",
+        )
+    return principal
+
+
+AgentRunEditor = Annotated[AuthenticatedPrincipal, Depends(_require_run_editor)]
 
 
 class AgentRunCreateRequest(BaseModel):
@@ -375,17 +400,7 @@ def _to_approval_queue_item(approval: Any, run_objective: str | None) -> AgentAp
 async def create_agent_run(
     payload: AgentRunCreateRequest,
     request: Request,
-    principal: Annotated[
-        AuthenticatedPrincipal,
-        Depends(
-            require_roles(
-                OrganizationRole.owner.value,
-                OrganizationRole.admin.value,
-                OrganizationRole.member.value,
-                OrganizationRole.viewer.value,
-            )
-        ),
-    ],
+    principal: AgentUser,
     _: Annotated[None, Depends(enforce_rate_limit(RateLimitScope.chat))],
     db_session: Annotated[AsyncSession, Depends(get_db_session)],
 ) -> AgentRunCreateResponse:
@@ -462,6 +477,15 @@ async def create_agent_run(
             },
         ) from exc
 
+    if run_result.status == AgentRunStatus.waiting_approval.value:
+        await run_submission.remember_request(
+            db_session,
+            run_id=UUID(run_result.run_id),
+            principal=principal,
+            organization_id=organization_id,
+            request=payload.request,
+            request_id=request_id,
+        )
     await plan_enforcement_service.record_usage(
         db_session,
         organization_id=organization_id,
@@ -475,30 +499,16 @@ async def create_agent_run(
 @router.get("/runs/{run_id}", response_model=AgentRunDetailResponse)
 async def get_agent_run(
     run_id: str,
-    principal: Annotated[
-        AuthenticatedPrincipal,
-        Depends(
-            require_roles(
-                OrganizationRole.owner.value,
-                OrganizationRole.admin.value,
-                OrganizationRole.member.value,
-                OrganizationRole.viewer.value,
-            )
-        ),
-    ],
+    principal: AgentUser,
     db_session: Annotated[AsyncSession, Depends(get_db_session)],
 ) -> AgentRunDetailResponse:
     _feature_enabled()
     organization_id, _ = _org_and_user(principal)
     run_uuid = _parse_run_id(run_id)
 
-    run = await agent_run_repository.get_agent_run(
-        db_session,
-        agent_run_id=run_uuid,
-        organization_id=organization_id,
+    run = await visible_run_or_404(
+        db_session, run_id=run_uuid, organization_id=organization_id, principal=principal
     )
-    if run is None:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Agent run not found")
 
     steps = await agent_run_repository.list_agent_steps(
         db_session,
@@ -548,17 +558,7 @@ async def get_agent_run(
 
 @router.get("/runs", response_model=AgentRunListResponse)
 async def list_agent_runs(
-    principal: Annotated[
-        AuthenticatedPrincipal,
-        Depends(
-            require_roles(
-                OrganizationRole.owner.value,
-                OrganizationRole.admin.value,
-                OrganizationRole.member.value,
-                OrganizationRole.viewer.value,
-            )
-        ),
-    ],
+    principal: AgentUser,
     db_session: Annotated[AsyncSession, Depends(get_db_session)],
     limit: int = 20,
     offset: int = 0,
@@ -610,29 +610,16 @@ async def list_agent_runs(
 async def cancel_agent_run(
     run_id: str,
     request: Request,
-    principal: Annotated[
-        AuthenticatedPrincipal,
-        Depends(
-            require_roles(
-                OrganizationRole.owner.value,
-                OrganizationRole.admin.value,
-                OrganizationRole.member.value,
-            )
-        ),
-    ],
+    principal: AgentRunEditor,
     db_session: Annotated[AsyncSession, Depends(get_db_session)],
 ) -> AgentRunDetailResponse:
     _feature_enabled()
     organization_id, user_id = _org_and_user(principal)
     run_uuid = _parse_run_id(run_id)
 
-    run = await agent_run_repository.get_agent_run(
-        db_session,
-        agent_run_id=run_uuid,
-        organization_id=organization_id,
+    run = await visible_run_or_404(
+        db_session, run_id=run_uuid, organization_id=organization_id, principal=principal
     )
-    if run is None:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Agent run not found")
 
     if run.status in {"completed", "failed", "cancelled"}:
         raise HTTPException(
@@ -716,7 +703,6 @@ async def cancel_agent_run(
     )
 
 
-_STREAM_ALL_RUNS_ROLES = {OrganizationRole.owner.value, OrganizationRole.admin.value}
 _STREAM_DESCRIPTION = (
     "Server-Sent Events (0.5.0 framing: `id`, `event`, `data`) for one agent run: "
     "`agent.run.status`, `agent.step.started`, `agent.step.completed`, "
@@ -738,28 +724,15 @@ _STREAM_DESCRIPTION = (
 async def stream_agent_run(
     run_id: str,
     request: Request,
-    principal: Annotated[
-        AuthenticatedPrincipal,
-        Depends(
-            require_roles(
-                OrganizationRole.owner.value,
-                OrganizationRole.admin.value,
-                OrganizationRole.member.value,
-                OrganizationRole.viewer.value,
-            )
-        ),
-    ],
+    principal: AgentUser,
     db_session: Annotated[AsyncSession, Depends(get_db_session)],
 ) -> StreamingResponse:
     _feature_enabled()
     organization_id, user_id = _org_and_user(principal)
     run_uuid = _parse_run_id(run_id)
-    run = await agent_run_repository.get_agent_run(
-        db_session, agent_run_id=run_uuid, organization_id=organization_id
+    await visible_run_or_404(
+        db_session, run_id=run_uuid, organization_id=organization_id, principal=principal
     )
-    roles = {role.strip().lower() for role in principal.roles}
-    if run is None or (roles.isdisjoint(_STREAM_ALL_RUNS_ROLES) and run.user_id != user_id):
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Agent run not found")
     await db_session.commit()
     reader = run_stream_http.RunStreamReader(
         organization_id=organization_id,
@@ -857,13 +830,9 @@ async def decide_agent_run_approval(
     run_uuid = _parse_run_id(run_id)
     approval_uuid = _parse_approval_id(approval_id)
 
-    run = await agent_run_repository.get_agent_run(
-        db_session,
-        agent_run_id=run_uuid,
-        organization_id=organization_id,
+    run = await visible_run_or_404(
+        db_session, run_id=run_uuid, organization_id=organization_id, principal=principal
     )
-    if run is None:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Agent run not found")
 
     approval = await agent_run_repository.get_agent_approval(
         db_session,
@@ -887,7 +856,8 @@ async def decide_agent_run_approval(
             agent_run_id=run_uuid,
             status="expired",
         )
-        await db_session.flush()
+        # The error response rolls the session back; agents.approvals.expire ends the run.
+        await db_session.commit()
         raise HTTPException(
             status_code=status.HTTP_409_CONFLICT,
             detail={
@@ -921,33 +891,9 @@ async def decide_agent_run_approval(
             status_code=status.HTTP_404_NOT_FOUND, detail="Agent approval not found"
         )
 
-    # Transition run status based on decision outcome.
-    resume_in_worker = payload.status == "approved" and run_submission.can_resume(run)
-    if resume_in_worker:
-        # R06-13: back to queued; agents.run.resume continues the run with this approval.
-        await run_submission.queue_resume(db_session, run=run, approval_id=approval_uuid)
-    elif run.status == AgentRunStatus.waiting_approval.value:
-        if payload.status == "approved":
-            await agent_run_repository.update_agent_run(
-                db_session,
-                agent_run_id=run_uuid,
-                organization_id=organization_id,
-                status=AgentRunStatus.running.value,
-            )
-        elif payload.status == "rejected":
-            rejection_msg = (
-                f"Approval rejected: {payload.reason}"
-                if payload.reason
-                else "Approval request rejected."
-            )
-            await agent_run_repository.update_agent_run(
-                db_session,
-                agent_run_id=run_uuid,
-                organization_id=organization_id,
-                status=AgentRunStatus.failed.value,
-                error_message=rejection_msg,
-            )
-        # changes_requested: run stays in waiting_approval — no transition needed.
+    resumes = await approval_decision.apply_decision(
+        db_session, run=run, approval=updated, reason=payload.reason
+    )
 
     await audit_log_service.record(
         db_session,
@@ -988,7 +934,7 @@ async def decide_agent_run_approval(
         approval_id=str(approval_uuid),
     )
     await db_session.commit()
-    if resume_in_worker:
+    if resumes:
         await outbox.publish_after_commit(db_session)
     return _to_approval_response(updated)
 
@@ -1018,13 +964,9 @@ async def create_agent_run_approval(
     organization_id, user_id = _org_and_user(principal)
     run_uuid = _parse_run_id(run_id)
 
-    run = await agent_run_repository.get_agent_run(
-        db_session,
-        agent_run_id=run_uuid,
-        organization_id=organization_id,
+    run = await visible_run_or_404(
+        db_session, run_id=run_uuid, organization_id=organization_id, principal=principal
     )
-    if run is None:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Agent run not found")
 
     if run.status not in {"queued", "planning", "running", "waiting_approval"}:
         raise HTTPException(
@@ -1191,37 +1133,26 @@ class AgentTraceRetentionResponse(BaseModel):
     is_default: bool
 
 
-async def _load_run_with_relations(
-    db_session: AsyncSession,
-    run_uuid: UUID,
-    organization_id: UUID,
-) -> Any:
-    run = await agent_run_repository.get_agent_run(
-        db_session,
-        agent_run_id=run_uuid,
-        organization_id=organization_id,
-    )
-    if run is None:
-        return None
-    steps = await agent_run_repository.list_agent_steps(
-        db_session,
-        agent_run_id=run.id,
-        organization_id=organization_id,
-    )
-    tool_calls = await agent_run_repository.list_agent_tool_calls(
-        db_session,
-        agent_run_id=run.id,
-        organization_id=organization_id,
-    )
-    approvals = await agent_run_repository.list_agent_approvals(
-        db_session,
-        agent_run_id=run.id,
-        organization_id=organization_id,
-    )
-    # Attach the preloaded collections without triggering lazy-load IO.
+async def _attach_relations(db_session: AsyncSession, run: AgentRun) -> None:
+    """Load the run's steps, tool calls and approvals without triggering lazy-load IO."""
+    scope = {"agent_run_id": run.id, "organization_id": run.organization_id}
+    steps = await agent_run_repository.list_agent_steps(db_session, **scope)
+    tool_calls = await agent_run_repository.list_agent_tool_calls(db_session, **scope)
+    approvals = await agent_run_repository.list_agent_approvals(db_session, **scope)
     set_committed_value(run, "steps", steps)
     set_committed_value(run, "tool_calls", tool_calls)
     set_committed_value(run, "approvals", approvals)
+
+
+async def _load_run_with_relations(
+    db_session: AsyncSession, run_uuid: UUID, organization_id: UUID
+) -> AgentRun | None:
+    """The run behind a share link or a share check; the link is the grant."""
+    run = await agent_run_repository.get_agent_run(
+        db_session, agent_run_id=run_uuid, organization_id=organization_id
+    )
+    if run is not None:
+        await _attach_relations(db_session, run)
     return run
 
 
@@ -1232,17 +1163,7 @@ async def _load_run_with_relations(
 )
 async def get_agent_run_trace(
     run_id: str,
-    principal: Annotated[
-        AuthenticatedPrincipal,
-        Depends(
-            require_roles(
-                OrganizationRole.owner.value,
-                OrganizationRole.admin.value,
-                OrganizationRole.member.value,
-                OrganizationRole.viewer.value,
-            )
-        ),
-    ],
+    principal: AgentUser,
     db_session: Annotated[AsyncSession, Depends(get_db_session)],
 ) -> dict[str, Any]:
     """Return the sanitized trace timeline for an agent run."""
@@ -1250,9 +1171,10 @@ async def get_agent_run_trace(
     organization_id, _ = _org_and_user(principal)
     run_uuid = _parse_run_id(run_id)
 
-    run = await _load_run_with_relations(db_session, run_uuid, organization_id)
-    if run is None:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Agent run not found")
+    run = await visible_run_or_404(
+        db_session, run_id=run_uuid, organization_id=organization_id, principal=principal
+    )
+    await _attach_relations(db_session, run)
 
     policy = await agent_trace_service.get_retention_policy(db_session, organization_id)
     return agent_trace_service.build_trace(run, policy)
@@ -1261,16 +1183,7 @@ async def get_agent_run_trace(
 @router.get("/runs/{run_id}/trace/export", response_model=dict)
 async def export_agent_run_trace(
     run_id: str,
-    principal: Annotated[
-        AuthenticatedPrincipal,
-        Depends(
-            require_roles(
-                OrganizationRole.owner.value,
-                OrganizationRole.admin.value,
-                OrganizationRole.member.value,
-            )
-        ),
-    ],
+    principal: AgentRunEditor,
     db_session: Annotated[AsyncSession, Depends(get_db_session)],
 ) -> dict[str, Any]:
     """Return safe-for-support trace metadata with all sensitive content redacted."""
@@ -1278,9 +1191,10 @@ async def export_agent_run_trace(
     organization_id, _ = _org_and_user(principal)
     run_uuid = _parse_run_id(run_id)
 
-    run = await _load_run_with_relations(db_session, run_uuid, organization_id)
-    if run is None:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Agent run not found")
+    run = await visible_run_or_404(
+        db_session, run_id=run_uuid, organization_id=organization_id, principal=principal
+    )
+    await _attach_relations(db_session, run)
 
     return agent_trace_service.build_export(run)
 
@@ -1290,16 +1204,7 @@ async def share_agent_run_trace(
     run_id: str,
     payload: AgentTraceShareRequest,
     request: Request,
-    principal: Annotated[
-        AuthenticatedPrincipal,
-        Depends(
-            require_roles(
-                OrganizationRole.owner.value,
-                OrganizationRole.admin.value,
-                OrganizationRole.member.value,
-            )
-        ),
-    ],
+    principal: AgentRunEditor,
     db_session: Annotated[AsyncSession, Depends(get_db_session)],
 ) -> AgentTraceShareResponse:
     """Create a time-limited share token for an agent run trace."""
@@ -1307,13 +1212,41 @@ async def share_agent_run_trace(
     organization_id, user_id = _org_and_user(principal)
     run_uuid = _parse_run_id(run_id)
 
-    run = await agent_run_repository.get_agent_run(
-        db_session,
-        agent_run_id=run_uuid,
-        organization_id=organization_id,
+    run = await visible_run_or_404(
+        db_session, run_id=run_uuid, organization_id=organization_id, principal=principal
     )
-    if run is None:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Agent run not found")
+
+    shared = SharedContent(
+        actor_user_id=user_id,
+        auth_provider=principal.auth_provider,
+        destination=DestinationType.agent_trace_share,
+        audience=AudienceKind.public,
+        agent_run_id=run_uuid,
+    )
+
+    async def trace_texts() -> list[str]:
+        """What ``get_shared_agent_trace`` shows."""
+        loaded = await _load_run_with_relations(db_session, run_uuid, organization_id)
+        policy = RetentionPolicySnapshot.full_redact_policy()
+        return leaves(agent_trace_service.build_trace(loaded, policy))
+
+    verdict = await check_share(
+        db_session,
+        organization_id=organization_id,
+        shared=shared,
+        texts=trace_texts,
+        request_id=_request_id_from_request(request),
+    )
+    await refuse_or_continue(db_session, verdict)
+    if verdict is not None and run.status not in TERMINAL_STATUSES:
+        # What the run adds later would be public without a check.
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail={
+                "code": "run_not_finished",
+                "message": "The trace can be shared when the run has finished.",
+            },
+        )
 
     share_token, raw_token = await agent_trace_service.create_share_token(
         db_session,
@@ -1334,6 +1267,13 @@ async def share_agent_run_trace(
         request_id=_request_id_from_request(request),
         metadata={"run_id": run_id, "token_id": str(share_token.id)},
         required=False,
+    )
+    await emit_share(
+        db_session,
+        organization_id=organization_id,
+        share_id=share_token.id,
+        shared=shared,
+        checked=verdict.event if verdict is not None else None,
     )
     await db_session.commit()
 
@@ -1372,8 +1312,6 @@ async def get_shared_agent_trace(
                 "message": "Trace share link is invalid or expired.",
             },
         )
-
-    from app.domains.agents.services.trace_service import RetentionPolicySnapshot
 
     # The page is unauthenticated: bind the token's organisation before the strict
     # agent_runs, agent_steps, and agent_tool_calls reads (R04-08 known gap, 0.5.0).

@@ -8,8 +8,8 @@ The chat pipeline's Generate and Verify stages and the agent ``tool_loop`` final
 - ``resolve_grounded_verification_controls``: whether the grounded-answer verifier runs, in
   which mode, and with which threshold (RAG profile, then an AI response policy that forces
   it on);
-- ``apply_verifier_result``: what an applied verifier result does to the answer (claims
-  removed, strict-mode refusal on weak or conflicting support);
+- ``apply_verifier_result``: what a verifier result does to the answer (claims removed,
+  strict-mode refusal on weak or conflicting support, or when there is no verdict);
 - ``post_check_answer``: the AI response policy post-generation check and its disclaimer.
 """
 
@@ -78,7 +78,7 @@ def resolve_grounded_verification_controls(
 
 @dataclass(frozen=True)
 class VerifierOutcome:
-    """The answer after an applied verifier result."""
+    """The answer after a verifier result."""
 
     answer: str
     not_found: bool
@@ -88,8 +88,16 @@ class VerifierOutcome:
 def apply_verifier_result(
     result: GroundedVerifierResult, *, mode: str, threshold: float, not_found_answer: str
 ) -> VerifierOutcome:
-    """Apply a verifier result whose ``applied`` is true: unsupported claims are already
-    removed from ``final_answer``; strict mode refuses weak or conflicting support."""
+    """Unsupported claims are already removed from ``final_answer``; strict mode refuses weak
+    or conflicting support. Without a verdict (``failure``) strict mode refuses too, as it does
+    when the verify budget runs out; standard mode keeps the unverified answer."""
+    if not result.applied:
+        refused = mode == "strict" and result.failure is not None
+        return VerifierOutcome(
+            answer=not_found_answer if refused else result.final_answer,
+            not_found=refused,
+            verification_failed=refused,
+        )
     answer = result.final_answer
     not_found = False
     failed = False

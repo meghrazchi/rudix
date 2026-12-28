@@ -23,6 +23,7 @@ from app.application.chat.pipeline.stages._evidence import (
     apply_ocr_quality,
     apply_table_boost,
 )
+from app.application.chat.pipeline.stages._replaced_files import search_past_replaced_files
 from app.application.chat.pipeline.stages._retrieval_cache import (
     lookup_retrieval,
     store_retrieval,
@@ -35,6 +36,7 @@ from app.application.chat.pipeline.stages._retrieval_quality import (
 from app.application.chat.pipeline.stages.policies import record_stage_degradation, stage_budget
 from app.core.config import settings
 from app.core.logging import log_query_event
+from app.domains.chat.services.code_search import codes_in
 from app.domains.chat.services.parallel_retrieval_optimizer import (
     ParallelRetrievalBudget,
     ParallelRetrievalResult,
@@ -44,6 +46,11 @@ from app.domains.chat.services.retrieved_chunk import (
     _hybrid_to_retrieved_chunk,
     _to_retrieved_chunk,
     _with_original_ranks,
+    retrieval_order,
+)
+from app.domains.documents.services.ai_restriction import (
+    excluded_from_search,
+    load_search_exclusions,
 )
 
 
@@ -62,8 +69,11 @@ class RetrieveStage:
         rerank_input_limit = (
             rerank_settings.max_input_candidates or settings.rerank_default_input_candidates
         )
+        # Without a reranker the candidates still pass the access, freshness, and quality
+        # filters, so more than the final count is needed there too.
         ret.retrieval_top_k = max(
-            ret.final_top_k, rerank_input_limit if ret.rerank_applied else ret.final_top_k
+            ret.final_top_k,
+            rerank_input_limit if ret.rerank_applied else settings.retrieval_initial_top_k,
         )
 
         # Retrieval queries: the decomposed set, the single rewritten query, or the question.
@@ -94,8 +104,12 @@ class RetrieveStage:
             ret.graph_enabled = gate_for(ctx).allowed("graph_rag")
             async with ctx.sessions.short() as db_session:
                 await self._retrieve(ctx, db_session)
+            found = ret.retrieved_chunks
             async with ctx.sessions.short() as db_session:
                 await apply_freshness(ctx, db_session)
+            # Replaced files took the places of the search: look again without them.
+            await search_past_replaced_files(ctx, found)
+            async with ctx.sessions.short() as db_session:
                 apply_table_boost(ctx)
                 await apply_ocr_quality(ctx, db_session)
         except Exception as exc:
@@ -154,6 +168,7 @@ class RetrieveStage:
         # R12-10: question filters narrow the authorised ids (a subset, never a widening).
         narrowed_ids = await narrow_by_query_filters(ctx, db_session)
         search_ids = narrowed_ids if narrowed_ids is not None else document_ids
+        ret.search_document_ids = search_ids
         vector_weight, exact_match_boost = hybrid_weights(ctx)
         # R12-08: the same access, scope, queries, and index reuse a recent retrieval.
         cache_slot = await lookup_retrieval(
@@ -176,26 +191,33 @@ class RetrieveStage:
         graph_timeout_ms = (
             max(1, int(graph_budget.seconds * 1000)) if graph_budget is not None else None
         )
-        parallel_result = await deps.parallel_retrieval_optimizer.execute(
-            session=db_session,
-            organization_id=req.organization_id,
-            document_ids=search_ids,
-            queries=ret.retrieval_queries,
-            query_retrieval_service=deps.query_retrieval_service,
-            keyword_retrieval_service=deps.keyword_retrieval_service,
-            graph_retrieval_service=deps.graph_retrieval_service,
-            graph_enabled=ret.graph_enabled,
-            keyword_enabled=effective_hybrid,
-            qdrant_client=_get_qdrant_client(),
-            top_k=ret.retrieval_top_k,
-            exact_match_boost=exact_match_boost,
-            budget=budget,
-            index_versions=settings.active_index_versions,
-            embed_query=build_query_embedder(ctx),
-            graph_timeout_ms=graph_timeout_ms,
-            # R06-09: keyword search uses the question's text search configuration.
-            query_language=ctx.config.detected_language,
+        exclusions = (
+            await load_search_exclusions(db_session, organization_id=req.organization_id)
+            if gate_for(ctx).flag("data_scan_policies_v2")
+            else ()
         )
+        with excluded_from_search(exclusions):
+            parallel_result = await deps.parallel_retrieval_optimizer.execute(
+                session=db_session,
+                organization_id=req.organization_id,
+                document_ids=search_ids,
+                queries=ret.retrieval_queries,
+                query_retrieval_service=deps.query_retrieval_service,
+                keyword_retrieval_service=deps.keyword_retrieval_service,
+                graph_retrieval_service=deps.graph_retrieval_service,
+                graph_enabled=ret.graph_enabled,
+                keyword_enabled=effective_hybrid,
+                qdrant_client=_get_qdrant_client(),
+                top_k=ret.retrieval_top_k,
+                exact_match_boost=exact_match_boost,
+                budget=budget,
+                index_versions=settings.active_index_versions,
+                embed_query=build_query_embedder(ctx),
+                graph_timeout_ms=graph_timeout_ms,
+                # R06-09: keyword search uses the question's text search configuration.
+                query_language=ctx.config.detected_language,
+                codes=codes_in(ctx.question) if settings.chat_code_search_enabled else (),
+            )
         ret.parallel_result = parallel_result
         if graph_budget is not None and _graph_branch_timed_out(parallel_result):
             # R05-04: the graph branch ran out of budget; retrieval is vector (and keyword).
@@ -206,18 +228,27 @@ class RetrieveStage:
 
         merged: dict[str, RetrievedChunk] = {}
         primary_query = ret.retrieval_queries[0]
+        code_hits = parallel_result.code_candidates
+        code_ids = {hit.chunk_id for hit in code_hits}
         for record in parallel_result.query_records:
-            if effective_hybrid and record.keyword_candidates is not None:
+            keywords = record.keyword_candidates if effective_hybrid else None
+            if keywords is not None or code_hits:
+                other = keywords.candidates if keywords is not None else []
+                exact = keywords.exact_match_tokens if keywords is not None else []
                 hybrid_result = deps.hybrid_retrieval_service.merge(
                     vector_candidates=record.vector_candidates,
-                    keyword_candidates=record.keyword_candidates.candidates,
-                    exact_match_tokens=record.keyword_candidates.exact_match_tokens,
+                    keyword_candidates=[
+                        *code_hits,
+                        *(c for c in other if c.chunk_id not in code_ids),
+                    ],
+                    # Not empty with code hits: it switches the exact-match boost on.
+                    exact_match_tokens=exact or (["code"] if code_hits else []),
                     vector_weight=vector_weight,
                     rrf_k=settings.hybrid_retrieval_rrf_k,
                     exact_match_boost=exact_match_boost,
                 )
                 batch_chunks = [_hybrid_to_retrieved_chunk(c) for c in hybrid_result.candidates]
-                if record.query == primary_query:
+                if keywords is not None and record.query == primary_query:
                     ret.hybrid_retrieval_enabled = True
                     ret.hybrid_vector_hit_count = hybrid_result.vector_hit_count
                     ret.hybrid_keyword_hit_count = hybrid_result.keyword_hit_count
@@ -226,10 +257,10 @@ class RetrieveStage:
                 batch_chunks = [_to_retrieved_chunk(c) for c in record.vector_candidates]
             for chunk in batch_chunks:
                 key = str(chunk.chunk_id)
-                if key not in merged or chunk.similarity_score > merged[key].similarity_score:
+                if key not in merged or retrieval_order(chunk) > retrieval_order(merged[key]):
                     merged[key] = chunk
 
-        retrieved = sorted(merged.values(), key=lambda c: c.similarity_score, reverse=True)
+        retrieved = sorted(merged.values(), key=retrieval_order, reverse=True)
         retrieved = await deps.source_provenance_service.filter_active_chunks(
             db_session,
             organization_id=req.organization_id,

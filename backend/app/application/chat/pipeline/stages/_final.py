@@ -18,6 +18,7 @@ from app.application.chat.pipeline.context import ChatContext
 from app.application.chat.pipeline.events import generation_final_event
 from app.application.chat.pipeline.stages._llm import emit_delta, emit_replace, observe_ttft
 from app.application.chat.pipeline.stream_state import ReplaceReason
+from app.domains.chat.services.sentence_sources import numbered
 
 
 def _policy_changed_answer(ctx: ChatContext) -> bool:
@@ -49,10 +50,14 @@ def final_payload(ctx: ChatContext) -> dict[str, Any]:
     gen = ctx.generation
     ver = ctx.verification
     citations = [] if gen.not_found else gen.citations
+    sentence_sources = numbered(gen.source_ranges, [citation.chunk_id for citation in citations])
     return {
         "answer": gen.answer,
         "not_found": gen.not_found,
         "citations": [citation.model_dump(mode="json") for citation in citations],
+        "sentence_sources": None
+        if sentence_sources is None
+        else [item.model_dump() for item in sentence_sources],
         "confidence_score": ver.confidence_score,
         "confidence_category": ver.confidence_category,
         "citation_validation_failed": ver.citation_validation_failed,

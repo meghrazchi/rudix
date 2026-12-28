@@ -1,4 +1,4 @@
-# v1.2.0 — Token Efficiency and Answer Accuracy: Implementation Plan
+# v1.2.0 - Token Efficiency and Answer Accuracy: Implementation Plan
 
 ## Metadata
 
@@ -37,7 +37,7 @@ replaces them with measurements):
 Merge order: R12-01 first. Then R12-02 to R12-07 in any order. R12-08 and R12-09 after
 R12-04. R12-10 after R12-01. R12-11 before any default is changed. R12-12 last.
 
-### R12-01 — Baseline and per-stage measurement
+### R12-01 - Baseline and per-stage measurement
 
 - `TokenLedger` (`backend/app/application/chat/pipeline/ledger.py`): `stage_costs` includes
   `cached_tokens` per stage; every entry carries `provider`, `model`, `credential_source`.
@@ -51,7 +51,7 @@ R12-04. R12-10 after R12-01. R12-11 before any default is changed. R12-12 last.
 - Admin usage page: per-stage token chart from `usage_stage_costs.py`.
 - Exit: a recorded baseline on the evaluation set. Later packages report their delta against it.
 
-### R12-02 — Utility model profile for auxiliary stages
+### R12-02 - Utility model profile for auxiliary stages
 
 Auxiliary calls use the chat profile's model (`aux_llm.resolve_aux_route`).
 
@@ -62,7 +62,7 @@ Auxiliary calls use the chat profile's model (`aux_llm.resolve_aux_route`).
 - Model profiles page: a "Helper tasks" profile with a plain explanation.
 - Tests: routing per stage, fallback to chat when unset, governance still applied.
 
-### R12-03 — Dedicated reranker (needs D5)
+### R12-03 - Dedicated reranker (needs D5)
 
 - Protocol `RerankProvider` in `backend/app/domains/ai/providers/protocols.py`:
   `rerank(query, documents, top_n) -> scores`.
@@ -88,7 +88,7 @@ Auxiliary calls use the chat profile's model (`aux_llm.resolve_aux_route`).
   Agent tools and the evaluation worker stay on `llm_listwise` until they resolve a rerank
   profile (R12-11, R13).
 
-### R12-04 — Prompt layout for provider caching
+### R12-04 - Prompt layout for provider caching
 
 The generation prompt begins with a per-request random boundary
 (`untrusted_context.py`, `prompt_service.py:105`), so no prefix is ever reused.
@@ -119,7 +119,7 @@ The generation prompt begins with a per-request random boundary
   static prefix); no figure is recorded here. Cache writes are priced as ordinary input
   tokens in cost estimates.
 
-### R12-05 — Leaner generation prompt and output
+### R12-05 - Leaner generation prompt and output
 
 - Chunk header from 9 lines to one (`[c3] filename p.4`); ranks and similarity stay in debug
   metadata, not in the prompt. Citation metadata is joined back from the chunk ID after
@@ -157,7 +157,7 @@ The generation prompt begins with a per-request random boundary
   grounded, unknown-reference, and tree-search runs. No token figure is recorded until a
   measured run.
 
-### R12-06 — Cheap repair instead of full regeneration
+### R12-06 - Cheap repair instead of full regeneration
 
 `llm_service.py:175-260` resends the full prompt on a parse failure.
 
@@ -180,7 +180,7 @@ cannot satisfy OpenAI strict mode); a provider that raises `UnsupportedCapabilit
 is retried without it. Repair tokens are ledger stage `answer_repair`. Agent and evaluation
 callers get the deterministic step and the answer-profile model step but no helper profile.
 
-### R12-07 — Adaptive pipeline depth
+### R12-07 - Adaptive pipeline depth
 
 - Deterministic question classifier (length, entity count, conjunctions, comparison words,
   follow-up markers), in `backend/app/domains/chat/services/question_complexity.py`.
@@ -208,7 +208,7 @@ callers get the deterministic step and the answer-profile model step but no help
   reuse `rudix_chat_stage_skipped_total` with new reasons rather than a new metric. No token
   figure is recorded until a measured run.
 
-### R12-08 — Caches
+### R12-08 - Caches
 
 All keys include the organization and are versioned by the org cache version
 (`backend/app/core/cache.py`), so document or permission changes invalidate them.
@@ -254,7 +254,7 @@ All keys include the organization and are versioned by the org cache version
   numeric `confidence_score` and trust confidence for a human-verified answer, and no value
   may be invented (AGENTS.md); the contract decision (and the R12-11 threshold gate) is open.
 
-### R12-09 — Follow-up questions (accuracy)
+### R12-09 - Follow-up questions (accuracy)
 
 No conversation history reaches the model today.
 
@@ -288,7 +288,7 @@ No conversation history reaches the model today.
   are a usage event but do not count toward the organisation's token quota. No accuracy or
   token figure is recorded until a measured run (R12-11).
 
-### R12-10 — Retrieval quality defaults
+### R12-10 - Retrieval quality defaults
 
 - Hybrid retrieval (F293) on by default after the gate; RRF weights from the RAG profile.
 - Query-time filters from the planner (dates, document type, collection) applied as Qdrant
@@ -297,7 +297,7 @@ No conversation history reaches the model today.
 - Not-found threshold calibrated on the evaluation set (refusal accuracy), recorded with the
   baseline.
 
-### R12-11 — Evaluation through the real pipeline, and gates
+### R12-11 - Evaluation through the real pipeline, and gates
 
 The evaluation worker reimplements retrieve, rerank, and generate
 (`backend/app/workers/evaluation/question.py`).
@@ -326,7 +326,7 @@ The evaluation worker reimplements retrieve, rerank, and generate
   synthetic organisation `admin` principal. Token budgets in
   `ci/config/accuracy_eval_thresholds.yml` stay unset until the R12-01 baseline is measured.
 
-### R12-12 — Defaults, documentation, rollout
+### R12-12 - Defaults, documentation, rollout
 
 - Change defaults only for packages whose gate passed; record each in
   `docs/roadmap/V1_2_0_TOKEN_BASELINE.md` with before and after.

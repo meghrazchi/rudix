@@ -67,14 +67,15 @@ describe("ConnectorConflictPanel", () => {
   it("shows loading state initially", () => {
     mockApi.listSyncConflicts.mockReturnValue(new Promise(() => {}));
     wrap(<ConnectorConflictPanel connectionId={CONNECTION_ID} />);
-    expect(screen.getByText(/loading conflicts/i)).toBeInTheDocument();
+    expect(screen.getByRole("status")).toBeInTheDocument();
+    expect(screen.queryByText("No conflicts")).toBeNull();
   });
 
   it("shows empty state when no open conflicts", async () => {
     mockApi.listSyncConflicts.mockResolvedValue(emptyResponse());
     wrap(<ConnectorConflictPanel connectionId={CONNECTION_ID} />);
     await waitFor(() =>
-      expect(screen.getByText(/no open conflicts/i)).toBeInTheDocument(),
+      expect(screen.getByText(/no conflicts/i)).toBeInTheDocument(),
     );
   });
 
@@ -88,16 +89,19 @@ describe("ConnectorConflictPanel", () => {
     await waitFor(() =>
       expect(screen.getByText(conflict.provider_item_id)).toBeInTheDocument(),
     );
-    expect(screen.getByText(/acl changed/i)).toBeInTheDocument();
+    expect(screen.getByText(/access changed/i)).toBeInTheDocument();
   });
 
-  it("shows open count badge when conflicts exist", async () => {
+  it("lists every open conflict without a count hint", async () => {
     mockApi.listSyncConflicts.mockResolvedValue({
       items: [makeConflict(), makeConflict({ id: "conflict-2" })],
       total: 2,
     });
     wrap(<ConnectorConflictPanel connectionId={CONNECTION_ID} />);
-    await waitFor(() => expect(screen.getByText("2 open")).toBeInTheDocument());
+    await waitFor(() =>
+      expect(screen.getAllByRole("listitem")).toHaveLength(2),
+    );
+    expect(screen.queryByText(/showing/i)).toBeNull();
   });
 
   it("shows permission_revoked type with correct label", async () => {
@@ -126,10 +130,9 @@ describe("ConnectorConflictPanel", () => {
     });
     wrap(<ConnectorConflictPanel connectionId={CONNECTION_ID} />);
 
-    await waitFor(() =>
-      expect(screen.getByLabelText(/expand detail/i)).toBeInTheDocument(),
+    await user.click(
+      await screen.findByRole("button", { name: /access changed/i }),
     );
-    await user.click(screen.getByLabelText(/expand detail/i));
 
     expect(screen.getByText(/previous acl hash/i)).toBeInTheDocument();
     expect(screen.getByText("old-acl")).toBeInTheDocument();
@@ -203,7 +206,7 @@ describe("ConnectorConflictPanel", () => {
     expect(screen.queryByText("Dismiss")).not.toBeInTheDocument();
   });
 
-  it("filters by Resolved tab", async () => {
+  it("filters by resolved", async () => {
     const user = userEvent.setup();
     mockApi.listSyncConflicts
       .mockResolvedValueOnce(emptyResponse()) // initial open query
@@ -214,10 +217,13 @@ describe("ConnectorConflictPanel", () => {
 
     wrap(<ConnectorConflictPanel connectionId={CONNECTION_ID} />);
     await waitFor(() =>
-      expect(screen.getByText(/no open conflicts/i)).toBeInTheDocument(),
+      expect(screen.getByText(/no conflicts/i)).toBeInTheDocument(),
     );
 
-    await user.click(screen.getByText("Resolved"));
+    await user.selectOptions(
+      screen.getByLabelText("Conflict status"),
+      "resolved",
+    );
     await waitFor(() =>
       expect(mockApi.listSyncConflicts).toHaveBeenCalledWith(
         CONNECTION_ID,
@@ -231,7 +237,7 @@ describe("ConnectorConflictPanel", () => {
     mockApi.listSyncConflicts.mockRejectedValue(new Error("Network error"));
     wrap(<ConnectorConflictPanel connectionId={CONNECTION_ID} />);
     await waitFor(() =>
-      expect(screen.getByText(/failed to load conflicts/i)).toBeInTheDocument(),
+      expect(screen.getByText(/network error/i)).toBeInTheDocument(),
     );
   });
 
@@ -246,7 +252,7 @@ describe("ConnectorConflictPanel", () => {
     );
   });
 
-  it("passes status query param when filter tab is active", async () => {
+  it("passes status query param for the open filter", async () => {
     mockApi.listSyncConflicts.mockResolvedValue(emptyResponse());
     wrap(<ConnectorConflictPanel connectionId={CONNECTION_ID} />);
     await waitFor(() =>

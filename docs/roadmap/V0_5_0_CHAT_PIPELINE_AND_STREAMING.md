@@ -1,4 +1,4 @@
-# v0.5.0 — Chat Pipeline and Streaming
+# v0.5.0 - Chat Pipeline and Streaming
 
 ## Metadata
 
@@ -41,7 +41,7 @@ Stages (app/application/chat/stages/):
 
 ## 3. Work items
 
-### R05-01 — Single pipeline (L)
+### R05-01 - Single pipeline (L)
 
 - **Change:** Build `ChatPipeline` and the stages above by extracting from `query_chat`.
   Move confidence, intent inference, and trust-metadata assembly (`chat.py:1725-2646`) into
@@ -54,7 +54,7 @@ Stages (app/application/chat/stages/):
 - **Done when:** `chat.py` contains only route definitions and is under 500 lines, and the
   parity test from `R02-01` passes against one implementation.
 
-### R05-02 — Short database sessions (M)
+### R05-02 - Short database sessions (M)
 
 - **Change:** Stages 1, 2, and 4 share one read session that is closed before stage 5.
   Stages 5 to 9 hold no connection. Stage 10 opens a new session and commits once.
@@ -62,7 +62,7 @@ Stages (app/application/chat/stages/):
 - **Done when:** A test asserts zero checked-out connections while the stubbed model is
   "generating", and the load test holds 200 concurrent streams on one replica.
 
-### R05-03 — Real token streaming (L)
+### R05-03 - Real token streaming (L)
 
 - **Change:**
   - Add `stream_answer()` to the provider interface. Implement it for OpenAI and for the
@@ -79,7 +79,7 @@ Stages (app/application/chat/stages/):
 - **Done when:** Time to first token is measured as a metric and meets the target, and
   `docs/07_API_DESIGN.md` documents the event protocol.
 
-### R05-04 — Latency budget and parallelism (M)
+### R05-04 - Latency budget and parallelism (M)
 
 - **Change:**
   - `CHAT_TOTAL_DEADLINE_MS` and per-stage budgets. The context carries a deadline. A stage
@@ -90,7 +90,7 @@ Stages (app/application/chat/stages/):
     extraction; at minimum, query-embedding and configuration resolution can overlap.
 - **Done when:** p95 full-answer latency meets the target with rewriting and reranking on.
 
-### R05-05 — Caches on the query path (M)
+### R05-05 - Caches on the query path (M)
 
 - **Change:**
   - Query-embedding cache in Redis keyed by model and normalised text hash.
@@ -101,27 +101,27 @@ Stages (app/application/chat/stages/):
 - **Done when:** Repeated questions skip the embedding call, and a verified-answer hit
   returns without any generation call.
 
-### R05-06 — Provider resilience (M)
+### R05-06 - Provider resilience (M)
 
 - **Change:** Add a circuit breaker per provider and model, a per-organisation concurrency
   limit (Redis semaphore) so one tenant cannot exhaust provider rate limits, and prompt
   caching for the static system prompt where the provider supports it.
 - **Done when:** A fault-injection test shows the breaker opening and fallback engaging.
 
-### R05-07 — Complete cost accounting (S)
+### R05-07 - Complete cost accounting (S)
 
 - **Change:** Every LLM call in the pipeline reports tokens to a per-request ledger. The
   usage event stores totals and a per-stage breakdown. Quota uses the total.
 - **Done when:** A test with all stages enabled asserts the usage event equals the sum of the
   stubbed calls.
 
-### R05-08 — Profile-based model routing for auxiliary stages (S)
+### R05-08 - Profile-based model routing for auxiliary stages (S)
 
 - **Change:** Rewrite, rerank, conflict detection, verifier, and refiner resolve their model
   from model profiles (F220) instead of `settings.openai_llm_model`.
 - **Done when:** With a local default provider, no stage calls an OpenAI model name.
 
-### R05-09 — Prompt-injection hardening (M)
+### R05-09 - Prompt-injection hardening (M)
 
 - **Change:**
   - Wrap retrieved chunks in explicit delimiters with per-request random boundaries.
@@ -131,7 +131,7 @@ Stages (app/application/chat/stages/):
 - **Done when:** The new safety cases pass in CI. Update
   `docs/11_SECURITY_AND_PRODUCTION_CHECKLIST.md`.
 
-### R05-10 — Split the chat page (L)
+### R05-10 - Split the chat page (L)
 
 - **Change:** Break `ChatPage.tsx` (one 4,300-line function) into a route shell plus
   `ChatThread`, `ChatComposer`, `ChatSidebar`, `ScopeControls`, `StreamingMessage`, and
@@ -140,7 +140,7 @@ Stages (app/application/chat/stages/):
 - **Done when:** Existing chat tests pass unchanged, and the skipped submit test in
   `ChatPage.msw.test.tsx` is restored.
 
-### R05-11 — Cheap streaming render (M)
+### R05-11 - Cheap streaming render (M)
 
 - **Change:**
   - Keep streamed text in a ref-backed store and flush to state once per animation frame.
@@ -152,13 +152,13 @@ Stages (app/application/chat/stages/):
 - **Done when:** A React Profiler test shows only the streaming message commits during a
   stream, and a 2,000-message session scrolls without dropped frames.
 
-### R05-12 — Rich answer rendering (M, needs approval)
+### R05-12 - Rich answer rendering (M, needs approval)
 
 - **Change:** Render answers as sanitised Markdown with tables, lists, and code blocks.
   Raw HTML is disabled. Citation markers stay interactive.
 - **Fallback:** Keep plain text.
 
-### R05-13 — Resilient chat connection (M)
+### R05-13 - Resilient chat connection (M)
 
 - **Change:** Reconnect with exponential backoff and jitter. On reconnect, resume by
   `message_id` and last received sequence number; the server replays from a short Redis

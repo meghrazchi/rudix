@@ -1,90 +1,136 @@
 "use client";
 
+import dynamic from "next/dynamic";
+import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
 
-import { AdminQueryError } from "@/components/admin/bots/AdminQueryError";
-import { CARD_CLASS } from "@/components/admin/bots/styles";
+import { DeliveryLog } from "@/components/admin/email/DeliveryLog";
+import { SenderFacts } from "@/components/admin/email/SenderFacts";
+import { TemplatePreview } from "@/components/admin/email/TemplatePreview";
 import { ForbiddenState } from "@/components/states/ForbiddenState";
-import { LoadingState } from "@/components/states/LoadingState";
+import { PageContainer } from "@/components/templates/PageContainer";
+import { Button } from "@/components/ui/Button";
+import { PageHeader } from "@/components/ui/PageHeader";
+import { SectionState } from "@/components/ui/SectionState";
+import { Tabs } from "@/components/ui/Tabs";
 import { getEmailStatus, listEmailTemplates } from "@/lib/api/admin-email";
 import { queryKeys } from "@/lib/api/query";
 import { canViewAdminUsage } from "@/lib/dashboard";
+import { extractRequestIdFromError, isForbiddenError } from "@/lib/forbidden";
 import { useAuthSession } from "@/lib/use-auth-session";
 
-import { DeliveryLogTable } from "./DeliveryLogTable";
-import { StatusCard } from "./StatusCard";
-import { TemplatePreview } from "./TemplatePreview";
-import { TestSendForm } from "./TestSendForm";
+const TestSendDialog = dynamic(
+  () =>
+    import("@/components/admin/email/TestSendDialog").then(
+      (module) => module.TestSendDialog,
+    ),
+  { ssr: false },
+);
 
+/** Whether messages arrive, what was sent, and how the messages look. */
 export function AdminEmailPage() {
   const t = useTranslations("adminEmail");
-  const { state } = useAuthSession();
-  const isAdmin = canViewAdminUsage(state.session?.role);
-
-  const statusQuery = useQuery({
+  const nav = useTranslations("nav.items.email");
+  const { session } = useAuthSession().state;
+  const allowed = canViewAdminUsage(session?.role);
+  const [testing, setTesting] = useState(false);
+  const status = useQuery({
     queryKey: queryKeys.adminEmail.status,
     queryFn: getEmailStatus,
-    enabled: isAdmin,
+    enabled: allowed,
   });
-  const templatesQuery = useQuery({
+  const templates = useQuery({
     queryKey: queryKeys.adminEmail.templates,
     queryFn: listEmailTemplates,
-    enabled: isAdmin,
+    enabled: allowed,
   });
-
-  if (!isAdmin) {
+  if (!allowed || isForbiddenError(status.error)) {
     return (
-      <section className="px-4 py-5 lg:px-8 lg:py-8">
+      <PageContainer>
         <ForbiddenState
           title={t("states.forbiddenTitle")}
           description={t("states.forbiddenDescription")}
-          compact={false}
+          requestId={extractRequestIdFromError(status.error)}
         />
-      </section>
+      </PageContainer>
     );
   }
-
-  const templates = (templatesQuery.data?.items ?? []).map((item) => item.name);
-  const status = statusQuery.data;
+  const names = (templates.data?.items ?? []).map((item) => item.name);
+  const problem =
+    status.data &&
+    (!status.data.enabled
+      ? t("status.disabledNotice")
+      : !status.data.provider_configured
+        ? t("status.notConfiguredNotice")
+        : null);
 
   return (
-    <section className="space-y-6 px-4 py-5 lg:px-8 lg:py-8">
-      <header className={CARD_CLASS}>
-        <p className="mb-1 text-xs font-bold tracking-[0.18em] text-[#5d58a8] uppercase">
-          {t("header.eyebrow")}
+    <PageContainer>
+      <PageHeader
+        title={nav("label")}
+        description={nav("description")}
+        actions={
+          <Button
+            variant="primary"
+            disabled={!status.data || names.length === 0}
+            onClick={() => setTesting(true)}
+          >
+            {t("testSend.title")}
+          </Button>
+        }
+      />
+      {problem ? (
+        <p role="note" className="text-app-danger text-base">
+          {problem}
         </p>
-        <h1 className="mb-2 text-2xl font-extrabold text-[#2a2640] lg:text-3xl">
-          {t("header.title")}
-        </h1>
-        <p className="max-w-3xl text-sm text-[#68647b]">
-          {t("header.description")}
-        </p>
-      </header>
-
-      {statusQuery.isLoading || templatesQuery.isLoading ? (
-        <LoadingState compact title={t("states.loading")} />
-      ) : statusQuery.isError || templatesQuery.isError ? (
-        <AdminQueryError
-          compact={false}
-          error={statusQuery.error ?? templatesQuery.error}
-          onRetry={() => {
-            void statusQuery.refetch();
-            void templatesQuery.refetch();
-          }}
-        />
-      ) : status ? (
-        <>
-          <StatusCard status={status} />
-          <TestSendForm
-            templates={templates}
-            restrictedToSelf={status.test_send_restricted_to_self}
-            defaultRecipient={state.session?.email ?? ""}
-          />
-          <DeliveryLogTable />
-          <TemplatePreview templates={templates} />
-        </>
       ) : null}
-    </section>
+      <Tabs
+        label={nav("label")}
+        tabs={[
+          {
+            id: "sent",
+            label: t("tabs.sent"),
+            content: <DeliveryLog />,
+          },
+          {
+            id: "sender",
+            label: t("tabs.sender"),
+            content: (
+              <SectionState
+                isLoading={status.isPending}
+                error={status.error}
+                onRetry={() => void status.refetch()}
+              >
+                {status.data ? <SenderFacts status={status.data} /> : null}
+              </SectionState>
+            ),
+          },
+          {
+            id: "templates",
+            label: t("tabs.templates"),
+            content: (
+              <SectionState
+                isLoading={templates.isPending}
+                error={templates.error}
+                onRetry={() => void templates.refetch()}
+                isEmpty={names.length === 0}
+                emptyTitle={t("preview.none")}
+              >
+                <TemplatePreview templates={names} />
+              </SectionState>
+            ),
+          },
+        ]}
+      />
+      {testing && status.data && session ? (
+        <TestSendDialog
+          templates={names}
+          restrictedToSelf={status.data.test_send_restricted_to_self}
+          defaultRecipient={session.email ?? ""}
+          onClose={() => setTesting(false)}
+        />
+      ) : null}
+    </PageContainer>
   );
 }

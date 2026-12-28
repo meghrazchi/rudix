@@ -22,17 +22,17 @@ const KNOWN_STRATEGIES = new Set([
 const KNOWN_SEVERITIES = new Set(["none", "low", "medium", "high"]);
 
 const CRITIC_SEVERITY_COLOR: Record<string, string> = {
-  none: "text-[#1a8a4a]",
-  low: "text-[#b45309]",
-  medium: "text-[#d97706]",
-  high: "text-[#dc2626]",
+  none: "text-app-success",
+  low: "text-app-warning",
+  medium: "text-app-warning",
+  high: "text-app-danger",
 };
 
 const WARNING_SEVERITY_BADGE: Record<string, string> = {
-  low: "inline-flex items-center rounded-full bg-amber-50 px-1.5 py-0.5 text-[9px] font-bold uppercase text-amber-700 border border-amber-200",
+  low: "inline-flex items-center rounded-md bg-app-warning-soft px-1.5 py-0.5 text-xs font-semibold text-app-warning border border-app-warning/25",
   medium:
-    "inline-flex items-center rounded-full bg-orange-50 px-1.5 py-0.5 text-[9px] font-bold uppercase text-orange-700 border border-orange-200",
-  high: "inline-flex items-center rounded-full bg-rose-50 px-1.5 py-0.5 text-[9px] font-bold uppercase text-rose-700 border border-rose-200",
+    "inline-flex items-center rounded-md bg-app-warning-soft px-1.5 py-0.5 text-xs font-semibold text-app-warning border border-app-warning/25",
+  high: "inline-flex items-center rounded-md bg-app-danger-soft px-1.5 py-0.5 text-xs font-semibold text-app-danger border border-app-danger/25",
 };
 
 export function PlannerCriticSection({
@@ -55,7 +55,7 @@ export function PlannerCriticSection({
     ? t(`pipeline.strategies.${plannerCritic.strategy}`)
     : plannerCritic.strategy;
   const severityColor =
-    CRITIC_SEVERITY_COLOR[plannerCritic.critic_severity] ?? "text-[#464555]";
+    CRITIC_SEVERITY_COLOR[plannerCritic.critic_severity] ?? "text-app-ink";
 
   return (
     <div className="space-y-2">
@@ -97,7 +97,7 @@ export function PlannerCriticSection({
 
       {plannerCritic.critic_warnings.length > 0 ? (
         <div className="mt-1 space-y-1">
-          <p className="text-[10px] font-semibold tracking-wide text-[#9896a8] uppercase">
+          <p className="text-app-ink-subtle text-xs font-semibold">
             {t("pipeline.criticWarnings")}
           </p>
           <ul className="space-y-1">
@@ -116,7 +116,7 @@ function CriticWarningRow({ warning }: { warning: CriticWarningRecord }) {
   const badgeClass =
     WARNING_SEVERITY_BADGE[warning.severity] ?? WARNING_SEVERITY_BADGE.low;
   return (
-    <li className="flex items-start gap-2 text-xs text-[#464555]">
+    <li className="text-app-ink flex items-start gap-2 text-xs">
       <span className="mt-0.5 shrink-0">
         <span className={badgeClass}>
           {KNOWN_SEVERITIES.has(warning.severity)
@@ -125,7 +125,7 @@ function CriticWarningRow({ warning }: { warning: CriticWarningRecord }) {
         </span>
       </span>
       <span>
-        <span className="font-medium text-[#2d2c3e]">{warning.code}</span>
+        <span className="text-app-ink font-medium">{warning.code}</span>
         {" — "}
         {warning.detail}
       </span>

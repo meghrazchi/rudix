@@ -163,7 +163,10 @@ async def test_total_deadline_skips_optional_stages_but_not_required_ones(
 
     ctx = await run_pipeline(db_session, world.principal, rerank=True)
 
-    assert _records(ctx) == [("rerank", "deadline", "original_order")]
+    assert _records(ctx) == [
+        ("rerank", "deadline", "original_order"),
+        ("related_expansion", "deadline", "skipped"),
+    ]
     assert world.calls("rerank") == 0  # an exhausted budget never starts the call
     assert _skipped("rerank", "deadline") == before + 1
     assert world.calls("answer") == 1 and ctx.generation.not_found is False

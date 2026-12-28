@@ -30,6 +30,8 @@ from uuid import UUID
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.application.ai_security.answer_topics import load_answer_guard, topic_grounding
+from app.application.chat.citation_places import with_places
 from app.auth.models import AuthenticatedPrincipal
 from app.auth.policy_engine import Action
 from app.core.config import settings
@@ -54,6 +56,7 @@ from app.domains.ai_response_policy.services.policy_engine import (
     AiResponsePolicyEngine,
     EffectivePolicy,
 )
+from app.domains.ai_security.schemas.activity import as_uuid
 from app.domains.chat.schemas.chat import ChatCitationResponse
 from app.domains.chat.services.answer_output import ParsedCitation
 from app.domains.chat.services.aux_stage_routing import profile_for_stage
@@ -63,8 +66,10 @@ from app.domains.chat.services.grounded_generation import (
     GroundedAnswerRequest,
     GroundedChunk,
     VerificationControls,
+    answer_sources,
 )
 from app.domains.chat.services.grounded_rules import resolve_grounded_verification_controls
+from app.domains.chat.services.sentence_sources import numbered
 from app.domains.documents.repositories.chunk_reads import ChunkReadRepository
 from app.models.enums import DocumentStatus
 
@@ -144,14 +149,26 @@ class ToolLoopFinalAnswer:
         request = self._request(
             question=question, chunks=chunks, organization_id=organization_id, config=config
         )
+        request.topic_guard = await load_answer_guard(
+            session, organization_id, user_id=as_uuid(principal.user_id)
+        )
         if draft is not None:
+            # The tool checked its own question and context, the guard of this run the answer.
             result = await self._generator.finalize(
                 request,
                 answer=str(draft.output.get(answer_key(mode), "")),
                 model_citations=_draft_citations(draft),
+                # The tool took the markers out; the verifier and the words remain.
+                sources=answer_sources(chunks) if settings.chat_sentence_sources_enabled else None,
+            )
+            result.citations = await with_places(
+                session, organization_id=organization_id, citations=result.citations
             )
             return _final(mode, result, SOURCE_TOOL_ANSWER, debug=draft.output.get("debug"))
         result = await self._generator.generate(request)
+        result.citations = await with_places(
+            session, organization_id=organization_id, citations=result.citations
+        )
         return _final(
             mode,
             result,
@@ -266,7 +283,10 @@ def _citation_payload(citation: ChatCitationResponse) -> dict[str, Any]:
         "similarity_score": citation.similarity_score,
         "rerank_score": citation.rerank_score,
         "rerank_rank": citation.rerank_rank,
+        "source_section": citation.source_section,
         "snippet": citation.text_snippet,
+        "start_offset": citation.start_offset,
+        "end_offset": citation.end_offset,
     }
 
 
@@ -301,10 +321,17 @@ def _final(
     mode: AgentRuntimeMode, result: GroundedAnswer, source: str, *, debug: Any
 ) -> FinalAnswer:
     tokens, cost = _usage(result)
+    failure = result.verifier_result.failure if result.verifier_result is not None else None
+    sentence_sources = numbered(
+        result.source_ranges, [citation.chunk_id for citation in result.citations]
+    )
     output: dict[str, Any] = {
         answer_key(mode): result.answer,
         "not_found": result.not_found,
         "citations": [_citation_payload(citation) for citation in result.citations],
+        "sentence_sources": None
+        if sentence_sources is None
+        else [item.model_dump() for item in sentence_sources],
         "confidence": {
             "score": result.confidence.score,
             "category": result.confidence.category,
@@ -315,7 +342,10 @@ def _final(
             "reason": result.reason,
             "invalid_citation_count": result.invalid_citation_count,
             "verification_failed": result.verification_failed,
+            # Set when the verifier gave no verdict (strict mode then refused the answer).
+            **({"verification_degraded": failure} if failure is not None else {}),
             "policy_blocked": bool(result.policy_result and result.policy_result.blocked),
+            **topic_grounding(result.topic_refusal),
         },
     }
     if isinstance(debug, dict):

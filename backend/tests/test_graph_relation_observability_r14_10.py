@@ -118,6 +118,7 @@ async def test_service_records_written_and_deleted_relations_per_type(
 ) -> None:
     fake = FakeGraph()
     monkeypatch.setattr(settings, "enterprise_graph_enabled", True)
+    monkeypatch.setattr(settings, "document_relations_enabled", False)
     monkeypatch.setattr(settings, "neo4j_database", "neo4j")
     monkeypatch.setattr(neo4j_module, "_neo4j_driver", fake)
     org, (d1, d2, _d3) = await _seed(db_session)
@@ -148,6 +149,7 @@ async def test_sync_records_duration_and_outcome_not_when_skipped(
     await run_relation_sync(factory, organization_id=org, document_id=d1)
     assert _sample(count, outcome="skipped") == skipped
     monkeypatch.setattr(settings, "enterprise_graph_enabled", True)
+    monkeypatch.setattr(settings, "document_relations_enabled", False)
 
     class Boom(GraphRelationService):
         async def sync_document(self, *args: Any, **kwargs: Any) -> Any:
@@ -166,6 +168,7 @@ async def test_relation_reads_record_latency_with_outcome(
 ) -> None:
     fake = QueryFakeGraph()
     monkeypatch.setattr(settings, "enterprise_graph_enabled", True)
+    monkeypatch.setattr(settings, "document_relations_enabled", False)
     monkeypatch.setattr(settings, "neo4j_database", "neo4j")
     monkeypatch.setattr(neo4j_module, "_neo4j_driver", fake)
     labels = {"query": "related_documents"}
@@ -293,6 +296,7 @@ async def test_backfill_start_still_accepted_when_announce_fails(
 @pytest.fixture(autouse=False)
 def graph_on(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(settings, "enterprise_graph_enabled", True)
+    monkeypatch.setattr(settings, "document_relations_enabled", False)
 
 
 async def test_backfill_job_reports_progress_in_the_status_endpoint(
@@ -365,6 +369,7 @@ async def test_progress_is_not_recorded_when_the_batch_does_not_commit(
     redis: FakeRedis, db_session: AsyncSession, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     monkeypatch.setattr(settings, "enterprise_graph_enabled", True)
+    monkeypatch.setattr(settings, "document_relations_enabled", False)
     job = uuid4()
     await progress.record_backfill_started(ORG, job, documents_total=3)
 

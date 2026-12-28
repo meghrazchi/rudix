@@ -1,5 +1,4 @@
 import { act, fireEvent, screen } from "@testing-library/react";
-import { createRef } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("@/lib/api/profile", () => ({
@@ -131,12 +130,12 @@ describe("ProfileMenu role labels", () => {
         onToggle={vi.fn()}
         onClose={vi.fn()}
         onSignOut={vi.fn()}
-        menuRef={createRef<HTMLDivElement>()}
+        showAdminConsole={false}
       />,
     );
-    expect(screen.getByText(label)).toBeInTheDocument();
+    expect(screen.getByText(label, { exact: false })).toBeInTheDocument();
     expect(
-      screen.queryByRole("menuitem", { name: "Admin Console" }),
+      screen.queryByRole("menuitem", { name: "Admin console" }),
     ).toBeNull();
   });
 });

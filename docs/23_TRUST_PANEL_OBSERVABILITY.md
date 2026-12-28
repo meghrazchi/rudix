@@ -6,9 +6,9 @@ This document explains how to use the trust panel observability system to measur
 
 F317 adds three layers of observability to the trust panel:
 
-1. **Server-side metrics** — emitted after every answered chat turn into the `usage_events` table.
-2. **Admin analytics API** — `GET /admin/trust-analytics` aggregates those metrics into a dashboard.
-3. **Client-side interaction tracking** — trust panel opens, citation clicks, warning interactions, and feedback submissions are tracked via the product analytics system.
+1. **Server-side metrics** - emitted after every answered chat turn into the `usage_events` table.
+2. **Admin analytics API** - `GET /admin/trust-analytics` aggregates those metrics into a dashboard.
+3. **Client-side interaction tracking** - trust panel opens, citation clicks, warning interactions, and feedback submissions are tracked via the product analytics system.
 
 Additionally, when [Langfuse](https://langfuse.com/) is configured, trust metadata is included in every chat trace.
 
@@ -81,7 +81,7 @@ snapshot = TrustMetricsSnapshot(
 await trust_metrics_service.record(db_session, snapshot)
 ```
 
-`record()` never raises — failures are logged at DEBUG level.
+`record()` never raises - failures are logged at DEBUG level.
 
 ---
 
@@ -234,14 +234,14 @@ These events flow through the standard product analytics system (backend `usage_
 
 ### Not-found rate too high?
 
-1. Check `GET /admin/query-analytics/summary` for unanswered queries — these may represent knowledge gaps.
+1. Check `GET /admin/query-analytics/summary` for unanswered queries - these may represent knowledge gaps.
 2. Add missing content via the admin document upload or connector sync.
-3. Review RAG profile `top_k` and score thresholds — too strict thresholds reject borderline but relevant chunks.
+3. Review RAG profile `top_k` and score thresholds - too strict thresholds reject borderline but relevant chunks.
 
 ### Citation support score trending down?
 
 1. Check `trust_distribution.low_count` and `trust_distribution.warning_count` trends.
-2. Review `warnings.extraction_count` — poor extraction quality reduces citation accuracy.
+2. Review `warnings.extraction_count` - poor extraction quality reduces citation accuracy.
 3. Trigger a re-index or OCR retry for documents with low OCR confidence.
 4. Enable the grounded answer verifier (`feature_enable_grounded_answer_verifier`) in strict mode.
 
@@ -256,5 +256,5 @@ These events flow through the standard product analytics system (backend `usage_
 
 1. Check `GET /admin/langfuse/status` to confirm the client is initialized and reachable.
 2. Verify `LANGFUSE_ENABLED=true`, `LANGFUSE_PUBLIC_KEY`, `LANGFUSE_SECRET_KEY`, and `LANGFUSE_BASE_URL` are set.
-3. Check `LANGFUSE_SAMPLE_RATE` — set to `1.0` for full capture during debugging.
+3. Check `LANGFUSE_SAMPLE_RATE` - set to `1.0` for full capture during debugging.
 4. Ensure the Langfuse service is reachable from the API container (`reachable: true` in the status response).

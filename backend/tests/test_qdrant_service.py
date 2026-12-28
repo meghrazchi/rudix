@@ -13,10 +13,10 @@ os.environ.setdefault(
 )
 os.environ.setdefault("QDRANT_URL", "http://localhost:6333")
 os.environ.setdefault("QDRANT_COLLECTION", "documents")
-os.environ.setdefault("MINIO_ENDPOINT", "http://localhost:9000")
-os.environ.setdefault("MINIO_ACCESS_KEY", "minioadmin")
-os.environ.setdefault("MINIO_SECRET_KEY", "minioadmin")
-os.environ.setdefault("MINIO_BUCKET", "documents")
+os.environ.setdefault("OBJECT_STORAGE_ENDPOINT", "http://localhost:9000")
+os.environ.setdefault("OBJECT_STORAGE_ACCESS_KEY", "storageadmin")
+os.environ.setdefault("OBJECT_STORAGE_SECRET_KEY", "storageadmin")
+os.environ.setdefault("OBJECT_STORAGE_BUCKET", "documents")
 os.environ.setdefault("RABBITMQ_URL", "amqp://admin:admin123@localhost:5672//")
 os.environ.setdefault("REDIS_URL", "redis://localhost:6379/0")
 os.environ.setdefault("OPENAI_API_KEY", "sk-test")
@@ -25,6 +25,7 @@ os.environ.setdefault("APP_AUTH_SECRET", "test-secret")
 
 from app.clients import qdrant_client as qdrant_module
 from app.core.config import settings
+from app.domains.documents.chunking.hashing import compute_chunk_hash
 from app.domains.documents.services.qdrant_service import QdrantService
 
 
@@ -403,6 +404,7 @@ async def test_upsert_chunks_includes_hierarchical_payload_fields(
     assert payload["parent_text"] == parent_text
     assert payload["child_count"] is None
     assert payload["section_path"] == "Policy > Leave"
-    assert payload["chunk_hash"] == "abc123"
+    # The hash of the embedded text: heading path (it names the title), then the chunk.
+    assert payload["chunk_hash"] == compute_chunk_hash("Policy > Leave\n\nchild chunk text")
     assert payload["chunking_strategy"] == "hierarchical"
     assert payload["chunking_profile_version"] == "1.0"

@@ -222,4 +222,26 @@ describe("LoginPage coverage", () => {
     finish();
     await waitFor(() => expect(screen.getByRole("status")).toBeInTheDocument());
   });
+
+  it("still opens the app when the first page cannot be worked out", async () => {
+    const landing = await import("@/lib/navigation/landing");
+    vi.spyOn(landing, "resolveSignedInTarget").mockRejectedValue(
+      new Error("offline"),
+    );
+    mockState.authState = {
+      status: "authenticated",
+      session: {
+        userId: "user-1",
+        email: "user@example.com",
+        role: "member",
+        organizationId: "org-1",
+        organizationName: "Org One",
+        accessToken: "token-1",
+      },
+    };
+    render(<LoginPage />);
+    await waitFor(() =>
+      expect(mockState.replace).toHaveBeenCalledWith("/chat"),
+    );
+  });
 });

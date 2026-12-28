@@ -13,7 +13,9 @@ and writes only the difference, so a duplicate or retried row is harmless.
 
 Organization ids are read from the documents themselves, never taken from the caller, so a
 document id that belongs to another organization can only queue a sync for its own one. The
-helper does nothing while ``ENTERPRISE_GRAPH_ENABLED`` is off (no query, no row).
+helper does nothing while relations are off (``document_relations_on``; no query, no row).
+Memberships, tags, common citations, similarity and version records only feed relations that live in Neo4j, so
+without it a cited answer or a collection change queues nothing.
 """
 
 from __future__ import annotations
@@ -28,9 +30,16 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.application import outbox
 from app.core.config import settings
 from app.core.logging import get_logger
+from app.core.settings.graph import document_relations_on
 from app.models.document import Document
 
 SYNC_TASK_NAME = "documents.graph_relations_sync"
+
+# Changes that only the builders of the Neo4j copy read. A new version is one of them: the
+# ingestion of its content ends with a relation sync of its own.
+NEO4J_REASONS = frozenset(
+    {"citations", "collection", "dynamic_collection", "similarity_changed", "taxonomy", "version"}
+)
 
 logger = get_logger("graph.relation_events")
 
@@ -49,7 +58,9 @@ async def request_relation_sync(
     now: datetime | None = None,
 ) -> int:
     """Queue a debounced relation sync per document; returns how many rows were added."""
-    if not settings.enterprise_graph_enabled:
+    if not document_relations_on(settings):
+        return 0
+    if reason in NEO4J_REASONS and not settings.enterprise_graph_enabled:
         return 0
     ids = list(dict.fromkeys(document_ids))
     limit = int(settings.graph_relations_event_max_documents)
@@ -87,7 +98,7 @@ async def request_relation_sync_for_external_item(
     session: AsyncSession, external_item_id: UUID, *, reason: str
 ) -> int:
     """Sync the document ingested from a connector item (a move or rename of the item)."""
-    if not settings.enterprise_graph_enabled:
+    if not document_relations_on(settings):
         return 0
     found = await session.execute(
         select(Document.id).where(Document.connector_external_item_id == external_item_id)

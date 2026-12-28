@@ -15,6 +15,7 @@ from uuid import UUID
 from sqlalchemy import CursorResult, Table, delete, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.domains.portability.services import org_lifecycle
 from app.models.activity_timeline import ActivityTimelineEvent
 from app.models.authorization import AuthorizationDecisionLog
 from app.models.governance import OrganizationGovernancePolicy
@@ -33,7 +34,12 @@ RETENTION_TABLES: dict[str, Table] = {
 
 class RetentionRepository:
     async def list_organization_ids(self, session: AsyncSession) -> list[UUID]:
-        result = await session.execute(select(Organization.id).order_by(Organization.id))
+        # 1.7.0 (R17-03): organizations that are importing or read-only are skipped.
+        result = await session.execute(
+            select(Organization.id)
+            .where(org_lifecycle.active_organization_filter())
+            .order_by(Organization.id)
+        )
         return list(result.scalars().all())
 
     async def audit_retention_overrides(self, session: AsyncSession) -> dict[UUID, int]:

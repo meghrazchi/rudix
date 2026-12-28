@@ -3,6 +3,7 @@
 import os
 from datetime import UTC, datetime, timedelta
 from types import SimpleNamespace
+from typing import Any
 from uuid import uuid4
 
 import pytest
@@ -21,10 +22,10 @@ os.environ.setdefault(
 )
 os.environ.setdefault("QDRANT_URL", "http://localhost:6333")
 os.environ.setdefault("QDRANT_COLLECTION", "documents")
-os.environ.setdefault("MINIO_ENDPOINT", "http://localhost:9000")
-os.environ.setdefault("MINIO_ACCESS_KEY", "minioadmin")
-os.environ.setdefault("MINIO_SECRET_KEY", "minioadmin")
-os.environ.setdefault("MINIO_BUCKET", "documents")
+os.environ.setdefault("OBJECT_STORAGE_ENDPOINT", "http://localhost:9000")
+os.environ.setdefault("OBJECT_STORAGE_ACCESS_KEY", "storageadmin")
+os.environ.setdefault("OBJECT_STORAGE_SECRET_KEY", "storageadmin")
+os.environ.setdefault("OBJECT_STORAGE_BUCKET", "documents")
 os.environ.setdefault("RABBITMQ_URL", "amqp://admin:admin123@localhost:5672//")
 os.environ.setdefault("REDIS_URL", "redis://localhost:6379/0")
 os.environ.setdefault("OPENAI_API_KEY", "sk-test")
@@ -38,10 +39,12 @@ from app.db.session import get_db_session
 from app.interfaces.http import team as team_http
 from app.main import app
 from app.models.auth_session import AuthRefreshSession
+from app.models.custom_role import CustomRole
 from app.models.enums import OrganizationRole
 from app.models.organization import Organization
 from app.models.organization_member import OrganizationMember
 from app.models.user import User
+from tests.account_email_support import published  # noqa: F401
 
 
 @pytest_asyncio.fixture
@@ -225,7 +228,10 @@ async def test_role_update_with_custom_role_keeps_or_replaces_builtin_role(
     admin, _ = await _member(db_session, org, OrganizationRole.admin)
     _, target_member = await _member(db_session, org, OrganizationRole.member)
     url = f"/api/v1/team/members/{target_member.id}/role"
-    custom_id = uuid4()
+    custom = CustomRole(organization_id=org.id, name="Team lead", permissions=[])
+    db_session.add(custom)
+    await db_session.commit()
+    custom_id = custom.id
 
     kept = await client.patch(url, json={"custom_role_id": str(custom_id)}, headers=_h(admin, org))
     assert kept.status_code == 200, kept.text
@@ -342,35 +348,29 @@ async def test_remove_and_deactivate_owner_rules_with_multiple_owners(
 
 
 @pytest.mark.asyncio
-async def test_reinviting_existing_member_updates_role_but_never_demotes_owner(
-    client: AsyncClient, db_session: AsyncSession, monkeypatch: pytest.MonkeyPatch
+async def test_inviting_a_member_changes_nothing(
+    client: AsyncClient,
+    db_session: AsyncSession,
+    published: list[dict[str, Any]],  # noqa: F811
 ) -> None:
-    import app.workers.email_tasks as email_tasks
-
-    sent: list[dict[str, object]] = []
-    monkeypatch.setattr(email_tasks, "dispatch_email", lambda **kw: sent.append(kw))
     org = await _org(db_session)
-    owner, _ = await _member(db_session, org, OrganizationRole.owner)
-    existing, _ = await _member(db_session, org, OrganizationRole.member)
+    owner, owner_member = await _member(db_session, org, OrganizationRole.owner)
+    existing, existing_member = await _member(db_session, org, OrganizationRole.member)
 
-    changed = await client.post(
-        "/api/v1/team/members/invite",
-        json={"email": existing.email.upper(), "role": "viewer", "name": "New Name"},
-        headers=_h(owner, org),
-    )
-    assert changed.status_code == 201, changed.text
-    assert changed.json()["member"]["role"] == "viewer"
-    assert changed.json()["invited"] is False
-    await db_session.refresh(existing)
-    assert existing.display_name == "New Name"
-
-    demote_owner = await client.post(
-        "/api/v1/team/members/invite",
-        json={"email": owner.email, "role": "viewer"},
-        headers=_h(owner, org),
-    )
-    assert demote_owner.status_code == 201
-    assert demote_owner.json()["member"]["role"] == "owner"
-    assert len(sent) == 2
-    assert sent[0]["recipient_email"] == existing.email.lower()
-    assert sent[0]["event_type"] == "invite_received"
+    for email, role in (
+        (existing.email.upper(), "viewer"),
+        (existing.email, "member"),
+        (owner.email, "viewer"),
+    ):
+        response = await client.post(
+            "/api/v1/team/members/invite",
+            json={"email": email, "role": role, "name": "New Name"},
+            headers=_h(owner, org),
+        )
+        assert response.status_code == 409, response.text
+        assert response.json()["detail"]["code"] == "already_member"
+    for row in (existing, existing_member, owner_member):
+        await db_session.refresh(row)
+    assert existing.display_name == "TC User"
+    assert (existing_member.role, owner_member.role) == ("member", "owner")
+    assert published == []

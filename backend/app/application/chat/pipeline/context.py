@@ -10,6 +10,7 @@ from decimal import Decimal
 from typing import Any
 from uuid import UUID, uuid4
 
+from app.application.ai_security.answer_topics import AnswerTopicGuard
 from app.application.chat.pipeline.cache_state import CacheState
 from app.application.chat.pipeline.controls import _NOT_FOUND_ANSWER
 from app.application.chat.pipeline.deps import ChatPipelineDeps
@@ -28,6 +29,8 @@ from app.domains.ai_response_policy.services.policy_engine import EffectivePolic
 from app.domains.ai_response_policy.services.policy_engine import (
     PolicyEvaluationResult as AiPolicyEvaluationResult,
 )
+from app.domains.ai_security.content.engine import DetectorSpec
+from app.domains.ai_security.schemas.activity import ActivityEventPayload
 from app.domains.chat.schemas.chat import ChatCitationResponse, ChatQueryRequest
 from app.domains.chat.schemas.related_sources import RelatedSourcesRecord
 from app.domains.chat.schemas.trust_metadata import (
@@ -38,6 +41,7 @@ from app.domains.chat.services.answer_critic_service import CriticResult
 from app.domains.chat.services.answer_mode_service import AnswerModeResult
 from app.domains.chat.services.answer_planner_service import PlannerResult
 from app.domains.chat.services.answer_refiner_service import RefinerResult
+from app.domains.chat.services.answer_sources import AnswerSources
 from app.domains.chat.services.citation_service import CitationBuildResult
 from app.domains.chat.services.confidence_service import (
     ConfidenceChunkSignal,
@@ -57,6 +61,10 @@ from app.domains.chat.services.query_rewriting_service import QueryRewritingResu
 from app.domains.chat.services.rerank_service import RerankDiagnostics, RerankResult, RerankSettings
 from app.domains.chat.services.retrieval_strategy_router import RetrievalRouteResult
 from app.domains.chat.services.retrieved_chunk import RetrievedChunk
+from app.domains.chat.services.sentence_sources import (
+    SentenceLink,
+    SourceRange,
+)
 from app.domains.chat.services.source_freshness_service import DocumentTrustData
 from app.domains.chat.services.source_scope_service import ResolvedSourceScope
 from app.domains.chat.services.table_retrieval_service import TableBoostResult
@@ -66,6 +74,14 @@ from app.domains.verified_answers.services.shortcut_matcher import VerifiedAnswe
 from app.models.chat import ChatMessage
 
 NOT_FOUND_ANSWER = _NOT_FOUND_ANSWER
+
+
+def no_conflict() -> ConflictDetectionResult:
+    """Nothing was looked for."""
+    return ConflictDetectionResult(
+        conflict_detected=False,
+        agreement_level="full",
+    )
 
 
 @dataclass
@@ -99,6 +115,8 @@ class ScopeState:
 
 @dataclass
 class ConfigState:
+    # The token profile in force (``app.core.token_profile``), set by the resolve_config stage.
+    token_profile: str | None = None
     injection_check: InjectionCheckResult | None = None
     ai_policy_collection_id: UUID | None = None
     ai_effective_policy: EffectivePolicy | None = None
@@ -132,6 +150,13 @@ class ConfigState:
     stage_gate: StageGate | None = None
     # The organisation's plan key for usage metadata and cost metrics (``plan_lookup``).
     plan_key: str | None = None
+    # 1.9.0 (R19-05): topics that block an answer; empty unless the inline guard is on.
+    answer_topics: tuple[DetectorSpec, ...] = ()
+    topic_guard: AnswerTopicGuard | None = None
+    # R19-07: answers shown in Rudix are checked like content that leaves it, and what the
+    # check of this one found.
+    guard_answer: bool = False
+    checked_answer: ActivityEventPayload | None = None
 
     @property
     def blocked(self) -> bool:
@@ -163,6 +188,10 @@ class RetrievalState:
     graph_context_result: GraphRetrievalResult = field(default_factory=GraphRetrievalResult)
     parallel_result: ParallelRetrievalResult | None = None
     rerank_result: RerankResult | None = None
+    # The document ids the search was limited to (``None``: the whole organization).
+    search_document_ids: list[UUID] | None = None
+    # Rows the freshness rules read, reused by the OCR rules.
+    trust_docs: list[Any] = field(default_factory=list)
     freshness_trust_map: dict[str, DocumentTrustData] = field(default_factory=dict)
     freshness_stale_ids: frozenset[str] = frozenset()
     freshness_stale_threshold_days: int | None = None
@@ -197,12 +226,7 @@ class RetrievalState:
     conflict_detection_enabled: bool = False
     conflict_detection_applied: bool = False
     conflict_detection_latency_ms: int = 0
-    conflict_detection_result: ConflictDetectionResult = field(
-        default_factory=lambda: ConflictDetectionResult(
-            conflict_detected=False,
-            agreement_level="full",
-        )
-    )
+    conflict_detection_result: ConflictDetectionResult = field(default_factory=no_conflict)
 
 
 @dataclass
@@ -215,6 +239,11 @@ class GenerationState:
     not_found: bool = False
     citations: list[ChatCitationResponse] = field(default_factory=list)
     citation_result: CitationBuildResult | None = None
+    # The checked source markers of the generated answer, its sentences with their chunks,
+    # and where those stand in the final answer. ``None``: not known (no marker prompt).
+    sources: AnswerSources | None = None
+    sentence_links: tuple[SentenceLink, ...] | None = None
+    source_ranges: tuple[SourceRange, ...] | None = None
     llm_result: LLMAnswerResult | None = None
     # True when the grounded path reached generation (``not not_found`` after packing).
     answer_block_ran: bool = False

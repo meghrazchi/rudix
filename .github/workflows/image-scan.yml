@@ -153,6 +153,24 @@ jobs:
           exit-code: "0"
           skip-setup-trivy: true
 
+      # The object storage runs beside our own images in every compose stack, so its pinned
+      # version is scanned too. Report only: its findings are fixed by a new release upstream.
+      - name: Read the pinned SeaweedFS image
+        id: seaweedfs
+        run: |
+          image="$(sed -n 's/.*SEAWEEDFS_IMAGE:-\([^}]*\)}.*/\1/p' docker-compose.yml | head -n 1)"
+          test -n "$image"
+          echo "image=$image" >> "$GITHUB_OUTPUT"
+
+      - name: Trivy scan SeaweedFS image
+        uses: aquasecurity/trivy-action@v0.36.0
+        with:
+          image-ref: ${{ steps.seaweedfs.outputs.image }}
+          format: json
+          output: artifacts/trivy-seaweedfs.json
+          exit-code: "0"
+          skip-setup-trivy: true
+
       - name: Upload Trivy reports
         if: always()
         uses: actions/upload-artifact@v4

@@ -56,23 +56,23 @@ export function ScopeControls({
   }
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#1f1a3f]/45 p-4">
+    <div className="bg-app-overlay fixed inset-0 z-50 flex items-center justify-center p-4">
       <div
         ref={contextModalRef}
         role="dialog"
         aria-modal="true"
         aria-labelledby="chat-context-modal-title"
-        className="max-h-[85vh] w-full max-w-3xl overflow-hidden rounded-2xl border border-[#d7d4e8] bg-white shadow-2xl"
+        className="border-app-border bg-app-surface max-h-[85vh] w-full max-w-3xl overflow-hidden rounded-xl border shadow-lg"
       >
-        <div className="flex items-center justify-between border-b border-[#e2dff1] px-4 py-3">
+        <div className="border-app-border flex items-center justify-between border-b px-4 py-3">
           <div>
             <h2
               id="chat-context-modal-title"
-              className="text-sm font-bold tracking-wide text-[#5f5a74] uppercase"
+              className="text-app-ink-muted text-sm font-semibold"
             >
               {tc("contextModalTitle")}
             </h2>
-            <p className="mt-1 text-xs text-[#6a6780]">
+            <p className="text-app-ink-muted mt-1 text-xs">
               {tc("contextModalSubtitle")}
             </p>
           </div>
@@ -83,15 +83,15 @@ export function ScopeControls({
               setContextSearchQuery("");
               setContextPage(1);
             }}
-            className="rounded-lg border border-[#d2cee6] px-2 py-1 text-xs font-semibold text-[#3525cd] hover:bg-[#f5f3ff]"
+            className="border-app-border text-app-accent hover:bg-app-subtle rounded-lg border px-2 py-1 text-xs font-semibold"
           >
             {tc("close")}
           </button>
         </div>
-        <div className="border-b border-[#ece8f7] px-4 py-3">
+        <div className="border-app-border border-b px-4 py-3">
           <div className="relative">
             <span
-              className="material-symbols-outlined pointer-events-none absolute top-1/2 left-2 -translate-y-1/2 text-[18px] text-[#6a6780]"
+              className="material-symbols-outlined text-app-ink-muted pointer-events-none absolute start-2 top-1/2 -translate-y-1/2 text-[18px]"
               aria-hidden="true"
             >
               search
@@ -104,22 +104,22 @@ export function ScopeControls({
                 setContextPage(1);
               }}
               placeholder={tc("contextSearchPlaceholder")}
-              className="h-10 w-full rounded-lg border border-[#d6d1ea] bg-[#f7f5ff] pr-3 pl-8 text-sm text-[#2f2a46] ring-[#3525cd]/20 outline-none focus:ring"
+              className="border-app-border-control bg-app-surface text-app-ink ring-app-accent/20 h-10 w-full rounded-lg border ps-8 pe-3 text-sm outline-none focus:ring"
             />
           </div>
         </div>
         <div className="hide-scrollbar max-h-[52vh] overflow-y-auto px-4 py-3">
-          <div className="mb-4 rounded-xl border border-[#e8e5f3] bg-[#faf9ff] p-3">
+          <div className="border-app-border bg-app-surface mb-4 rounded-lg border p-3">
             <div className="mb-2 flex items-center justify-between gap-2">
               <div>
-                <p className="text-[10px] font-bold tracking-widest text-[#464555] uppercase">
+                <p className="text-app-ink text-xs font-semibold">
                   {tc("collectionsTitle")}
                 </p>
-                <p className="text-xs text-[#6a6780]">
+                <p className="text-app-ink-muted text-xs">
                   {tc("collectionsSubtitle")}
                 </p>
               </div>
-              <span className="rounded-full bg-[#ece8ff] px-2 py-1 text-[10px] font-semibold text-[#3525cd]">
+              <span className="bg-app-accent-soft text-app-accent rounded-md px-2 py-1 text-xs font-semibold">
                 {tc("numSelected", { n: selectedCollectionIds.length })}
               </span>
             </div>
@@ -142,7 +142,9 @@ export function ScopeControls({
                 }}
               />
             ) : collections.length === 0 ? (
-              <p className="text-xs text-[#777587]">{tc("noCollections")}</p>
+              <p className="text-app-ink-muted text-xs">
+                {tc("noCollections")}
+              </p>
             ) : (
               <div className="space-y-2">
                 {collections.map((collection) => {
@@ -154,25 +156,25 @@ export function ScopeControls({
                       key={collection.collection_id}
                       type="button"
                       onClick={() => toggleCollection(collection.collection_id)}
-                      className={`flex w-full items-start justify-between gap-3 rounded-lg border px-3 py-2 text-left transition-colors ${
+                      className={`flex w-full items-start justify-between gap-3 rounded-lg border px-3 py-2 text-start transition-colors ${
                         collectionSelected
-                          ? "border-[#3525cd] bg-[#ece8ff]"
-                          : "border-[#e2dff1] bg-white hover:bg-[#faf9ff]"
+                          ? "border-app-accent bg-app-subtle"
+                          : "border-app-border bg-app-surface hover:bg-app-subtle"
                       }`}
                     >
                       <span className="min-w-0">
-                        <span className="block truncate text-sm font-semibold text-[#2f2a46]">
+                        <span className="text-app-ink block truncate text-sm font-semibold">
                           {collection.name}
                         </span>
-                        <span className="block text-[11px] text-[#6a6780]">
+                        <span className="text-app-ink-muted block text-xs">
                           {collection.description ?? tc("collectionScopeHint")}
                         </span>
                       </span>
                       <span
-                        className={`rounded-full px-2 py-1 text-[10px] font-semibold ${
+                        className={`rounded-md px-2 py-1 text-xs font-semibold ${
                           collectionSelected
-                            ? "bg-[#ece8ff] text-[#3525cd]"
-                            : "bg-[#f1f0f5] text-[#6a6780]"
+                            ? "bg-app-accent-soft text-app-accent"
+                            : "bg-app-subtle text-app-ink-muted"
                         }`}
                       >
                         {collectionSelected
@@ -218,7 +220,7 @@ export function ScopeControls({
               action={
                 <Link
                   href="/documents"
-                  className="text-sm font-semibold text-[#3525cd] hover:underline"
+                  className="text-app-accent text-sm font-semibold hover:underline"
                 >
                   {tc("goToDocuments")}
                 </Link>
@@ -250,7 +252,7 @@ export function ScopeControls({
           )}
         </div>
         {contextModalTotal > CONTEXT_MODAL_PAGE_SIZE ? (
-          <div className="flex items-center justify-between border-t border-[#ece8f7] px-4 py-3 text-xs text-[#5f5a74]">
+          <div className="border-app-border text-app-ink-muted flex items-center justify-between border-t px-4 py-3 text-xs">
             <p>
               {tc("contextShowingRange", {
                 start: contextPageStartIndex,
@@ -267,11 +269,11 @@ export function ScopeControls({
                 disabled={
                   boundedContextPage <= 1 || contextModalQuery.isFetching
                 }
-                className="rounded border border-[#d2cee6] px-2 py-1 font-semibold text-[#3525cd] hover:bg-[#f5f3ff] disabled:cursor-not-allowed disabled:opacity-60"
+                className="border-app-border text-app-accent hover:bg-app-subtle rounded border px-2 py-1 font-semibold disabled:cursor-not-allowed disabled:opacity-60"
               >
                 {tc("previous")}
               </button>
-              <span className="font-mono text-[11px] text-[#4f4b63]">
+              <span className="text-app-ink font-mono text-xs">
                 {tc("contextPageOf", {
                   page: boundedContextPage,
                   total: contextPageCount,
@@ -288,23 +290,23 @@ export function ScopeControls({
                   boundedContextPage >= contextPageCount ||
                   contextModalQuery.isFetching
                 }
-                className="rounded border border-[#d2cee6] px-2 py-1 font-semibold text-[#3525cd] hover:bg-[#f5f3ff] disabled:cursor-not-allowed disabled:opacity-60"
+                className="border-app-border text-app-accent hover:bg-app-subtle rounded border px-2 py-1 font-semibold disabled:cursor-not-allowed disabled:opacity-60"
               >
                 {tc("next")}
               </button>
             </div>
           </div>
         ) : null}
-        <div className="flex items-center justify-between border-t border-[#e2dff1] bg-[#faf9ff] px-4 py-3">
+        <div className="border-app-border bg-app-surface flex items-center justify-between border-t px-4 py-3">
           {scopeMode === "collection" ? (
             selectedCollectionIds.length > 0 ? (
-              <p className="text-xs text-[#5f5a74]">
+              <p className="text-app-ink-muted text-xs">
                 {tc("collectionsSelected", {
                   n: selectedCollectionIds.length,
                 })}
               </p>
             ) : (
-              <span className="inline-flex items-center gap-1.5 rounded-full border border-[#d7d4e8] bg-[#f0ecf9] px-2.5 py-1 text-xs font-semibold text-[#3525cd]">
+              <span className="border-app-border bg-app-accent-soft text-app-accent inline-flex items-center gap-1.5 rounded-md border px-2.5 py-1 text-xs font-semibold">
                 <span
                   className="material-symbols-outlined text-[14px]"
                   aria-hidden="true"
@@ -316,13 +318,13 @@ export function ScopeControls({
             )
           ) : scopeMode === "connectors" ? (
             hasConnectorScopeSelection ? (
-              <p className="text-xs text-[#5f5a74]">
+              <p className="text-app-ink-muted text-xs">
                 {tc("connectorSourcesSelected", {
                   count: contextScopeItemCount,
                 })}
               </p>
             ) : (
-              <span className="inline-flex items-center gap-1.5 rounded-full border border-[#d7d4e8] bg-[#f0ecf9] px-2.5 py-1 text-xs font-semibold text-[#3525cd]">
+              <span className="border-app-border bg-app-accent-soft text-app-accent inline-flex items-center gap-1.5 rounded-md border px-2.5 py-1 text-xs font-semibold">
                 <span
                   className="material-symbols-outlined text-[14px]"
                   aria-hidden="true"
@@ -333,13 +335,13 @@ export function ScopeControls({
               </span>
             )
           ) : filteredSelectedDocumentIds.length > 0 ? (
-            <p className="text-xs text-[#5f5a74]">
+            <p className="text-app-ink-muted text-xs">
               {tc("documentsSelected", {
                 count: filteredSelectedDocumentIds.length,
               })}
             </p>
           ) : (
-            <span className="inline-flex items-center gap-1.5 rounded-full border border-[#d7d4e8] bg-[#f0ecf9] px-2.5 py-1 text-xs font-semibold text-[#3525cd]">
+            <span className="border-app-border bg-app-accent-soft text-app-accent inline-flex items-center gap-1.5 rounded-md border px-2.5 py-1 text-xs font-semibold">
               <span
                 className="material-symbols-outlined text-[14px]"
                 aria-hidden="true"
@@ -356,7 +358,7 @@ export function ScopeControls({
               setContextSearchQuery("");
               setContextPage(1);
             }}
-            className="rounded-lg bg-[#3525cd] px-3 py-2 text-sm font-semibold text-white hover:bg-[#2b1fa8]"
+            className="bg-app-accent text-app-on-accent hover:bg-app-accent-hover rounded-lg px-3 py-2 text-sm font-semibold"
           >
             {tc("done")}
           </button>
@@ -379,18 +381,18 @@ function DocumentSelectorItem({
 }) {
   return (
     <li>
-      <label className="flex cursor-pointer items-start gap-2 rounded-lg border border-[#e4e1f2] bg-[#faf9ff] p-3 text-sm text-[#2f2a46] transition hover:border-[#c9c3e6] hover:bg-white">
+      <label className="border-app-border bg-app-surface text-app-ink hover:border-app-border-control hover:bg-app-surface flex cursor-pointer items-start gap-2 rounded-lg border p-3 text-sm transition">
         <input
           type="checkbox"
           checked={checked}
           onChange={onToggle}
-          className="mt-0.5 accent-[#3525cd]"
+          className="accent-app-accent mt-0.5"
         />
         <span className="min-w-0">
           <span className="block truncate font-semibold">
             {document.filename}
           </span>
-          <span className="mt-1 block text-xs text-[#6a6780]">
+          <span className="text-app-ink-muted mt-1 block text-xs">
             {chunksMeta}
           </span>
         </span>

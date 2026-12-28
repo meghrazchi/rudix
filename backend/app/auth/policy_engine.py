@@ -6,8 +6,9 @@ Implements a deterministic precedence chain:
   3.  system_deny              — resource is a system-internal resource; deny (all roles)
   4.  unknown_resource_type    — ResourceType.unknown; deny (all roles, safety guard)
   5.  owner_admin_override     — subject holds owner or admin role; allow
-  6.  explicit_resource_deny   — subject appears in the resource's deny list; deny
-  7.  explicit_resource_allow  — subject appears in the resource's allow list; allow
+  6.  explicit_resource_deny   - a block rule names the subject and the action; deny
+  7.  source_access            - connector item bound to its source's readers; deny others
+  7b. explicit_resource_allow  - an allow rule names the subject and the action; allow
   8.  collection_allow         — resource lives in a collection the subject can access; allow
   9.  connector_acl            — resource is connector-backed; apply connector ACL
  10.  feature_entitlement      — caller pre-resolves feature flag; deny when disabled
@@ -77,6 +78,29 @@ class DenyReason(StrEnum):
     unknown_resource_type = "unknown_resource_type"
 
 
+# ── Access rules ──────────────────────────────────────────────────────────────
+
+
+class RuleEffect(StrEnum):
+    allow = "allow"
+    deny = "deny"
+
+
+@dataclass(frozen=True)
+class AccessRule:
+    """A saved rule for one person or one role, already limited to the resource at hand."""
+
+    effect: RuleEffect
+    actions: frozenset[Action]
+    user_id: str | None = None
+    role: str | None = None
+
+    def matches(self, user_id: str, roles: frozenset[str], action: Action) -> bool:
+        if action not in self.actions:
+            return False
+        return self.user_id == user_id or (self.role is not None and self.role in roles)
+
+
 # ── Subject ───────────────────────────────────────────────────────────────────
 
 
@@ -92,6 +116,9 @@ class SubjectContext:
     resolved_permissions: frozenset[str]
     # True when authenticated via a scoped API key (permissions pre-resolved).
     is_api_key: bool = False
+    # Roles that access rules are matched with. An API key has no role of its own; here it
+    # has the one of the person who created it.
+    rule_roles: frozenset[str] = frozenset()
     # Legacy aliases kept for backwards-compatible test and adapter construction.
     resource_grants: tuple[object, ...] = ()
     resource_denies: tuple[object, ...] = ()
@@ -110,12 +137,16 @@ class SubjectContext:
         resource_denies: Sequence[object] | None = None,
         accessible_collection_ids: Sequence[str] | None = None,
         connector_acl_item_ids: Sequence[str] | None = None,
+        rule_roles: frozenset[str] | None = None,
     ) -> None:
         object.__setattr__(self, "user_id", user_id)
         object.__setattr__(self, "organization_id", organization_id)
         object.__setattr__(self, "roles", frozenset(roles))
         object.__setattr__(self, "resolved_permissions", frozenset(resolved_permissions))
         object.__setattr__(self, "is_api_key", is_api_key)
+        object.__setattr__(
+            self, "rule_roles", frozenset(roles if rule_roles is None else rule_roles)
+        )
         object.__setattr__(
             self,
             "resource_grants",
@@ -138,6 +169,18 @@ class SubjectContext:
         )
 
 
+@dataclass(frozen=True)
+class SourceAccess:
+    """The source items behind a document and whether the subject may read one of them.
+
+    ``AuthorizationService`` fills ``granted`` for the subject. Left at its default the
+    document stays closed, so a caller that skips that step cannot open it.
+    """
+
+    item_ids: frozenset[str]
+    granted: bool = False
+
+
 # ── Resource ──────────────────────────────────────────────────────────────────
 
 
@@ -158,6 +201,8 @@ class ResourceContext:
     collection_ids: list[str] = field(default_factory=list)
     # Connector that backs this resource (connector_source_item / connector-backed document).
     connector_id: str | None = None
+    # Saved access rules that cover this resource, for any person or role.
+    access_rules: tuple[AccessRule, ...] = ()
     # User IDs explicitly blocked from this resource regardless of role.
     explicit_deny_user_ids: list[str] = field(default_factory=list)
     # User IDs explicitly granted access to this resource regardless of role.
@@ -166,6 +211,8 @@ class ResourceContext:
     connector_allowed_user_ids: list[str] = field(default_factory=list)
     # Collection IDs the *subject* already has access to (caller pre-resolves).
     subject_accessible_collection_ids: list[str] = field(default_factory=list)
+    # Set when the source decides who may see the resource (None: it does not).
+    source_access: SourceAccess | None = None
     # System-internal resources (e.g. chain-of-thought, provider secrets) — always deny.
     is_system_resource: bool = False
     # Feature flag gate. None = no gate. False = feature disabled for this org.
@@ -187,10 +234,12 @@ class ResourceContext:
         explicit_allow_user_ids: Sequence[str] | None = None,
         connector_allowed_user_ids: Sequence[str] | None = None,
         subject_accessible_collection_ids: Sequence[str] | None = None,
+        source_access: SourceAccess | None = None,
         is_system_resource: bool = False,
         feature_enabled: bool | None = None,
         owner_ids: Sequence[str] | None = None,
         explicit_denies: Sequence[object] | None = None,
+        access_rules: Sequence[AccessRule] = (),
     ) -> None:
         object.__setattr__(self, "resource_type", resource_type)
         object.__setattr__(self, "resource_id", resource_id)
@@ -214,10 +263,12 @@ class ResourceContext:
             "subject_accessible_collection_ids",
             list(subject_accessible_collection_ids or ()),
         )
+        object.__setattr__(self, "source_access", source_access)
         object.__setattr__(self, "is_system_resource", is_system_resource)
         object.__setattr__(self, "feature_enabled", feature_enabled)
         object.__setattr__(self, "owner_ids", owners)
         object.__setattr__(self, "explicit_denies", list(explicit_denies or ()))
+        object.__setattr__(self, "access_rules", tuple(access_rules))
 
 
 # ── Result ────────────────────────────────────────────────────────────────────
@@ -330,6 +381,16 @@ _COLLECTION_ELIGIBLE_TYPES: frozenset[ResourceType] = frozenset(
 _ADMIN_ROLES: frozenset[str] = frozenset({"owner", "admin"})
 
 
+def _rule_may_allow(subject: SubjectContext, action: Action, resource: ResourceContext) -> bool:
+    """Limits of an allow rule: the scopes of an API key and a source's access list."""
+    if subject.is_api_key:
+        needed = _RESOURCE_ACTION_PERMISSIONS.get((resource.resource_type, action), frozenset())
+        if not needed.issubset(subject.resolved_permissions):
+            return False
+    listed = resource.connector_allowed_user_ids
+    return not listed or subject.user_id in listed
+
+
 # ── Engine ────────────────────────────────────────────────────────────────────
 
 
@@ -393,6 +454,13 @@ class PolicyEngine:
                         return True
             return False
 
+        def _rule_says(effect: RuleEffect) -> bool:
+            return any(
+                entry.effect is effect
+                and entry.matches(subject.user_id, subject.rule_roles, action)
+                for entry in resource.access_rules
+            )
+
         # ── Rule 1: Organization context required ────────────────────────────
         rule = "no_organization_context"
         if subject.organization_id is None:
@@ -432,6 +500,7 @@ class PolicyEngine:
         rule = "explicit_resource_deny"
         if (
             subject.user_id in resource.explicit_deny_user_ids
+            or _rule_says(RuleEffect.deny)
             or _legacy_rule_matches(subject.resource_denies, resource.resource_type)
             or _legacy_rule_matches(resource.explicit_denies, resource.resource_type)
         ):
@@ -456,20 +525,30 @@ class PolicyEngine:
             if PermissionType.documents_upload in uploader_permissions:
                 return _allow("document_owner_delete")
 
-        # ── Rule 7: Explicit resource allow ─────────────────────────────────
-        rule = "explicit_resource_allow"
-        if subject.user_id in resource.explicit_allow_user_ids or _legacy_rule_matches(
-            subject.resource_grants, resource.resource_type
-        ):
-            return _allow(rule)
-        trace.append(f"{rule}:pass")
-
         effective_permissions = subject.resolved_permissions
         if not effective_permissions:
             combined_eff: set[str] = set()
             for role in subject.roles:
                 combined_eff.update(ROLE_PERMISSIONS.get(role, frozenset()))
             effective_permissions = frozenset(combined_eff)
+
+        # ── Rule 7: Source access ───────────────────────────────────────────
+        # Before every rule that allows: neither an allow rule nor a shared collection may
+        # open an item that its source hides. Passing only means the source does not object.
+        rule = "source_access"
+        if resource.source_access is not None and not resource.source_access.granted:
+            return _deny(DenyReason.connector_acl_denied, rule)
+        trace.append(f"{rule}:pass")
+
+        # ── Rule 7b: Explicit resource allow ────────────────────────────────
+        rule = "explicit_resource_allow"
+        if (
+            subject.user_id in resource.explicit_allow_user_ids
+            or _legacy_rule_matches(subject.resource_grants, resource.resource_type)
+            or (_rule_says(RuleEffect.allow) and _rule_may_allow(subject, action, resource))
+        ):
+            return _allow(rule)
+        trace.append(f"{rule}:pass")
 
         # ── Rule 8: Collection allow ─────────────────────────────────────────
         rule = "collection_allow"
@@ -482,6 +561,14 @@ class PolicyEngine:
             accessible.update(subject.accessible_collection_ids)
             if accessible.intersection(resource.collection_ids):
                 return _allow(rule)
+            return _deny(DenyReason.collection_not_accessible, rule)
+        # A collection names itself when the caller wants its own policy checked here
+        # (lists and routes apply it in SQL).
+        if (
+            resource.resource_type is ResourceType.collection
+            and resource.collection_ids
+            and set(resource.collection_ids).isdisjoint(resource.subject_accessible_collection_ids)
+        ):
             return _deny(DenyReason.collection_not_accessible, rule)
         trace.append(f"{rule}:pass")
 

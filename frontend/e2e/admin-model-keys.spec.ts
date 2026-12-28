@@ -1,5 +1,7 @@
 import { expect, test, type Page, type Route } from "@playwright/test";
 
+import { ADMIN_PERMISSIONS, OWNER_PERMISSIONS } from "./support/permissions";
+
 import { mockCorsHeaders } from "./support/mock-cors";
 
 // R11-11: organization model keys through the UI, against a mocked API. The key never leaves
@@ -62,7 +64,7 @@ type State = {
   listRequests: number;
 };
 
-async function installMocks(page: Page, state: State) {
+async function installMocks(page: Page, state: State, role: "owner" | "admin") {
   await page.route("**/api/v1/**", async (route) => {
     const request = route.request();
     const method = request.method();
@@ -84,7 +86,9 @@ async function installMocks(page: Page, state: State) {
       });
     }
     if (path === "/auth/effective-permissions") {
-      return json(route, { permissions: [] });
+      return json(route, {
+        permissions: role === "owner" ? OWNER_PERMISSIONS : ADMIN_PERMISSIONS,
+      });
     }
     if (path === "/model-credentials" && method === "GET") {
       state.listRequests += 1;
@@ -152,48 +156,51 @@ test.describe("organization model keys", () => {
   }) => {
     const state = freshState();
     await seedSession(page, "owner");
-    await installMocks(page, state);
+    await installMocks(page, state, "owner");
     await page.goto("/admin/model-keys");
 
-    await expect(
-      page.getByRole("heading", { name: "Organization model keys" }),
-    ).toBeVisible();
-    await page.getByRole("button", { name: /Set key\s+OpenAI/ }).click();
-    const dialog = page.getByRole("dialog", { name: "Set OpenAI key" });
-    const keyInput = dialog.getByLabel("API key");
+    const row = page.getByRole("row", { name: /OpenAI/ });
+    await row.getByRole("button", { name: "Add key" }).click();
+    const dialog = page.getByRole("dialog", { name: "Add OpenAI key" });
+    const keyInput = dialog.getByLabel(/^API key/);
     await expect(keyInput).toHaveAttribute("type", "password");
     await keyInput.fill(SECRET);
-    await dialog.getByLabel("Label").fill("Production");
-    await dialog.getByRole("button", { name: "Verify and save" }).click();
+    await dialog.getByLabel(/^Label/).fill("Production");
+    await dialog.getByRole("button", { name: "Check and save" }).click();
 
     // The first PUT is refused for re-authentication; the password step retries it once.
     const reauth = page.getByRole("dialog", { name: "Confirm your password" });
     // A wrong password shows the error and keeps the owner on the page.
-    await reauth.getByLabel("Password").fill("wrong");
+    await reauth.getByLabel(/^Password/).fill("wrong");
     await reauth.getByRole("button", { name: "Confirm" }).click();
     await expect(
       // adminModelKeys.reauth.errors.invalid
       reauth.getByText("That password is not correct.", { exact: true }),
     ).toBeVisible();
-    await expect(page).toHaveURL(/\/admin\/model-keys/);
-    await reauth.getByLabel("Password").fill("correct horse");
+    await expect(page).toHaveURL(/\/admin\/ai\/models\?tab=keys/);
+    await reauth.getByLabel(/^Password/).fill("correct horse");
     await reauth.getByRole("button", { name: "Confirm" }).click();
 
-    const card = page.getByRole("article", { name: "OpenAI" });
-    await expect(card.getByText("••••7890")).toBeVisible();
+    await expect(row.getByText("••••7890")).toBeVisible();
     expect(state.puts).toHaveLength(1);
     expect(state.puts[0].reauth).toBe("e2e-reauth");
     expect(state.puts[0].body.api_key).toBe(SECRET);
     // Write-only: the secret is nowhere on the page after saving.
     await expect(page.locator("body")).not.toContainText(SECRET);
 
-    await card.getByRole("button", { name: /Verify\s+OpenAI/ }).click();
+    await row.getByRole("button", { name: "Actions for OpenAI" }).click();
+    await page.getByRole("button", { name: "Check key" }).click();
     await expect(
-      card.getByText("The key works but its account has no quota left."),
+      page.getByText("The key works but its account has no quota left."),
     ).toBeVisible();
 
     const toggle = page.getByRole("switch", { name: "Use only our own keys" });
     await toggle.click();
+    // It can stop features for everyone, so it asks first.
+    await page
+      .getByRole("dialog")
+      .getByRole("button", { name: "Use only our keys" })
+      .click();
     await expect(toggle).toHaveAttribute("aria-checked", "true");
     expect(state.ownKeysOnly).toBe(true);
   });
@@ -201,16 +208,16 @@ test.describe("organization model keys", () => {
   test("an admin is refused and no key request is made", async ({ page }) => {
     const state = freshState();
     await seedSession(page, "admin");
-    await installMocks(page, state);
+    await installMocks(page, state, "admin");
     await page.goto("/admin/model-keys");
 
-    await expect(page.getByText("Owners only")).toBeVisible();
-    await expect(page.getByRole("button", { name: /Set key/ })).toHaveCount(0);
-    expect(state.listRequests).toBe(0);
-
-    await page.goto("/admin");
+    // The page opens on a tab the admin may use; the Keys tab is not offered.
     await expect(
-      page.getByRole("link", { name: "Open Organization model keys" }),
-    ).toHaveCount(0);
+      page.getByRole("heading", { level: 1, name: "Models" }),
+    ).toBeVisible();
+    await expect(page.getByRole("tab").first()).toBeVisible();
+    await expect(page.getByRole("tab", { name: "Keys" })).toHaveCount(0);
+    await expect(page.getByRole("button", { name: "Add key" })).toHaveCount(0);
+    expect(state.listRequests).toBe(0);
   });
 });

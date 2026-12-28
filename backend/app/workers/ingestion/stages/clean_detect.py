@@ -47,7 +47,13 @@ from app.workers.ingestion.engines import (
 )
 from app.workers.ingestion.errors import DocumentPipelinePermanentError
 from app.workers.ingestion.offload import run_cpu
-from app.workers.ingestion.pages import page_record, read_pages, to_sections, write_pages
+from app.workers.ingestion.pages import (
+    carried_fields,
+    page_record,
+    read_pages,
+    to_sections,
+    write_pages,
+)
 from app.workers.ingestion.stages.base import StageName, StageOutcome
 
 
@@ -149,7 +155,12 @@ async def run(ctx: StageContext) -> StageOutcome:
         )
     language = await _detect_language(ctx, document, cleaned, outcome.language)
     parts = await write_pages(
-        ctx, StageName.clean_detect, [page_record(section) for section in cleaned]
+        ctx,
+        StageName.clean_detect,
+        [
+            page_record(section, **carried_fields(page))
+            for section, page in zip(cleaned, pages, strict=True)
+        ],
     )
     metrics: dict[str, Any] = {
         "page_count": len(cleaned),

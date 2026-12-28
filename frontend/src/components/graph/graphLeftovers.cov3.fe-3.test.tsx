@@ -2,15 +2,12 @@ import { screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { GraphEntityDetailPage } from "@/components/graph/GraphEntityDetailPage";
-import { GraphExplorerPage } from "@/components/graph/GraphExplorerPage";
-import {
-  getEntityNeighbors,
-  getGraphEntity,
-  getGraphStats,
-  listGraphEntities,
-  listGraphRelationships,
-} from "@/lib/api/graph";
+import { getEntityNeighbors, getGraphEntity } from "@/lib/api/graph";
 import { renderWithProviders } from "@/test/render";
+
+vi.mock("next/navigation", async () =>
+  (await import("@/test/navigation")).buildLiveNavigationMock(),
+);
 
 vi.mock("@/lib/api/graph", async () => {
   const actual =
@@ -19,9 +16,6 @@ vi.mock("@/lib/api/graph", async () => {
     ...actual,
     getEntityNeighbors: vi.fn(),
     getGraphEntity: vi.fn(),
-    getGraphStats: vi.fn(),
-    listGraphEntities: vi.fn(),
-    listGraphRelationships: vi.fn(),
   };
 });
 
@@ -50,6 +44,7 @@ function detail(relationships: unknown) {
 }
 
 beforeEach(() => {
+  window.history.replaceState(null, "", "/graph/entities/entity-1");
   vi.mocked(getGraphEntity).mockReset();
   vi.mocked(getEntityNeighbors).mockReset();
   vi.mocked(getEntityNeighbors).mockResolvedValue([]);
@@ -77,57 +72,21 @@ describe("GraphEntityDetailPage fallbacks", () => {
       ]),
     );
     renderWithProviders(<GraphEntityDetailPage entityId="entity-1" />);
-    expect(await screen.findByText("OWNS → entity-9")).toBeInTheDocument();
+    expect(await screen.findByText("OWNS")).toBeInTheDocument();
+    expect(screen.getByRole("img", { name: "Outgoing" })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "entity-9" })).toBeInTheDocument();
   });
 
   it("shows no neighbors when the neighbor request fails", async () => {
     vi.mocked(getGraphEntity).mockResolvedValue(detail([]));
     vi.mocked(getEntityNeighbors).mockRejectedValue(new Error("offline"));
+    window.history.replaceState(
+      null,
+      "",
+      "/graph/entities/entity-1?tab=related",
+    );
     renderWithProviders(<GraphEntityDetailPage entityId="entity-1" />);
     expect(await screen.findByText("No neighbors found")).toBeInTheDocument();
     expect(screen.getByText("Acme Corp")).toBeInTheDocument();
-  });
-});
-
-describe("GraphExplorerPage fallbacks", () => {
-  beforeEach(() => {
-    vi.mocked(getGraphStats).mockResolvedValue({
-      total_entities: 1,
-      total_relations: 0,
-      avg_confidence: null,
-      low_confidence_count: 0,
-      entities_by_type: [],
-      graph_available: true,
-    } as never);
-    vi.mocked(listGraphRelationships).mockResolvedValue({
-      items: [],
-      total: 0,
-    } as never);
-  });
-
-  it("labels an entity without a type with the neutral badge", async () => {
-    vi.mocked(listGraphEntities).mockResolvedValue({
-      items: [
-        {
-          entity_id: "e-1",
-          entity_type: null,
-          canonical_name: "Typeless",
-          aliases: [],
-          confidence: 0.5,
-          last_updated_at: null,
-          resolution_status: null,
-          evidence_count: 0,
-          related_document_count: 0,
-        },
-      ],
-      total: 1,
-      skip: 0,
-      limit: 20,
-    } as never);
-    renderWithProviders(<GraphExplorerPage />);
-
-    expect(await screen.findByText("Entity", { selector: "span" })).toHaveClass(
-      "bg-slate-100",
-    );
   });
 });

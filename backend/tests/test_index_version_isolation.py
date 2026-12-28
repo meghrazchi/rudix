@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import ast
 import os
+from contextlib import nullcontext
 from dataclasses import dataclass
 from pathlib import Path
 from types import SimpleNamespace
@@ -32,10 +33,10 @@ os.environ.setdefault(
 )
 os.environ.setdefault("QDRANT_URL", "http://localhost:6333")
 os.environ.setdefault("QDRANT_COLLECTION", "documents")
-os.environ.setdefault("MINIO_ENDPOINT", "http://localhost:9000")
-os.environ.setdefault("MINIO_ACCESS_KEY", "minioadmin")
-os.environ.setdefault("MINIO_SECRET_KEY", "minioadmin")
-os.environ.setdefault("MINIO_BUCKET", "documents")
+os.environ.setdefault("OBJECT_STORAGE_ENDPOINT", "http://localhost:9000")
+os.environ.setdefault("OBJECT_STORAGE_ACCESS_KEY", "storageadmin")
+os.environ.setdefault("OBJECT_STORAGE_SECRET_KEY", "storageadmin")
+os.environ.setdefault("OBJECT_STORAGE_BUCKET", "documents")
 os.environ.setdefault("RABBITMQ_URL", "amqp://admin:admin123@localhost:5672//")
 os.environ.setdefault("REDIS_URL", "redis://localhost:6379/0")
 os.environ.setdefault("OPENAI_API_KEY", "sk-test")
@@ -60,6 +61,7 @@ from app.models.enums import OrganizationRole
 from app.models.organization import Organization
 from app.models.organization_member import OrganizationMember
 from app.models.user import User
+from tests.ai_content_support import stub_ai_restriction
 
 pytestmark = [pytest.mark.isolation, pytest.mark.both_dialects]
 
@@ -515,14 +517,20 @@ async def test_answer_from_context_passes_active_index_versions(
             recorded.append(kwargs)
             raise _StopRetrieval
 
-    def _failing_session_factory() -> Any:
-        raise RuntimeError("no profile session in this test")
+    stub_ai_restriction(monkeypatch)
+    opened: list[Any] = []
+
+    def _session_factory() -> Any:
+        opened.append(None)
+        if len(opened) == 1:
+            raise RuntimeError("no profile session in this test")
+        return nullcontext(object())
 
     service = DocumentIntelligenceToolService(
-        session_factory=_failing_session_factory,  # type: ignore[arg-type]
+        session_factory=_session_factory,  # type: ignore[arg-type]
         query_retrieval_service=_RecordingRetrieval(),  # type: ignore[arg-type]
     )
-    principal = SimpleNamespace(organization_id=str(uuid4()))
+    principal = SimpleNamespace(organization_id=str(uuid4()), user_id=str(uuid4()))
     with pytest.raises(_StopRetrieval):
         await service._run_grounded_answer(
             question="What is the policy?",

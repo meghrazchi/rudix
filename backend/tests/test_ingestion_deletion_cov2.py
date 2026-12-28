@@ -124,6 +124,7 @@ class Env:
         monkeypatch.setattr(deletion, "PipelineRunRecorder", Recorder)
         monkeypatch.setattr(deletion, "delete_document_evaluation_points", noop)
         monkeypatch.setattr(deletion, "delete_stage_state", noop)
+        monkeypatch.setattr(deletion, "forget_document", noop)
         monkeypatch.setattr(deletion, "_delete_objects_by_prefix", delete_objects)
 
     async def run(self, document_id: str | UUID | None = None) -> tuple[int, int]:
@@ -181,7 +182,7 @@ async def test_storage_failures_are_classified(monkeypatch: pytest.MonkeyPatch) 
         await env.run()
     assert failure_code(empty.value) == "SOURCE_OBJECT_KEY_INVALID"
     env.document.storage_object_key = "orgs/o/docs/d/file.pdf"
-    env.storage_error = TransientTaskError("minio down")
+    env.storage_error = TransientTaskError("storage down")
     with pytest.raises(DocumentPipelineTransientError) as down:
         await env.run()
     assert failure_code(down.value) == "SOURCE_OBJECT_DELETE_FAILED"

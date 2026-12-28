@@ -1,9 +1,12 @@
+import type { ReactNode } from "react";
+import { Copy, Download, MoreHorizontal, Share2 } from "lucide-react";
 import { useTranslations } from "next-intl";
 
 import { toExportTurns } from "@/components/chat/chat-turns";
 import { formatDate } from "@/components/chat/chat-format";
 import type { ChatOverlaysController } from "@/components/chat/hooks/useChatOverlays";
 import type { ChatSessionController } from "@/components/chat/hooks/useChatSession";
+import { Popover } from "@/components/ui/Popover";
 import {
   copyToClipboard,
   downloadMarkdown,
@@ -11,6 +14,34 @@ import {
   sanitizeFilename,
 } from "@/lib/export-utils";
 
+function MenuItem({
+  icon,
+  label,
+  hint,
+  onSelect,
+}: {
+  icon: ReactNode;
+  label: string;
+  hint: string;
+  onSelect: () => void;
+}) {
+  return (
+    <button
+      type="button"
+      aria-label={hint}
+      onClick={onSelect}
+      className="app-focus text-app-ink hover:bg-app-subtle flex w-full items-start gap-3 rounded-lg px-3 py-2 text-start text-sm"
+    >
+      <span className="text-app-ink-muted mt-0.5 shrink-0">{icon}</span>
+      <span>
+        <span className="block">{label}</span>
+        <span className="text-app-ink-muted block text-xs">{hint}</span>
+      </span>
+    </button>
+  );
+}
+
+/** Title of the open chat with one menu for copy, export and share. */
 export function ChatHeader({
   session,
   overlays,
@@ -22,97 +53,72 @@ export function ChatHeader({
   const { activeSession, activeSessionDisplayTitle, activeSessionId, thread } =
     session;
   const { setIsShareModalOpen } = overlays;
+  const canExport = Boolean(activeSessionId) && thread.length > 0;
+
+  // A new chat has nothing to name or to share yet.
+  if (!activeSession && !canExport) return null;
+
+  const transcript = () =>
+    formatTranscriptAsMarkdown(
+      toExportTurns(thread),
+      activeSessionDisplayTitle,
+    );
+  const details = activeSession
+    ? `${tc("messagesCount", { count: activeSession.message_count })} · ${tc(
+        "updatedLabel",
+        { date: formatDate(activeSession.updated_at) },
+      )}`
+    : undefined;
 
   return (
-    <div className="flex min-h-16 shrink-0 items-center justify-between gap-3 border-b border-[#e4e1ee] px-4 py-3 lg:px-6">
-      <div className="min-w-0">
-        <h2 className="text-base font-semibold text-[#1b1b24]">
-          {tc("conversationTitle")}
-        </h2>
-        <p className="mt-1 truncate text-xs text-[#505f76]">
-          {activeSession ? (
-            <>
-              {tc("sessionLabel")}{" "}
-              <span className="font-semibold text-[#2f2a46]">
-                {activeSessionDisplayTitle}
-              </span>
-              {" • "}
-              {tc("messagesCount", {
-                count: activeSession.message_count,
-              })}
-              {" • "}
-              {tc("updatedLabel", {
-                date: formatDate(activeSession.updated_at),
-              })}
-            </>
-          ) : (
-            tc("newChatDraft")
+    <div className="flex h-12 shrink-0 items-center gap-2 px-4 lg:px-6">
+      <h2
+        title={details}
+        dir="auto"
+        className="text-app-ink min-w-0 flex-1 truncate text-start text-sm font-medium"
+      >
+        {activeSessionDisplayTitle ?? tc("untitledSession")}
+      </h2>
+      {canExport ? (
+        <Popover
+          label={tc("chatActions")}
+          icon={<MoreHorizontal aria-hidden="true" className="h-5 w-5" />}
+        >
+          {(close) => (
+            <div className="w-64 p-1">
+              <MenuItem
+                icon={<Copy aria-hidden="true" className="h-4 w-4" />}
+                label={tc("copyTranscript")}
+                hint={tc("copyTranscriptTitle")}
+                onSelect={() => {
+                  void copyToClipboard(transcript());
+                  close();
+                }}
+              />
+              <MenuItem
+                icon={<Download aria-hidden="true" className="h-4 w-4" />}
+                label={tc("exportTranscript")}
+                hint={tc("exportTranscriptTitle")}
+                onSelect={() => {
+                  downloadMarkdown(
+                    transcript(),
+                    `${sanitizeFilename(activeSessionDisplayTitle ?? "chat")}.md`,
+                  );
+                  close();
+                }}
+              />
+              <MenuItem
+                icon={<Share2 aria-hidden="true" className="h-4 w-4" />}
+                label={tc("shareSession")}
+                hint={tc("shareSessionTitle")}
+                onSelect={() => {
+                  setIsShareModalOpen(true);
+                  close();
+                }}
+              />
+            </div>
           )}
-        </p>
-      </div>
-      {activeSessionId && thread.length > 0 ? (
-        <div className="flex shrink-0 items-center gap-1.5">
-          <button
-            type="button"
-            aria-label={tc("copyTranscriptTitle")}
-            title={tc("copyTranscriptTitle")}
-            onClick={() => {
-              const md = formatTranscriptAsMarkdown(
-                toExportTurns(thread),
-                activeSessionDisplayTitle,
-              );
-              void copyToClipboard(md);
-            }}
-            className="inline-flex items-center gap-1 rounded-xl border border-[#d2cee6] px-2.5 py-1.5 text-xs font-semibold text-[#3e376f] hover:bg-[#f5f3ff]"
-          >
-            <span
-              className="material-symbols-outlined text-[14px]"
-              aria-hidden="true"
-            >
-              content_copy
-            </span>
-            {tc("copyTranscript")}
-          </button>
-          <button
-            type="button"
-            aria-label={tc("exportTranscriptTitle")}
-            title={tc("exportTranscriptTitle")}
-            onClick={() => {
-              const md = formatTranscriptAsMarkdown(
-                toExportTurns(thread),
-                activeSessionDisplayTitle,
-              );
-              downloadMarkdown(
-                md,
-                `${sanitizeFilename(activeSessionDisplayTitle ?? "chat")}.md`,
-              );
-            }}
-            className="inline-flex items-center gap-1 rounded-xl border border-[#d2cee6] px-2.5 py-1.5 text-xs font-semibold text-[#3e376f] hover:bg-[#f5f3ff]"
-          >
-            <span
-              className="material-symbols-outlined text-[14px]"
-              aria-hidden="true"
-            >
-              download
-            </span>
-            {tc("exportTranscript")}
-          </button>
-          <button
-            type="button"
-            aria-label={tc("shareSessionTitle")}
-            title={tc("shareSessionTitle")}
-            onClick={() => setIsShareModalOpen(true)}
-            className="inline-flex items-center gap-1 rounded-xl border border-[#d2cee6] px-2.5 py-1.5 text-xs font-semibold text-[#3e376f] hover:bg-[#f5f3ff]"
-          >
-            <span
-              className="material-symbols-outlined text-[14px]"
-              aria-hidden="true"
-            >
-              share
-            </span>
-            {tc("shareSession")}
-          </button>
-        </div>
+        </Popover>
       ) : null}
     </div>
   );

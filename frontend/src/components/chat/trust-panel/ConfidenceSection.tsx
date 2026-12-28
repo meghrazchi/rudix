@@ -39,7 +39,7 @@ export function ConfidenceSection({
     <div className="space-y-3 px-4 pt-4 md:px-6 md:pt-5">
       <SectionHeader icon="check_circle" label={t("confidence.title")} />
       <div className="flex items-center gap-3">
-        <div className="h-2 flex-1 overflow-hidden rounded-full bg-[#e8e5f5]">
+        <div className="bg-app-subtle h-2 flex-1 overflow-hidden rounded-full">
           <div
             className={`h-full rounded-full transition-all ${confidenceBarClass(confidenceCategory)}`}
             style={{ width: barWidth }}
@@ -50,7 +50,7 @@ export function ConfidenceSection({
             aria-label={t("confidence.scoreAria")}
           />
         </div>
-        <span className="w-12 text-right text-sm font-bold text-[#2f2a46] tabular-nums">
+        <span className="text-app-ink w-12 text-end text-sm font-semibold tabular-nums">
           {pct(confidenceScore)}
         </span>
         {trustMetadata?.confidence.trust_level ? (
@@ -95,7 +95,7 @@ export function ConfidenceSection({
                     >
                       {icon}
                     </span>
-                    <span className="text-[11px] text-[#6a6780]">
+                    <span className="text-app-ink-muted text-xs">
                       {reason.label}
                     </span>
                   </div>

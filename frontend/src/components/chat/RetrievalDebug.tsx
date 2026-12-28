@@ -16,7 +16,7 @@ export function RetrievalDebug({
     <>
       {/* Fallback warning — visible to all users */}
       {selectedCitationTurn?.response.debug?.fallback_used ? (
-        <div className="mt-3 flex items-start gap-2 rounded border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-800">
+        <div className="border-app-warning/25 bg-app-warning-soft text-app-warning mt-3 flex items-start gap-2 rounded border px-3 py-2 text-xs">
           <span className="mt-0.5 shrink-0">⚠</span>
           <span>
             {selectedCitationTurn.response.debug.fallback_to
@@ -31,11 +31,11 @@ export function RetrievalDebug({
       {/* Debug details for admins */}
       {showDebugDetails && selectedCitationTurn?.response.debug ? (
         <details className="mt-4">
-          <summary className="cursor-pointer text-[10px] font-bold tracking-widest text-[#464555] uppercase">
+          <summary className="text-app-ink cursor-pointer text-xs font-semibold">
             {tc("retrievalDebug")}
           </summary>
-          <div className="mt-2 space-y-1 text-xs text-[#4f4b63]">
-            <dl className="grid grid-cols-2 gap-1 rounded border border-[#ebe8f7] px-2 py-2">
+          <div className="text-app-ink mt-2 space-y-1 text-xs">
+            <dl className="border-app-border grid grid-cols-2 gap-1 rounded border px-2 py-2">
               {(
                 [
                   "retrieval_count",

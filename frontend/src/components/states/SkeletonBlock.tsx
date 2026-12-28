@@ -18,7 +18,7 @@ function SkeletonRow({
   return (
     <div
       aria-hidden="true"
-      className={`animate-pulse rounded-full bg-[#e8e5f5] ${compact ? "h-2" : "h-2.5"} ${widthClass}`}
+      className={`bg-app-muted animate-pulse rounded-full ${compact ? "h-2" : "h-2.5"} ${widthClass}`}
     />
   );
 }
@@ -38,7 +38,7 @@ export function SkeletonBlock({
       aria-live="polite"
       className={
         className ??
-        `rounded-lg border border-[#e4e1f2] bg-[#faf9ff] ${compact ? "px-3 py-2" : "px-4 py-4"}`
+        `border-app-border rounded-lg border ${compact ? "px-3 py-2" : "px-4 py-4"}`
       }
     >
       <div className={`space-y-${compact ? "2" : "3"}`}>

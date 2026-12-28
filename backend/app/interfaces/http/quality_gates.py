@@ -23,6 +23,12 @@ from app.domains.api_keys.services.api_keys_service import (
     QUALITY_GATES_RUN_PERMISSION,
 )
 from app.domains.evaluations.repositories.evaluations import EvaluationRepository
+from app.domains.evaluations.services.calibration import calibration_status
+from app.domains.evaluations.services.run_comparison import (
+    ComparisonInvalidError,
+    ComparisonNotFoundError,
+    compare_runs,
+)
 from app.domains.quality_gates.repositories.quality_gates import QualityGateRepository
 from app.domains.quality_gates.schemas.quality_gates import (
     BaselineMetricDelta,
@@ -38,6 +44,7 @@ from app.domains.quality_gates.schemas.quality_gates import (
     TriggerQualityGateRunRequest,
     UpdateQualityGateRequest,
 )
+from app.domains.quality_gates.services.dataset_rules import gate_refusal_reason
 from app.domains.quality_gates.services.paired_cost_rule import evaluate_paired_cost_rule
 from app.domains.quality_gates.services.quality_gate_service import (
     build_gate_report,
@@ -46,6 +53,7 @@ from app.domains.quality_gates.services.quality_gate_service import (
 )
 from app.domains.safety_evals.repositories.safety_evals import SafetyEvalRepository
 from app.models.enums import OrganizationRole, QualityGateVerdict
+from app.models.evaluation import EvaluationRun
 from app.models.quality_gate import QualityGate, QualityGateRun
 
 router = APIRouter(prefix="/quality-gates", tags=["quality-gates"])
@@ -140,6 +148,47 @@ def _gate_run_to_response(gate_run: QualityGateRun) -> QualityGateRunResponse:
 # ---------------------------------------------------------------------------
 # CRUD endpoints
 # ---------------------------------------------------------------------------
+
+
+async def _paired_metrics(
+    db_session: AsyncSession,
+    *,
+    organization_id: UUID,
+    candidate: EvaluationRun,
+    baseline: EvaluationRun,
+    tolerance: float,
+) -> dict | None:
+    """Paired results for two engine v2 runs of one dataset version, else None."""
+    runs = (candidate, baseline)
+    if (
+        candidate.dataset_version_id is None
+        or candidate.dataset_version_id != baseline.dataset_version_id
+        or any((run.config or {}).get("run_engine") != "v2" for run in runs)
+    ):
+        return None
+    try:
+        comparison = await compare_runs(
+            db_session,
+            organization_id=organization_id,
+            run_id=candidate.id,
+            reference_run_id=baseline.id,
+            tolerance=tolerance,
+        )
+    except (ComparisonInvalidError, ComparisonNotFoundError):
+        return None
+    return comparison["metrics"]
+
+
+async def _judge_calibration(
+    db_session: AsyncSession, organization_id: UUID, run_config: dict
+) -> dict | None:
+    """The run's judge as calibrated now, not as it was when the run finished."""
+    judge = (run_config.get("metrics_summary") or {}).get("judge")
+    if not isinstance(judge, dict):
+        return None
+    return await calibration_status(
+        db_session, organization_id=organization_id, config_digest=judge.get("config_digest")
+    )
 
 
 @router.post("", response_model=QualityGateResponse, status_code=status.HTTP_201_CREATED)
@@ -414,6 +463,13 @@ async def trigger_quality_gate_run(
             detail="Provide at least one of evaluation_run_id or safety_eval_run_id",
         )
 
+    thresholds = QualityGateThresholds(
+        **{
+            k: v
+            for k, v in (gate.thresholds or {}).items()
+            if k in QualityGateThresholds.model_fields
+        }
+    )
     eval_summary: dict | None = None
     eval_run_uuid: UUID | None = None
     if payload.evaluation_run_id:
@@ -426,6 +482,15 @@ async def trigger_quality_gate_run(
                 status_code=status.HTTP_404_NOT_FOUND, detail="Evaluation run not found"
             )
         raw_config = dict(eval_run.config or {})
+        refusal = gate_refusal_reason(
+            raw_config,
+            thresholds,
+            status=eval_run.status,
+            outcome=eval_run.outcome,
+            calibration=await _judge_calibration(db_session, organization_id, raw_config),
+        )
+        if refusal is not None:
+            raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=refusal)
         summary_raw = raw_config.get("metrics_summary")
         eval_summary = dict(summary_raw) if isinstance(summary_raw, dict) else None
 
@@ -448,17 +513,11 @@ async def trigger_quality_gate_run(
             pass_rate_value = pass_count / total_count
         safety_summary = {**raw_summary, "pass_rate": pass_rate_value}
 
-    thresholds = QualityGateThresholds(
-        **{
-            k: v
-            for k, v in (gate.thresholds or {}).items()
-            if k in QualityGateThresholds.model_fields
-        }
-    )
     verdict, passed_checks, failed_checks = evaluate_gate(thresholds, eval_summary, safety_summary)
 
     # Baseline regression comparison — fetch baseline metrics when configured.
     baseline_summary: dict | None = None
+    paired: dict | None = None
     if gate.baseline_evaluation_run_id is not None:
         baseline_run = await _eval_repo.get_evaluation_run_for_organization(
             db_session,
@@ -469,9 +528,17 @@ async def trigger_quality_gate_run(
             raw_baseline = dict(baseline_run.config or {})
             baseline_raw = raw_baseline.get("metrics_summary")
             baseline_summary = dict(baseline_raw) if isinstance(baseline_raw, dict) else None
+            if eval_run_uuid is not None and thresholds.regression_delta_max is not None:
+                paired = await _paired_metrics(
+                    db_session,
+                    organization_id=organization_id,
+                    candidate=eval_run,
+                    baseline=baseline_run,
+                    tolerance=thresholds.regression_delta_max,
+                )
 
     regression_failed, baseline_deltas = evaluate_regression(
-        thresholds, eval_summary, baseline_summary
+        thresholds, eval_summary, baseline_summary, paired
     )
     # R12-11: a cost drop must not cost accuracy beyond the paired tolerance.
     paired_passed, paired_failed = evaluate_paired_cost_rule(

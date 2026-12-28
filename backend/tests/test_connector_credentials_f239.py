@@ -27,6 +27,7 @@ from app.domains.connectors.services.oauth_lifecycle import (
     OAuthLifecycleError,
     OAuthRefreshError,
     OAuthStateValidationError,
+    OAuthUnavailableError,
 )
 from app.domains.connectors.services.provider_registry import (
     ProviderRegistryError,
@@ -44,6 +45,19 @@ from app.models.organization import Organization
 from app.models.organization_member import OrganizationMember
 from app.models.usage import AuditLog
 from app.models.user import User
+
+_CONFLUENCE_SCOPES = [
+    "read:confluence-content.all",
+    "search:confluence",
+    "read:space:confluence",
+    "read:space.permission:confluence",
+    "read:content.metadata:confluence",
+    "read:folder:confluence",
+    "read:confluence-groups",
+    "read:user:confluence",
+    "read:confluence-user",
+    "offline_access",
+]
 
 
 class _FakeOAuthTokenClient:
@@ -76,6 +90,7 @@ class _FakeOAuthTokenClient:
             provider_account_id="confluence-site-1",
         )
         self.refresh_error: Exception | None = None
+        self.revoke_errors: dict[str, Exception] = {}
 
     async def exchange_code(
         self,
@@ -111,6 +126,8 @@ class _FakeOAuthTokenClient:
     ) -> None:
         del provider_key
         self.revoke_calls.append((token_type_hint, token))
+        if token_type_hint in self.revoke_errors:
+            raise self.revoke_errors[token_type_hint]
 
 
 @pytest.mark.asyncio
@@ -177,9 +194,7 @@ async def test_oauth_begin_uses_configured_client_credentials(
     params = parse_qs(parsed.query)
     assert params["client_id"] == ["confluence-client-id"]
     assert params["redirect_uri"] == ["https://app.example.test/api/v1/connectors/oauth/callback"]
-    assert params["scope"] == [
-        "read:confluence-content.all read:confluence-space.summary read:confluence-content.summary read:confluence-user search:confluence readonly:content.attachment:confluence offline_access"
-    ]
+    assert params["scope"] == [" ".join(_CONFLUENCE_SCOPES)]
 
 
 @pytest.mark.asyncio
@@ -354,6 +369,37 @@ async def test_disconnect_revokes_credential_disables_sync_and_blocks_future_syn
 
 
 @pytest.mark.asyncio
+async def test_disconnect_succeeds_when_the_provider_does_not_answer(
+    db_session: AsyncSession,
+) -> None:
+    context = await _seed_connector_context(db_session)
+    token_client = _FakeOAuthTokenClient()
+    token_client.revoke_errors = {"refresh_token": OAuthUnavailableError("down")}
+    service = _service(token_client)
+    connection = await _connected_confluence(
+        db_session,
+        service=service,
+        context=context,
+        now=datetime(2026, 6, 5, 12, 0, tzinfo=UTC),
+    )
+
+    result = await service.disconnect(
+        db_session, organization_id=context.organization_id, connection_id=connection.id
+    )
+
+    # The access token is still given back, and the connection is closed either way.
+    assert [hint for hint, _ in token_client.revoke_calls] == ["refresh_token", "access_token"]
+    assert (result["remote_revoked_token_count"], result["remote_revoke_failed"]) == (1, True)
+    assert connection.status == ConnectorConnectionStatus.revoked.value
+    credential = await _current_credential(db_session, connection.id)
+    assert credential is not None
+    assert credential.status == ConnectorCredentialStatus.revoked.value
+    audit_logs = list((await db_session.execute(select(AuditLog))).scalars().all())
+    revoked = [log for log in audit_logs if log.action == "connector.connection.revoked"]
+    assert [log.metadata_json["remote_revoke_failed"] for log in revoked] == [True]
+
+
+@pytest.mark.asyncio
 async def test_invalid_oauth_callback_state_does_not_exchange_code(
     db_session: AsyncSession,
 ) -> None:
@@ -436,6 +482,8 @@ async def test_oauth_callback_uses_requested_scopes_when_token_response_is_incom
     assert credential.scopes_json == [
         "Files.Read.All",
         "Sites.Read.All",
+        "User.Read",
+        "User.ReadBasic.All",
     ]
 
 
@@ -477,15 +525,7 @@ async def test_oauth_refresh_uses_requested_scopes_when_token_response_is_incomp
 def test_provider_scope_validation_enforces_least_privilege() -> None:
     registry = build_default_provider_registry()
 
-    assert registry.validate_scopes("confluence", None) == [
-        "read:confluence-content.all",
-        "read:confluence-space.summary",
-        "read:confluence-content.summary",
-        "read:confluence-user",
-        "search:confluence",
-        "readonly:content.attachment:confluence",
-        "offline_access",
-    ]
+    assert registry.validate_scopes("confluence", None) == _CONFLUENCE_SCOPES
     with pytest.raises(ProviderRegistryError, match="not allowed"):
         registry.validate_scopes(
             "google_drive",
@@ -501,7 +541,12 @@ def test_provider_scope_validation_enforces_least_privilege() -> None:
         "offline_access",
         "Files.Read.All",
         "Sites.Read.All",
+        "User.Read",
+        "User.ReadBasic.All",
     ]
+    # With the box for groups on the setup page.
+    more = ["Files.Read.All", "Sites.Read.All", "GroupMember.ReadBasic.All"]
+    assert registry.validate_scopes("microsoft-sharepoint-onedrive", more) == more
     assert registry.validate_scopes(
         "microsoft-sharepoint-onedrive",
         ["Files.Read.All", "Sites.Read.All"],

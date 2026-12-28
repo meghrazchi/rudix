@@ -3,8 +3,8 @@ import { resetTeamMemberMfa } from "@/lib/api/mfa";
 import { isStepUpCancelledError } from "@/lib/auth/step-up";
 import { useStepUp } from "@/lib/auth/use-step-up";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useLocale, useTranslations } from "next-intl";
-import { getApiErrorMessage } from "@/lib/api/errors";
+import { useTranslations } from "next-intl";
+import { getApiErrorMessage, isApiClientError } from "@/lib/api/errors";
 import { useAuthSession } from "@/lib/use-auth-session";
 import {
   getTeamCapabilities,
@@ -19,29 +19,40 @@ import {
   resendInvitation,
   revokeInvitation,
   deactivateTeamMember,
+  reactivateTeamMember,
 } from "@/lib/api/team-invitations";
 import {
   PAGE_SIZE,
+  teamErrorText,
   type ConfirmAction,
 } from "@/components/admin/team/teamShared";
+import { useUrlPage, useUrlState } from "@/components/ui/use-url-state";
+import { INVITE_ROLES } from "@/components/admin/team/teamShared";
 import { queryKeys } from "@/lib/api/query";
+import { useDebouncedValue } from "@/lib/pagination/useDebouncedValue";
 
 export function useTeamController() {
   const t = useTranslations("adminTeam");
   const tMfa = useTranslations("authMfa");
-  const locale = useLocale();
   const { state } = useAuthSession();
   const queryClient = useQueryClient();
-  // 0.9.0 (R09-02): role changes and MFA resets may need a step-up.
+  // 0.9.0 (R09-02): actions on a member's access may need a step-up.
   const { runWithStepUp } = useStepUp();
   const [resetMfaMember, setResetMfaMember] = useState<TeamMember | null>(null);
   const [resetMfaError, setResetMfaError] = useState<string | null>(null);
 
-  const [searchInput, setSearchInput] = useState("");
-  const [searchQuery, setSearchQuery] = useState("");
-  const [roleFilter, setRoleFilter] = useState("");
-  const [statusFilter, setStatusFilter] = useState("");
-  const [pageIndex, setPageIndex] = useState(0);
+  const [searchInput, setSearchInput] = useUrlState("q", "");
+  const searchQuery = useDebouncedValue(searchInput.trim());
+  const [roleFilter, setRoleFilter] = useUrlState<string>("role", "", [
+    "owner",
+    ...INVITE_ROLES,
+  ]);
+  const [statusFilter, setStatusFilter] = useUrlState<string>("status", "", [
+    "active",
+    "invited",
+    "disabled",
+  ]);
+  const [page, setPage] = useUrlPage();
   const [showInviteDialog, setShowInviteDialog] = useState(false);
   const [confirmAction, setConfirmAction] = useState<ConfirmAction | null>(
     null,
@@ -49,6 +60,8 @@ export function useTeamController() {
   const [setPasswordMember, setSetPasswordMember] = useState<TeamMember | null>(
     null,
   );
+  const [roleMember, setRoleMemberState] = useState<TeamMember | null>(null);
+  const [roleError, setRoleError] = useState<string | null>(null);
   const [toast, setToast] = useState<{
     tone: "success" | "error";
     message: string;
@@ -62,20 +75,13 @@ export function useTeamController() {
   const isOwner = role === "owner";
 
   useEffect(() => {
-    const t = setTimeout(() => {
-      setSearchQuery(searchInput.trim());
-      setPageIndex(0);
-    }, 300);
-    return () => clearTimeout(t);
-  }, [searchInput]);
-
-  useEffect(() => {
-    if (!toast) return;
+    // An error stays until it is dismissed.
+    if (toast?.tone !== "success") return;
     const t = setTimeout(() => setToast(null), 4000);
     return () => clearTimeout(t);
   }, [toast]);
 
-  const offset = pageIndex * PAGE_SIZE;
+  const offset = (page - 1) * PAGE_SIZE;
 
   const membersQuery = useQuery({
     queryKey: queryKeys.adminTeam.members(
@@ -113,6 +119,7 @@ export function useTeamController() {
       role: TeamInviteRole;
     }) => runWithStepUp(() => updateTeamMemberRole(memberId, { role })),
     onSuccess: async () => {
+      setRoleMemberState(null);
       setToast({ tone: "success", message: t("toasts.roleUpdated") });
       await queryClient.invalidateQueries({
         queryKey: queryKeys.adminTeam.membersAll,
@@ -120,7 +127,7 @@ export function useTeamController() {
     },
     onError: (err) => {
       if (isStepUpCancelledError(err)) return;
-      setToast({ tone: "error", message: getApiErrorMessage(err) });
+      setRoleError(teamErrorText(t, err));
     },
   });
 
@@ -139,7 +146,8 @@ export function useTeamController() {
   });
 
   const removeMutation = useMutation({
-    mutationFn: (memberId: string) => removeTeamMember(memberId),
+    mutationFn: (memberId: string) =>
+      runWithStepUp(() => removeTeamMember(memberId)),
     onSuccess: async () => {
       setToast({ tone: "success", message: t("toasts.memberRemoved") });
       setConfirmAction(null);
@@ -148,13 +156,15 @@ export function useTeamController() {
       });
     },
     onError: (err) => {
-      setToast({ tone: "error", message: getApiErrorMessage(err) });
       setConfirmAction(null);
+      if (isStepUpCancelledError(err)) return;
+      setToast({ tone: "error", message: teamErrorText(t, err) });
     },
   });
 
   const deactivateMutation = useMutation({
-    mutationFn: (memberId: string) => deactivateTeamMember(memberId),
+    mutationFn: (memberId: string) =>
+      runWithStepUp(() => deactivateTeamMember(memberId)),
     onSuccess: async () => {
       setToast({ tone: "success", message: t("toasts.memberDeactivated") });
       setConfirmAction(null);
@@ -163,8 +173,32 @@ export function useTeamController() {
       });
     },
     onError: (err) => {
-      setToast({ tone: "error", message: getApiErrorMessage(err) });
       setConfirmAction(null);
+      if (isStepUpCancelledError(err)) return;
+      const foreign = isApiClientError(err) && err.code === "foreign_identity";
+      setToast({
+        tone: "error",
+        message: foreign
+          ? t("errors.foreignDeactivate")
+          : teamErrorText(t, err),
+      });
+    },
+  });
+
+  const reactivateMutation = useMutation({
+    mutationFn: (memberId: string) =>
+      runWithStepUp(() => reactivateTeamMember(memberId)),
+    onSuccess: async () => {
+      setToast({ tone: "success", message: t("toasts.memberReactivated") });
+      setConfirmAction(null);
+      await queryClient.invalidateQueries({
+        queryKey: queryKeys.adminTeam.all,
+      });
+    },
+    onError: (err) => {
+      setConfirmAction(null);
+      if (isStepUpCancelledError(err)) return;
+      setToast({ tone: "error", message: teamErrorText(t, err) });
     },
   });
 
@@ -195,41 +229,71 @@ export function useTeamController() {
     },
   });
 
+  function setRoleMember(member: TeamMember | null) {
+    setRoleError(null);
+    setRoleMemberState(member);
+  }
+
+  function openResetMfa(member: TeamMember) {
+    setResetMfaError(null);
+    setResetMfaMember(member);
+  }
+
+  function changeSearch(value: string) {
+    setSearchInput(value);
+    setPage(1);
+  }
+
+  function changeRoleFilter(value: string | null) {
+    setRoleFilter(value ?? "");
+    setPage(1);
+  }
+
+  function changeStatusFilter(value: string | null) {
+    setStatusFilter(value ?? "");
+    setPage(1);
+  }
+
   function handleConfirm() {
     if (!confirmAction) return;
     if (confirmAction.kind === "remove")
       removeMutation.mutate(confirmAction.member.member_id);
     else if (confirmAction.kind === "deactivate")
       deactivateMutation.mutate(confirmAction.member.member_id);
+    else if (confirmAction.kind === "reactivate")
+      reactivateMutation.mutate(confirmAction.member.member_id);
     else revokeMutation.mutate(confirmAction.invitation.invitation_id);
   }
 
   const isMutating =
     updateRoleMutation.isPending ||
     removeMutation.isPending ||
-    deactivateMutation.isPending;
+    deactivateMutation.isPending ||
+    reactivateMutation.isPending;
 
   const members = membersQuery.data?.items ?? [];
   const membersTotal = membersQuery.data?.total ?? 0;
-  const hasPrev = offset > 0;
-  const hasNext = offset + members.length < membersTotal;
 
   const invitations = invitationsQuery.data?.items ?? [];
   return {
     t,
-    locale,
     state,
     queryClient,
     searchInput,
-    setSearchInput,
+    changeSearch,
     searchQuery,
-    setSearchQuery,
     roleFilter,
-    setRoleFilter,
+    changeRoleFilter,
     statusFilter,
-    setStatusFilter,
-    pageIndex,
-    setPageIndex,
+    changeStatusFilter,
+    isFiltered: Boolean(searchQuery || roleFilter || statusFilter),
+    userId: state.session?.userId,
+    roleMember,
+    setRoleMember,
+    roleError,
+    openResetMfa,
+    page,
+    setPage,
     showInviteDialog,
     setShowInviteDialog,
     confirmAction,
@@ -239,28 +303,26 @@ export function useTeamController() {
     toast,
     setToast,
     capabilities,
-    role,
     isAdmin,
     isOwner,
     resetMfaMember,
     setResetMfaMember,
     resetMfaError,
-    setResetMfaError,
     resetMfaMutation,
-    offset,
     membersQuery,
     invitationsQuery,
     updateRoleMutation,
     removeMutation,
     deactivateMutation,
+    reactivateMutation,
     resendMutation,
     revokeMutation,
     handleConfirm,
     isMutating,
     members,
     membersTotal,
-    hasPrev,
-    hasNext,
     invitations,
   };
 }
+
+export type TeamController = ReturnType<typeof useTeamController>;

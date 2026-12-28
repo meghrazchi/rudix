@@ -26,14 +26,6 @@ export function formatConnectorSourceRoots(
     .filter((value) => value.length > 0);
 }
 
-export function getConnectorProviderLabel(providerKey: string): string {
-  if (providerKey === "confluence") return "Confluence";
-  if (providerKey === "google_drive") return "Google Drive";
-  return providerKey
-    .replace(/_/g, " ")
-    .replace(/\b\w/g, (char) => char.toUpperCase());
-}
-
 export function buildConnectorRootChips(
   connection: ConnectorConnectionSummary,
 ): { id: string; label: string }[] {

@@ -6,16 +6,16 @@ describe("safeNextPath", () => {
   it.each([
     ["/documents/1", "/documents/1"],
     ["/chat?x=1#y", "/chat?x=1#y"],
-    ["https://evil.example/", "/dashboard"],
-    ["//evil.example/", "/dashboard"],
-    ["/\\evil.example", "/dashboard"],
-    ["javascript:alert(1)", "/dashboard"],
-    ["/\t/evil.example", "/dashboard"],
-    ["relative", "/dashboard"],
-    ["", "/dashboard"],
-    [null, "/dashboard"],
-    [undefined, "/dashboard"],
-    [`/${"a".repeat(3000)}`, "/dashboard"],
+    ["https://evil.example/", "/chat"],
+    ["//evil.example/", "/chat"],
+    ["/\\evil.example", "/chat"],
+    ["javascript:alert(1)", "/chat"],
+    ["/\t/evil.example", "/chat"],
+    ["relative", "/chat"],
+    ["", "/chat"],
+    [null, "/chat"],
+    [undefined, "/chat"],
+    [`/${"a".repeat(3000)}`, "/chat"],
   ])("%s -> %s", (value, expected) => {
     expect(safeNextPath(value)).toBe(expected);
   });

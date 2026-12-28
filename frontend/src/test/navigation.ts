@@ -1,3 +1,4 @@
+import { useSyncExternalStore } from "react";
 import { vi, type Mock } from "vitest";
 
 export type MockNavigationState = {
@@ -35,5 +36,32 @@ export function buildNextNavigationMock(state: MockNavigationState) {
       refresh: state.refresh,
       back: state.back,
     }),
+  };
+}
+
+/**
+ * A router whose `replace` and `push` change the address of the test window and
+ * render again, for pages with tabs in the URL. Set the start address with
+ * `window.history.replaceState(null, "", "/page?tab=second")`.
+ */
+export function buildLiveNavigationMock() {
+  const listeners = new Set<() => void>();
+  const subscribe = (listener: () => void) => {
+    listeners.add(listener);
+    return () => listeners.delete(listener);
+  };
+  const go = (href: string) => {
+    window.history.replaceState(null, "", href);
+    listeners.forEach((listener) => listener());
+  };
+  const router = { push: go, replace: go, prefetch: () => undefined };
+  return {
+    usePathname: () =>
+      useSyncExternalStore(subscribe, () => window.location.pathname),
+    useSearchParams: () =>
+      new URLSearchParams(
+        useSyncExternalStore(subscribe, () => window.location.search),
+      ),
+    useRouter: () => router,
   };
 }

@@ -18,10 +18,10 @@ os.environ.setdefault(
 )
 os.environ.setdefault("QDRANT_URL", "http://localhost:6333")
 os.environ.setdefault("QDRANT_COLLECTION", "documents")
-os.environ.setdefault("MINIO_ENDPOINT", "http://localhost:9000")
-os.environ.setdefault("MINIO_ACCESS_KEY", "minioadmin")
-os.environ.setdefault("MINIO_SECRET_KEY", "minioadmin")
-os.environ.setdefault("MINIO_BUCKET", "documents")
+os.environ.setdefault("OBJECT_STORAGE_ENDPOINT", "http://localhost:9000")
+os.environ.setdefault("OBJECT_STORAGE_ACCESS_KEY", "storageadmin")
+os.environ.setdefault("OBJECT_STORAGE_SECRET_KEY", "storageadmin")
+os.environ.setdefault("OBJECT_STORAGE_BUCKET", "documents")
 os.environ.setdefault("RABBITMQ_URL", "amqp://admin:admin123@localhost:5672//")
 os.environ.setdefault("REDIS_URL", "redis://localhost:6379/0")
 os.environ.setdefault("OPENAI_API_KEY", "sk-test")
@@ -249,3 +249,45 @@ async def test_clerk_protected_route_rejects_wrong_issuer_or_audience(
     )
     assert audience_response.status_code == 401
     assert audience_response.json()["detail"] == "Invalid token audience"
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    ("state", "status_code", "detail"),
+    [
+        ("active", 200, None),
+        ("inactive", 401, "Account has been deprovisioned"),
+        ("not_provisioned", 401, "Unknown principal"),
+    ],
+)
+async def test_clerk_signs_in_only_active_provisioned_accounts(
+    monkeypatch: pytest.MonkeyPatch,
+    clerk_auth_client: AsyncClient,
+    db_session: AsyncSession,
+    state: str,
+    status_code: int,
+    detail: str | None,
+) -> None:
+    user, org = await _seed_principal(db_session)
+    user.is_active = state != "inactive"
+    await db_session.commit()
+    private_key, jwk = _generate_rsa_signing_material(kid="clerk-api-kid-state")
+    token = _create_jwt(
+        private_key=private_key,
+        kid="clerk-api-kid-state",
+        subject="user_unknown" if state == "not_provisioned" else user.external_auth_id,
+        issuer="https://clerk.example.com",
+        audience="rudix-api",
+        expires_in_seconds=600,
+    )
+
+    async def fake_fetch_jwks(_: JwtJwksAuthProvider, __: str) -> dict[str, object]:
+        return {"keys": [jwk]}
+
+    monkeypatch.setattr(JwtJwksAuthProvider, "_fetch_jwks", fake_fetch_jwks)
+    response = await clerk_auth_client.get(
+        "/api/v1/pipeline/steps",
+        headers=_auth_headers(token=token, organization_id=str(org.id)),
+    )
+    assert response.status_code == status_code
+    assert response.json().get("detail") == detail

@@ -1,31 +1,38 @@
+import { useState } from "react";
+
 import { useTranslations } from "next-intl";
 
 import {
+  citationDisplayTitle,
+  citedFileCount,
   citationFreshnessLabel,
   citationProviderLabel,
-  conflictStatusLabel,
 } from "@/components/chat/chat-citations";
-import {
-  getFileIcon,
-  getFileTypeColorClass,
-  isPreviewableFile,
-} from "@/components/chat/chat-format";
 import type { ChatTurn } from "@/components/chat/chat-types";
 import type { ChatTurnHandlers } from "@/components/chat/hooks/useChatTurnHandlers";
+import type { ChatCitationResponse } from "@/lib/api/chat";
+
+/** Sources shown before "Show all"; more would push the next question away. */
+const SHOWN_SOURCES = 4;
+const NUMBER_CLASS =
+  "bg-app-accent-soft text-app-accent inline-flex h-5 min-w-5 items-center justify-center rounded px-1 text-[11px] leading-none font-medium tabular-nums transition-colors";
 
 /**
- * Inline chip for a citation marker in a rich answer (R05-12): the citation
- * number, named for screen readers by its source; opens the same preview as
- * the source chips below the answer.
+ * Number of a source behind the sentence it supports (R05-12), named for
+ * screen readers by its file; opens the same passage as the list below the
+ * answer. `useCitationLinks` marks the number and its source together.
  */
 export function CitationMarkerChip({
   number,
   title,
+  quote,
   onOpen,
 }: {
   /** One-based citation number, as written in the answer. */
   number: number;
   title: string;
+  /** The cited sentence, shown when the pointer rests on the number. */
+  quote?: string | null;
   onOpen?: () => void;
 }) {
   const tc = useTranslations("chat.page");
@@ -34,34 +41,57 @@ export function CitationMarkerChip({
     <button
       type="button"
       data-citation-chip={number}
+      data-citation-number={number}
       onClick={onOpen}
       disabled={!onOpen}
       aria-label={label}
-      title={label}
-      className="mx-0.5 inline-flex h-5 min-w-5 cursor-pointer items-center justify-center rounded-md border border-[#c7c4d8] bg-[#fcfbff] px-1 align-baseline text-[11px] leading-none font-bold text-[#3525cd] transition-colors hover:border-[#3525cd] hover:bg-[#f0ecf9] focus-visible:ring-2 focus-visible:ring-[#3525cd] focus-visible:outline-none disabled:cursor-default"
+      title={quote ? `${title}\n${quote}` : label}
+      className={`app-focus enabled:hover:bg-app-accent enabled:hover:text-app-on-accent data-linked:bg-app-accent data-linked:text-app-on-accent data-open:bg-app-accent data-open:text-app-on-accent relative mx-0.5 cursor-pointer align-baseline after:absolute after:-inset-1 disabled:cursor-default ${NUMBER_CLASS}`}
     >
       {number}
     </button>
   );
 }
 
-/** Opens the preview for `citation` with its sibling citations from one document. */
+/** Opens the preview for one citation, among all citations so its number stays the same. */
 export function openCitationPreview(
   turn: ChatTurn,
   handlers: Pick<ChatTurnHandlers, "previewCitations">,
   citationIndex: number,
 ): void {
-  const citation = turn.response.citations[citationIndex];
-  if (!citation) return;
-  const siblings = turn.response.citations.filter(
-    (c) => c.document_id === citation.document_id,
-  );
+  const { citations } = turn.response;
+  if (!citations[citationIndex]) return;
   handlers.previewCitations(turn.response.message_id, {
-    citations: siblings,
-    initialIndex: siblings.indexOf(citation),
+    citations,
+    initialIndex: citationIndex,
   });
 }
 
+/** Only what a reader has to know before trusting the source. */
+function SourceProblem({ citation }: { citation: ChatCitationResponse }) {
+  const tt = useTranslations("chat.trustPanel");
+  const tf = useTranslations("chat.citationPreview.freshness");
+  const freshness = citationFreshnessLabel(citation);
+  const conflicting = citation.conflict_status === "conflicting";
+  if (!conflicting && !freshness?.key) return null;
+  const danger = conflicting || freshness?.problem === "danger";
+  return (
+    <span className="text-app-ink inline-flex items-center gap-1.5">
+      <span
+        aria-hidden="true"
+        className={`h-1.5 w-1.5 rounded-full ${danger ? "bg-app-danger" : "bg-app-warning"}`}
+      />
+      {[
+        conflicting ? tt("badge.conflicting") : null,
+        freshness?.key ? tf(freshness.key) : null,
+      ]
+        .filter(Boolean)
+        .join(", ")}
+    </span>
+  );
+}
+
+/** The files an answer rests on: name, place, and the sentence itself. */
 export function ChatCitationChips({
   turn,
   handlers,
@@ -70,97 +100,88 @@ export function ChatCitationChips({
   handlers: Pick<ChatTurnHandlers, "previewCitations">;
 }) {
   const tc = useTranslations("chat.page");
+  const [showAll, setShowAll] = useState(false);
+  const { citations } = turn.response;
+  if (citations.length === 0) return null;
+  // Hiding a single source would save nothing.
+  const collapsed = !showAll && citations.length > SHOWN_SOURCES + 1;
+  const shown = collapsed ? citations.slice(0, SHOWN_SOURCES) : citations;
 
   return (
-    <>
-      {turn.response.citations.length > 0 && (
-        <div className="mt-4 flex flex-wrap gap-2">
-          {turn.response.citations.map((citation, ci) => {
-            const label =
-              citation.source_title ??
-              citation.filename ??
-              tc("documentFallback");
-            const ext =
-              citation.filename?.split(".").pop()?.toUpperCase() ?? "FILE";
-            const freshness = citationFreshnessLabel(citation);
-            return (
-              <div
-                key={`inline:${citation.document_id}:${citation.chunk_id}:${ci}`}
-                className="relative flex max-w-[18rem] shrink-0 items-stretch overflow-hidden rounded-xl border border-[#c7c4d8] bg-[#fcfbff] transition-colors hover:border-[#3525cd] hover:bg-[#f0ecf9]"
+    <section className="mt-5" aria-label={tc("sourcesMetric")}>
+      <h3 className="text-app-ink-muted text-sm font-medium">
+        {tc("sourcesMetric")}
+        <span className="ms-2 font-normal">
+          {tc("sourcesFiles", { count: citedFileCount(citations) })}
+        </span>
+      </h3>
+      <ol className="-mx-2 mt-1">
+        {shown.map((citation, index) => {
+          const title = citationDisplayTitle(citation, tc("documentFallback"));
+          const provider = citationProviderLabel(citation);
+          const place = citation.page_number
+            ? tc("citationPositionPage", { page: citation.page_number })
+            : citation.source_section;
+          return (
+            <li
+              key={`inline:${citation.document_id}:${citation.chunk_id}:${index}`}
+            >
+              <button
+                type="button"
+                data-citation-number={index + 1}
+                onClick={() => openCitationPreview(turn, handlers, index)}
+                className="app-focus group hover:bg-app-subtle data-linked:bg-app-subtle data-open:bg-app-accent-soft flex w-full items-start gap-3 rounded-lg px-2 py-2 text-start text-sm"
               >
-                <button
-                  type="button"
-                  onClick={() => {
-                    const siblings = turn.response.citations.filter(
-                      (c) => c.document_id === citation.document_id,
-                    );
-                    handlers.previewCitations(turn.response.message_id, {
-                      citations: siblings,
-                      initialIndex: siblings.indexOf(citation),
-                    });
-                  }}
-                  title={label}
-                  className="flex min-w-0 flex-1 cursor-pointer items-center gap-2 overflow-hidden px-2.5 py-2 text-left"
+                <span
+                  className={`group-data-linked:bg-app-accent group-data-linked:text-app-on-accent group-data-open:bg-app-accent group-data-open:text-app-on-accent mt-px shrink-0 ${NUMBER_CLASS}`}
                 >
-                  <span
-                    className={`material-symbols-outlined shrink-0 text-[20px] ${getFileTypeColorClass(citation.filename)}`}
-                    aria-hidden="true"
-                  >
-                    {getFileIcon(citation.filename)}
-                  </span>
-                  <span className="min-w-0 flex-1 overflow-hidden">
+                  {index + 1}
+                </span>
+                <span className="min-w-0 flex-1">
+                  <span className="flex flex-wrap items-baseline gap-x-2">
                     <span
-                      className={`block text-[10px] font-bold uppercase ${getFileTypeColorClass(citation.filename)}`}
+                      title={title}
+                      className="text-app-ink max-w-full truncate font-medium"
                     >
-                      {citationProviderLabel(citation)?.toUpperCase() ?? ext}
+                      <bdi>{title}</bdi>
                     </span>
-                    <span className="block truncate text-xs font-bold text-[#1b1b24]">
-                      {label}
-                    </span>
-                    {freshness ? (
-                      <span
-                        className={`mt-1 inline-flex ${freshness.className}`}
-                      >
-                        {freshness.label}
+                    {place ? (
+                      <span className="text-app-ink-muted max-w-full truncate text-xs">
+                        <bdi>{place}</bdi>
                       </span>
                     ) : null}
-                    {conflictStatusLabel(citation.conflict_status) ? (
-                      <span className="mt-1 inline-flex rounded-full border border-[#e0dced] bg-[#faf9ff] px-1.5 py-0.5 text-[9px] font-semibold text-[#5d58a8] uppercase">
-                        {conflictStatusLabel(citation.conflict_status)}
+                    {provider ? (
+                      <span className="text-app-ink-muted text-xs">
+                        <bdi>{provider}</bdi>
                       </span>
                     ) : null}
-                  </span>
-                </button>
-                {isPreviewableFile(citation.filename) && (
-                  <button
-                    type="button"
-                    aria-label={tc("previewCitation", {
-                      filename: citation.filename!,
-                    })}
-                    onClick={() => {
-                      const siblings = turn.response.citations.filter(
-                        (c) => c.document_id === citation.document_id,
-                      );
-                      handlers.previewCitations(turn.response.message_id, {
-                        citations: siblings,
-                        initialIndex: siblings.indexOf(citation),
-                      });
-                    }}
-                    className="shrink-0 self-center border-l border-[#e4e1ee] px-2 text-[#6a6780] transition-colors hover:bg-[#ede9f9] hover:text-[#3525cd]"
-                  >
-                    <span
-                      className="material-symbols-outlined text-[16px]"
-                      aria-hidden="true"
-                    >
-                      open_in_new
+                    <span className="text-xs">
+                      <SourceProblem citation={citation} />
                     </span>
-                  </button>
-                )}
-              </div>
-            );
-          })}
-        </div>
-      )}
-    </>
+                  </span>
+                  {citation.text_snippet ? (
+                    <span
+                      dir="auto"
+                      className="text-app-ink-muted mt-0.5 line-clamp-2 text-start"
+                    >
+                      {citation.text_snippet}
+                    </span>
+                  ) : null}
+                </span>
+              </button>
+            </li>
+          );
+        })}
+      </ol>
+      {collapsed ? (
+        <button
+          type="button"
+          onClick={() => setShowAll(true)}
+          className="app-focus text-app-accent mt-1 rounded text-sm hover:underline"
+        >
+          {tc("sourcesShowAll", { count: citations.length })}
+        </button>
+      ) : null}
+    </section>
   );
 }

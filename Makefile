@@ -2,7 +2,7 @@
 	up-observability down-observability logs-observability \
 	up-ollama up-vllm up-litellm down-local-llm logs-local-llm pull-local-model \
 	up-graph down-graph logs-graph reset-graph \
-	migrate test lint check-backend \
+	migrate test lint check-backend connector-check connector-coverage connector-catalog \
 	frontend-dev frontend-build frontend-lint frontend-typecheck frontend-test frontend-e2e frontend-format check-frontend \
 	api-types api-types-check api-types-update \
 	check-all install-hooks \
@@ -21,7 +21,7 @@ dev:
 
 # Stop the infrastructure containers started by `make dev` (data is kept).
 dev-down:
-	$(COMPOSE) --profile enterprise-graph stop postgres redis rabbitmq qdrant minio clamav matomo-db matomo neo4j
+	$(COMPOSE) --profile enterprise-graph stop postgres redis rabbitmq qdrant seaweedfs clamav matomo-db matomo neo4j
 
 up:
 	$(COMPOSE) up --build
@@ -67,7 +67,7 @@ pull-local-model:
 ## Rust document-processing service (docproc) — 1.5.0, R15-02
 # Built with the toolchain in services/docproc/rust-toolchain.toml. DOCPROC_JOBS limits
 # parallel compile jobs (default 4). docproc-run needs DOCPROC_SHARED_SECRET (32+ bytes) in
-# the environment and uses the local MinIO from `make dev` unless DOCPROC_S3_* are set.
+# the environment and uses the local SeaweedFS from `make dev` unless DOCPROC_S3_* are set.
 DOCPROC_DIR := services/docproc
 DOCPROC_JOBS ?= 4
 DOCPROC_CARGO := cd $(DOCPROC_DIR) && CARGO_BUILD_JOBS=$(DOCPROC_JOBS) cargo
@@ -90,8 +90,8 @@ docproc-run:
 	DOCPROC_METRICS_BIND_ADDR=$${DOCPROC_METRICS_BIND_ADDR:-127.0.0.1:9091} \
 	DOCPROC_S3_ENDPOINT=$${DOCPROC_S3_ENDPOINT:-http://localhost:9000} \
 	DOCPROC_S3_BUCKET=$${DOCPROC_S3_BUCKET:-documents} \
-	DOCPROC_S3_ACCESS_KEY=$${DOCPROC_S3_ACCESS_KEY:-minioadmin} \
-	DOCPROC_S3_SECRET_KEY=$${DOCPROC_S3_SECRET_KEY:-minioadmin} \
+	DOCPROC_S3_ACCESS_KEY=$${DOCPROC_S3_ACCESS_KEY:-storageadmin} \
+	DOCPROC_S3_SECRET_KEY=$${DOCPROC_S3_SECRET_KEY:-storageadmin} \
 	$(DOCPROC_CARGO) run --locked -p docproc-api
 
 up-docproc:
@@ -141,7 +141,7 @@ logs-mcp:
 	$(COMPOSE) --profile mcp logs -f mcp
 
 logs-infra:
-	$(COMPOSE) logs -f postgres qdrant minio rabbitmq redis
+	$(COMPOSE) logs -f postgres qdrant seaweedfs rabbitmq redis
 
 ## Prometheus & Grafana Observability
 up-observability:
@@ -158,6 +158,16 @@ migrate:
 
 test:
 	$(BACKEND_MAKE) test
+
+# Every connector against a simulated service of its provider (docs/connectors/TEST_COVERAGE.md).
+connector-check:
+	$(BACKEND_MAKE) connector-check
+
+connector-coverage:
+	$(BACKEND_MAKE) connector-coverage
+
+connector-catalog:
+	$(BACKEND_MAKE) connector-catalog
 
 lint:
 	$(BACKEND_MAKE) lint

@@ -42,6 +42,7 @@ class ModelProviderRepository:
         fallback_model: str | None,
         disabled_models: list[str],
         updated_by_id: UUID | None,
+        token_profile: str | None = None,
         bump_version: bool = True,
     ) -> OrgModelProviderSettings:
         existing = await self.get_settings(db_session, organization_id=organization_id)
@@ -54,6 +55,7 @@ class ModelProviderRepository:
             existing.max_retries = max_retries
             existing.fallback_model = fallback_model
             existing.disabled_models = disabled_models
+            existing.token_profile = token_profile
             existing.updated_by_id = updated_by_id
             if bump_version:
                 existing.version = (existing.version or 1) + 1
@@ -70,6 +72,7 @@ class ModelProviderRepository:
             max_retries=max_retries,
             fallback_model=fallback_model,
             disabled_models=disabled_models,
+            token_profile=token_profile,
             updated_by_id=updated_by_id,
             version=1,
         )

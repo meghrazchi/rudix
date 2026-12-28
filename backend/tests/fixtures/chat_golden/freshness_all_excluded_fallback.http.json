@@ -116,6 +116,7 @@
           "agreement_level": "full",
           "conflict_count": 0,
           "conflict_summary": null,
+          "conflict_summary_code": null,
           "conflicting_document_ids": [],
           "detected": false,
           "preferred_document_ids": []
@@ -131,6 +132,7 @@
           "extraction_warning_count": 0,
           "processing_warning_count": 0,
           "table_low_confidence_count": 0,
+          "warning_items": [],
           "warning_reasons": []
         },
         "freshness": {
@@ -142,6 +144,12 @@
           "stale_count": 0,
           "unreviewed_count": 0,
           "warning": true,
+          "warning_items": [
+            {
+              "code": "all_excluded_fallback",
+              "count": 0
+            }
+          ],
           "warning_reason": "One or more citations come from stale, draft, unreviewed, deprecated, or archived sources.",
           "warning_reasons": [
             "All preferred sources were excluded; answer uses deprecated or expired content."
@@ -273,6 +281,7 @@
           "retrieval_profile_name": null,
           "retrieval_profile_scope": "all documents",
           "retrieval_profile_source": "system_default",
+          "retrieved_document_count": 1,
           "search_mode": "vector",
           "selected_count": 1,
           "source_scope_label": null,
@@ -288,6 +297,18 @@
           "override_source": null
         },
         "schema_version": "1",
+        "sentence_sources": {
+          "length": 46,
+          "ranges": [
+            {
+              "chunk_ids": [
+                "<chunk:a>"
+              ],
+              "end": 46,
+              "start": 0
+            }
+          ]
+        },
         "stage_degradations": [],
         "stage_skips": [
           {
@@ -354,7 +375,7 @@
   "provider_calls": [
     {
       "kind": "answer",
-      "prompt_sha256": "4ec4d8cc0bad0419e42170ad6d4ec6aeaa6982c8b2d1ed90094a85406fa1a4c2"
+      "prompt_sha256": "7d4aabd1be8ba750c6402d36c1a8c59d7e4adb99c2d088e2f912775aa82ddc01"
     }
   ],
   "questions_quota_delta": 1,
@@ -449,6 +470,7 @@
     "conflict_detected": false,
     "conflict_pairs": [],
     "conflict_summary": null,
+    "conflict_summary_code": null,
     "conflicting_document_ids": [],
     "debug": {
       "answer_language_used": null,
@@ -538,6 +560,7 @@
       "retrieval_profile_name": null,
       "retrieval_profile_scope": "all documents",
       "retrieval_profile_source": "system_default",
+      "retrieved_document_count": 1,
       "rewritten_query": null,
       "search_mode": "vector",
       "selected_count": 1,
@@ -561,7 +584,17 @@
     "policy_violated_rules": [],
     "policy_warning_flags": [],
     "preferred_document_ids": [],
+    "sentence_sources": [
+      {
+        "citation_numbers": [
+          1
+        ],
+        "end": 46,
+        "start": 0
+      }
+    ],
     "source_freshness_warning": true,
+    "source_freshness_warning_code": "sources_not_current",
     "source_freshness_warning_reason": "One or more citations come from stale, expired, or archived sources.",
     "verification_failed": false
   },

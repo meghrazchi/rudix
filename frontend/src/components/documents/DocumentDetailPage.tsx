@@ -1,124 +1,131 @@
 "use client";
 
+import type { ReactNode } from "react";
+
+import { CitationPreviewDrawer } from "@/components/chat/DocumentPreviewModal";
+import { CitationEvidenceCallout } from "@/components/documents/detail/CitationEvidenceCallout";
+import { DocumentDetailActions } from "@/components/documents/detail/DocumentDetailActions";
+import { DocumentDetailTabs } from "@/components/documents/detail/DocumentDetailTabs";
+import { useDocumentDetail } from "@/components/documents/detail/useDocumentDetail";
+import {
+  graphTone,
+  statusTone,
+} from "@/components/documents/detail/detail-format";
+import { RelativeDate } from "@/components/documents/RelativeDate";
+import { StatusText } from "@/components/documents/StatusText";
 import { EmptyState } from "@/components/states/EmptyState";
 import { ErrorState } from "@/components/states/ErrorState";
 import { LoadingState } from "@/components/states/LoadingState";
-import { CitationPreviewDrawer } from "@/components/chat/DocumentPreviewModal";
-import { CitationEvidenceCallout } from "@/components/documents/detail/CitationEvidenceCallout";
-import { DocumentDetailTabs } from "@/components/documents/detail/DocumentDetailTabs";
-import { DocumentHeaderCard } from "@/components/documents/detail/DocumentHeaderCard";
-import { DocumentLifecycleTimeline } from "@/components/documents/detail/DocumentLifecycleTimeline";
-import { OriginalPreviewCard } from "@/components/documents/detail/OriginalPreviewCard";
-import { QualityWorkflowCard } from "@/components/documents/detail/QualityWorkflowCard";
-import { useDocumentDetail } from "@/components/documents/detail/useDocumentDetail";
+import { DetailTemplate } from "@/components/templates/DetailTemplate";
 import { getApiErrorMessage } from "@/lib/api/errors";
 
 type DocumentDetailPageProps = {
   documentId: string;
 };
 
+const WARN_FRESHNESS = ["stale", "expired", "needs_review", "archived"];
+
 export function DocumentDetailPage({ documentId }: DocumentDetailPageProps) {
   const ctl = useDocumentDetail(documentId);
-  const {
-    td,
-    detailQuery,
-    statusQuery,
-    notFoundOrInaccessible,
-    actionFeedback,
-    actionRequestId,
-    detail,
-    currentStatus,
-    lifecycle,
-    previewCitationSet,
-    setPreviewCitationSet,
-  } = ctl;
+  const { td, detailQuery, detail, currentStatus, graphStatus } = ctl;
+  const back = { href: ctl.safeBackHref, label: td("back") };
+
+  if (!detail || !currentStatus || ctl.notFoundOrInaccessible) {
+    let state: ReactNode = null;
+    if (ctl.notFoundOrInaccessible) {
+      state = (
+        <EmptyState
+          title={td("notFoundTitle")}
+          description={td("notFoundDesc")}
+        />
+      );
+    } else if (detailQuery.isError) {
+      state = (
+        <ErrorState
+          error={detailQuery.error}
+          description={getApiErrorMessage(detailQuery.error)}
+          onRetry={() => {
+            void detailQuery.refetch();
+            void ctl.statusQuery.refetch();
+          }}
+        />
+      );
+    } else if (detailQuery.isLoading) {
+      state = <LoadingState title={td("loading")} />;
+    }
+    return (
+      <DetailTemplate title={td("title")} back={back}>
+        {state}
+      </DetailTemplate>
+    );
+  }
 
   return (
-    <section className="space-y-6 px-4 py-5 lg:px-8 lg:py-8">
-      <header className="rounded-2xl border border-[#d7d4e8] bg-white p-5 shadow-sm">
-        <p className="mb-1 text-xs font-bold tracking-[0.18em] text-[#5d58a8] uppercase">
-          {td("eyebrow")}
-        </p>
-        <h1 className="mb-2 text-2xl font-extrabold text-[#2a2640] lg:text-3xl">
-          {td("title")}
-        </h1>
-        <p className="text-sm text-[#68647b]">{td("description")}</p>
-      </header>
-
-      <section className="rounded-2xl border border-[#d7d4e8] bg-white p-5 shadow-sm">
-        {detailQuery.isLoading ? (
-          <LoadingState
-            className="rounded-lg border border-[#e4e1f2] bg-[#faf9ff] px-4 py-4 text-sm text-[#5f5b72]"
-            title={td("loading")}
-          />
-        ) : null}
-
-        {notFoundOrInaccessible ? (
-          <EmptyState
-            className="rounded-lg border border-[#e4e1f2] bg-[#faf9ff] px-4 py-6 text-center"
-            title={td("notFoundTitle")}
-            description={td("notFoundDesc")}
-          />
-        ) : null}
-
-        {!detailQuery.isLoading &&
-        detailQuery.isError &&
-        !notFoundOrInaccessible ? (
-          <ErrorState
-            error={detailQuery.error}
-            description={getApiErrorMessage(detailQuery.error)}
-            onRetry={() => {
-              void detailQuery.refetch();
-              void statusQuery.refetch();
-            }}
-          />
-        ) : null}
-
-        {detail && currentStatus && !notFoundOrInaccessible ? (
-          <div className="space-y-5">
-            {actionFeedback ? (
-              <p
-                role="status"
-                className="rounded-lg border border-[#ddd7f6] bg-[#f3f1ff] px-3 py-2 text-sm text-[#3f3778]"
-              >
-                {actionFeedback}
-                {actionRequestId
-                  ? ` (${td("traceId")}: ${actionRequestId})`
-                  : ""}
-              </p>
-            ) : null}
-
-            <DocumentHeaderCard
-              ctl={ctl}
-              detail={detail}
-              currentStatus={currentStatus}
+    <DetailTemplate
+      title={detail.filename}
+      back={back}
+      actions={<DocumentDetailActions ctl={ctl} detail={detail} />}
+      facts={[
+        {
+          label: td("statusLabel"),
+          value: (
+            <StatusText
+              label={td(`statuses.${currentStatus}`)}
+              tone={statusTone(currentStatus)}
             />
-
-            <CitationEvidenceCallout ctl={ctl} detail={detail} />
-
-            <div className="grid items-start gap-4 lg:grid-cols-12">
-              <div className="space-y-4 lg:col-span-8">
-                <QualityWorkflowCard ctl={ctl} detail={detail} />
-                <DocumentDetailTabs
-                  ctl={ctl}
-                  detail={detail}
-                  currentStatus={currentStatus}
-                />
-              </div>
-              <DocumentLifecycleTimeline td={td} lifecycle={lifecycle} />
-            </div>
-
-            <OriginalPreviewCard ctl={ctl} detail={detail} />
-          </div>
-        ) : null}
-        {previewCitationSet ? (
-          <CitationPreviewDrawer
-            citations={previewCitationSet.citations}
-            initialIndex={previewCitationSet.initialIndex}
-            onClose={() => setPreviewCitationSet(null)}
-          />
-        ) : null}
-      </section>
-    </section>
+          ),
+        },
+        ...(graphStatus && graphTone(graphStatus) !== "neutral"
+          ? [
+              {
+                label: td("lifecycle.graphExtraction"),
+                value: (
+                  <StatusText
+                    label={td(`graphStatuses.${graphStatus}`)}
+                    tone={graphTone(graphStatus)}
+                  />
+                ),
+              },
+            ]
+          : []),
+        { label: td("fileType"), value: detail.file_type.toUpperCase() },
+        { label: td("pageCount"), value: detail.page_count ?? "-" },
+        { label: td("chunkCount"), value: detail.chunk_count },
+        {
+          label: td("updatedMetric"),
+          value: <RelativeDate value={detail.updated_at} />,
+        },
+      ]}
+    >
+      {ctl.actionFeedback ? (
+        <p role="status" className="text-app-ink text-sm">
+          {ctl.actionFeedback}
+          {ctl.actionRequestId
+            ? ` (${td("traceId")}: ${ctl.actionRequestId})`
+            : ""}
+        </p>
+      ) : null}
+      {td.has(`statusHelp.${currentStatus}`) ? (
+        <p className="text-app-ink-muted max-w-3xl text-sm">
+          {td(`statusHelp.${currentStatus}`)}
+        </p>
+      ) : null}
+      {detail.review_status && WARN_FRESHNESS.includes(detail.review_status) ? (
+        <p className="border-app-warning text-app-ink max-w-3xl border-s-2 ps-3 text-sm">
+          {td("freshnessWarning", {
+            status: td(`freshnessStatuses.${detail.review_status}`),
+          })}
+        </p>
+      ) : null}
+      <CitationEvidenceCallout ctl={ctl} detail={detail} />
+      <DocumentDetailTabs ctl={ctl} detail={detail} />
+      {ctl.previewCitationSet ? (
+        <CitationPreviewDrawer
+          citations={ctl.previewCitationSet.citations}
+          initialIndex={ctl.previewCitationSet.initialIndex}
+          onClose={() => ctl.setPreviewCitationSet(null)}
+        />
+      ) : null}
+    </DetailTemplate>
   );
 }

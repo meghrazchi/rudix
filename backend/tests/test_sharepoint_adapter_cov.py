@@ -6,16 +6,18 @@ from uuid import uuid4
 import httpx
 import pytest
 
-from app.domains.connectors.providers.microsoft_sharepoint_onedrive import adapter as mod
+from app.domains.connectors.providers.microsoft_sharepoint_onedrive import files, http, scope
 from app.domains.connectors.providers.microsoft_sharepoint_onedrive.adapter import (
     MicrosoftSharePointOneDriveConnectorAdapter,
 )
 from app.domains.connectors.services.provider_adapter import (
     ConnectorAuthError,
     ConnectorContentError,
+    ConnectorPermissionError,
     ConnectorProviderUnavailableError,
     ConnectorRateLimitError,
 )
+from app.domains.connectors.services.sync.errors import SyncStoppedError
 
 GRAPH = "https://graph.microsoft.com/v1.0"
 _REAL = httpx.AsyncClient
@@ -52,12 +54,12 @@ def _install(monkeypatch: pytest.MonkeyPatch, routes: dict[str, Any]) -> _Graph:
         kwargs["transport"] = httpx.MockTransport(graph.handle)
         return _REAL(*args, **kwargs)
 
-    monkeypatch.setattr(mod.httpx, "AsyncClient", factory)
+    monkeypatch.setattr(http.httpx, "AsyncClient", factory)
 
     async def no_sleep(_: float) -> None:
         return None
 
-    monkeypatch.setattr(mod.asyncio, "sleep", no_sleep)
+    monkeypatch.setattr(http.asyncio, "sleep", no_sleep)
     return graph
 
 
@@ -86,85 +88,97 @@ CRED: dict[str, Any] = {"access_token": "tok", "permission_import_behavior": "no
 
 
 def test_split_and_parse_scope() -> None:
-    assert mod._split_composite_id(" site : a : b ") == ("site", ["a", "b"])
+    assert scope.split_composite_id(" site : a : b ") == ("site", ["a", "b"])
     with pytest.raises(ValueError, match="blank"):
-        mod._split_composite_id(" : ")
+        scope.split_composite_id(" : ")
 
-    parse = mod._parse_scope
-    assert parse("site:s1", {}) == mod._Scope(kind="site", site_id="s1")
-    assert parse("drive:d1", {}) == mod._Scope(kind="drive", drive_id="d1")
-    assert parse("folder:d1:f1", {}) == mod._Scope(kind="folder", drive_id="d1", folder_id="f1")
+    parse = scope.parse_scope
+    assert parse("site:s1", {}) == scope.Scope(kind="site", site_id="s1")
+    assert parse("drive:d1", {}) == scope.Scope(kind="drive", drive_id="d1")
+    assert parse("folder:d1:f1", {}) == scope.Scope(kind="folder", drive_id="d1", folder_id="f1")
     for bad in ("folder:d1", "weird:x", "site"):
         with pytest.raises(ValueError, match="unsupported provider_source_id"):
             parse(bad, {})
 
-    assert parse(None, {"folder_ids": ["folder:d:f"], "drive_ids": ["drive:x"]}) == mod._Scope(
+    assert parse(None, {"folder_ids": ["folder:d:f"], "drive_ids": ["drive:x"]}) == scope.Scope(
         kind="folder", drive_id="d", folder_id="f"
     )
-    assert parse(None, {"drive_ids": ["drive:d"]}) == mod._Scope(kind="drive", drive_id="d")
-    assert parse(None, {"site_ids": ["site:s"]}) == mod._Scope(kind="site", site_id="s")
+    assert parse(None, {"drive_ids": ["drive:d"]}) == scope.Scope(kind="drive", drive_id="d")
+    assert parse(None, {"site_ids": ["site:s"]}) == scope.Scope(kind="site", site_id="s")
+    # The list to choose from offers sites and single libraries side by side.
+    assert parse(None, {"site_ids": ["site:s", "drive:d"]}) == scope.Scope(
+        kind="many",
+        targets=(
+            scope.Scope(kind="site", site_id="s"),
+            scope.Scope(kind="drive", drive_id="d"),
+        ),
+    )
     assert parse(None, {}) is None
     for cred, msg in (
         ({"folder_ids": ["drive:d"]}, "folder:<drive_id>:<folder_id>"),
         ({"drive_ids": ["site:s"]}, "drive:<drive_id>"),
-        ({"site_ids": ["drive:s"]}, "site:<site_id>"),
+        ({"site_ids": ["folder:d:f"]}, "site:<site_id> or drive:<drive_id>"),
     ):
         with pytest.raises(ValueError, match=msg):
             parse(None, cred)
 
 
 def test_value_helpers() -> None:
-    assert mod._normalize_string_list([" a ", "a", "", 3]) == ["a", "3"]
-    assert mod._normalize_string_list("nope") == []
-    assert mod._allowed_file_types({"allowed_file_types": "PDF, .Docx ,"}) == {"pdf", ".docx"}
-    assert mod._allowed_file_types({"allowed_mime_types": [" Application/PDF "]}) == {PDF}
-    assert mod._allowed_file_types({"allowed_file_types": 5}) == set()
-    assert mod._max_file_size_bytes({}) == mod._DEFAULT_MAX_FILE_SIZE_MB * 1024 * 1024
-    assert mod._max_file_size_bytes({"max_file_size_mb": "abc"}) == (
-        mod._DEFAULT_MAX_FILE_SIZE_MB * 1024 * 1024
+    assert scope.normalize_string_list([" a ", "a", "", 3]) == ["a", "3"]
+    assert scope.normalize_string_list("nope") == []
+    assert files.allowed_file_types({"allowed_file_types": "PDF, .Docx ,"}) == {"pdf", ".docx"}
+    assert files.allowed_file_types({"allowed_mime_types": [" Application/PDF "]}) == {PDF}
+    assert files.allowed_file_types({"allowed_file_types": 5}) == set()
+    assert files.max_file_size_bytes({}) == files.DEFAULT_MAX_FILE_SIZE_MB * 1024 * 1024
+    assert files.max_file_size_bytes({"max_file_size_mb": "abc"}) == (
+        files.DEFAULT_MAX_FILE_SIZE_MB * 1024 * 1024
     )
-    assert mod._max_file_size_bytes({"max_file_size_mb": 0}) == 1024 * 1024
-    assert mod._max_file_size_bytes({"max_file_size_mb": 3}) == 3 * 1024 * 1024
-    assert mod._permission_import_behavior({"permission_import_behavior": " NONE "}) == "none"
-    assert mod._permission_import_behavior({"permission_import_behavior": "weird"}) == "direct"
-    assert mod._permission_import_behavior({}) == "direct"
-    assert mod._file_mime_type({"file": {"mimeType": " TEXT/Plain "}}) == "text/plain"
-    assert mod._file_mime_type({"mimeType": "x/y"}) == "x/y"
-    assert mod._file_mime_type({}) is None
-    assert mod._is_folder({"folder": {"childCount": 1}}) is True and mod._is_folder({}) is False
-    assert mod._is_deleted({"deleted": {}}) is True
+    assert files.max_file_size_bytes({"max_file_size_mb": 0}) == 1024 * 1024
+    assert files.max_file_size_bytes({"max_file_size_mb": 3}) == 3 * 1024 * 1024
+    assert files.permission_import_behavior({"permission_import_behavior": " NONE "}) == "none"
+    assert files.permission_import_behavior({"permission_import_behavior": "weird"}) == "direct"
+    assert files.permission_import_behavior({}) == "direct"
+    assert files.file_mime_type({"file": {"mimeType": " TEXT/Plain "}}) == "text/plain"
+    assert files.file_mime_type({"mimeType": "x/y"}) == "x/y"
+    assert files.file_mime_type({}) is None
+    assert files.is_folder({"folder": {"childCount": 1}}) is True and files.is_folder({}) is False
+    assert files.is_deleted({"deleted": {}}) is True
 
 
 def test_type_allowed_uses_mime_extension_and_filename() -> None:
     allowed = {"pdf"}
-    assert mod._type_allowed(allowed_types=set(), original_mime=None, export_mime=PDF) is True
-    assert mod._type_allowed(allowed_types=allowed, original_mime=None, export_mime=PDF)
-    assert mod._type_allowed(
+    assert files.type_allowed(allowed_types=set(), original_mime=None, export_mime=PDF) is True
+    assert files.type_allowed(allowed_types=allowed, original_mime=None, export_mime=PDF)
+    assert files.type_allowed(
         allowed_types={"docx"}, original_mime=None, export_mime="text/x", filename="Report.DOCX"
     )
-    assert not mod._type_allowed(
+    assert not files.type_allowed(
         allowed_types={"xlsx"}, original_mime=DOCX, export_mime=PDF, filename="a.docx"
     )
-    assert mod._mime_candidates(None) == set()
+    assert not files.type_allowed(
+        allowed_types={"xlsx"}, original_mime=DOCX, export_mime=PDF, filename="no ending"
+    )
+    assert files.mime_candidates(None) == set()
 
 
 def test_raise_for_status_mapping() -> None:
     def resp(code: int, headers: dict[str, str] | None = None) -> httpx.Response:
         return httpx.Response(code, headers=headers, request=httpx.Request("GET", GRAPH))
 
-    mod._raise_for_status(resp(200))
+    http.raise_for_status(resp(200))
     with pytest.raises(ConnectorRateLimitError) as rate:
-        mod._raise_for_status(resp(429, {"Retry-After": "11"}))
+        http.raise_for_status(resp(429, {"Retry-After": "11"}))
     assert rate.value.retry_after_seconds == 11
-    for code in (401, 403):
-        with pytest.raises(ConnectorAuthError, match=str(code)):
-            mod._raise_for_status(resp(code))
+    with pytest.raises(ConnectorAuthError, match="401"):
+        http.raise_for_status(resp(401))
+    with pytest.raises(ConnectorPermissionError, match="403"):
+        http.raise_for_status(resp(403))
     with pytest.raises(ConnectorContentError):
-        mod._raise_for_status(resp(404))
+        http.raise_for_status(resp(404))
     with pytest.raises(ConnectorProviderUnavailableError, match="503"):
-        mod._raise_for_status(resp(503))
+        http.raise_for_status(resp(503))
     with pytest.raises(httpx.HTTPStatusError):
-        mod._raise_for_status(resp(418))
+        http.raise_for_status(resp(418))
 
 
 # ------------------------------------------------------------------ list/delta
@@ -178,10 +192,17 @@ async def test_missing_token_and_empty_scope() -> None:
         await adapter.list_items(decrypted_credential={"access_token": " "}, **kw)
     with pytest.raises(ConnectorAuthError):
         await adapter.delta_sync(decrypted_credential={}, **kw)
-    page = await adapter.list_items(decrypted_credential={"access_token": "t"}, **kw)
-    assert page.items == [] and page.has_more is False
-    delta = await adapter.delta_sync(decrypted_credential={"access_token": "t"}, **kw)
-    assert delta.items == [] and delta.next_cursor is None
+    # Nothing chosen: a clear reason, not a sync that finds nothing.
+    for read in (adapter.list_items, adapter.delta_sync):
+        with pytest.raises(SyncStoppedError, match="Choose what to sync first") as stopped:
+            await read(decrypted_credential={"access_token": "t"}, **kw)
+        assert stopped.value.code == "setup_incomplete"
+    assert (
+        await adapter.find_gone(
+            items=[], provider_source_id=None, decrypted_credential={"access_token": "t"}
+        )
+        == set()
+    )
     with pytest.raises(ConnectorAuthError):
         await adapter.download_file_content(
             provider_item_id="item:d:i", mime_type=None, decrypted_credential={}
@@ -275,7 +296,7 @@ async def test_folder_scope_uses_folder_delta_url_and_permissions(
     )
     assert len(page.items) == 1
     assert page.items[0].permissions["entries"][0]["id"] == "p1"
-    assert graph.requests[0].url.params["$top"] == str(mod._MAX_PAGE_SIZE)
+    assert graph.requests[0].url.params["$top"] == str(http.MAX_PAGE_SIZE)
     assert graph.requests[0].headers["authorization"] == "Bearer t"
 
 
@@ -301,7 +322,7 @@ async def test_delta_sync_site_and_folder_scopes(monkeypatch: pytest.MonkeyPatch
         ("item:d1:old", True),
     ]
     assert site.has_more is True and site.next_cursor is not None
-    assert site.next_cursor["site_id"] == "s1"
+    assert site.next_cursor["sites"] == {"drive:d1": "s1", "drive:d2": "s1"}
 
     folder = await adapter.delta_sync(cursor={}, provider_source_id="folder:d1:fo", **kw)
     assert [d.provider_item_id for d in folder.items] == ["item:d1:g1"]
@@ -313,30 +334,12 @@ async def test_delta_site_rejects_bad_queue_entries(monkeypatch: pytest.MonkeyPa
     _install(monkeypatch, {})
     with pytest.raises(ValueError, match="drive:<drive_id>"):
         await MicrosoftSharePointOneDriveConnectorAdapter().delta_sync(
-            cursor={"drive_queue": ["folder:x:y"], "drive_index": 0},
+            cursor={"version": 2, "drive_queue": ["folder:x"], "drive_index": 0},
             provider_source_id="site:s1",
             decrypted_credential=CRED,
             page_size=5,
             **_ids(),
         )
-
-
-@pytest.mark.asyncio
-async def test_scope_dispatch_rejects_unknown_kind() -> None:
-    adapter = MicrosoftSharePointOneDriveConnectorAdapter()
-    common: dict[str, Any] = {
-        "access_token": "t",
-        "cursor": {},
-        "page_size": 1,
-        "organization_id": uuid4(),
-        "connection_id": uuid4(),
-        "external_source_id": None,
-        "decrypted_credential": CRED,
-    }
-    with pytest.raises(ValueError, match="unsupported scope kind"):
-        await adapter._page_for_scope(mod._Scope(kind="x"), include_deletions=False, **common)
-    with pytest.raises(ValueError, match="unsupported scope kind"):
-        await adapter._delta_page_for_scope(mod._Scope(kind="x"), **common)
 
 
 # ------------------------------------------------------------------ discovery
@@ -366,7 +369,7 @@ async def test_discovery_endpoints(monkeypatch: pytest.MonkeyPatch) -> None:
     adapter = MicrosoftSharePointOneDriveConnectorAdapter()
     sites, nxt, more = await adapter.discover_sites(access_token="t", page_size=500)
     assert len(sites) == 1 and nxt is None and more is False
-    assert graph.requests[0].url.params["$top"] == str(mod._MAX_PAGE_SIZE)
+    assert graph.requests[0].url.params["$top"] == str(http.MAX_PAGE_SIZE)
 
     drives = await adapter.discover_site_drives(access_token="t", site_id="s1")
     assert [d["provider_source_id"] for d in drives] == ["drive:d1"]
@@ -435,7 +438,8 @@ async def test_download_requests_pdf_conversion_for_office_files(
         provider_item_id="item:d:docx", mime_type=None, decrypted_credential=cred
     )
     assert out == (b"%PDF-bytes", "r.docx.pdf", PDF)
-    assert graph.requests[-1].url.params["format"] == "pdf"
+    [content] = [r for r in graph.requests if r.url.path.endswith("/content")]
+    assert content.url.params["format"] == "pdf"
 
 
 @pytest.mark.asyncio
@@ -475,4 +479,5 @@ async def test_download_pdf_is_fetched_without_conversion(
         decrypted_credential={"access_token": "t"},
     )
     assert plain is not None and plain[0] == b"%PDF-raw"
-    assert "format" not in graph.requests[-1].url.params
+    [content] = [r for r in graph.requests if r.url.path.endswith("/content")]
+    assert "format" not in content.url.params

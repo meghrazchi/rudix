@@ -7,19 +7,24 @@ from uuid import UUID
 from fastapi import APIRouter, Depends, HTTPException, Query, Request, Response, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.application.portability import org_data_api
+from app.application.portability.org_data_api import PortabilityApiError
 from app.auth.dependencies import require_roles
 from app.auth.models import AuthenticatedPrincipal
+from app.core.step_up_context import clear_step_up
 from app.db.session import get_db_session
 from app.domains.admin.schemas.portability import (
     WorkspaceExportRequest,
     WorkspaceImportRequest,
-    WorkspacePortabilityJobListResponse,
-    WorkspacePortabilityJobResponse,
 )
 from app.domains.admin.services.audit_service import AuditLogService
 from app.domains.admin.services.portability_service import WorkspacePortabilityService
+from app.domains.portability.schemas.api import PortabilityJobListResponse, PortabilityJobResponse
+from app.domains.portability.services.job_view import job_response
+from app.interfaces.http import portability_access as access
 from app.models.enums import OrganizationRole
 from app.rate_limit import RateLimitScope, enforce_rate_limit
+from app.workers.portability_tasks import enqueue_export
 
 router = APIRouter(prefix="/admin/portability", tags=["admin-portability"])
 
@@ -59,7 +64,56 @@ def _request_id(request: Request) -> str | None:
     return request.headers.get("x-request-id")
 
 
-@router.post("/exports", response_model=WorkspacePortabilityJobResponse, status_code=201)
+async def _create_full_export(
+    payload: WorkspaceExportRequest,
+    request: Request,
+    principal: AuthenticatedPrincipal,
+    db_session: AsyncSession,
+) -> PortabilityJobResponse:
+    """``kind: "full"``: owner, flag, rate limit and re-authentication, then queue the job."""
+    marker = await access.guard_full_export(request, principal, db_session, payload)
+    try:
+        return await _run_full_export(payload, request, principal, db_session)
+    finally:
+        if marker is not None:
+            clear_step_up(marker)
+
+
+async def _run_full_export(
+    payload: WorkspaceExportRequest,
+    request: Request,
+    principal: AuthenticatedPrincipal,
+    db_session: AsyncSession,
+) -> PortabilityJobResponse:
+    organization_id = _organization_id(principal)
+    actor_user_id = _user_id(principal)
+    request_id = _request_id(request)
+    try:
+        job, passphrase = await org_data_api.start_full_export(
+            db_session,
+            organization_id=organization_id,
+            actor_user_id=actor_user_id,
+            request=payload,
+            request_id=request_id,
+        )
+    except PortabilityApiError as exc:
+        access.raise_api(exc)
+    try:
+        enqueue_export(organization_id=organization_id, job_id=job.id, passphrase=passphrase)
+    except Exception as exc:
+        error = await org_data_api.fail_enqueue(
+            db_session,
+            job,
+            organization_id=organization_id,
+            actor_user_id=actor_user_id,
+            request_id=request_id,
+            error_type=type(exc).__name__,
+        )
+        access.raise_api(error)
+    return job_response(job)
+
+
+@router.post("/exports", response_model=PortabilityJobResponse, status_code=201)
 async def create_workspace_export(
     payload: WorkspaceExportRequest,
     request: Request,
@@ -69,7 +123,9 @@ async def create_workspace_export(
     ],
     _: Annotated[None, Depends(enforce_rate_limit(RateLimitScope.admin))],
     db_session: Annotated[AsyncSession, Depends(get_db_session)],
-) -> WorkspacePortabilityJobResponse:
+) -> PortabilityJobResponse:
+    if payload.kind == "full":
+        return await _create_full_export(payload, request, principal, db_session)
     organization_id = _organization_id(principal)
     actor_user_id = _user_id(principal)
     job = await _service.create_export_job(
@@ -95,10 +151,10 @@ async def create_workspace_export(
     )
     await db_session.commit()
     await db_session.refresh(job)
-    return _service.to_response(job)
+    return job_response(job)
 
 
-@router.post("/imports", response_model=WorkspacePortabilityJobResponse, status_code=201)
+@router.post("/imports", response_model=PortabilityJobResponse, status_code=201)
 async def create_workspace_import(
     payload: WorkspaceImportRequest,
     request: Request,
@@ -108,7 +164,7 @@ async def create_workspace_import(
     ],
     _: Annotated[None, Depends(enforce_rate_limit(RateLimitScope.admin))],
     db_session: Annotated[AsyncSession, Depends(get_db_session)],
-) -> WorkspacePortabilityJobResponse:
+) -> PortabilityJobResponse:
     organization_id = _organization_id(principal)
     actor_user_id = _user_id(principal)
     job = await _service.create_import_job(
@@ -134,10 +190,10 @@ async def create_workspace_import(
     )
     await db_session.commit()
     await db_session.refresh(job)
-    return _service.to_response(job)
+    return job_response(job)
 
 
-@router.get("/jobs", response_model=WorkspacePortabilityJobListResponse)
+@router.get("/jobs", response_model=PortabilityJobListResponse)
 async def list_workspace_portability_jobs(
     principal: Annotated[
         AuthenticatedPrincipal,
@@ -147,7 +203,7 @@ async def list_workspace_portability_jobs(
     db_session: Annotated[AsyncSession, Depends(get_db_session)],
     limit: Annotated[int, Query(ge=1, le=100)] = 25,
     offset: Annotated[int, Query(ge=0)] = 0,
-) -> WorkspacePortabilityJobListResponse:
+) -> PortabilityJobListResponse:
     organization_id = _organization_id(principal)
     jobs, total = await _service.list_jobs(
         db_session,
@@ -155,15 +211,15 @@ async def list_workspace_portability_jobs(
         limit=limit,
         offset=offset,
     )
-    return WorkspacePortabilityJobListResponse(
-        items=[_service.to_response(job) for job in jobs],
+    return PortabilityJobListResponse(
+        items=[job_response(job) for job in jobs],
         total=total,
         limit=limit,
         offset=offset,
     )
 
 
-@router.get("/jobs/{job_id}", response_model=WorkspacePortabilityJobResponse)
+@router.get("/jobs/{job_id}", response_model=PortabilityJobResponse)
 async def get_workspace_portability_job(
     job_id: UUID,
     principal: Annotated[
@@ -172,14 +228,14 @@ async def get_workspace_portability_job(
     ],
     _: Annotated[None, Depends(enforce_rate_limit(RateLimitScope.admin))],
     db_session: Annotated[AsyncSession, Depends(get_db_session)],
-) -> WorkspacePortabilityJobResponse:
+) -> PortabilityJobResponse:
     organization_id = _organization_id(principal)
     job = await _service.get_job(db_session, organization_id=organization_id, job_id=job_id)
     if job is None:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND, detail="Portability job not found"
         )
-    return _service.to_response(job)
+    return job_response(job)
 
 
 @router.get("/jobs/{job_id}/download")
@@ -198,7 +254,7 @@ async def download_workspace_portability_artifact(
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND, detail="Portability job not found"
         )
-    response = _service.to_response(job)
+    response = job_response(job)
     if not response.download_available or job.artifact_json is None:
         raise HTTPException(
             status_code=status.HTTP_409_CONFLICT, detail="Artifact is not available"

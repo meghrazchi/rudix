@@ -10,13 +10,16 @@ answer.
 from __future__ import annotations
 
 from collections.abc import Callable, Sequence
-from typing import Any
+from typing import Any, Literal, cast
 from uuid import UUID
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.application.chat.citation_places import load_sections, stored_page
 from app.domains.chat.repositories.chat import ChatRepository, CitationInsert
-from app.domains.chat.schemas.chat import ChatCitationResponse
+from app.domains.chat.schemas.chat import ChatCitationResponse, ChatSessionMessageResponse
+from app.domains.chat.services.confidence_calibration import _confidence_category_from_score
+from app.domains.chat.services.sentence_sources import numbered, read_ranges
 from app.domains.connectors.services.source_provenance import SourceProvenanceService
 from app.models.chat import ChatMessage
 from app.models.citation import Citation
@@ -41,7 +44,7 @@ def citation_to_response(citation: Citation, filename: str | None) -> ChatCitati
         document_id=str(citation.document_id),
         chunk_id=str(citation.chunk_id),
         filename=filename,
-        page_number=citation.page_number,
+        page_number=stored_page(citation.page_number, filename),
         score=citation.rerank_score
         if citation.rerank_score is not None
         else citation.similarity_score,
@@ -90,16 +93,52 @@ async def load_message_citations(
             )
         )
 
+    sections = await load_sections(
+        db_session,
+        [
+            citation.chunk_id
+            for rows in rows_by_message.values()
+            for citation, filename in rows
+            if stored_page(citation.page_number, filename) is None
+        ],
+    )
+
     result: dict[UUID, list[ChatCitationResponse]] = {}
     for message_id, rows in rows_by_message.items():
         responses: list[ChatCitationResponse] = []
         for citation, filename in rows:
             response = citation_to_response(citation, filename)
+            response.source_section = sections.get(citation.chunk_id)
             if decorate is not None:
                 response = decorate(response, provenance_by_document_id.get(citation.document_id))
             responses.append(response)
         result[message_id] = responses
     return result
+
+
+def message_response(
+    message: ChatMessage, citations: list[ChatCitationResponse]
+) -> ChatSessionMessageResponse:
+    """A stored message as history and shared chats show it. The numbers of its sentences
+    count ``citations``, so a source that is not listed any more has none."""
+    found = message.trust_metadata_json or {}
+    ranges = read_ranges(message.content, found)
+    return ChatSessionMessageResponse(
+        message_id=str(message.id),
+        role=message.role,  # type: ignore[arg-type]
+        content=message.content,
+        confidence_score=message.confidence_score,
+        confidence_category=cast(
+            Literal["low", "medium", "high"] | None,
+            _confidence_category_from_score(message.confidence_score),
+        ),
+        citations=citations,
+        sentence_sources=numbered(ranges, [citation.chunk_id for citation in citations]),
+        not_found=found.get("not_found") is True,
+        citation_validation_failed=found.get("citation_validation_failed") is True,
+        verification_failed=found.get("verification_failed") is True,
+        created_at=message.created_at,
+    )
 
 
 async def persist_answer_citations(

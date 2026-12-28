@@ -143,7 +143,8 @@ class ExternalItemTombstone(UUIDPrimaryKeyMixin, TimestampMixin, Base):
             name="uq_external_item_tombstones_org_connection_provider_item",
         ),
         CheckConstraint(
-            "item_type IS NULL OR item_type IN ('issue', 'wiki_page', 'cloud_file', 'folder', 'comment', 'attachment')",
+            "item_type IS NULL OR item_type IN ('issue', 'wiki_page', 'cloud_file', 'folder', "
+            "'comment', 'attachment', 'thread', 'record')",
             name="external_item_tombstones_item_type_allowed",
         ),
         Index("idx_external_item_tombstones_org", "organization_id", "tombstoned_at"),

@@ -1,4 +1,4 @@
-import { screen, waitFor } from "@testing-library/react";
+import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -66,6 +66,15 @@ function apiError(status: number, code: string): ApiClientError {
 }
 
 const CODES = ["abcde-fghjk", "mnpqr-stvwx"];
+
+async function turnOff() {
+  await userEvent.click(screen.getByRole("button", { name: "Turn off" }));
+  await userEvent.click(
+    within(screen.getByRole("dialog")).getByRole("button", {
+      name: "Turn off",
+    }),
+  );
+}
 
 describe("MfaSection (R09-02)", () => {
   beforeEach(() => {
@@ -138,11 +147,10 @@ describe("MfaSection (R09-02)", () => {
       expires_in: 300,
     });
     api.disableTotp.mockRejectedValue(apiError(409, "mfa_required_by_policy"));
-    vi.spyOn(window, "confirm").mockReturnValue(true);
     renderWithProviders(<MfaSection />);
 
     expect(await screen.findByText("7 recovery codes left")).toBeDefined();
-    await userEvent.click(screen.getByRole("button", { name: "Turn off" }));
+    await turnOff();
     expect(await screen.findByRole("alert")).toHaveTextContent(
       "Your organization requires two-step verification",
     );
@@ -165,12 +173,10 @@ describe("MfaSection (R09-02)", () => {
   it("turns MFA off and shows the unavailable and error states", async () => {
     api.getMfaStatus.mockResolvedValueOnce(status({ enrolled: true }));
     api.disableTotp.mockResolvedValue({ disabled: true });
-    vi.spyOn(window, "confirm").mockReturnValue(true);
     const view = renderWithProviders(<MfaSection />);
     api.getMfaStatus.mockResolvedValue(status());
-    await userEvent.click(
-      await screen.findByRole("button", { name: "Turn off" }),
-    );
+    await screen.findByRole("button", { name: "Turn off" });
+    await turnOff();
     expect(
       await screen.findByText("Two-step verification is off."),
     ).toBeDefined();

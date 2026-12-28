@@ -74,6 +74,23 @@ describe("useOverlayFocus", () => {
     expect(screen.getByTestId("overlay")).toHaveAttribute("tabindex", "-1");
   });
 
+  it("leaves the focus alone when someone is already inside the overlay", () => {
+    let openFrame: FrameRequestCallback = () => {};
+    vi.mocked(window.requestAnimationFrame).mockImplementation((cb) => {
+      openFrame = cb;
+      return 1;
+    });
+    render(
+      <Harness>
+        <button>one</button>
+        <input aria-label="search" />
+      </Harness>,
+    );
+    screen.getByLabelText("search").focus();
+    openFrame(0);
+    expect(screen.getByLabelText("search")).toHaveFocus();
+  });
+
   it("focuses the first visible focusable element, skipping hidden and inert ones", () => {
     render(
       <Harness>

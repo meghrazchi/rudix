@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import json
 from collections.abc import Callable
 from typing import Any
 from uuid import uuid4
@@ -7,11 +8,16 @@ from uuid import uuid4
 import httpx
 import pytest
 
-from app.domains.connectors.providers.notion import adapter as mod
-from app.domains.connectors.providers.notion.adapter import NotionConnectorAdapter
+from app.domains.connectors.providers.notion import adapter as notion
+from app.domains.connectors.providers.notion import http as mod
+from app.domains.connectors.providers.notion.adapter import (
+    NotionConnectorAdapter,
+    _require_access_token,
+)
 from app.domains.connectors.services.provider_adapter import (
     ConnectorAuthError,
     ConnectorContentError,
+    ConnectorPermissionError,
     ConnectorProviderUnavailableError,
     ConnectorRateLimitError,
 )
@@ -99,6 +105,13 @@ def _routes(routes: dict[str, Any]) -> Callable[[httpx.Request], httpx.Response]
     return handler
 
 
+def _rows(request: httpx.Request) -> httpx.Response:
+    if "start_cursor" in json.loads(request.content):
+        return httpx.Response(200, json={"results": [_page("row-2")], "has_more": False})
+    answer = {"results": [_page("row-1")], "has_more": True, "next_cursor": "rows-2"}
+    return httpx.Response(200, json=answer)
+
+
 def _ids() -> dict[str, Any]:
     return {
         "organization_id": str(uuid4()),
@@ -117,13 +130,13 @@ def _cred(**extra: Any) -> dict[str, Any]:
 
 
 def test_scope_helpers() -> None:
-    assert mod._workspace_id({"workspace_id": " ws "}) == "ws"
-    assert mod._workspace_id({}) is None
-    assert mod._scoped_page_ids({"page_ids": ["x"]}, "explicit") == ["explicit"]
-    assert mod._scoped_page_ids({"page_ids": [" a ", "", 3]}, None) == ["a", "3"]
-    assert mod._scoped_page_ids({"page_ids": []}, None) is None
-    assert mod._scoped_database_ids({"database_ids": [" d1 ", ""]}) == ["d1"]
-    assert mod._scoped_database_ids({}) is None
+    assert notion._workspace_id({"workspace_id": " ws "}) == "ws"
+    assert notion._workspace_id({}) is None
+    # The position of an older connection stays as it was: it needs no new full pass.
+    older = {"page_ids": [" b ", "", 3], "database_ids": [" d1 ", ""]}
+    assert notion._scope_of(older, None) == "pages 3,b databases d1"
+    assert notion._scope_of({"page_ids": ["x"]}, "explicit") == "pages explicit databases "
+    assert notion._scope_of({"page_ids": []}, None) == "pages  databases "
 
 
 # ------------------------------------------------------------------ scoped listing
@@ -140,6 +153,7 @@ async def test_scoped_listing_pages_comments_databases_and_skips(
                 f"/pages/{PAGE_ID}": _page(),
                 "/pages/archived-id": _page("archived-id", archived=True),
                 f"/databases/{DB_ID}": _database(),
+                f"/databases/{DB_ID}/query": {"results": [_page("row-1")]},
                 "/comments": {"results": [_comment(), "junk"]},
             }
         ),
@@ -156,10 +170,11 @@ async def test_scoped_listing_pages_comments_databases_and_skips(
     titles = [(i.item_type.value, i.title) for i in page.items]
     assert ("cloud_file", "Roadmap") in titles
     assert any(i.title == "Tasks" for i in page.items)
-    assert len(page.items) == 3  # page, its comment, database
-    assert page.has_more is False and page.next_cursor is None
+    # The page, its comment, the database, its row, and the comment there.
+    assert len(page.items) == 5
+    assert page.has_more and set(page.next_cursor or {}) == {"since", "scope"}
     comment_calls = [r for r in seen if r.url.path.endswith("/comments")]
-    assert len(comment_calls) == 1
+    assert len(comment_calls) == 2
     assert comment_calls[0].url.params["block_id"] == PAGE_ID
 
 
@@ -167,7 +182,13 @@ async def test_scoped_listing_pages_comments_databases_and_skips(
 async def test_scoped_listing_pages_by_cursor(monkeypatch: pytest.MonkeyPatch) -> None:
     _install(
         monkeypatch,
-        _routes({f"/pages/{PAGE_ID}": _page(), f"/databases/{DB_ID}": _database()}),
+        _routes(
+            {
+                f"/pages/{PAGE_ID}": _page(),
+                f"/databases/{DB_ID}": _database(),
+                f"/databases/{DB_ID}/query": _rows,
+            }
+        ),
     )
     kwargs = _ids()
     kwargs["page_size"] = 1
@@ -177,13 +198,20 @@ async def test_scoped_listing_pages_by_cursor(monkeypatch: pytest.MonkeyPatch) -
         **kwargs,
     )
     assert len(first.items) == 1 and first.has_more is True
-    assert first.next_cursor == {"page_index": 1, "db_index": 0}
+    assert (first.next_cursor or {})["page_index"] == 1
 
     kwargs["cursor"] = first.next_cursor
     second = await NotionConnectorAdapter().list_items(
         provider_source_id=PAGE_ID, decrypted_credential=_cred(database_ids=[DB_ID]), **kwargs
     )
-    assert [i.title for i in second.items] == ["Tasks"] and second.has_more is False
+    assert [i.provider_item_id for i in second.items] == [DB_ID, "row-1"]
+    assert (second.next_cursor or {})["db_cursor"] == "rows-2"
+    kwargs["cursor"] = second.next_cursor
+    third = await NotionConnectorAdapter().list_items(
+        provider_source_id=PAGE_ID, decrypted_credential=_cred(database_ids=[DB_ID]), **kwargs
+    )
+    assert [i.provider_item_id for i in third.items] == ["row-2"]
+    assert set(third.next_cursor or {}) == {"since", "scope"}
 
 
 @pytest.mark.asyncio
@@ -201,6 +229,76 @@ async def test_comment_fetch_failure_is_non_fatal(monkeypatch: pytest.MonkeyPatc
         provider_source_id=PAGE_ID, decrypted_credential=_cred(include_comments=True), **_ids()
     )
     assert [i.title for i in page.items] == ["Roadmap"]
+
+
+@pytest.mark.asyncio
+async def test_comments_need_a_capability_and_survive_an_outage(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    async def listed(answer: httpx.Response) -> list[str]:
+        _install(monkeypatch, _routes({f"/pages/{PAGE_ID}": _page(), "/comments": answer}))
+        page = await NotionConnectorAdapter(max_retries=0).list_items(
+            provider_source_id=PAGE_ID, decrypted_credential=_cred(include_comments=True), **_ids()
+        )
+        return [item.title for item in page.items]
+
+    assert await listed(httpx.Response(403, json={})) == ["Roadmap"]
+    # An empty answer instead would delete the comments Rudix knows.
+    with pytest.raises(ConnectorProviderUnavailableError):
+        await listed(httpx.Response(503, json={}))
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    "answer",
+    [
+        {"results": "?"},
+        {"results": [], "has_more": True},
+        {"results": [], "has_more": True, "next_cursor": "same"},
+    ],
+)
+async def test_unusable_lists_are_an_outage(
+    monkeypatch: pytest.MonkeyPatch, answer: dict[str, Any]
+) -> None:
+    _install(monkeypatch, _routes({"/search": answer}))
+    ids = {**_ids(), "cursor": {"start_cursor": "same"}}
+    with pytest.raises(ConnectorProviderUnavailableError):
+        await NotionConnectorAdapter(max_retries=0).list_items(
+            provider_source_id=None, decrypted_credential=_cred(), **ids
+        )
+
+
+@pytest.mark.asyncio
+async def test_cut_off_answers_and_unknown_objects(monkeypatch: pytest.MonkeyPatch) -> None:
+    adapter = NotionConnectorAdapter(max_retries=0)
+    _install(monkeypatch, _routes({"/search": httpx.Response(200, content=b'{"results": [')}))
+    with pytest.raises(ConnectorProviderUnavailableError, match="invalid payload"):
+        await adapter.list_items(provider_source_id=None, decrypted_credential=_cred(), **_ids())
+    _install(monkeypatch, _routes({"/search": {"results": [{"object": "agent", "id": "a"}]}}))
+    page = await adapter.list_items(provider_source_id=None, decrypted_credential=_cred(), **_ids())
+    assert page.items == []
+
+
+@pytest.mark.asyncio
+async def test_delta_stays_inside_the_chosen_pages(monkeypatch: pytest.MonkeyPatch) -> None:
+    seen = _install(monkeypatch, _routes({f"/pages/{PAGE_ID}": _page()}))
+    adapter, chosen = NotionConnectorAdapter(), _cred(page_ids=[PAGE_ID, "lost"])
+    first = await adapter.list_items(provider_source_id=None, decrypted_credential=chosen, **_ids())
+    ids = {**_ids(), "cursor": first.next_cursor}
+    empty = await adapter.list_items(provider_source_id=None, decrypted_credential=chosen, **ids)
+    assert empty.items == [] and not empty.has_more
+    delta = await adapter.delta_sync(provider_source_id=None, decrypted_credential=chosen, **ids)
+    assert {item.provider_item_id: item.is_deleted for item in delta.items} == {
+        "lost": True,
+        PAGE_ID: False,
+    }
+    assert not delta.has_more
+    assert not [request for request in seen if request.url.path.endswith("/search")]
+    # With another choice the pages that are not chosen any more have to go.
+    other = await adapter.delta_sync(
+        provider_source_id=None, decrypted_credential=_cred(page_ids=["other"]), **ids
+    )
+    assert other.full_pass_needed
 
 
 # ------------------------------------------------------------------ attachments
@@ -380,6 +478,8 @@ async def test_get_and_post_error_mapping_and_retries(monkeypatch: pytest.Monkey
     adapter = NotionConnectorAdapter(max_retries=1)
     for code, exc in (
         (401, ConnectorAuthError),
+        (403, ConnectorPermissionError),
+        (529, ConnectorRateLimitError),
         (404, ConnectorContentError),
         (429, ConnectorRateLimitError),
     ):
@@ -405,9 +505,9 @@ async def test_get_and_post_error_mapping_and_retries(monkeypatch: pytest.Monkey
         await adapter._post_json(access_token="t", path="/x", body={})
 
     _install(monkeypatch, lambda r: httpx.Response(418))
-    with pytest.raises(ConnectorProviderUnavailableError, match="GET request failed"):
+    with pytest.raises(ConnectorContentError, match="418"):
         await adapter._get_json(access_token="t", path="/x")
-    with pytest.raises(ConnectorProviderUnavailableError, match="POST request failed"):
+    with pytest.raises(ConnectorContentError, match="418"):
         await adapter._post_json(access_token="t", path="/x", body={})
 
     _install(monkeypatch, lambda r: httpx.Response(200, json=["list"]))
@@ -432,7 +532,7 @@ async def test_headers_and_missing_token() -> None:
     assert headers["Authorization"] == "Bearer abc"
     assert headers["Notion-Version"] == mod._NOTION_VERSION
     with pytest.raises(ConnectorAuthError, match="missing an access_token"):
-        mod._require_access_token({"access_token": "  "})
+        _require_access_token({"access_token": "  "})
 
 
 # ------------------------------------------------------------------ search cursor and depth
@@ -452,9 +552,7 @@ async def test_search_listing_resumes_from_the_stored_cursor(
         provider_source_id=None, decrypted_credential=_cred(), **kwargs
     )
     assert [i.title for i in page.items] == ["Roadmap"]
-    assert page.has_more is True and page.next_cursor == {"start_cursor": "after"}
-    import json
-
+    assert page.has_more is True and (page.next_cursor or {})["start_cursor"] == "after"
     body = json.loads(seen[0].content)
     assert body["start_cursor"] == "resume-here" and body["page_size"] == 10
 

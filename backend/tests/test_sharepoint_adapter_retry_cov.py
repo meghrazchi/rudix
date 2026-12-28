@@ -6,13 +6,14 @@ from typing import Any
 import httpx
 import pytest
 
-from app.domains.connectors.providers.microsoft_sharepoint_onedrive import adapter as mod
+from app.domains.connectors.providers.microsoft_sharepoint_onedrive import http
 from app.domains.connectors.providers.microsoft_sharepoint_onedrive.adapter import (
     MicrosoftSharePointOneDriveConnectorAdapter,
 )
 from app.domains.connectors.services.provider_adapter import (
     ConnectorAuthError,
     ConnectorContentError,
+    ConnectorPermissionError,
     ConnectorProviderUnavailableError,
     ConnectorRateLimitError,
 )
@@ -33,8 +34,8 @@ def _install(
     async def fake_sleep(seconds: float) -> None:
         sleeps.append(seconds)
 
-    monkeypatch.setattr(mod.httpx, "AsyncClient", factory)
-    monkeypatch.setattr(mod.asyncio, "sleep", fake_sleep)
+    monkeypatch.setattr(http.httpx, "AsyncClient", factory)
+    monkeypatch.setattr(http.asyncio, "sleep", fake_sleep)
     return sleeps
 
 
@@ -76,7 +77,7 @@ async def test_auth_missing_and_rate_limit_errors_are_not_retried(
     adapter = MicrosoftSharePointOneDriveConnectorAdapter(max_retries=3)
     for code, exc in (
         (401, ConnectorAuthError),
-        (403, ConnectorAuthError),
+        (403, ConnectorPermissionError),
         (404, ConnectorContentError),
         (429, ConnectorRateLimitError),
     ):

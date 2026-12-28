@@ -147,6 +147,8 @@ class ExternalItemType(StrEnum):
     folder = "folder"
     comment = "comment"
     attachment = "attachment"
+    thread = "thread"
+    record = "record"
 
 
 class ExternalItemVisibility(StrEnum):
@@ -191,6 +193,33 @@ class EvaluationRunStatus(StrEnum):
     running = "running"
     completed = "completed"
     failed = "failed"
+    # 1.8.0 (R18-01): a stop was requested / the run stopped. A run that finished with some
+    # errors stays ``completed`` and says so in ``EvaluationRunOutcome``.
+    cancelling = "cancelling"
+    cancelled = "cancelled"
+
+
+class EvaluationRunOutcome(StrEnum):
+    passed = "passed"
+    completed_with_errors = "completed_with_errors"
+    failed = "failed"
+    cancelled = "cancelled"
+    budget_exceeded = "budget_exceeded"
+
+
+class EvaluationRunTrigger(StrEnum):
+    user = "user"
+    service_account = "service_account"
+    schedule = "schedule"
+    ci = "ci"
+
+
+class EvaluationRunItemStatus(StrEnum):
+    pending = "pending"
+    running = "running"
+    scored = "scored"
+    errored = "errored"
+    skipped = "skipped"
 
 
 class AgentRunStatus(StrEnum):
@@ -272,6 +301,9 @@ class NotificationEventType(StrEnum):
     security_warning = "security_warning"
     quota_warning = "quota_warning"
     connector_sync_issue = "connector_sync_issue"
+    # Automations (AU-02, migration 20261228_0005 extends the CHECK constraints).
+    automation_result = "automation_result"
+    automation_paused = "automation_paused"
 
 
 class NotificationSeverity(StrEnum):
@@ -380,6 +412,20 @@ class EmailEventType(StrEnum):
     # 0.9.0 (R09-01, migration 20261129_0001 extends the CHECK constraints).
     email_verification = "email_verification"
     password_reset = "password_reset"
+    automation_result = "automation_result"
+    # Account emails (migration 20261228_0010 extends the CHECK constraints).
+    invitation_accepted = "invitation_accepted"
+    account_welcome = "account_welcome"
+    password_changed = "password_changed"
+    role_changed = "role_changed"
+    account_deactivated = "account_deactivated"
+    account_reactivated = "account_reactivated"
+    member_removed = "member_removed"
+    account_deleted = "account_deleted"
+    account_locked = "account_locked"
+    mfa_changed = "mfa_changed"
+    email_changed = "email_changed"
+    api_key_created = "api_key_created"
 
 
 class EmailDeliveryStatus(StrEnum):

@@ -27,7 +27,7 @@ CI_VALUES = values_file("ci/all-features-values.yaml")
 ENABLED = {
     "docproc.enabled": "true",
     "docproc.existingSecret": "docproc-secret",
-    "docproc.s3.endpoint": "http://minio.storage.svc:9000",
+    "docproc.s3.endpoint": "http://seaweedfs.storage.svc:9000",
     "docproc.s3.bucket": "documents",
 }
 
@@ -89,7 +89,7 @@ def test_container_contract() -> None:
     env = {item["name"]: item for item in container["env"]}
     assert env["DOCPROC_BIND_ADDR"]["value"] == "0.0.0.0:8091"
     assert env["DOCPROC_METRICS_BIND_ADDR"]["value"] == "0.0.0.0:9091"
-    assert env["DOCPROC_S3_ENDPOINT"]["value"] == "http://minio.storage.svc.invalid:9000"
+    assert env["DOCPROC_S3_ENDPOINT"]["value"] == "http://seaweedfs.storage.svc.invalid:9000"
     assert env["DOCPROC_S3_BUCKET"]["value"] == "rudix-ci-documents"
     assert env["DOCPROC_S3_PATH_STYLE"]["value"] == "true"
     assert env["DOCPROC_MAX_CONCURRENT_JOBS"]["value"] == "4"
@@ -146,9 +146,9 @@ def test_docproc_reaches_only_object_storage_data_stores(tmp_path: Path) -> None
     override.write_text(
         "networkPolicy:\n"
         "  dataStores:\n"
-        "    - name: minio\n"
+        "    - name: seaweedfs\n"
         "      kind: objects\n"
-        "      podSelector: {app: minio}\n"
+        "      podSelector: {app: seaweedfs}\n"
         "      ports: [{port: 9000, protocol: TCP}]\n"
         "    - name: postgres\n"
         "      kind: postgres\n"
@@ -163,10 +163,10 @@ def test_docproc_reaches_only_object_storage_data_stores(tmp_path: Path) -> None
         (source,) = policy["spec"]["ingress"][0]["from"]
         return set(source["podSelector"]["matchExpressions"][0]["values"])
 
-    assert "docproc" in clients("minio")
+    assert "docproc" in clients("seaweedfs")
     assert "docproc" not in clients("postgres")
     without = render_chart([str(override)])
-    policy = _named(without, "NetworkPolicy", "rudix-datastore-minio")
+    policy = _named(without, "NetworkPolicy", "rudix-datastore-seaweedfs")
     assert policy is not None
     assert "docproc" not in str(policy)
 
@@ -181,14 +181,14 @@ def test_docproc_egress_is_dns_and_object_storage_only_r15_07(tmp_path: Path) ->
         "      - to: [{ipBlock: {cidr: 203.0.113.0/24}}]\n"
         "        ports: [{port: 443, protocol: TCP}]\n"
         "  dataStores:\n"
-        "    - name: minio\n"
+        "    - name: seaweedfs\n"
         "      kind: objects\n"
         "      namespace: storage\n"
-        "      podSelector: {app: minio}\n"
+        "      podSelector: {app: seaweedfs}\n"
         "      ports: [{port: 9000, protocol: TCP}]\n"
-        "    - name: minio-local\n"
+        "    - name: seaweedfs-local\n"
         "      kind: objects\n"
-        "      podSelector: {app: minio-local}\n"
+        "      podSelector: {app: seaweedfs-local}\n"
         "      ports: [{port: 9000, protocol: TCP}]\n"
         "    - name: postgres\n"
         "      kind: postgres\n"
@@ -205,12 +205,12 @@ def test_docproc_egress_is_dns_and_object_storage_only_r15_07(tmp_path: Path) ->
     assert {port["port"] for port in dns["ports"]} == {53}
     assert remote["to"] == [
         {
-            "podSelector": {"matchLabels": {"app": "minio"}},
+            "podSelector": {"matchLabels": {"app": "seaweedfs"}},
             "namespaceSelector": {"matchLabels": {"kubernetes.io/metadata.name": "storage"}},
         }
     ]
     assert remote["ports"] == [{"port": 9000, "protocol": "TCP"}]
-    assert local["to"] == [{"podSelector": {"matchLabels": {"app": "minio-local"}}}]
+    assert local["to"] == [{"podSelector": {"matchLabels": {"app": "seaweedfs-local"}}}]
     # Neither postgres, nor the release pods, nor the model-provider rule.
     assert "postgres" not in str(spec)
     assert "203.0.113.0/24" not in str(spec)

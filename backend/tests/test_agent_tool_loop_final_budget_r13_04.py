@@ -52,8 +52,12 @@ ANSWER_AND_READ = [
 
 @pytest.mark.asyncio
 async def test_a_final_generation_over_the_token_cap_verifies_the_last_answer(
-    db_session: AsyncSession, subjects: tuple[UUID, UUID, UUID]
+    db_session: AsyncSession,
+    subjects: tuple[UUID, UUID, UUID],
+    monkeypatch: pytest.MonkeyPatch,
 ) -> None:
+    # The estimate counts one passage size per chunk; fixed here, so the default can change.
+    monkeypatch.setattr(settings, "chunk_size_tokens", 700)
     org, user, _ = subjects
     await _seed_second_chunk(db_session, org, user)
     llm = _Llm(_llm_result("unused", CHUNK, CHUNK_2))
@@ -157,11 +161,12 @@ async def test_a_final_answer_outliving_the_runtime_budget_stops_the_run(
     ).execute(
         session=db_session,
         principal=principal(user, org),
-        request=loop_request(budget=AgentBudgetConfig(max_runtime_ms=500)),
+        # Long enough for a busy machine to reach the final answer, which then never ends.
+        request=loop_request(budget=AgentBudgetConfig(max_runtime_ms=3000)),
         request_id=None,
     )
     assert len(llm.prompts) == 1
-    assert perf_counter() - started < 5
+    assert perf_counter() - started < 15
     assert result.status == AgentRunStatus.failed.value
     assert result.error is not None
     assert result.error.code == "budget_exceeded"

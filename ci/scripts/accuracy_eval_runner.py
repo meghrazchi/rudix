@@ -440,7 +440,10 @@ def _wait_for_eval_run(
     poll_interval: int,
     timeout_sec: int,
 ) -> dict:
-    """Poll ``GET /evaluations/runs/{id}`` until completed or failed. Returns the run."""
+    """Poll ``GET /evaluations/runs/{id}`` until the run ends. Returns a usable run.
+
+    ``outcome`` decides when the server sends it; older servers only send ``status``.
+    """
     # limit=1: only the status is needed, not the per-question results.
     url = f"{api_base}/evaluations/runs/{run_id}?limit=1"
     deadline = time.monotonic() + timeout_sec
@@ -448,10 +451,16 @@ def _wait_for_eval_run(
         run = _api_request(url, token=token)
         status = run.get("status", "unknown")
         _info(f"Eval run status: {status}")
-        if status == "completed":
+        if status in {"completed", "failed", "cancelled"}:
+            outcome = run.get("outcome") or status
+            if outcome not in {"completed", "passed", "completed_with_errors"}:
+                _die(
+                    f"Evaluation run {run_id} ended {outcome}: "
+                    f"{run.get('failure_reason') or run.get('error_code') or 'no details'}"
+                )
+            if outcome == "completed_with_errors":
+                _info("WARNING: some questions errored; the gate judges the scored ones only.")
             return run
-        if status == "failed":
-            _die(f"Evaluation run {run_id} failed: {run.get('failure_reason') or 'no details'}")
         if time.monotonic() >= deadline:
             _die(
                 f"Timed out after {timeout_sec}s waiting for evaluation run {run_id}. "

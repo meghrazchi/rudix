@@ -4,7 +4,7 @@ With tracing on, the httpx instrumentation used to inject ``traceparent`` into e
 outbound request, so LLM providers, webhook receivers, connectors, and email APIs learned
 Rudix trace ids. Now only first-party hosts receive trace headers:
 ``TRACING_PROPAGATE_TO_HOSTS`` plus the hosts of ``API_BASE_URL``, ``QDRANT_URL`` and
-``MINIO_ENDPOINT``.
+``OBJECT_STORAGE_ENDPOINT``.
 
 How (``opentelemetry-instrumentation-httpx`` 0.66b2): the instrumentation calls the request
 hook *before* it injects the propagation headers, inside the client span. So the hook records
@@ -67,7 +67,7 @@ def parse_hosts(raw: str) -> list[str]:
 def first_party_hosts(config: Any) -> frozenset[str]:
     """The configured list plus the hosts of the internal service URLs in ``config``."""
     hosts = set(parse_hosts(str(getattr(config, "tracing_propagate_to_hosts", "") or "")))
-    for name in ("api_base_url", "qdrant_url", "minio_endpoint"):
+    for name in ("api_base_url", "qdrant_url", "object_storage_endpoint"):
         host = _host_of(getattr(config, name, None))
         if host:
             hosts.add(host)

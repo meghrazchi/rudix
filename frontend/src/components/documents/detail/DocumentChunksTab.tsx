@@ -36,12 +36,12 @@ export function DocumentChunksTab({ ctl }: { ctl: DocumentDetailController }) {
   return (
     <section className="space-y-3">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h3 className="text-base font-bold text-[#2a2640]">
+        <h3 className="text-app-ink text-base font-semibold">
           {td("chunkPreviewTitle")}
         </h3>
         <div className="flex items-center gap-3">
           {capabilities.canViewChunkFullText ? (
-            <label className="flex items-center gap-2 text-xs font-semibold tracking-wide text-[#5f5b72] uppercase">
+            <label className="text-app-ink-muted flex items-center gap-2 text-xs font-semibold">
               <input
                 type="checkbox"
                 checked={includeFullText}
@@ -49,13 +49,13 @@ export function DocumentChunksTab({ ctl }: { ctl: DocumentDetailController }) {
                   setChunksOffset(0);
                   setIncludeFullText(event.target.checked);
                 }}
-                className="h-4 w-4 rounded border-[#c9c4de]"
+                className="border-app-border h-4 w-4 rounded"
               />
               {td("includeFullText")}
             </label>
           ) : null}
           {chunksQuery.isFetching ? (
-            <span className="text-xs font-semibold tracking-wide text-[#6a6780] uppercase">
+            <span className="text-app-ink-muted text-xs font-semibold">
               {td("refreshing")}
             </span>
           ) : null}
@@ -64,18 +64,18 @@ export function DocumentChunksTab({ ctl }: { ctl: DocumentDetailController }) {
 
       <div className="grid gap-3 md:grid-cols-[minmax(0,1fr)_auto]">
         <label className="space-y-1">
-          <span className="text-[10px] font-semibold tracking-widest text-[#464555] uppercase">
+          <span className="text-app-ink text-xs font-semibold">
             {td("searchSampleChunks")}
           </span>
           <input
             value={chunkSearchQuery}
             onChange={(event) => setChunkSearchQuery(event.target.value)}
             placeholder={td("searchPlaceholder")}
-            className="w-full rounded-xl border border-[#c9c4de] bg-white px-4 py-2 text-sm text-[#1b1b24] outline-none focus:border-[#3525cd] focus:ring-2 focus:ring-[#3525cd]/10"
+            className="border-app-border-control bg-app-surface text-app-ink focus:border-app-accent focus:ring-app-accent/10 w-full rounded-lg border px-4 py-2 text-sm outline-none focus:ring-2"
           />
         </label>
-        <div className="rounded-xl border border-[#e4e1f2] bg-[#faf9ff] px-4 py-3 text-sm text-[#4d4963]">
-          <p className="text-[10px] font-semibold tracking-widest text-[#464555] uppercase">
+        <div className="border-app-border text-app-ink border-t pt-5 text-sm">
+          <p className="text-app-ink text-xs font-semibold">
             {td("searchScope")}
           </p>
           <p className="mt-1">
@@ -137,13 +137,13 @@ export function DocumentChunksTab({ ctl }: { ctl: DocumentDetailController }) {
                 }
                 className={`rounded-lg border px-3 py-3 ${
                   isCited
-                    ? "border-[#3525cd]/30 bg-[#f0ecff] shadow-sm ring-1 ring-[#3525cd]/20"
-                    : "border-[#e4e1f2] bg-[#faf9ff]"
+                    ? "border-app-accent/30 bg-app-surface ring-app-accent/20 ring-1"
+                    : "border-app-border bg-app-surface"
                 }`}
               >
-                <div className="mb-1 flex flex-wrap items-center gap-2 text-xs font-semibold tracking-wide text-[#6a6780] uppercase">
+                <div className="text-app-ink-muted mb-1 flex flex-wrap items-center gap-2 text-xs font-semibold">
                   {isCited ? (
-                    <span className="rounded bg-[#3525cd] px-1.5 py-0.5 text-[10px] font-bold text-white uppercase">
+                    <span className="bg-app-accent text-app-on-accent rounded px-1.5 py-0.5 text-xs font-semibold">
                       {td("citedLabel")}
                     </span>
                   ) : null}
@@ -178,7 +178,7 @@ export function DocumentChunksTab({ ctl }: { ctl: DocumentDetailController }) {
                     })}
                   </span>
                 </div>
-                <div className="mb-2 flex flex-wrap items-center gap-2 text-[11px] text-[#5f5a74]">
+                <div className="text-app-ink-muted mb-2 flex flex-wrap items-center gap-2 text-xs">
                   <span>
                     {chunk.section_path
                       ? td("chunkSection", {
@@ -211,7 +211,7 @@ export function DocumentChunksTab({ ctl }: { ctl: DocumentDetailController }) {
                     </>
                   ) : null}
                 </div>
-                <p className="text-sm break-words whitespace-pre-wrap text-[#2a2640]">
+                <p className="text-app-ink text-sm break-words whitespace-pre-wrap">
                   {includeFullText && chunk.text
                     ? chunk.text
                     : truncateChunkPreview(chunk.text_preview)}
@@ -220,7 +220,7 @@ export function DocumentChunksTab({ ctl }: { ctl: DocumentDetailController }) {
             );
           })}
           <div className="mt-2 flex items-center justify-between gap-2">
-            <p className="text-xs text-[#6e6a86]">
+            <p className="text-app-ink-muted text-xs">
               {td("showingChunks", {
                 shown: filteredChunks.length,
                 total: selectedChunks.total,
@@ -236,7 +236,7 @@ export function DocumentChunksTab({ ctl }: { ctl: DocumentDetailController }) {
                       Math.max(0, current - CHUNK_PAGE_SIZE),
                     )
                   }
-                  className="rounded border border-[#cbc5e6] px-3 py-1 text-xs font-semibold text-[#3e376f] disabled:cursor-not-allowed disabled:opacity-60"
+                  className="border-app-border text-app-ink rounded border px-3 py-1 text-xs font-semibold disabled:cursor-not-allowed disabled:opacity-60"
                 >
                   {td("previous")}
                 </button>
@@ -246,7 +246,7 @@ export function DocumentChunksTab({ ctl }: { ctl: DocumentDetailController }) {
                   onClick={() =>
                     setChunksOffset((current) => current + CHUNK_PAGE_SIZE)
                   }
-                  className="rounded border border-[#cbc5e6] px-3 py-1 text-xs font-semibold text-[#3e376f] disabled:cursor-not-allowed disabled:opacity-60"
+                  className="border-app-border text-app-ink rounded border px-3 py-1 text-xs font-semibold disabled:cursor-not-allowed disabled:opacity-60"
                 >
                   {td("next")}
                 </button>

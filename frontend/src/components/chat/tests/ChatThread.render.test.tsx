@@ -362,7 +362,9 @@ describe("ChatThread scrolling and older history (R05-11)", () => {
   it("routes turn actions through the stable handlers", async () => {
     const props = makeThreadProps({ thread: makeTurns(2) });
     render(wrap(<ChatThread {...props} />));
-    fireEvent.click(screen.getAllByRole("button", { name: /Explain/i })[0]);
+    fireEvent.click(
+      screen.getAllByRole("button", { name: /Can I rely on this/i })[0],
+    );
     expect(props.overlays.setOpenTrustPanelMessageId).toHaveBeenCalledWith(
       "answer-0",
     );
@@ -387,5 +389,95 @@ describe("ChatThread scrolling and older history (R05-11)", () => {
       "Question 1",
       false,
     );
+  });
+});
+
+describe("ChatThread history", () => {
+  it("shows a loading line while the messages of an open chat load", () => {
+    const props = makeThreadProps({ thread: [] });
+    const session = {
+      ...props.session,
+      activeSession: { session_id: "session-1", message_count: 4 },
+      sessionMessagesQuery: {
+        ...props.session.sessionMessagesQuery,
+        isLoading: true,
+      },
+    } as unknown as typeof props.session;
+    render(wrap(<ChatThread {...props} session={session} />));
+    expect(screen.getByText(/loading/i)).toBeInTheDocument();
+    expect(
+      screen.queryByRole("heading", { name: "How can I help you today?" }),
+    ).toBeNull();
+  });
+});
+
+describe("ChatThread and the opened source", () => {
+  const citations = [
+    { document_id: "d1", chunk_id: "c1", filename: "a.pdf" },
+    { document_id: "d2", chunk_id: "c2", filename: "b.pdf" },
+  ] as never[];
+  const [first, second] = makeTurns(2);
+  const thread = [
+    first,
+    { ...second, response: { ...second.response, citations } },
+  ];
+
+  it("keeps the clicked source in place when the panel takes width", () => {
+    const props = makeThreadProps({ thread });
+    const { rerender } = render(wrap(<ChatThread {...props} />));
+    const container = screen.getByTestId("chat-thread");
+    sizeContainer(container);
+    container.scrollTop = 100;
+    const row = screen.getByRole("button", { name: /b\.pdf/ });
+    const top = vi.spyOn(row, "getBoundingClientRect");
+    top.mockReturnValue({ top: 200 } as DOMRect);
+    fireEvent.click(row);
+    expect(props.panel.setPreviewCitationSet).toHaveBeenCalledWith({
+      citations,
+      initialIndex: 1,
+    });
+
+    // The narrower text wraps again and pushes the source down.
+    top.mockReturnValue({ top: 230 } as DOMRect);
+    const opened = makeThreadProps({
+      thread,
+      selectedResponseMessageId: "answer-1",
+      previewCitationSet: { citations, initialIndex: 1 },
+    });
+    rerender(wrap(<ChatThread {...opened} />));
+    expect(container.scrollTop).toBe(130);
+    expect(row).toHaveAttribute("data-open");
+
+    // Another source while the panel is open changes no width.
+    fireEvent.click(screen.getByRole("button", { name: /a\.pdf/ }));
+    rerender(wrap(<ChatThread {...props} />));
+    expect(container.scrollTop).toBe(130);
+    expect(row).not.toHaveAttribute("data-open");
+  });
+
+  it("opens a source that is no longer on the screen", () => {
+    const props = makeThreadProps({ thread });
+    render(wrap(<ChatThread {...props} />));
+    const row = screen.getByRole("button", { name: /b\.pdf/ });
+    row.removeAttribute("data-citation-number");
+    fireEvent.click(row);
+    expect(props.panel.setPreviewCitationSet).toHaveBeenCalled();
+  });
+
+  it("announces the answer to the question that was asked", () => {
+    const { rerender } = render(
+      wrap(<ChatThread {...makeThreadProps({ thread })} />),
+    );
+    expect(screen.queryByText(/The answer is ready/)).toBeNull();
+    rerender(
+      wrap(
+        <ChatThread
+          {...makeThreadProps({ thread, lastAsked: "Question 1" })}
+        />,
+      ),
+    );
+    expect(
+      screen.getByText("The answer is ready, with 2 sources."),
+    ).toBeInTheDocument();
   });
 });

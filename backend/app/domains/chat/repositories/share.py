@@ -22,6 +22,7 @@ class ChatShareRepository:
         shared_by_user_id: UUID,
         token: str,
         expires_at: datetime | None = None,
+        content_until: datetime | None = None,
     ) -> ChatShare:
         share = ChatShare(
             chat_session_id=chat_session_id,
@@ -29,6 +30,7 @@ class ChatShareRepository:
             shared_by_user_id=shared_by_user_id,
             token=token,
             expires_at=expires_at,
+            content_until=content_until,
             is_revoked=False,
         )
         session.add(share)

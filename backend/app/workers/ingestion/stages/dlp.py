@@ -7,13 +7,26 @@ terminal security status (also during evaluation re-ingest, as before) and fail 
 When the clean stage ran on docproc (R15-06) its ``/v1/normalize-scan`` pass already counted
 the findings over the same cleaned text (``docproc_dlp`` in its metrics, counts only): the
 policy is applied to those counts and the text is not read or scanned again.
+
+With ``data_scan_policies_v2`` on, the organization's policies that cover the document apply as
+well (R19-06): the stricter action wins, so a policy never weakens the ``DLP_*`` settings.
 """
 
 from __future__ import annotations
 
 from typing import Any
+from uuid import UUID
 
+from app.application.ai_security.data_scan import (
+    ScanResult,
+    load_document_plan,
+    record_ingestion,
+    scan,
+)
+from app.application.ai_security.gate import data_scan
 from app.core.config import settings
+from app.domains.ai_security.content.engine import Segment
+from app.domains.ai_security.content.scan_policy import ScanPlan
 from app.domains.documents.services.dlp_service import (
     DlpFinding,
     DlpScanResult,
@@ -58,16 +71,55 @@ async def _scan(ctx: StageContext) -> DlpScanResult:
     return result
 
 
+async def _load_policies(ctx: StageContext) -> ScanPlan | None:
+    """The organization's policies for this document (R19-06); ``None``: only ``DLP_*``
+    applies."""
+    organization_id = UUID(ctx.organization_id)
+    async with ctx.deps.SessionLocal() as session:
+        if not await data_scan.enabled(session, organization_id):
+            return None
+        return await load_document_plan(session, organization_id, ctx.document_id)
+
+
+async def _scan_with_policies(ctx: StageContext, plan: ScanPlan) -> ScanResult:
+    segments = [
+        Segment(text=str(page["text"]), page=page.get("page_number"))
+        for page in await read_pages(ctx, StageName.clean_detect)
+        if page["text"]
+    ]
+    scanned = await scan(
+        UUID(ctx.organization_id),
+        plan,
+        segments,
+        document_id=ctx.document_id,
+        installation=await _scan(ctx) if settings.dlp_enabled else None,
+        session_factory=ctx.deps.SessionLocal,
+    )
+    if ctx.options.persist_document_state or scanned.blocks:
+        # Before the index stage, so a restricted document is never open to the assistant.
+        await record_ingestion(
+            UUID(ctx.organization_id),
+            ctx.document_id,
+            scanned,
+            session_factory=ctx.deps.SessionLocal,
+        )
+    return scanned
+
+
 async def run(ctx: StageContext) -> StageOutcome:
-    if not settings.dlp_enabled:
+    plan = await _load_policies(ctx)
+    if plan is None and not settings.dlp_enabled:
         return StageOutcome(metrics={"enabled": False})
     ctx.current_stage = "dlp"
     await ctx.recorder.emit_stage(
         stage="dlp",
         stage_status="started",
-        config={"action": settings.dlp_action, "min_findings": settings.dlp_min_findings},
+        config={"action": settings.dlp_action, "min_findings": settings.dlp_min_findings}
+        if plan is None
+        else {"policies": len(plan.policies), "detectors": len(plan.detectors)},
     )
-    result = await _scan(ctx)
+    scanned = await _scan_with_policies(ctx, plan) if plan is not None else None
+    result = scanned.dlp if scanned is not None else await _scan(ctx)
     categories = [finding.category for finding in result.findings]
     ctx.log_stage(
         "dlp",
@@ -133,6 +185,13 @@ async def run(ctx: StageContext) -> StageOutcome:
                 dlp_scan_result=result.to_dict(),
             )
             await session.commit()
-    return StageOutcome(
-        metrics={"enabled": True, "action": result.action, "total_findings": result.total_findings}
-    )
+    metrics: dict[str, Any] = {
+        "enabled": True,
+        "action": result.action,
+        "total_findings": result.total_findings,
+    }
+    if scanned is not None:
+        # For ``settle_ingestion`` at the end of the run.
+        metrics["policies"] = scanned.fingerprint
+        metrics["keep_restricted"] = scanned.keeps_away or scanned.decision.incomplete
+    return StageOutcome(metrics=metrics)

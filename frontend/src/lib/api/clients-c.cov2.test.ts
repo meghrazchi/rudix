@@ -5,6 +5,7 @@ vi.mock("@/lib/api/request", () => ({
   apiRequest: (...args: unknown[]) => apiRequest(...args),
 }));
 
+import * as connectorSetup from "@/lib/api/connector-setup";
 import * as connectors from "@/lib/api/connectors";
 import * as documents from "@/lib/api/documents";
 import * as evaluations from "@/lib/api/evaluations";
@@ -34,6 +35,18 @@ describe("connectors client", () => {
     expect(last()).toEqual([
       "/connectors/connections",
       { method: "POST", json: { name: "n" } },
+    ]);
+    const credentials = { api_token: "placeholder" };
+    const withKey = { provider_key: "g", credentials };
+    await connectors.connectWithKey(withKey as never);
+    expect(last()).toEqual([
+      "/connectors/key/connect",
+      { method: "POST", json: withKey },
+    ]);
+    await connectors.reconnectWithKey("c/1", { credentials });
+    expect(last()).toEqual([
+      "/connectors/c%2F1/key",
+      { method: "PUT", json: { credentials } },
     ]);
     await connectors.listConnectorConnections();
     expect(last()[0]).toBe("/connectors/connections");
@@ -83,6 +96,25 @@ describe("connectors client", () => {
     expect(last()[0]).toBe(
       "/connectors/connections/c1/providers/pk/discover/drives",
     );
+  });
+});
+
+describe("connector setup client", () => {
+  it("reads and saves the setup and pages through the sources", async () => {
+    await connectorSetup.getConnectorSetup("c/1");
+    expect(last()[0]).toBe("/connectors/c%2F1/setup");
+    await connectorSetup.saveConnectorSettings("c1", { rooms: ["R1"] });
+    expect(last()).toEqual([
+      "/connectors/c1/setup",
+      { method: "PUT", json: { settings: { rooms: ["R1"] } } },
+    ]);
+    await connectorSetup.listSelectableSources("c1");
+    expect(last()[0]).toBe("/connectors/c1/sources");
+    await connectorSetup.listSelectableSources("c1", {
+      query: "a b",
+      cursor: "n",
+    });
+    expect(last()[0]).toBe("/connectors/c1/sources?query=a+b&cursor=n");
   });
 });
 
@@ -284,41 +316,6 @@ describe("evaluations client", () => {
   });
 
   it("covers run, comparison and benchmark endpoints", async () => {
-    await evaluations.runEvaluation({ evaluation_set_id: "s" } as never);
-    expect(last()).toEqual([
-      "/evaluations/run",
-      { method: "POST", json: { evaluation_set_id: "s" } },
-    ]);
-    await evaluations.getEvaluationRun("r/1", { limit: 3, offset: 6 });
-    expect(last()).toEqual([
-      "/evaluations/runs/r%2F1",
-      { query: { limit: 3, offset: 6 } },
-    ]);
-    await evaluations.getEvaluationRun("r/1");
-    expect(last()[1]).toEqual({
-      query: { limit: undefined, offset: undefined },
-    });
-    await evaluations.listEvaluationRuns({
-      evaluation_set_id: "s",
-      status: "done",
-      limit: 1,
-      offset: 2,
-    });
-    expect(last()).toEqual([
-      "/evaluations/runs",
-      {
-        query: { evaluation_set_id: "s", status: "done", limit: 1, offset: 2 },
-      },
-    ]);
-    await evaluations.listEvaluationRuns();
-    expect(last()[1]).toEqual({
-      query: {
-        evaluation_set_id: undefined,
-        status: undefined,
-        limit: undefined,
-        offset: undefined,
-      },
-    });
     await evaluations.compareEvaluationRuns("a", "b", {
       difficulty: "hard",
       tags: "t",
@@ -355,6 +352,19 @@ describe("evaluations client", () => {
     });
     await evaluations.compareEvaluationRuns("a", "b");
     expect((last()[1] as { query: { run_a: string } }).query.run_a).toBe("a");
+    await evaluations.exportComparison("a", "b", "csv");
+    expect(last()).toEqual([
+      "/evaluations/compare/export",
+      {
+        query: { run_a: "a", run_b: "b", format: "csv" },
+        responseType: "blob",
+      },
+    ]);
+    await evaluations.exportEvaluationSet("s/1", "json");
+    expect(last()).toEqual([
+      "/evaluation-sets/s%2F1/export",
+      { query: { format: "json" } },
+    ]);
     await evaluations.listBenchmarkSuites();
     expect(last()[0]).toBe("/evaluations/benchmark-suites");
     await evaluations.triggerBenchmarkRun("s/1", { top_k: 3 } as never);

@@ -8,6 +8,7 @@ from app.interfaces.http import (
     admin_agent_policy,
     admin_ai_response_policy,
     admin_api_keys,
+    admin_automations,
     admin_chat_tools,
     admin_chunking_profiles,
     admin_conflicts,
@@ -30,6 +31,7 @@ from app.interfaces.http import (
     admin_permissions,
     admin_permissions_access,
     admin_portability,
+    admin_portability_full,
     admin_roles,
     admin_scim,
     admin_service_accounts,
@@ -43,9 +45,15 @@ from app.interfaces.http import (
     admin_webhooks,
     agent_runs,
     agent_workflows,
+    ai_security_insights,
+    ai_security_issues,
+    ai_security_policies,
+    ai_security_settings,
     analytics,
     auth,
     auth_account,
+    automation_results,
+    automations,
     billing,
     billing_subscription,
     billing_webhooks,
@@ -53,12 +61,26 @@ from app.interfaces.http import (
     chat,
     chat_ws_ticket,
     collections,
+    connector_access,
+    connector_account_links,
     connector_discovery,
+    connector_key_sign_in,
     connector_platform,
+    connector_setup,
     connector_sync,
     connectors,
+    content_detectors,
+    data_scan,
+    data_scopes,
+    document_passages,
     document_relations,
     documents,
+    evaluation_calibration,
+    evaluation_reference,
+    evaluation_run_actions,
+    evaluation_run_items,
+    evaluation_schedules,
+    evaluation_set_export,
     evaluation_sets,
     evaluations,
     events,
@@ -111,9 +133,20 @@ api_router.include_router(chat.ws_router)
 
 protected_router = APIRouter(dependencies=[Depends(get_current_principal)])
 protected_router.include_router(documents.router)
+protected_router.include_router(document_passages.router)
 protected_router.include_router(document_relations.router)
 protected_router.include_router(collections.router)
 protected_router.include_router(collections.documents_router)
+# 1.9.0 (AI Protect): scope labels (R19-01).
+protected_router.include_router(data_scopes.router)
+protected_router.include_router(data_scopes.collections_router)
+# R19-02: retention settings.
+protected_router.include_router(ai_security_settings.router)
+protected_router.include_router(ai_security_policies.router)
+protected_router.include_router(ai_security_issues.router)
+protected_router.include_router(ai_security_insights.router)
+protected_router.include_router(content_detectors.router)
+protected_router.include_router(data_scan.router)
 api_router.include_router(connectors.public_router)
 api_router.include_router(team_invitations.public_router)
 api_router.include_router(agent_runs.public_trace_router)
@@ -124,7 +157,7 @@ api_router.include_router(web_vitals.router)
 # anchor: v090-A1
 api_router.include_router(auth_account.router)
 # anchor: v090-A2
-from app.interfaces.http import auth_mfa, security_sessions, team_mfa  # noqa: E402
+from app.interfaces.http import auth_mfa, security_sessions, team_mfa, team_reactivate  # noqa: E402
 
 api_router.include_router(auth_mfa.public_router)
 # anchor: v090-A3
@@ -140,7 +173,12 @@ api_router.include_router(billing_webhooks.router)
 # anchor: v090-D1
 protected_router.include_router(connector_platform.router)
 protected_router.include_router(connector_discovery.router)
+# Before the routes with a connection id, which would take "account-links" for one.
+protected_router.include_router(connector_account_links.router)
 protected_router.include_router(connectors.router)
+protected_router.include_router(connector_access.router)
+protected_router.include_router(connector_key_sign_in.router)
+protected_router.include_router(connector_setup.router)
 protected_router.include_router(connector_sync.router)
 protected_router.include_router(chat.router)
 protected_router.include_router(chat_ws_ticket.router)
@@ -148,7 +186,17 @@ protected_router.include_router(agent_runs.router)
 protected_router.include_router(agent_runs.admin_trace_router)
 protected_router.include_router(ab_testing.router)
 protected_router.include_router(evaluation_sets.router)
+protected_router.include_router(evaluation_set_export.router)
 protected_router.include_router(evaluations.router)
+protected_router.include_router(evaluation_run_actions.router)
+protected_router.include_router(evaluation_run_items.router)
+protected_router.include_router(evaluation_schedules.router)
+# AU-05: automations; the results router first, its paths would match an automation ID.
+protected_router.include_router(automation_results.router)
+protected_router.include_router(automations.router)
+protected_router.include_router(admin_automations.router)
+protected_router.include_router(evaluation_calibration.router)
+protected_router.include_router(evaluation_reference.router)
 protected_router.include_router(pipeline.router)
 protected_router.include_router(prompt_templates.router)
 protected_router.include_router(notifications.router)
@@ -190,6 +238,8 @@ protected_router.include_router(admin_roles.router)
 protected_router.include_router(admin_permissions.router)
 protected_router.include_router(admin_permissions_access.router)
 protected_router.include_router(admin_portability.router)
+protected_router.include_router(admin_portability_full.router)
+protected_router.include_router(admin_portability_full.imports_router)
 protected_router.include_router(admin_conflicts.router)
 protected_router.include_router(admin_access_debugger.router)
 protected_router.include_router(admin_api_keys.router)
@@ -225,6 +275,7 @@ protected_router.include_router(events.router)
 # anchor: v090-A2
 protected_router.include_router(auth_mfa.router)
 protected_router.include_router(team_mfa.router)
+protected_router.include_router(team_reactivate.router)
 protected_router.include_router(security_sessions.router)
 # anchor: v090-A3
 # anchor: v090-B1

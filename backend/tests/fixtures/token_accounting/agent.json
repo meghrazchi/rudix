@@ -1,0 +1,217 @@
+{
+  "note": "Offline token counts with canned model answers (cl100k_base). They measure tokens and calls, not answer quality.",
+  "units": 1,
+  "unit": "run",
+  "plans": {
+    "defaults": {
+      "total": {
+        "calls": 8,
+        "input_tokens": 30383,
+        "output_tokens": 145,
+        "cacheable_tokens": 9243,
+        "breakpoint_tokens": 8213,
+        "cache_write_tokens": 5255,
+        "repeated_tokens": 10773,
+        "truncated_outputs": 0,
+        "unread_write_tokens": 1241
+      },
+      "stages": {
+        "agent": {
+          "calls": 7,
+          "input_tokens": 24129,
+          "output_tokens": 35,
+          "cacheable_tokens": 9243,
+          "breakpoint_tokens": 8213,
+          "cache_write_tokens": 5255,
+          "repeated_tokens": 10773,
+          "truncated_outputs": 0
+        },
+        "answer": {
+          "calls": 1,
+          "input_tokens": 6254,
+          "output_tokens": 110,
+          "cacheable_tokens": 0,
+          "breakpoint_tokens": 0,
+          "cache_write_tokens": 0,
+          "repeated_tokens": 0,
+          "truncated_outputs": 0
+        }
+      }
+    },
+    "agent_history_cache_hint off": {
+      "total": {
+        "calls": 8,
+        "input_tokens": 30383,
+        "output_tokens": 145,
+        "cacheable_tokens": 8174,
+        "breakpoint_tokens": 0,
+        "cache_write_tokens": 0,
+        "repeated_tokens": 10717,
+        "truncated_outputs": 0,
+        "unread_write_tokens": 0
+      },
+      "stages": {
+        "agent": {
+          "calls": 7,
+          "input_tokens": 24129,
+          "output_tokens": 35,
+          "cacheable_tokens": 8174,
+          "breakpoint_tokens": 0,
+          "cache_write_tokens": 0,
+          "repeated_tokens": 10717,
+          "truncated_outputs": 0
+        },
+        "answer": {
+          "calls": 1,
+          "input_tokens": 6254,
+          "output_tokens": 110,
+          "cacheable_tokens": 0,
+          "breakpoint_tokens": 0,
+          "cache_write_tokens": 0,
+          "repeated_tokens": 0,
+          "truncated_outputs": 0
+        }
+      }
+    },
+    "agent_lean_tool_results_enabled": {
+      "total": {
+        "calls": 8,
+        "input_tokens": 24650,
+        "output_tokens": 145,
+        "cacheable_tokens": 6152,
+        "breakpoint_tokens": 6155,
+        "cache_write_tokens": 3939,
+        "repeated_tokens": 8684,
+        "truncated_outputs": 0,
+        "unread_write_tokens": 1218
+      },
+      "stages": {
+        "agent": {
+          "calls": 7,
+          "input_tokens": 18396,
+          "output_tokens": 35,
+          "cacheable_tokens": 6152,
+          "breakpoint_tokens": 6155,
+          "cache_write_tokens": 3939,
+          "repeated_tokens": 8684,
+          "truncated_outputs": 0
+        },
+        "answer": {
+          "calls": 1,
+          "input_tokens": 6254,
+          "output_tokens": 110,
+          "cacheable_tokens": 0,
+          "breakpoint_tokens": 0,
+          "cache_write_tokens": 0,
+          "repeated_tokens": 0,
+          "truncated_outputs": 0
+        }
+      }
+    },
+    "agent_history_keep_recent_results=2": {
+      "total": {
+        "calls": 8,
+        "input_tokens": 24631,
+        "output_tokens": 145,
+        "cacheable_tokens": 4180,
+        "breakpoint_tokens": 4149,
+        "cache_write_tokens": 3081,
+        "repeated_tokens": 6723,
+        "truncated_outputs": 0,
+        "unread_write_tokens": 161
+      },
+      "stages": {
+        "agent": {
+          "calls": 7,
+          "input_tokens": 18377,
+          "output_tokens": 35,
+          "cacheable_tokens": 4180,
+          "breakpoint_tokens": 4149,
+          "cache_write_tokens": 3081,
+          "repeated_tokens": 6723,
+          "truncated_outputs": 0
+        },
+        "answer": {
+          "calls": 1,
+          "input_tokens": 6254,
+          "output_tokens": 110,
+          "cacheable_tokens": 0,
+          "breakpoint_tokens": 0,
+          "cache_write_tokens": 0,
+          "repeated_tokens": 0,
+          "truncated_outputs": 0
+        }
+      }
+    },
+    "profile balanced": {
+      "total": {
+        "calls": 8,
+        "input_tokens": 23774,
+        "output_tokens": 74,
+        "cacheable_tokens": 6170,
+        "breakpoint_tokens": 6173,
+        "cache_write_tokens": 3953,
+        "repeated_tokens": 8712,
+        "truncated_outputs": 0,
+        "unread_write_tokens": 1224
+      },
+      "stages": {
+        "agent": {
+          "calls": 7,
+          "input_tokens": 18396,
+          "output_tokens": 35,
+          "cacheable_tokens": 6170,
+          "breakpoint_tokens": 6173,
+          "cache_write_tokens": 3953,
+          "repeated_tokens": 8712,
+          "truncated_outputs": 0
+        },
+        "answer": {
+          "calls": 1,
+          "input_tokens": 5378,
+          "output_tokens": 39,
+          "cacheable_tokens": 0,
+          "breakpoint_tokens": 0,
+          "cache_write_tokens": 0,
+          "repeated_tokens": 0,
+          "truncated_outputs": 0
+        }
+      }
+    },
+    "profile economy": {
+      "total": {
+        "calls": 8,
+        "input_tokens": 20554,
+        "output_tokens": 74,
+        "cacheable_tokens": 4107,
+        "breakpoint_tokens": 4074,
+        "cache_write_tokens": 3013,
+        "repeated_tokens": 6649,
+        "truncated_outputs": 0,
+        "unread_write_tokens": 163
+      },
+      "stages": {
+        "agent": {
+          "calls": 7,
+          "input_tokens": 15176,
+          "output_tokens": 35,
+          "cacheable_tokens": 4107,
+          "breakpoint_tokens": 4074,
+          "cache_write_tokens": 3013,
+          "repeated_tokens": 6649,
+          "truncated_outputs": 0
+        },
+        "answer": {
+          "calls": 1,
+          "input_tokens": 5378,
+          "output_tokens": 39,
+          "cacheable_tokens": 0,
+          "breakpoint_tokens": 0,
+          "cache_write_tokens": 0,
+          "repeated_tokens": 0,
+          "truncated_outputs": 0
+        }
+      }
+    }
+  }
+}

@@ -19,6 +19,8 @@ import CollectionsError from "./collections/error";
 import CollectionsLoading from "./collections/loading";
 import DocumentsError from "./documents/error";
 import DocumentsLoading from "./documents/loading";
+import ProtectError from "./protect/error";
+import ProtectLoading from "./protect/loading";
 import ReportsError from "./reports/error";
 import ReportsLoading from "./reports/loading";
 import SettingsError from "./settings/error";
@@ -36,6 +38,7 @@ describe("segment error and loading files", () => {
       ChatError,
       CollectionsError,
       DocumentsError,
+      ProtectError,
       ReportsError,
       SettingsError,
     ]) {
@@ -48,6 +51,7 @@ describe("segment error and loading files", () => {
     ChatLoading,
     CollectionsLoading,
     DocumentsLoading,
+    ProtectLoading,
     ReportsLoading,
     SettingsLoading,
   ])("loading file %# renders a skeleton", (Loading) => {

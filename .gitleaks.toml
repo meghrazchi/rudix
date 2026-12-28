@@ -17,7 +17,8 @@ regexTarget = "secret"
 regexes = [
   '''^ci-placeholder-key$''',     # OPENAI_API_KEY in CI workflows
   '''^sk-test$''',                # OPENAI_API_KEY in backend tests
-  '''^minioadmin$''',             # MinIO local/CI default credentials
+  '''^storageadmin$''',           # object storage local/CI default credentials
+  '''^minioadmin$''',             # the same up to 1.9 (history)
   '''^ci-local-secret$''',        # APP_AUTH_SECRET in CI workflows
   '''^dev-insecure-change-me$''', # APP_AUTH_SECRET default, refused in production
   '''^e2e-access-token$''',       # frontend/playwright.config.ts
@@ -28,4 +29,5 @@ regexes = [
   '''^s3cret-signup$''',          # test value, frontend/config/build-env-validation.test.ts
   '''^docs12_api_availability$''', # SLO rule id, backend/tests/test_slo_rules.py
   '''^latency_ms_p95$''',         # metric key, frontend/src/components/evaluations/ab-test-panel.tsx
+  '''^latency_ms_p95_max$''',     # metric key, frontend/src/components/evaluations/pass-marks/thresholds.ts
 ]

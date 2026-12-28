@@ -4,7 +4,7 @@
  */
 
 import { describe, expect, it, vi } from "vitest";
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 
 import { AnswerTrustPanel } from "@/components/chat/AnswerTrustPanel";
 import type {
@@ -246,9 +246,14 @@ function renderPanel(
     debug: baseDebug,
     onOpenCitation: vi.fn(),
     trustMetadata: makeTrustMetadata(),
+    showInterpretationDetails: true,
     ...overrides,
   };
-  return render(<AnswerTrustPanel {...props} />);
+  const view = render(<AnswerTrustPanel {...props} />);
+  // The sections are part of the technical view, which only admins can open.
+  const expert = screen.queryByRole("tab", { name: "Technical" });
+  if (expert) fireEvent.click(expert);
+  return view;
 }
 
 describe("AnswerTrustPanel — F312 Source Conflict", () => {
@@ -300,9 +305,7 @@ describe("AnswerTrustPanel — F312 Source Conflict", () => {
         },
       }),
     });
-    expect(
-      screen.getByText(/No preferred source could be determined/i),
-    ).toBeInTheDocument();
+    expect(screen.getByText(/check which one applies/i)).toBeInTheDocument();
   });
 
   it("adds a conflict warning to the warnings list", () => {
@@ -405,7 +408,7 @@ describe("AnswerTrustPanel — F312 Source Conflict", () => {
 
   it("shows Conflicting badge for conflicting citations", () => {
     renderPanel();
-    expect(screen.getByText("Conflicting")).toBeInTheDocument();
+    expect(screen.getByText("Says something else")).toBeInTheDocument();
   });
 
   it("shows the conflict_multiplier row in confidence stats when below 1", () => {

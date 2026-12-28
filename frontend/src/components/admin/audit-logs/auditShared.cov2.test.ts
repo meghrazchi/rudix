@@ -1,12 +1,10 @@
 import { describe, expect, it } from "vitest";
 
 import {
-  buildExportFilename,
   buildRelatedLinks,
-  formatTimestamp,
+  eventName,
   getActorLabel,
   normalizeStringArray,
-  resultPillClass,
   summarizeBeforeAfter,
   trimToNull,
 } from "@/components/admin/audit-logs/auditShared";
@@ -32,19 +30,6 @@ describe("auditShared helpers", () => {
     expect(trimToNull(null)).toBeNull();
     expect(trimToNull("   ")).toBeNull();
     expect(trimToNull(" a ")).toBe("a");
-  });
-
-  it("formats valid timestamps and returns invalid ones unchanged", () => {
-    expect(formatTimestamp("not a date")).toBe("not a date");
-    expect(formatTimestamp("2026-05-14T12:00:00Z")).toBe(
-      new Date("2026-05-14T12:00:00Z").toLocaleString(),
-    );
-  });
-
-  it("builds export filenames", () => {
-    expect(buildExportFilename("csv", "2026-01-01", "2026-01-31")).toBe(
-      "audit-logs-2026-01-01-2026-01-31.csv",
-    );
   });
 
   it("normalizes string arrays", () => {
@@ -74,11 +59,11 @@ describe("auditShared helpers", () => {
     ).toBe("x");
   });
 
-  it("styles result pills", () => {
-    expect(resultPillClass("success")).toContain("emerald");
-    expect(resultPillClass("failure")).toContain("rose");
-    expect(resultPillClass("unknown")).toContain("slate");
-    expect(resultPillClass(null as never)).toContain("slate");
+  it("writes event names as words", () => {
+    expect(eventName("document.upload_accepted")).toBe(
+      "Document upload accepted",
+    );
+    expect(eventName("")).toBe("");
   });
 
   it("derives related links from explicit ids and from the resource", () => {
@@ -123,16 +108,24 @@ describe("auditShared helpers", () => {
     ).toEqual([]);
   });
 
-  it("labels actors by id, then email, then the system label", () => {
-    expect(getActorLabel(event({ user_id: "u1" }), "System")).toBe("u1");
+  const name = (id: string) => `Name of ${id}`;
+
+  it("labels actors by name, then email, then the system label", () => {
+    expect(getActorLabel(event({ user_id: "u1" }), "System", name)).toBe(
+      "Name of u1",
+    );
     expect(
-      getActorLabel(event({ metadata: { actor_email: "a@x.test" } }), "System"),
+      getActorLabel(
+        event({ metadata: { actor_email: "a@x.test" } }),
+        "System",
+        name,
+      ),
     ).toBe("a@x.test");
     expect(
-      getActorLabel(event({ metadata: { actor_email: "  " } }), "System"),
+      getActorLabel(event({ metadata: { actor_email: "  " } }), "System", name),
     ).toBe("System");
     expect(
-      getActorLabel(event({ metadata: { actor_email: 5 } }), "System"),
+      getActorLabel(event({ metadata: { actor_email: 5 } }), "System", name),
     ).toBe("System");
   });
 });

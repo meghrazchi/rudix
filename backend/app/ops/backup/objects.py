@@ -2,9 +2,9 @@
 
 For managed S3-compatible storage, provider replication to another region plus bucket
 versioning is preferred (docs/runbooks/BACKUP_AND_RESTORE.md); this mirror is for
-self-hosted MinIO and providers without replication.
+the bundled SeaweedFS and providers without replication.
 
-Each run lists the application bucket (``MINIO_BUCKET``) and copies only objects whose ETag
+Each run lists the application bucket (``OBJECT_STORAGE_BUCKET``) and copies only objects whose ETag
 or size changed since the previous run, according to the previous run's manifest. Every copy
 is encrypted client-side and stored under ``<prefix>/objects/data/<sha256 of the source
 key>/<hash of ETag, size, and key id>.rbk``, so the backup bucket's listing reveals no object

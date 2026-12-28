@@ -82,7 +82,7 @@ describe("AgentRunProgress", () => {
       />,
     );
     expect(screen.getByTestId("agent-progress-budget")).toHaveTextContent(
-      "The run stopped at its token budget limit",
+      "The task stopped at its limit: token budget",
     );
   });
 
@@ -99,8 +99,22 @@ describe("AgentRunProgress", () => {
       />,
     );
     const banner = screen.getByTestId("agent-progress-budget");
-    expect(banner).toHaveTextContent("The run stopped at its");
+    expect(banner).toHaveTextContent("The task stopped at its limit");
     expect(banner).toHaveTextContent("It stopped before it could give");
+  });
+
+  it("lists the steps in the compact view of the chat too", () => {
+    render(
+      <AgentRunProgress
+        run={run({
+          usage: { entries: [{ kind: "model", sequence: 1, name: "model" }] },
+        })}
+        compact
+      />,
+    );
+    const step = screen.getByText("Chose the next action");
+    // a step without an outcome yet shows none
+    expect(step.parentElement).toHaveTextContent(/^Chose the next action$/);
   });
 
   it("shows the approval pending state", () => {

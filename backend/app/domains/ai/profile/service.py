@@ -58,6 +58,7 @@ _CHAT_TASKS = {
     TaskType.evaluations,
     TaskType.agentic,
     TaskType.utility,
+    TaskType.evaluation_judge,
 }
 
 
@@ -444,6 +445,15 @@ async def _load_provider_policy(db: AsyncSession, organization_id: UUID) -> Prov
         local_only_mode=bool(row[0]),
         allowed_provider_profiles=list(row[1] or []),
     )
+
+
+async def load_provider_policy(db: AsyncSession, organization_id: UUID) -> ProviderSecurityPolicy:
+    """The organization's provider policy, for callers outside this module."""
+    return await _load_provider_policy(db, organization_id)
+
+
+def default_model_for_provider(provider: str) -> str:
+    return _default_model_for_provider(provider)
 
 
 async def resolve_effective_policy(

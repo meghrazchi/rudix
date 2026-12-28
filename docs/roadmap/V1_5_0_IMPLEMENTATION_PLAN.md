@@ -1,4 +1,4 @@
-# v1.5.0 — Rust Document-Processing Service: Implementation Plan
+# v1.5.0 - Rust Document-Processing Service: Implementation Plan
 
 ## Metadata
 
@@ -80,7 +80,7 @@ ingest worker (Python)                         rudix-docproc (Rust)
 
 Merge order: R15-01 → R15-02 → R15-03 → R15-04 → R15-05 → R15-06 → R15-07 → R15-08 → R15-09.
 
-### R15-01 — Baseline and parity corpus
+### R15-01 - Baseline and parity corpus
 
 - Fix the measurement first: move CPU work off the event loop in Python
   (`asyncio.to_thread` around OCR, extraction, chunking, DLP) so heartbeats and timeouts
@@ -98,7 +98,7 @@ Merge order: R15-01 → R15-02 → R15-03 → R15-04 → R15-05 → R15-06 → R
   and PDF are not the dominant costs, the scope of R15-04 to R15-06 changes before any Rust
   is written.
 
-### R15-02 — Service skeleton
+### R15-02 - Service skeleton
 
 - `services/docproc/` (Cargo workspace): `crates/api` (axum, routing, auth, limits),
   `crates/core` (pure functions, no I/O), `crates/storage` (S3 client), `crates/telemetry`.
@@ -127,7 +127,7 @@ Merge order: R15-01 → R15-02 → R15-03 → R15-04 → R15-05 → R15-06 → R
   decompression limits are carried to the operations, which enforce them from R15-04;
   single-use nonces stay with R15-07.
 
-### R15-03 — Python client and stage switch
+### R15-03 - Python client and stage switch
 
 - `backend/app/clients/docproc_client.py`: async HTTP client from the central client factory,
   timeouts, retries with backoff on `429` and `5xx`, circuit breaker, token signing.
@@ -156,7 +156,7 @@ Merge order: R15-01 → R15-02 → R15-03 → R15-04 → R15-05 → R15-06 → R
   Engine outcomes are recorded as pipeline events (node `docproc`), not a new column, so no
   migration is needed.
 
-### R15-04 — OCR
+### R15-04 - OCR
 
 - `/v1/ocr`: rasterize pages (PDFium), OCR pages in parallel (rayon, pool size from CPU
   quota), per-page timeout, language packs from the existing ISO-to-Tesseract mapping
@@ -192,7 +192,7 @@ Merge order: R15-01 → R15-02 → R15-03 → R15-04 → R15-05 → R15-06 → R
   DPI and preprocessing stay at the Python settings: the baseline shows no reason to change
   them.
 
-### R15-05 — PDF extraction
+### R15-05 - PDF extraction
 
 - `/v1/extract` for PDF: text blocks with coordinates, reading order, page classification
   inputs (text density, image area) for `pdf_classifier.py`, table detection.
@@ -228,7 +228,7 @@ Merge order: R15-01 → R15-02 → R15-03 → R15-04 → R15-05 → R15-06 → R
   over 100 pages route to Python (`page_limit`) until it is raised to
   `PDF_EXTRACTION_MAX_PAGES`.
 
-### R15-06 — Chunking, tokenization, normalization, DLP, language, hashing
+### R15-06 - Chunking, tokenization, normalization, DLP, language, hashing
 
 - `/v1/chunk`: `token_recursive`, `token_fixed`, `paragraph_recursive`, `sentence_window`,
   `page_aware`, `heading_aware` first; `hierarchical` and `adaptive_hybrid` stay in Python
@@ -277,7 +277,7 @@ Merge order: R15-01 → R15-02 → R15-03 → R15-04 → R15-05 → R15-06 → R
     timeout, and the job slot. The threat model and the fuzzing of the staged-input parser
     and chunkers should cover a maximum-size input.
 
-### R15-07 — Security review
+### R15-07 - Security review
 
 - Threat model in `docs/11_SECURITY_AND_PRODUCTION_CHECKLIST.md`: hostile files, resource
   exhaustion, token replay (single-use nonce, short expiry), tenant isolation (prefix-scoped
@@ -346,7 +346,7 @@ Merge order: R15-01 → R15-02 → R15-03 → R15-04 → R15-05 → R15-06 → R
     (`chrono` unmaintained), pulled in by `pdfium-render` since R15-04. It needs an owner
     decision (an ignore with a review date, or a `pdfium-render` release without `chrono`).
 
-### R15-08 — Rollout
+### R15-08 - Rollout
 
 - `shadow` on staging for every stage; differences reviewed; gates: parity thresholds met,
   fallback rate below a threshold, no increase in ingestion failures.
@@ -384,7 +384,7 @@ Merge order: R15-01 → R15-02 → R15-03 → R15-04 → R15-05 → R15-06 → R
   is a control run (noise) and the Rust numbers come from the parity programs. The
   `ocr_parity` example was broken by the R15-07 header check and is fixed.
 
-### R15-09 — Documentation
+### R15-09 - Documentation
 
 - New `docs/37_DOCPROC_SERVICE.md` (architecture, API, limits, operations, parity method);
   update `docs/README.md`, `docs/01_ARCHITECTURE_OVERVIEW.md`,

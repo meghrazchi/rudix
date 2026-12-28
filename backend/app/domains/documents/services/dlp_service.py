@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import re
+from collections.abc import Iterator
 from dataclasses import dataclass, field
 from typing import Literal
 
@@ -71,13 +72,36 @@ class DlpScanResult:
         }
 
 
+def _is_example_email(value: str) -> bool:
+    return any(value.lower().endswith("@" + domain) for domain in _EMAIL_ALLOWLIST_DOMAINS)
+
+
 def _count_emails(text: str) -> int:
     pattern = _DLP_PATTERNS[2][1]
-    matches = pattern.findall(text)
-    filtered = [
-        m for m in matches if not any(m.lower().endswith("@" + d) for d in _EMAIL_ALLOWLIST_DOMAINS)
-    ]
-    return len(filtered)
+    return sum(not _is_example_email(match) for match in pattern.findall(text))
+
+
+def _is_card_number(value: str) -> bool:
+    """The check digit (Luhn): nine of ten other numbers fail it."""
+    digits = [int(char) for char in value if char.isdigit()][::-1]
+    doubled = (2 * digit - 9 if digit > 4 else 2 * digit for digit in digits[1::2])
+    return (sum(digits[::2]) + sum(doubled)) % 10 == 0
+
+
+def iter_pattern_spans(
+    text: str, *, valid_cards_only: bool = False
+) -> Iterator[tuple[str, int, int]]:
+    """``(category, start, end)`` of what ``scan_text_for_dlp`` counts (R19-05): the built-in
+    detector locates and redacts with exactly these patterns. ``valid_cards_only`` leaves out
+    numbers that only look like a card, for a check that may stop an action (R19-07)."""
+    for category, pattern in _DLP_PATTERNS:
+        for match in pattern.finditer(text):
+            if category == "email_address" and _is_example_email(match.group()):
+                continue
+            if valid_cards_only and category == "credit_card":
+                if not _is_card_number(match.group()):
+                    continue
+            yield category, match.start(), match.end()
 
 
 def scan_text_for_dlp(

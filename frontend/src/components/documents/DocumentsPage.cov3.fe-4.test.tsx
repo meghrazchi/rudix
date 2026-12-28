@@ -8,14 +8,12 @@ const page = vi.hoisted(() => ({ ctl: {} as Record<string, unknown> }));
 vi.mock("@/components/documents/list/useDocumentsPage", () => ({
   useDocumentsPage: () => page.ctl,
 }));
-vi.mock("@/components/documents/list/DocumentsUploadOverview", () => ({
-  DocumentsUploadOverview: () => null,
+vi.mock("@/components/documents/list/DocumentsPageActions", () => ({
+  DocumentsPageActions: () => null,
+  DocumentsSummary: () => <p>summary</p>,
 }));
 vi.mock("@/components/documents/list/DocumentsListSection", () => ({
-  DocumentsListSection: () => null,
-}));
-vi.mock("@/components/documents/list/DocumentsActivityCards", () => ({
-  DocumentsActivityCards: () => null,
+  DocumentsListSection: () => <p>list</p>,
 }));
 vi.mock("@/components/documents/list/SelectedDocumentPanel", () => ({
   SelectedDocumentPanel: () => null,
@@ -58,6 +56,13 @@ const CLOSED = { open: false, documentId: null, filenames: [] };
 
 function makeCtl(overrides: Record<string, unknown> = {}) {
   return {
+    tp: (key: string) => key,
+    documentsQuery: { isSuccess: true },
+    isLibraryEmpty: false,
+    isPageDropActive: false,
+    handlePageUploadDragOver: vi.fn(),
+    handlePageUploadDragLeave: vi.fn(),
+    handlePageUploadDrop: vi.fn().mockResolvedValue(undefined),
     uploadCollections: { items: [] },
     assignCollections: { items: [], query: { isLoading: false } },
     assignDocumentId: null,
@@ -166,5 +171,38 @@ describe("DocumentsPage dialog wiring", () => {
       "doc-2",
     ]);
     expect(ctl.deleteMutation.mutate).not.toHaveBeenCalled();
+  });
+});
+
+describe("DocumentsPage drop area and summary", () => {
+  it("takes files dropped anywhere on the page", () => {
+    const ctl = makeCtl({ isPageDropActive: true });
+    page.ctl = ctl;
+    render(<DocumentsPage />);
+
+    const list = screen.getByText("list");
+    fireEvent.dragOver(list);
+    fireEvent.dragLeave(list);
+    fireEvent.drop(list);
+
+    expect(ctl.handlePageUploadDragOver).toHaveBeenCalledTimes(1);
+    expect(ctl.handlePageUploadDragLeave).toHaveBeenCalledTimes(1);
+    expect(ctl.handlePageUploadDrop).toHaveBeenCalledTimes(1);
+    expect(screen.getByText("dropToUpload")).toBeInTheDocument();
+  });
+
+  it("shows the summary only for a loaded library with documents", () => {
+    page.ctl = makeCtl();
+    const { rerender } = render(<DocumentsPage />);
+    expect(screen.getByText("summary")).toBeInTheDocument();
+    expect(screen.queryByText("dropToUpload")).not.toBeInTheDocument();
+
+    page.ctl = makeCtl({ isLibraryEmpty: true });
+    rerender(<DocumentsPage />);
+    expect(screen.queryByText("summary")).not.toBeInTheDocument();
+
+    page.ctl = makeCtl({ documentsQuery: { isSuccess: false } });
+    rerender(<DocumentsPage />);
+    expect(screen.queryByText("summary")).not.toBeInTheDocument();
   });
 });

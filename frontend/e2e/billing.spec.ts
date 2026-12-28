@@ -214,7 +214,7 @@ test.describe("Billing payments", () => {
       .getByTestId("plan-card-business")
       .getByRole("button", { name: "Switch to Business" })
       .click();
-    const dialog = page.getByTestId("change-plan-dialog");
+    const dialog = page.getByRole("dialog");
     await expect(dialog.getByText("$75.00")).toBeVisible();
     await expect(dialog.getByText("$134.27")).toBeVisible();
     await dialog.getByRole("button", { name: "Confirm change" }).click();
@@ -232,7 +232,7 @@ test.describe("Billing payments", () => {
     const state: BillingState = { subscription: subscription(), calls: [] };
     await openBillingTab(page, "owner", state);
     await page.getByRole("button", { name: "Cancel subscription" }).click();
-    const dialog = page.getByTestId("cancel-subscription-dialog");
+    const dialog = page.getByRole("dialog");
     await dialog.getByRole("button", { name: "Cancel at period end" }).click();
     await expect(page.getByTestId("billing-canceling-banner")).toContainText(
       "Your subscription ends on",
@@ -265,13 +265,11 @@ test.describe("Billing payments", () => {
   test("members without billing:manage see no billing actions", async ({
     page,
   }) => {
-    // billing:view and billing:manage belong to owner and billing_admin only; an admin
-    // reaches /settings but the Billing tab is restricted, and a member is forbidden.
+    // billing:view and billing:manage belong to owner and billing_admin only; the old
+    // address sends everybody else to their own profile.
     const state: BillingState = { subscription: subscription(), calls: [] };
     await openBillingTab(page, "admin", state);
-    await expect(
-      page.getByRole("heading", { name: "Billing restricted" }),
-    ).toBeVisible();
+    await expect(page).toHaveURL(/\/user\/profile$/);
     await expect(page.getByRole("button", { name: /Switch to/ })).toHaveCount(
       0,
     );
@@ -284,10 +282,10 @@ test.describe("Billing payments", () => {
     expect(state.calls).toEqual([]);
   });
 
-  test("a member is forbidden from the Billing tab", async ({ page }) => {
+  test("a member never sees the billing page", async ({ page }) => {
     const state: BillingState = { subscription: subscription(), calls: [] };
     await openBillingTab(page, "member", state);
-    await expect(page).toHaveURL(/\/forbidden$/);
+    await expect(page).toHaveURL(/\/user\/profile$/);
     await expect(page.getByTestId("plan-card-team")).toHaveCount(0);
     expect(state.calls).toEqual([]);
   });
