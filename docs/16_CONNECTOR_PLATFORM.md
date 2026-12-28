@@ -165,8 +165,9 @@ stale-run sweep), and `scope` (transaction scopes).
 
    Some listings are no complete inventory (the search of Notion). Such an adapter sets
    `listing_may_omit`: each missing item is read by id (`find_gone`), only what is gone is removed,
-   and the rest counts as seen. One run asks about `CONNECTOR_SYNC_MISSING_CHECKS_PER_RUN` items,
-   those asked about longest ago first; the others stay until the next full pass.
+   and the rest counts as seen. One run asks, those asked about longest ago first, until
+   `CONNECTOR_SYNC_MISSING_CHECKS_PER_RUN` items turned out to be still there; the others stay until
+   the next full pass. Items that are gone do not count, so a deleted table leaves in one run.
 
    Before that, downloads that failed or had to wait are tried again (see below).
 
@@ -293,7 +294,8 @@ signing in: the stored sign-in would go to another host.
 
 A connector can report who may open an item (`NormalizedExternalItem.access`) and who is in a
 group (`fetch_group_members`). The sync stores access in the page transaction, also for items whose
-text did not change, and reads the groups before the run completes. `docs/22` describes how the
+text did not change, and reads the groups before the run completes, those read longest ago first. A
+short rate limit is waited for; after a long one the next sync goes on with the groups that are left. `docs/22` describes how the
 policy of the connection enforces it, `docs/39` how a connector reports it.
 
 ## Security Boundaries

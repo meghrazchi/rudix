@@ -226,7 +226,9 @@ export function KeySignInForm({
         </Button>
         <Button href={cancelHref}>{t("wizard.cancel")}</Button>
       </div>
-      <p className="text-app-ink-muted text-sm">{t("key.next")}</p>
+      <p className="text-app-ink-muted text-sm">
+        {t(signIn.needs_secret ? "key.next" : "key.nextNoSecret")}
+      </p>
     </form>
   );
 }

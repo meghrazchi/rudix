@@ -50,14 +50,16 @@ class ProviderKeySignIn(BaseModel):
     instruction: str = Field(min_length=1, max_length=500)
     # Least-privilege policy of the provider, for the admin to copy.
     policy: str | None = Field(default=None, max_length=4000)
+    # False for a source anyone can read, such as a public website: there is nothing to hide.
+    needs_secret: bool = True
 
     @model_validator(mode="after")
     def validate_fields(self) -> ProviderKeySignIn:
         names = [field.name for field in self.fields]
         if len(set(names)) != len(names):
             raise ValueError("sign-in fields must have different names")
-        if not any(field.secret for field in self.fields):
-            raise ValueError("a sign-in with a key needs a secret field")
+        if self.needs_secret != any(field.secret for field in self.fields):
+            raise ValueError("a sign-in with a key needs a secret field, one without has none")
         return self
 
 

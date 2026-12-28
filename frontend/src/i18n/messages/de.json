@@ -4878,6 +4878,16 @@
         "miroDesc": "Texte und Dateien auf den ausgewählten Boards durchsuchen.",
         "smartsheetDesc": "Zeilen und Kommentare der ausgewählten Sheets durchsuchen.",
         "trelloDesc": "Karten, Kommentare und Dateien auf den ausgewählten Boards durchsuchen.",
+        "canvaDesc": "Den Text in den Designs der ausgewählten Ordner durchsuchen.",
+        "codaDesc": "Seiten und Tabellenzeilen der ausgewählten Dokumente durchsuchen.",
+        "dynamics365Desc": "Hilfeartikel und auf Wunsch Fälle und Firmen durchsuchen.",
+        "egnyteDesc": "Dokumente in den ausgewählten freigegebenen Ordnern durchsuchen.",
+        "freshserviceDesc": "Hilfeartikel und auf Wunsch IT-Tickets durchsuchen.",
+        "frontDesc": "Hilfeartikel und auf Wunsch gemeinsame Posteingänge durchsuchen.",
+        "guruDesc": "Die Karten der ausgewählten Sammlungen durchsuchen.",
+        "pipedriveDesc": "Deals, Organisationen und Leads mit ihren Notizen durchsuchen.",
+        "stackOverflowDesc": "Fragen, Antworten und Artikel Ihres Teams durchsuchen.",
+        "webPagesDesc": "Die Seiten einer öffentlichen Website durchsuchen.",
         "genericDesc": "Inhalte aus {name} mit Rudix synchronisieren."
       },
       "attention": "{count, plural, one {# Quelle braucht Aufmerksamkeit} other {# Quellen brauchen Aufmerksamkeit}}"
@@ -5299,6 +5309,66 @@
             "label": "Token",
             "description": "Mit scope=read erstellt, für das Konto, das die Boards öffnet."
           }
+        },
+        "freshservice": {
+          "subdomain": {
+            "label": "Freshservice-Subdomain",
+            "description": "Bei acme.freshservice.com geben Sie acme ein."
+          },
+          "api_key": {
+            "label": "API-Schlüssel",
+            "description": "In Ihren Freshservice-Profileinstellungen."
+          }
+        },
+        "guru": {
+          "email": {
+            "label": "E-Mail-Adresse in Guru",
+            "description": "Die Adresse der Person, die das Token erstellt hat."
+          },
+          "user_token": {
+            "label": "Benutzer-Token",
+            "description": "In Guru unter Apps and integrations, API access."
+          }
+        },
+        "dynamics_365": {
+          "environment": {
+            "label": "Adresse der Umgebung",
+            "description": "Zum Beispiel acme.crm4.dynamics.com."
+          },
+          "tenant_id": {
+            "label": "Verzeichnis-ID (Mandant)",
+            "description": "Auf der Übersichtsseite der App-Registrierung."
+          },
+          "client_id": {
+            "label": "Anwendungs-ID (Client)",
+            "description": "Auf der Übersichtsseite der App-Registrierung."
+          },
+          "client_secret": {
+            "label": "Geheimer Clientschlüssel",
+            "description": "Der Wert des Schlüssels, nicht seine ID."
+          }
+        },
+        "stack_overflow": {
+          "address": {
+            "label": "Adresse des Teams",
+            "description": "Kopieren Sie sie aus dem Browser, zum Beispiel https://stackoverflowteams.com/c/acme."
+          },
+          "token": {
+            "label": "Zugriffstoken",
+            "description": "Ein persönliches Zugriffstoken ohne Schreibzugriff."
+          }
+        },
+        "coda": {
+          "api_token": {
+            "label": "API-Token",
+            "description": "Beschränken Sie es beim Erstellen auf Lesen."
+          }
+        },
+        "web_pages": {
+          "address": {
+            "label": "Adresse der Website",
+            "description": "Eine Website wie https://www.example.com/docs oder ihre Sitemap."
+          }
         }
       },
       "confluenceGuide": {
@@ -5413,6 +5483,30 @@
         "trello": {
           "description": "Liest die offenen Karten ausgewählter Trello-Boards.",
           "instruction": "Erstellen Sie ein Power-Up und seinen API-Schlüssel. Öffnen Sie dann https://trello.com/1/authorize?expiration=never&scope=read&response_type=token&name=Rudix&key=YOUR_API_KEY mit Ihrem Schlüssel anstelle von YOUR_API_KEY, erlauben Sie den Zugriff und kopieren Sie das Token."
+        },
+        "freshservice": {
+          "description": "Liest die Hilfeartikel und auf Wunsch die Tickets eines Freshservice-Arbeitsbereichs.",
+          "instruction": "Melden Sie sich in Freshservice als Kontoadministrator an, öffnen Sie Ihre Profileinstellungen und kopieren Sie den API-Schlüssel."
+        },
+        "guru": {
+          "description": "Liest die veröffentlichten Karten ausgewählter Guru-Sammlungen.",
+          "instruction": "Melden Sie sich in Guru als Person an, die alle gewünschten Sammlungen öffnen kann, erstellen Sie ein Benutzer-Token und geben Sie es mit der E-Mail-Adresse dieser Person ein."
+        },
+        "dynamics_365": {
+          "description": "Liest die Hilfeartikel und auf Wunsch Fälle, Firmen und Verkaufschancen einer Dynamics-365-Umgebung.",
+          "instruction": "Registrieren Sie in Microsoft Entra eine App und geben Sie ihr einen geheimen Clientschlüssel. Fügen Sie sie dann im Power Platform Admin Center als Anwendungsbenutzer der Umgebung hinzu, mit einer Sicherheitsrolle, die nur lesen darf."
+        },
+        "stack_overflow": {
+          "description": "Liest die Fragen, Antworten und Artikel eines Teams in Stack Overflow Internal.",
+          "instruction": "Erstellen Sie als Administrator unter Account settings ein persönliches Zugriffstoken ohne Schreibzugriff und geben Sie es mit der Adresse Ihres Teams ein."
+        },
+        "coda": {
+          "description": "Liest die Seiten und Tabellenzeilen ausgewählter Coda-Dokumente.",
+          "instruction": "Erstellen Sie in Ihren Coda-Kontoeinstellungen ein API-Token, das auf Lesen, aber nicht auf ein einzelnes Dokument beschränkt ist, und kopieren Sie es."
+        },
+        "web_pages": {
+          "description": "Liest die Seiten einer öffentlichen Website. Alle in Ihrer Organisation können sie finden.",
+          "instruction": "Geben Sie die Adresse einer öffentlichen Website ein. Fügen Sie nur Websites hinzu, deren Inhalte Sie nutzen dürfen. Mit einer Sitemap werden die meisten Seiten gefunden."
         }
       },
       "connect": {
@@ -5459,7 +5553,8 @@
           "key_check_failed": "Der Schlüssel konnte nicht geprüft werden.",
           "source_unavailable": "Die Quelle hat nicht geantwortet. Versuchen Sie es später erneut.",
           "source_busy": "Die Quelle ist ausgelastet. Versuchen Sie es in einer Minute erneut."
-        }
+        },
+        "nextNoSecret": "Die Adresse wird einmal geprüft, bevor etwas gelesen wird."
       }
     }
   },

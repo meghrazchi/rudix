@@ -166,8 +166,8 @@ No run stays silent: it goes on, shows what it waits for, or ends with a code.
   Delete them on the documents page when they are not needed any more.
 - **`remote_revoke_failed` on a disconnect.** The connection is closed in Rudix and its tokens are
   forgotten, but the provider did not answer. Remove Rudix from the connected apps there.
-- **A page that is gone from Notion is still in Rudix.** A run confirms at most
-  `CONNECTOR_SYNC_MISSING_CHECKS_PER_RUN` missing pages; the log event
+- **A page that is gone from Notion is still in Rudix.** A run stops asking after
+  `CONNECTOR_SYNC_MISSING_CHECKS_PER_RUN` missing pages that still exist; the log event
   `connector.sync.missing_items_left` counts the others. Start a full sync again or raise the value.
 - `Check connection` on the connector page (`POST /api/v1/connectors/{id}/check`) signs in, lists
   one page, and reads one item without storing it. Use it first.

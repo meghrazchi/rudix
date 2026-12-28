@@ -23811,6 +23811,11 @@ export interface components {
             instruction: string;
             /** Policy */
             policy?: string | null;
+            /**
+             * Needs Secret
+             * @default true
+             */
+            needs_secret: boolean;
         };
         /** ProviderObservabilityRange */
         ProviderObservabilityRange: {
