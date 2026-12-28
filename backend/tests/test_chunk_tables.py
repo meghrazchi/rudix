@@ -10,7 +10,9 @@ from uuid import uuid4
 from app.domains.documents.chunking.protocol import ChunkPayload
 from app.domains.documents.extraction.models import TableBlock, TableCell
 from app.domains.documents.services.table_chunking_service import build_table_chunks
-from app.workers.ingestion.pages import carried_blocks, to_chunk_pages
+from app.domains.documents.services.text_extraction import ExtractedSection
+from app.domains.documents.services.text_normalization import clean_extracted_sections
+from app.workers.ingestion.pages import carried_fields, page_record, to_chunk_pages, to_sections
 from app.workers.ingestion.stages import chunk_tables
 from app.workers.ingestion.stages.chunk_tables import match_tables, table_rows
 
@@ -119,15 +121,23 @@ def test_pages_carry_their_blocks_into_chunking() -> None:
     block = {"text": "a", "bbox": [0, 0, 1, 1]}
     page = {"page_number": 1, "text": "a", "char_count": 1, "blocks": [block]}
     assert to_chunk_pages([page])[0].blocks == (block,)
-    assert carried_blocks(page) == {"blocks": [block]}
-    assert carried_blocks({"page_number": 1}) == {}
+    assert carried_fields(page) == {"blocks": [block]}
+    assert carried_fields({"page_number": 1}) == {}
+
+
+def test_a_heading_level_reaches_chunking() -> None:
+    record = page_record(ExtractedSection(1, "Costs", 5, heading_level=2))
+    (section,), _ = clean_extracted_sections(to_sections([record]))
+    cleaned = page_record(section, **carried_fields(record))
+    assert to_chunk_pages([cleaned])[0].heading_level == 2
+    assert "heading_level" not in page_record(ExtractedSection(1, "Costs", 5))
 
 
 def test_blocks_that_do_not_fit_are_left_out(monkeypatch: Any) -> None:
     from app.workers.ingestion import pages
 
     monkeypatch.setattr(pages.settings, "ingest_artifact_max_part_bytes", 10)
-    assert carried_blocks({"blocks": [{"text": "a" * 50, "bbox": [0, 0, 1, 1]}]}) == {}
+    assert carried_fields({"blocks": [{"text": "a" * 50, "bbox": [0, 0, 1, 1]}]}) == {}
 
 
 def test_a_table_without_text_is_skipped(monkeypatch: Any) -> None:
