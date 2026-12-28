@@ -730,7 +730,7 @@ docproc:
   # never receives the application Secret or ConfigMap.
   existingSecret: ""
   s3:
-    # Required when enabled, e.g. http://minio.storage.svc:9000.
+    # Required when enabled, e.g. http://seaweedfs-s3.storage.svc:8333.
     endpoint: ""
     # Required when enabled: the documents bucket (MINIO_BUCKET).
     bucket: ""

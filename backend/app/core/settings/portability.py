@@ -38,7 +38,7 @@ class PortabilitySettings(BaseModel):
     # R17-03: Celery queue of export and import jobs (consumed by the ingest worker pool).
     celery_queue_portability: str = Field(default="portability", min_length=1, max_length=64)
     # R17-03: job storage, retention, and concurrency. Archives live under one private prefix of
-    # the MinIO bucket (never public URLs) and are served only through the backend.
+    # the storage bucket (never public URLs) and are served only through the backend.
     portability_archive_prefix: str = Field(
         default="portability", min_length=1, max_length=64, pattern=r"^[A-Za-z0-9_.-]+$"
     )

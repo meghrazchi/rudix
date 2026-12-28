@@ -6,7 +6,7 @@ writes one compact result to Redis (``app/domains/admin/services/status_probes.p
 TTL of the stale window. Safe to run any number of times; the message expires after one
 interval so a backlog never refreshes a result late.
 
-A worker child that never ran a storage task has no MinIO client, and the readiness MinIO
+A worker child that never ran a storage task has no storage client, and the readiness storage
 check reports "down" without one, so the task connects it lazily first (as storage tasks
 do). The readiness Redis check connects the module-level Redis clients when they are unset;
 in a worker that would switch other code (cache invalidation, realtime) to them, so the
@@ -46,7 +46,7 @@ async def probe_once() -> dict[str, Any]:
     if not settings.status_page_probes_enabled:
         return {"enabled": False, "dependencies": {}}
     previous = redis_module.module_clients()
-    # Lazy MinIO connect (blocking boto3 call, so off the loop); None when MinIO is down,
+    # Lazy storage connect (blocking boto3 call, so off the loop); None when it is down,
     # which the readiness check then reports as down.
     await asyncio.to_thread(minio_module.get_minio_client)
     try:
