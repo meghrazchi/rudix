@@ -116,6 +116,7 @@
           "agreement_level": "conflicting",
           "conflict_count": 1,
           "conflict_summary": "Two documents disagree on the number of annual leave days.",
+          "conflict_summary_code": "sources_disagree",
           "conflicting_document_ids": [
             "<doc:a>",
             "<doc:b>"
@@ -137,6 +138,7 @@
           "extraction_warning_count": 0,
           "processing_warning_count": 0,
           "table_low_confidence_count": 0,
+          "warning_items": [],
           "warning_reasons": []
         },
         "freshness": {
@@ -148,6 +150,7 @@
           "stale_count": 0,
           "unreviewed_count": 0,
           "warning": false,
+          "warning_items": [],
           "warning_reason": null,
           "warning_reasons": []
         },
@@ -307,6 +310,18 @@
           "override_source": null
         },
         "schema_version": "1",
+        "sentence_sources": {
+          "length": 42,
+          "ranges": [
+            {
+              "chunk_ids": [
+                "<chunk:a>"
+              ],
+              "end": 42,
+              "start": 0
+            }
+          ]
+        },
         "stage_degradations": [],
         "stage_skips": [
           {
@@ -557,7 +572,8 @@
         "citations",
         "confidence_category",
         "confidence_score",
-        "not_found"
+        "not_found",
+        "sentence_sources"
       ]
     },
     {
@@ -588,7 +604,7 @@
     },
     {
       "kind": "answer",
-      "prompt_sha256": "57fa652b9a30579b339d0598276e9f6b3e95727c693d7c1f12418c505c6eaa01"
+      "prompt_sha256": "2f9066013fefd63afdfe89235043353805918f3cf70dcbc0ce716f52c3fb5fc7"
     }
   ],
   "questions_quota_delta": 1,
@@ -690,6 +706,7 @@
       }
     ],
     "conflict_summary": "Two documents disagree on the number of annual leave days.",
+    "conflict_summary_code": "sources_disagree",
     "conflicting_document_ids": [
       "<doc:a>",
       "<doc:b>"
@@ -815,7 +832,17 @@
       "<doc:a>",
       "<doc:b>"
     ],
+    "sentence_sources": [
+      {
+        "citation_numbers": [
+          1
+        ],
+        "end": 42,
+        "start": 0
+      }
+    ],
     "source_freshness_warning": false,
+    "source_freshness_warning_code": null,
     "source_freshness_warning_reason": null,
     "verification_failed": false
   },
