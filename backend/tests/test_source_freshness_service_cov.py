@@ -253,3 +253,26 @@ def test_build_warning_reasons() -> None:
     assert "1 cited source may be outdated" in joined
     assert "1 source pending review" in joined
     assert "1 draft source were cited" in joined
+
+
+@pytest.mark.parametrize("marked", ["deprecated", "superseded", "archived", "expired"])
+@pytest.mark.parametrize("quality", [None, "verified", "unreviewed"])
+def test_a_withdrawn_file_stays_withdrawn_next_to_default_columns(
+    marked: str, quality: str | None
+) -> None:
+    """A trust update alone leaves review_status "current", the column default."""
+    trust = data(trust_status=marked, review_status="current", quality_state=quality)
+    assert svc.compute_effective_trust_status(trust, today=TODAY) == marked
+    result = svc.filter_excluded(["d"], {"d": trust}, today=TODAY)
+    assert result.excluded_document_ids == {"d"}
+
+
+def test_a_more_exact_review_state_wins_over_the_mark() -> None:
+    trust = data(trust_status="deprecated", review_status="archived")
+    assert svc.compute_effective_trust_status(trust, today=TODAY) == "archived"
+
+
+@pytest.mark.parametrize("review", ["stale", "archived"])
+def test_an_unreviewed_file_keeps_its_review_status(review: str) -> None:
+    trust = data(quality_state="unreviewed", review_status=review)
+    assert svc.compute_effective_trust_status(trust, today=TODAY) == review

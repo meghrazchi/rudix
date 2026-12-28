@@ -15,7 +15,7 @@
     },
     {
       "chat_session_id": "<uuid:1>",
-      "confidence_score": 0.8965,
+      "confidence_score": 0.94,
       "content": "Employees receive twenty days of annual leave.",
       "cost_usd": 0.0,
       "id": "<uuid:2>",
@@ -75,10 +75,10 @@
           }
         ],
         "confidence": {
-          "average_similarity": 0.9,
+          "average_similarity": 0.92,
           "category": "high",
-          "citation_coverage_score": 0.5,
-          "citation_support_score": 0.75,
+          "citation_coverage_score": 1.0,
+          "citation_support_score": 1.0,
           "citation_validation_multiplier": 1.0,
           "citation_validation_score": 1.0,
           "conflict_multiplier": 1.0,
@@ -89,17 +89,23 @@
           "not_found_penalty_multiplier": 1.0,
           "not_found_signal": false,
           "ocr_quality_multiplier": 1.0,
-          "raw_score": 0.8965,
+          "raw_score": 0.94,
           "reasons": [
             {
               "code": "strong_retrieval",
               "impact": "positive",
               "label": "Strong semantic match with knowledge base",
               "magnitude": 0.92
+            },
+            {
+              "code": "strong_citation_support",
+              "impact": "positive",
+              "label": "Citations strongly support the answer",
+              "magnitude": 1.0
             }
           ],
-          "retrieval_agreement_score": 0.98,
-          "score": 0.8965,
+          "retrieval_agreement_score": 1.0,
+          "score": 0.94,
           "table_quality_multiplier": 1.0,
           "top_rerank_score": 0.92,
           "top_similarity": 0.92,
@@ -132,12 +138,14 @@
           "boosted_count": 0,
           "deprecated_count": 0,
           "draft_count": 0,
-          "excluded_count": 0,
+          "excluded_count": 1,
           "stale_count": 0,
           "unreviewed_count": 0,
           "warning": false,
           "warning_reason": null,
-          "warning_reasons": []
+          "warning_reasons": [
+            "1 source excluded from retrieval due to deprecated or expired status."
+          ]
         },
         "grounded_verification": {
           "aggregate_support_score": 0.0,
@@ -205,7 +213,7 @@
         "result_cache": null,
         "retrieval": {
           "freshness_boosted_count": 0,
-          "freshness_excluded_count": 0,
+          "freshness_excluded_count": 1,
           "graph_chunk_count": 0,
           "graph_context_unavailable": false,
           "graph_context_used": false,
@@ -259,15 +267,15 @@
           "rerank_provider": null,
           "rerank_score_max": null,
           "rerank_score_min": null,
-          "retrieval_candidate_count": 2,
-          "retrieval_count": 2,
+          "retrieval_candidate_count": 1,
+          "retrieval_count": 1,
           "retrieval_filters": [],
           "retrieval_profile_name": null,
           "retrieval_profile_scope": "all documents",
           "retrieval_profile_source": "system_default",
-          "retrieved_document_count": 2,
+          "retrieved_document_count": 1,
           "search_mode": "vector",
-          "selected_count": 2,
+          "selected_count": 1,
           "source_scope_label": null,
           "source_scope_mode": null,
           "sub_query_count": 0,
@@ -347,7 +355,7 @@
   "provider_calls": [
     {
       "kind": "answer",
-      "prompt_sha256": "b6390f77616bdf17641809355b08eca388f3a4310b622ffec388d8ce14c21ec6"
+      "prompt_sha256": "4e15beb762254ad0df9de6ad74d3b1e82e103fc5963bbbf28a68ac84e6372fe8"
     }
   ],
   "questions_quota_delta": 1,
@@ -414,16 +422,16 @@
     ],
     "confidence_category": "high",
     "confidence_explanation": {
-      "average_similarity": 0.9,
-      "citation_coverage_score": 0.5,
-      "citation_support_score": 0.75,
+      "average_similarity": 0.92,
+      "citation_coverage_score": 1.0,
+      "citation_support_score": 1.0,
       "citation_validation_multiplier": 1.0,
       "citation_validation_score": 1.0,
       "no_context": false,
       "not_found_penalty_multiplier": 1.0,
       "not_found_signal": false,
-      "raw_score": 0.8965,
-      "retrieval_agreement_score": 0.98,
+      "raw_score": 0.94,
+      "retrieval_agreement_score": 1.0,
       "thresholds": {
         "high": 0.8,
         "medium": 0.5
@@ -438,7 +446,7 @@
         "top_similarity": 0.35
       }
     },
-    "confidence_score": 0.8965,
+    "confidence_score": 0.94,
     "conflict_detected": false,
     "conflict_pairs": [],
     "conflict_summary": null,
@@ -462,7 +470,7 @@
       "freshness_all_excluded_fallback": false,
       "freshness_boosted_count": 0,
       "freshness_deprecated_count": 0,
-      "freshness_excluded_count": 0,
+      "freshness_excluded_count": 1,
       "freshness_filter_enabled": true,
       "freshness_stale_count": 0,
       "freshness_unreviewed_count": 0,
@@ -518,23 +526,23 @@
       "rerank_enabled": true,
       "rerank_fallback_reason": null,
       "rerank_fallback_used": false,
-      "rerank_input_count": 2,
+      "rerank_input_count": 1,
       "rerank_model": null,
       "rerank_prompt_tokens": 0,
       "rerank_provider": null,
       "rerank_score_max": null,
       "rerank_score_min": null,
       "rerank_total_tokens": 0,
-      "retrieval_candidate_count": 2,
-      "retrieval_count": 2,
+      "retrieval_candidate_count": 1,
+      "retrieval_count": 1,
       "retrieval_filters": [],
       "retrieval_profile_name": null,
       "retrieval_profile_scope": "all documents",
       "retrieval_profile_source": "system_default",
-      "retrieved_document_count": 2,
+      "retrieved_document_count": 1,
       "rewritten_query": null,
       "search_mode": "vector",
-      "selected_count": 2,
+      "selected_count": 1,
       "source_scope": null,
       "source_scope_label": null,
       "source_scope_mode": null,
@@ -570,7 +578,7 @@
         "chat_session_id": "<uuid:1>",
         "citation_count": 1,
         "confidence_category": "high",
-        "confidence_score": 0.8965,
+        "confidence_score": 0.94,
         "conflict_detection_agreement_level": "full",
         "conflict_detection_applied": false,
         "conflict_detection_conflict_count": 0,
@@ -608,13 +616,13 @@
         "rerank_enabled": true,
         "rerank_fallback_reason": null,
         "rerank_fallback_used": false,
-        "rerank_input_count": 2,
+        "rerank_input_count": 1,
         "rerank_model": null,
         "rerank_prompt_tokens": 0,
         "rerank_provider": null,
         "rerank_total_tokens": 0,
-        "retrieval_count": 2,
-        "selected_count": 2,
+        "retrieval_count": 1,
+        "selected_count": 1,
         "stage_costs": {
           "generate": {
             "cache_write_tokens": 0,

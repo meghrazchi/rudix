@@ -68,6 +68,9 @@ TRUST_SCORE_MULTIPLIERS: dict[str, float] = {
 # Statuses excluded from retrieval by default when exclusion flags are enabled.
 EXCLUDED_BY_DEFAULT: frozenset[str] = frozenset({"archived", "deprecated", "superseded"})
 
+# A file marked with one of these is no longer valid, whatever its review columns say.
+_WITHDRAWN: frozenset[str] = EXCLUDED_BY_DEFAULT | {"expired"}
+
 
 # ---------------------------------------------------------------------------
 # Data structures
@@ -254,6 +257,12 @@ class SourceFreshnessService:
             .strip()
             .lower()
         )
+        # Every trust update writes trust_status; quality_state and review_status only change
+        # when they are sent. A file marked "superseded" alone keeps review_status "current"
+        # (the column default), and must still count as superseded.
+        marked = (trust_data.trust_status or "").strip().lower()
+        if marked in _WITHDRAWN and status not in _WITHDRAWN:
+            return marked
         if status in {"reviewed", "verified", "trusted"}:
             _today_trusted = today or date.today()
             if trust_data.review_date is not None and trust_data.review_date < _today_trusted:
