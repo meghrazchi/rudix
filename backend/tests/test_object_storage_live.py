@@ -23,6 +23,7 @@ import os
 import urllib.error
 import urllib.request
 from collections.abc import Iterator
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from typing import Any
 from uuid import uuid4
@@ -74,17 +75,20 @@ def _client(monkeypatch: pytest.MonkeyPatch, identity: str = "") -> Any:
 
 
 def _empty(client: Any, bucket: str) -> None:
+    def delete(item: dict[str, Any]) -> None:
+        version = {"VersionId": item["VersionId"]} if "VersionId" in item else {}
+        client.delete_object(Bucket=bucket, Key=item["Key"], **version)
+
     # One answer names at most 1,000 objects.
-    while True:
-        listed = client.list_object_versions(Bucket=bucket)
-        versions = [*listed.get("Versions", []), *listed.get("DeleteMarkers", [])]
-        if not versions:
-            break
-        for item in versions:
-            client.delete_object(Bucket=bucket, Key=item["Key"], VersionId=item["VersionId"])
-    while found := client.list_objects_v2(Bucket=bucket).get("Contents", []):
-        for item in found:
-            client.delete_object(Bucket=bucket, Key=item["Key"])
+    with ThreadPoolExecutor(max_workers=8) as pool:
+        while True:
+            listed = client.list_object_versions(Bucket=bucket)
+            versions = [*listed.get("Versions", []), *listed.get("DeleteMarkers", [])]
+            if not versions:
+                break
+            list(pool.map(delete, versions))
+        while found := client.list_objects_v2(Bucket=bucket).get("Contents", []):
+            list(pool.map(delete, found))
 
 
 @pytest.fixture
@@ -378,6 +382,8 @@ def _contents(client: Any, bucket: str) -> dict[str, tuple[str, str, int]]:
     return found
 
 
+# More than 1,000 files are copied, read again, and deleted.
+@pytest.mark.timeout(180)
 def test_files_move_from_a_real_minio(client: Any, make_bucket: Any) -> None:
     """The upgrade of an installation that ran with MinIO: nothing is lost or changed."""
     source = create_storage_copy_client(
