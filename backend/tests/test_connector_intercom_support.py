@@ -13,7 +13,11 @@ from app.domains.connectors.providers.intercom.adapter import IntercomConnectorA
 
 ORG = str(uuid4())
 CONNECTION = str(uuid4())
-NOW = int(time.time())
+
+
+def now() -> int:
+    """The current second. Read in the test: the adapter compares it with the real clock."""
+    return int(time.time())
 
 
 def credential(**extra: Any) -> dict[str, Any]:
@@ -33,14 +37,14 @@ def article(number: int, **extra: Any) -> dict[str, Any]:
         "state": "published",
         "help_center_audience": "everyone",
         "url": f"https://help.example.com/en/articles/{number}",
-        "updated_at": NOW - 5000,
+        "updated_at": now() - 5000,
         **extra,
     }
 
 
 def internal(number: int, **extra: Any) -> dict[str, Any]:
     base = {"id": number, "title": f"Rule {number}", "body": "<p>Be kind</p>", "locale": "en"}
-    return {**base, "updated_at": NOW - 5000, **extra}
+    return {**base, "updated_at": now() - 5000, **extra}
 
 
 def talk(number: int, **extra: Any) -> dict[str, Any]:
@@ -48,8 +52,8 @@ def talk(number: int, **extra: Any) -> dict[str, Any]:
         "id": str(number),
         "title": f"Talk {number}",
         "state": "closed",
-        "created_at": NOW - 6000,
-        "updated_at": NOW - 5000,
+        "created_at": now() - 6000,
+        "updated_at": now() - 5000,
         "admin_assignee_id": 7,
         "source": {"body": "<p>Help</p>", "author": {"type": "lead", "name": "Carl"}},
         "conversation_parts": {"conversation_parts": []},
