@@ -444,6 +444,24 @@ describe("components", () => {
     );
   });
 
+  it("names the object storage once, without its deprecated name", async () => {
+    const storage = { ok: false, detail: "x", metadata: {} };
+    api.current.reply({
+      "/health": { status: "ok" },
+      "/ready": parts({ object_storage: storage, minio: storage }, [
+        "object_storage",
+        "minio",
+      ]),
+    });
+    render();
+    expect(
+      await screen.findByText("1 component does not work."),
+    ).toBeInTheDocument();
+    expect(rowsOf("Components")).toEqual([
+      "SeaweedFS / S3File storageDoes not answer",
+    ]);
+  });
+
   it("explains a required part that is down", async () => {
     api.current.reply({
       "/health": { status: "ok" },

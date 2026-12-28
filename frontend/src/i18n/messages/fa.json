@@ -10428,7 +10428,7 @@
         "redis_cache": "نهانگاه Redis",
         "rabbitmq": "RabbitMQ",
         "qdrant": "Qdrant",
-        "minio": "SeaweedFS / S3",
+        "object_storage": "SeaweedFS / S3",
         "neo4j": "Neo4j",
         "openai_config": "تنظیمات مدل هوش مصنوعی"
       },
@@ -10438,7 +10438,7 @@
         "redis_cache": "پاسخ‌ها و جستجوهای نگه‌داشته‌شده",
         "rabbitmq": "صف کارهای پس‌زمینه",
         "qdrant": "نمایهٔ جستجو",
-        "minio": "انبار فایل",
+        "object_storage": "انبار فایل",
         "neo4j": "گراف دانش"
       }
     }

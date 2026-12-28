@@ -10424,7 +10424,7 @@
         "redis_cache": "ذاكرة Redis المؤقتة",
         "rabbitmq": "RabbitMQ",
         "qdrant": "Qdrant",
-        "minio": "SeaweedFS / S3",
+        "object_storage": "SeaweedFS / S3",
         "neo4j": "Neo4j",
         "openai_config": "إعدادات نموذج الذكاء الاصطناعي"
       },
@@ -10434,7 +10434,7 @@
         "redis_cache": "إجابات وعمليات بحث محفوظة",
         "rabbitmq": "قائمة انتظار العمل في الخلفية",
         "qdrant": "فهرس البحث",
-        "minio": "تخزين الملفات",
+        "object_storage": "تخزين الملفات",
         "neo4j": "الرسم البياني المعرفي"
       }
     }

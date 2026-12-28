@@ -301,7 +301,7 @@ mod tests {
     fn base() -> HashMap<&'static str, String> {
         HashMap::from([
             ("DOCPROC_SHARED_SECRET", SECRET.to_string()),
-            ("DOCPROC_S3_ENDPOINT", "http://minio:9000".to_string()),
+            ("DOCPROC_S3_ENDPOINT", "http://seaweedfs:8333".to_string()),
             ("DOCPROC_S3_BUCKET", "documents".to_string()),
             ("DOCPROC_S3_ACCESS_KEY", "docproc".to_string()),
             ("DOCPROC_S3_SECRET_KEY", "docproc-secret-key".to_string()),
@@ -429,7 +429,7 @@ mod tests {
             ("DOCPROC_TOKEN_CLOCK_SKEW_SECONDS", "301"),
             ("DOCPROC_S3_TIMEOUT_MS", "0"),
             ("DOCPROC_READY_TIMEOUT_MS", "0"),
-            ("DOCPROC_S3_ENDPOINT", "minio:9000"),
+            ("DOCPROC_S3_ENDPOINT", "seaweedfs:8333"),
             ("DOCPROC_S3_PATH_STYLE", "maybe"),
             ("DOCPROC_MAX_PAGE_PIXELS", "2147483648"),
             ("DOCPROC_OCR_LANGUAGES", "eng,EN"),
