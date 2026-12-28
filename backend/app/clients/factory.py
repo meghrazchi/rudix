@@ -55,6 +55,26 @@ def create_minio_client(config: Settings) -> Any:
     )
 
 
+def create_storage_copy_client(
+    config: Settings, *, endpoint: str, access_key: str, secret_key: str, max_connections: int
+) -> Any:
+    """S3 client of one side of ``scripts/storage_copy.py``: long reads, and retries, which
+    the request-path client leaves out."""
+    return boto3.client(
+        "s3",
+        endpoint_url=endpoint,
+        aws_access_key_id=access_key,
+        aws_secret_access_key=secret_key,
+        config=Config(
+            connect_timeout=max(5.0, config.dependency_connect_timeout_seconds),
+            read_timeout=max(60.0, config.dependency_read_timeout_seconds),
+            retries={"mode": "standard", "total_max_attempts": 5},
+            max_pool_connections=max_connections,
+            s3={"addressing_style": "path"},
+        ),
+    )
+
+
 def create_qdrant_client(config: Settings, *, timeout_seconds: float | None = None) -> QdrantClient:
     """Sync Qdrant client. ``timeout_seconds`` overrides ``QDRANT_TIMEOUT_SECONDS`` for
     long operations (backup snapshots, R08-06); request paths keep the configured value."""
