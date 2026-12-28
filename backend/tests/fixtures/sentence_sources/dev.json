@@ -1,0 +1,173 @@
+[
+  {
+    "id": "dev-leave",
+    "language": "en",
+    "kind": "text",
+    "chunks": {
+      "A": "Annual leave. Full-time employees receive 28 days of paid leave per calendar year. Up to five unused days can be carried over until 31 March.",
+      "B": "Sick leave. Employees must report sickness to their manager before 9:30. A doctor's note is required from the fourth day.",
+      "C": "Remote work. Employees may work from home up to three days per week after agreement with their manager."
+    },
+    "answer": "Full-time employees receive 28 days of paid leave each year.{{A}} Five unused days may move into the next year, until 31 March.{{A}} If you are ill, tell your manager before 9:30.{{B}} I hope this helps.",
+    "claims": [
+      [
+        "Full-time employees receive 28 days of paid leave each year",
+        "A"
+      ],
+      [
+        "Unused leave (max. five days) can be carried over until 31 March",
+        "A"
+      ],
+      [
+        "Sickness must be reported to the manager before 9:30",
+        "B"
+      ]
+    ]
+  },
+  {
+    "id": "dev-list",
+    "language": "en",
+    "kind": "list",
+    "chunks": {
+      "A": "Password policy: passwords have at least 14 characters. Passwords expire after 180 days.",
+      "B": "Accounts are locked after five failed sign-in attempts. The lock ends after 30 minutes.",
+      "C": "Visitors sign in at reception and wear a badge."
+    },
+    "answer": "The rules are:\n\n- **Length:** passwords have at least 14 characters.{{A}}\n- **Expiry:** passwords expire after 180 days.{{A}}\n- **Lock:** after five failed attempts the account is locked for 30 minutes.{{B}}\n- Use a password manager.",
+    "claims": [
+      [
+        "Passwords have at least 14 characters",
+        "A"
+      ],
+      [
+        "Passwords expire after 180 days",
+        "A"
+      ],
+      [
+        "Accounts are locked for 30 minutes after five failed attempts",
+        "B"
+      ]
+    ]
+  },
+  {
+    "id": "dev-table",
+    "language": "en",
+    "kind": "table",
+    "chunks": {
+      "A": "Plan prices. Starter: 12.50 EUR per user and month, 10 GB storage. Team: 19.90 EUR per user and month, 100 GB storage.",
+      "B": "Enterprise customers pay by contract. Storage is unlimited for Enterprise customers."
+    },
+    "answer": "Prices and storage:\n\n| Plan | Price | Storage |\n| --- | --- | --- |\n| Starter | 12.50 EUR | 10 GB |{{A}}\n| Team | 19.90 EUR | 100 GB |{{A}}\n| Enterprise | by contract | unlimited |{{B}}",
+    "claims": [
+      [
+        "Starter costs 12.50 EUR and has 10 GB storage",
+        "A"
+      ],
+      [
+        "Enterprise storage is unlimited",
+        "B"
+      ]
+    ]
+  },
+  {
+    "id": "dev-code",
+    "language": "en",
+    "kind": "code",
+    "chunks": {
+      "A": "To restart the worker run systemctl restart rudix-worker. Wait until the status is active.",
+      "B": "Logs are written to /var/log/rudix/worker.log and rotated daily."
+    },
+    "answer": "Restart the worker with this command:\n\n```bash\nsystemctl restart rudix-worker\n```{{A}}\n\nThe logs are in `/var/log/rudix/worker.log` and rotate daily.{{B}}",
+    "claims": [
+      [
+        "Logs are in /var/log/rudix/worker.log and rotate daily",
+        "B"
+      ]
+    ]
+  },
+  {
+    "id": "dev-german",
+    "language": "de",
+    "kind": "text",
+    "chunks": {
+      "A": "Reisekosten: Bahnfahrten werden in der 2. Klasse erstattet. Belege sind innerhalb von 30 Tagen einzureichen, z. B. über das Portal.",
+      "B": "Hotelkosten werden bis 120 Euro pro Nacht übernommen. In Ausnahmefällen genehmigt die Abteilungsleitung mehr."
+    },
+    "answer": "Bahnfahrten werden in der 2. Klasse erstattet.{{A}} Reichen Sie Belege innerhalb von 30 Tagen ein, z. B. über das Portal.{{A}} Für Hotels gelten höchstens 120 Euro pro Nacht.{{B}}",
+    "claims": [
+      [
+        "Bahnfahrten werden in der 2. Klasse erstattet",
+        "A"
+      ],
+      [
+        "Hotelkosten sind auf 120 Euro pro Nacht begrenzt",
+        "B"
+      ]
+    ]
+  },
+  {
+    "id": "dev-persian",
+    "language": "fa",
+    "kind": "text",
+    "chunks": {
+      "A": "مرخصی سالانه برای کارکنان تمام وقت ۲۶ روز است. مرخصی استفاده نشده تا پایان فروردین قابل انتقال است.",
+      "B": "ساعت کاری شرکت از ۸:۳۰ تا ۱۷ است. کار در روز جمعه مجاز نیست."
+    },
+    "answer": "مرخصی سالانه کارکنان تمام وقت ۲۶ روز است.{{A}} شرکت از ساعت ۸:۳۰ تا ۱۷ کار می‌کند.{{B}} کار در روز جمعه مجاز نیست.{{B}}",
+    "claims": [
+      [
+        "مرخصی سالانه کارکنان تمام وقت ۲۶ روز است",
+        "A"
+      ],
+      [
+        "جمعه‌ها کار مجاز نیست",
+        "B"
+      ]
+    ]
+  },
+  {
+    "id": "dev-cross",
+    "language": "de",
+    "kind": "cross_language",
+    "chunks": {
+      "A": "The warranty period is 24 months from the date of delivery. Batteries are covered for 6 months.",
+      "B": "Returns are accepted within 14 days if the packaging is unopened."
+    },
+    "answer": "Die Garantie gilt 24 Monate ab Lieferung.{{A}} Ungeöffnete Ware können Sie 14 Tage lang zurückgeben.{{B}}",
+    "claims": [
+      [
+        "Die Garantie gilt 24 Monate ab Lieferung",
+        "A"
+      ],
+      [
+        "Rückgabe ist 14 Tage lang möglich",
+        "B"
+      ]
+    ]
+  },
+  {
+    "id": "dev-multi",
+    "language": "en",
+    "kind": "several_sources",
+    "chunks": {
+      "A": "The audit of 2025 found 3.5 percent of invoices without approval.",
+      "B": "Internal review: invoices above 5,000 EUR need two approvals since January 2026.",
+      "C": "The cafeteria opens at 11:30."
+    },
+    "answer": "After the audit found 3.5 percent of invoices without approval, invoices above 5,000 EUR need two approvals.{{A}}{{B}} The cafeteria is closed on Mondays.",
+    "claims": [
+      [
+        "The audit found 3.5 percent of invoices without approval",
+        "A"
+      ],
+      [
+        "Invoices above 5,000 EUR need two approvals",
+        "B"
+      ],
+      [
+        "The cafeteria is closed on Mondays",
+        null
+      ]
+    ]
+  }
+]
