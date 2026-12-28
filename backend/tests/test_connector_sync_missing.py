@@ -12,6 +12,7 @@ from uuid import UUID
 import pytest
 import pytest_asyncio
 from sqlalchemy import update
+from structlog.testing import capture_logs
 
 from app.core.config import settings
 from app.domains.connectors.providers.notion import adapter as notion
@@ -113,7 +114,7 @@ async def test_items_asked_about_last_time_wait_behind_the_others(
 async def test_a_new_task_goes_on_counting(db: SqliteDb, monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(settings, "connector_sync_missing_checks_per_run", 22)
     tenant, adapter = await start(db)
-    adapter.skip = adapter.gone = set(range(25))
+    adapter.skip = set(range(25))
     monkeypatch.setattr(settings, "connector_sync_run_budget_seconds", 0)
     run_id = await queue_run(db.factory, tenant, full=True)
     tasks = 0
@@ -122,7 +123,31 @@ async def test_a_new_task_goes_on_counting(db: SqliteDb, monkeypatch: pytest.Mon
         assert tasks < 12
     assert tasks > 1
     assert len(adapter.asked) == 22
-    assert (await load_run_row(db.factory, run_id)).items_deleted == 22
+    assert (await load_run_row(db.factory, run_id)).items_deleted == 0
+
+
+async def test_what_is_gone_leaves_in_one_run(
+    db: SqliteDb, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """A deleted table with many rows must not stay searchable over several full passes."""
+    monkeypatch.setattr(settings, "connector_sync_missing_checks_per_run", 1)
+    tenant, adapter = await start(db)
+    adapter.skip = adapter.gone = set(range(25))
+    result = await run(db, tenant, adapter)
+    assert (result.status, result.items_deleted) == ("completed", 25)
+    assert await item_counts(db.factory, tenant) == (35, 25)
+
+
+async def test_nothing_is_left_when_the_last_check_answers(
+    db: SqliteDb, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(settings, "connector_sync_missing_checks_per_run", 5)
+    tenant, adapter = await start(db)
+    adapter.skip = set(range(5))
+    with capture_logs() as logs:
+        result = await run(db, tenant, adapter)
+    assert (result.status, result.items_deleted, len(adapter.asked)) == ("completed", 0, 5)
+    assert "connector.sync.missing_items_left" not in {entry["event"] for entry in logs}
 
 
 async def test_cancelled_between_two_questions(db: SqliteDb) -> None:

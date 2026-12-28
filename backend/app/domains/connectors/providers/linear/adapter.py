@@ -62,6 +62,8 @@ class LinearConnectorAdapter(ConnectorProviderAdapter):
         for document in documents:
             if len(document.text) <= MAX_KEPT_CHARS:
                 self._texts.put(credential, document.item.provider_item_id, document.text)
+            else:  # an older text must not be taken for this one
+                self._texts.pop(credential, document.item.provider_item_id)
 
     async def list_items(
         self,

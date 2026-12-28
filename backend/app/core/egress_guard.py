@@ -38,7 +38,7 @@ from prometheus_client import Counter
 from app.core.logging import get_logger
 from app.core.metrics import registry
 
-EgressTarget = Literal["webhook", "teams_reply", "model_provider", "langfuse"]
+EgressTarget = Literal["webhook", "teams_reply", "model_provider", "langfuse", "connector"]
 BlockReason = Literal["scheme", "host", "credentials", "port", "resolution", "address"]
 
 EGRESS_GUARD_BLOCKED_TOTAL = Counter(

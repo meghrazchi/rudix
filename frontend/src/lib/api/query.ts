@@ -447,6 +447,9 @@ export const queryKeys = {
     ["connectors", connectionId, "setup"] as const,
   connectorSources: (connectionId: string, query: string) =>
     ["connectors", connectionId, "sources", query] as const,
+  accountLinks: ["connectors", "account-links"] as const,
+  connectorSourceAccess: (connectionId: string) =>
+    ["connectors", connectionId, "source-access"] as const,
   connectorPermissionReview: (connectionId: string) =>
     ["connectors", "permission-review", connectionId] as const,
   connectorSyncJobs: (connectionId: string) =>

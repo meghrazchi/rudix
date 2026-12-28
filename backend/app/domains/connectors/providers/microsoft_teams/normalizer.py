@@ -4,7 +4,6 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from datetime import UTC, datetime
-from html.parser import HTMLParser
 from typing import Any
 from urllib.parse import quote, urlsplit
 from uuid import UUID
@@ -14,6 +13,7 @@ from app.domains.connectors.providers.microsoft_teams.config import ChannelRef, 
 from app.domains.connectors.providers.microsoft_teams.registration import PROVIDER_KEY
 from app.domains.connectors.schemas.connectors import NormalizedExternalItem
 from app.domains.connectors.sdk.content_hash import hash_text
+from app.domains.connectors.sdk.html_text import SafeHTMLParser
 from app.domains.connectors.sdk.transcript import Entry, render_document
 from app.domains.connectors.services.provider_adapter import ConnectorContentError
 from app.models.enums import ExternalItemType, ExternalItemVisibility
@@ -57,7 +57,7 @@ class ItemContext:
     external_source_id: UUID | None
 
 
-class _TextParser(HTMLParser):
+class _TextParser(SafeHTMLParser):
     def __init__(self) -> None:
         super().__init__(convert_charrefs=True)
         self.parts: list[str] = []

@@ -7,7 +7,7 @@ from datetime import datetime
 from typing import Any
 from uuid import UUID, uuid4
 
-from sqlalchemy import delete, select, update
+from sqlalchemy import delete, or_, select, update
 from sqlalchemy.dialects.postgresql import insert as postgresql_insert
 from sqlalchemy.dialects.sqlite import insert as sqlite_insert
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -94,6 +94,33 @@ class ItemAccessRepository:
                 )
                 for reader in readers.scalars()
             ),
+        )
+
+    async def close_connection(
+        self, session: AsyncSession, *, organization_id: UUID, connection_id: UUID
+    ) -> None:
+        """Forget who could read the items of a connection; a full pass stores it again.
+
+        The items become unknown, which is closed, so the next sync sees a difference.
+        """
+        mine = {"organization_id": organization_id, "connection_id": connection_id}
+        people = select(ExternalPrincipal.id).filter_by(**mine)
+        for model, column in (
+            (ExternalItemReader, ExternalItemReader.principal_id),
+            (ExternalGroupMember, ExternalGroupMember.group_id),
+        ):
+            await session.execute(
+                delete(model).where(column.in_(people)).execution_options(synchronize_session=False)
+            )
+        await session.execute(
+            delete(ExternalPrincipal).filter_by(**mine).execution_options(synchronize_session=False)
+        )
+        closed = ItemAccess.unknown()
+        await session.execute(
+            update(ExternalItemAccess)
+            .filter_by(**mine)
+            .values(mode=closed.mode.value, access_hash=closed.digest())
+            .execution_options(synchronize_session=False)
         )
 
     async def save_principals(
@@ -228,9 +255,19 @@ class ItemAccessRepository:
         await session.flush()
 
     async def group_ids(
-        self, session: AsyncSession, *, organization_id: UUID, connection_id: UUID
+        self,
+        session: AsyncSession,
+        *,
+        organization_id: UUID,
+        connection_id: UUID,
+        not_read_since: datetime | None = None,
     ) -> list[str]:
-        """Provider ids of the groups that give access to at least one item."""
+        """Provider ids of the groups that give access to at least one item: never read ones
+        first, then those read longest ago. ``not_read_since`` leaves out the others."""
+        read_at = ExternalPrincipal.members_synced_at
+        waiting = (
+            [] if not_read_since is None else [or_(read_at.is_(None), read_at < not_read_since)]
+        )
         used = select(ExternalItemReader.principal_id).where(
             ExternalItemReader.principal_id == ExternalPrincipal.id
         )
@@ -241,8 +278,9 @@ class ItemAccessRepository:
                 ExternalPrincipal.connection_id == connection_id,
                 ExternalPrincipal.kind == AccessPrincipalKind.group.value,
                 used.exists(),
+                *waiting,
             )
-            .order_by(ExternalPrincipal.provider_id)
+            .order_by(read_at.is_not(None), read_at, ExternalPrincipal.provider_id)
         )
         return list(rows.scalars())
 
@@ -302,3 +340,41 @@ class ItemAccessRepository:
             .values(members_synced_at=now)
             .execution_options(synchronize_session=False)
         )
+
+    async def expire_group_members(
+        self,
+        session: AsyncSession,
+        *,
+        organization_id: UUID,
+        connection_id: UUID,
+        group_ids: Collection[str],
+        read_before: datetime,
+    ) -> int:
+        """Empty the groups last read before ``read_before``; returns how many there were."""
+        stale = list(
+            (
+                await session.execute(
+                    select(ExternalPrincipal.id).where(
+                        ExternalPrincipal.organization_id == organization_id,
+                        ExternalPrincipal.connection_id == connection_id,
+                        ExternalPrincipal.kind == AccessPrincipalKind.group.value,
+                        ExternalPrincipal.provider_id.in_(group_ids),
+                        ExternalPrincipal.members_synced_at < read_before,
+                    )
+                )
+            ).scalars()
+        )
+        if stale:
+            await session.execute(
+                delete(ExternalGroupMember)
+                .where(ExternalGroupMember.group_id.in_(stale))
+                .execution_options(synchronize_session=False)
+            )
+            # Never read: the group grants nothing, and the access report counts it.
+            await session.execute(
+                update(ExternalPrincipal)
+                .where(ExternalPrincipal.id.in_(stale))
+                .values(members_synced_at=None)
+                .execution_options(synchronize_session=False)
+            )
+        return len(stale)

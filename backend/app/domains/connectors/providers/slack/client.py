@@ -15,6 +15,7 @@ from urllib.parse import urlsplit
 
 import httpx
 
+from app.domains.connectors.sdk.json_text import whole_characters
 from app.domains.connectors.sdk.rate_limits import parse_retry_after
 from app.domains.connectors.services.provider_adapter import (
     ConnectorAuthError,
@@ -177,7 +178,7 @@ class SlackClient:
             ) from None
         _raise_for_status(method, response)
         try:
-            data = response.json()
+            data = whole_characters(response.json())
         except ValueError:
             raise bad_answer(method, "not JSON") from None
         if not isinstance(data, dict):

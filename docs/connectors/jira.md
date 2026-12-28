@@ -36,7 +36,7 @@ few times in the life of an issue.
 | Scope | Why |
 |---|---|
 | `read:jira-work` (required) | Issues, comments, attachments, projects, permission schemes, roles |
-| `read:jira-user` | Time zone of the signed-in person, used in queries |
+| `read:jira-user` | Time zone of the signed-in person, used in queries; the account of a member who links it |
 | `read:group:jira`, `read:user:jira`, `read:avatar:jira` | Members of groups |
 | `read:issue-security-level:jira`, `read:project-role:jira`, `read:field:jira`, `read:user:jira` | Members of security levels |
 | `offline_access` | Refresh token |
@@ -105,7 +105,14 @@ listed, only readers whom both allow get the new text, usually nobody until the 
 rules of the project behind it are read again at most once a minute.
 
 **Emails.** Atlassian gives an app the email address of the person who signed in, not of others.
-Expect that other people must link their account before they find restricted issues.
+Other people link their own account (Profile, Linked accounts) before they find restricted issues. The account must have
+access to the connected site; app and portal accounts cannot be linked.
+
+Atlassian keeps one permission per account and app, and a new sign-in replaces it. Rudix therefore
+offers no link to owners, admins, and people who made or last
+signed in a connection of this provider, and does not link an account that a connection of the
+organization uses. Use a dedicated account for the connection, also when several organizations share
+a deployment: a second sign-in with the same account can end it.
 
 ## Limits
 

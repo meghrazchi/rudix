@@ -55,6 +55,7 @@ class _DocumentRow:
     id: UUID
     uploaded_by_user_id: UUID | None
     connector_external_item_id: UUID | None
+    ingestion_source: str | None
     updated_at: datetime
     status: str
     # Besides ``updated_at`` (which can repeat within one clock tick): the fields that change
@@ -88,6 +89,7 @@ async def _load_rows(
         Document.id,
         Document.uploaded_by_user_id,
         Document.connector_external_item_id,
+        Document.ingestion_source,
         Document.updated_at,
         Document.status,
         Document.trust_status,

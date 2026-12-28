@@ -55,11 +55,11 @@ function ConnectForm({ provider }: { provider: ProviderSummary }) {
   const [name, setName] = useState(provider.display_name);
   const [address, setAddress] = useState<Record<string, string>>({});
   const isAnother = useIsConnected(provider.key);
-  const fields = (provider.connect_fields ?? []).map((field) => ({
-    name: field,
-    definition: provider.config_schema.properties[field],
-    value: address[field] ?? "",
-  }));
+  const fields = (provider.connect_fields ?? []).map((field) => {
+    const definition = provider.config_schema.properties[field];
+    const value = address[field] ?? String(definition.default ?? "");
+    return { name: field, definition, value };
+  });
   const isValid =
     name.trim().length > 0 &&
     fields.every(

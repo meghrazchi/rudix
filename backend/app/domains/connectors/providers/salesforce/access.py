@@ -35,6 +35,8 @@ _GROUP_ID = re.compile(
     r"(?:(?P<kind>readers|viewall)|(?P<principal>user|group):(?P<id>[A-Za-z0-9]{18}))"
 )
 
+_IDENTITY = re.compile(r"https://[^/?#]+/id/00D[A-Za-z0-9]{15}/(?P<user>005[A-Za-z0-9]{15})")
+
 
 @dataclass
 class AccessSnapshot:
@@ -234,3 +236,11 @@ def group_people(
     if reference.kind == "user":
         return readers & {principal}
     return readers & directory.people(principal)
+
+
+def own_account(sign_in: Mapping[str, Any], *, instance_url: object) -> str | None:
+    """The user id in the identity address of the sign-in, only for the connected org."""
+    if not instance_url or sign_in.get("instance_url") != instance_url:
+        return None
+    match = _IDENTITY.fullmatch(str(sign_in.get("account_id") or ""))
+    return match["user"] if match else None

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from app.domains.connectors.schemas.account_link import ProviderAccountLink
 from app.domains.connectors.schemas.connectors import (
     ProviderCapabilities,
     ProviderOAuthConfig,
@@ -94,6 +95,7 @@ REGISTRATION = ProviderRegistration(
         "required": ["subdomain"],
         "additionalProperties": False,
     },
+    account_link=ProviderAccountLink(scopes=("users:read",)),
     oauth=ProviderOAuthConfig(
         authorization_endpoint="https://{subdomain}.zendesk.com/oauth/authorizations/new",
         token_endpoint="https://{subdomain}.zendesk.com/oauth/tokens",

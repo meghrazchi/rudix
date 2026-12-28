@@ -12,7 +12,6 @@ waits.
 from __future__ import annotations
 
 import asyncio
-import json
 import math
 import time
 from collections.abc import Mapping
@@ -23,6 +22,7 @@ from urllib.parse import quote
 import httpx
 
 from app.domains.connectors.providers.azure_devops.config import ProjectRef
+from app.domains.connectors.sdk.json_text import read_json
 from app.domains.connectors.sdk.memory import ScopedMemory
 from app.domains.connectors.sdk.rate_limits import parse_retry_after
 from app.domains.connectors.services.provider_adapter import (
@@ -76,7 +76,7 @@ def api_path(*segments: str) -> str:
 
 def _error_kind(body: bytes) -> str:
     try:
-        data = json.loads(body)
+        data = read_json(body)
     except ValueError:
         return ""
     return str(data.get("typeKey") or "") if isinstance(data, dict) else ""
@@ -218,7 +218,7 @@ class AzureDevOpsClient:
             method, host, path, params or {}, body=body, max_bytes=MAX_JSON_BYTES
         )
         try:
-            return json.loads(content)
+            return read_json(content)
         except ValueError:
             raise ConnectorProviderUnavailableError(
                 "Azure DevOps sent an unreadable answer"

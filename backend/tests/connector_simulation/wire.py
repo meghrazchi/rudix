@@ -13,13 +13,24 @@ import re
 import ssl
 from collections.abc import AsyncIterator, Callable, Iterable
 from dataclasses import dataclass, field
+from json import dumps
 from typing import Any, Protocol
 from urllib.parse import parse_qsl, unquote
 
 import httpx
 import pytest
 
-Answer = httpx.Response
+
+class Answer(httpx.Response):
+    """JSON goes out as ASCII, as many services send it: so half a character pair can too."""
+
+    def __init__(self, status_code: int, *, json: Any = None, **kwargs: Any) -> None:
+        if json is not None:
+            kwargs["content"] = dumps(json).encode()
+            kwargs["headers"] = {"content-type": "application/json", **kwargs.get("headers", {})}
+        super().__init__(status_code, **kwargs)
+
+
 MAX_REQUESTS = 5000
 MAX_DRIPS = 400
 _pause = asyncio.sleep
@@ -83,6 +94,10 @@ class Peer(Protocol):
     """What the internet needs to know about a simulated service."""
 
     name: str
+
+    # The provider documents that its key goes into the address.
+    @property
+    def key_in_address(self) -> bool: ...
 
     def serves(self, call: Call) -> bool: ...
 
@@ -181,7 +196,8 @@ class Internet:
 
     def _check_secrets(self, call: Call, peer: Any) -> None:
         text = call.everything()
-        if any(secret in str(call.request.url) for secret in peer.secrets()):
+        address = f"{call.request.url}\n{unquote(str(call.request.url))}"
+        if not peer.key_in_address and any(secret in address for secret in peer.secrets()):
             self.problem(call, "has a token or secret in the address")
         for other in self.peers:
             if (other is not peer or not peer.may_get_token(call)) and any(

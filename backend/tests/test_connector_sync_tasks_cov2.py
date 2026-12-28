@@ -118,6 +118,8 @@ async def test_poll_schedule_dispatches_each_due_run(monkeypatch: pytest.MonkeyP
     engine.dispatch_due_syncs = AsyncMock(return_value=due)
     monkeypatch.setattr(cst, "ConnectorSyncEngine", lambda **_: engine)
     monkeypatch.setattr(cst, "maintenance_session", _factory(_Session()))
+    notify = AsyncMock(return_value=0)
+    monkeypatch.setattr(cst, "notify_expiring_keys", notify)
     sent: list[tuple[str, dict[str, Any]]] = []
     monkeypatch.setattr(
         cst.celery_app, "send_task", lambda name, kwargs: sent.append((name, kwargs))
@@ -132,6 +134,7 @@ async def test_poll_schedule_dispatches_each_due_run(monkeypatch: pytest.MonkeyP
     sent.clear()
     assert await cst._poll_schedule_async() == {"dispatched": 0}
     assert sent == []
+    assert notify.await_count == 2
 
 
 async def test_reap_stale_requeues_runs(monkeypatch: pytest.MonkeyPatch) -> None:

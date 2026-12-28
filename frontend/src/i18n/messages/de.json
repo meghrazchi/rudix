@@ -4878,10 +4878,40 @@
         "connected": "Verbunden",
         "addAnother": "Weitere hinzufügen",
         "connect": "Verbinden",
-        "genericDesc": "Inhalte aus {name} mit Rudix synchronisieren.",
         "empty": "In dieser Umgebung sind keine Konnektoren verfügbar.",
         "connectTo": "{name} verbinden",
-        "addAnotherOf": "Weitere Verbindung zu {name}"
+        "addAnotherOf": "Weitere Verbindung zu {name}",
+        "airtableDesc": "Datensätze der ausgewählten Bases durchsuchen.",
+        "azureBlobStorageDesc": "Dokumente in den ausgewählten Containern durchsuchen.",
+        "bitbucketDesc": "Pull Requests und Dokumentation in Ihren Repositorys durchsuchen.",
+        "clickupDesc": "Aufgaben, Kommentare und Dokumente in den ausgewählten Spaces durchsuchen.",
+        "freshdeskDesc": "Hilfeartikel und auf Wunsch Support-Tickets durchsuchen.",
+        "gongDesc": "Antworten in den Transkripten Ihrer aufgezeichneten Gespräche finden.",
+        "intercomDesc": "Hilfeartikel und auf Wunsch Unterhaltungen durchsuchen.",
+        "miroDesc": "Texte und Dateien auf den ausgewählten Boards durchsuchen.",
+        "smartsheetDesc": "Zeilen und Kommentare der ausgewählten Sheets durchsuchen.",
+        "trelloDesc": "Karten, Kommentare und Dateien auf den ausgewählten Boards durchsuchen.",
+        "canvaDesc": "Den Text in den Designs der ausgewählten Ordner durchsuchen.",
+        "codaDesc": "Seiten und Tabellenzeilen der ausgewählten Dokumente durchsuchen.",
+        "dynamics365Desc": "Hilfeartikel und auf Wunsch Fälle und Firmen durchsuchen.",
+        "egnyteDesc": "Dokumente in den ausgewählten freigegebenen Ordnern durchsuchen.",
+        "freshserviceDesc": "Hilfeartikel und auf Wunsch IT-Tickets durchsuchen.",
+        "frontDesc": "Hilfeartikel und auf Wunsch gemeinsame Posteingänge durchsuchen.",
+        "guruDesc": "Die Karten der ausgewählten Sammlungen durchsuchen.",
+        "pipedriveDesc": "Deals, Organisationen und Leads mit ihren Notizen durchsuchen.",
+        "stackOverflowDesc": "Fragen, Antworten und Artikel Ihres Teams durchsuchen.",
+        "webPagesDesc": "Die Seiten einer öffentlichen Website durchsuchen.",
+        "ahaDesc": "Features, Epics, Releases und Ziele der ausgewählten Workspaces durchsuchen.",
+        "basecampDesc": "Nachrichten, Dokumente, Aufgaben und Dateien der ausgewählten Projekte durchsuchen.",
+        "contentfulDesc": "Die veröffentlichten Einträge der ausgewählten Inhaltstypen durchsuchen.",
+        "discourseDesc": "Die Themen der ausgewählten Forenkategorien durchsuchen.",
+        "gitbookDesc": "Die Seiten der ausgewählten Spaces und Sammlungen durchsuchen.",
+        "helpScoutDesc": "Hilfeartikel und auf Wunsch gemeinsame Posteingänge durchsuchen.",
+        "productboardDesc": "Produkte, Features, Ziele und Releases durchsuchen.",
+        "shortcutDesc": "Storys, Epics, Iterationen und Ziele Ihres Workspace durchsuchen.",
+        "wrikeDesc": "Aufgaben, Projekte und Dateien an den ausgewählten Orten durchsuchen.",
+        "zohoCrmDesc": "Abschlüsse, Firmen, Leads und Lösungen mit ihren Notizen durchsuchen.",
+        "genericDesc": "Inhalte aus {name} mit Rudix synchronisieren."
       },
       "attention": "{count, plural, one {# Quelle braucht Aufmerksamkeit} other {# Quellen brauchen Aufmerksamkeit}}"
     },
@@ -5083,7 +5113,8 @@
         "disconnectTitle": "{name} trennen?",
         "disconnect": "Die Synchronisierung stoppt und der gespeicherte Zugriff wird widerrufen. Die Quelle bleibt in der Liste.",
         "stopSyncTitle": "Diese Synchronisierung stoppen?",
-        "stopSync": "Bereits Gespeichertes bleibt. Der Zeitplan ändert sich nicht."
+        "stopSync": "Bereits Gespeichertes bleibt. Der Zeitplan ändert sich nicht.",
+        "revokeFailed": "Die Quelle ist von Rudix getrennt, aber der Anbieter hat nicht geantwortet. Bitte entfernen Sie Rudix auch in den Einstellungen des Anbieters aus den verbundenen Apps."
       },
       "setup": {
         "chooseTitle": "Auswählen, was synchronisiert wird",
@@ -5164,6 +5195,11 @@
           "item_not_readable": "Das erste Element hat keinen Text.",
           "rate_limit": "Die Quelle ist ausgelastet. Versuchen Sie es später erneut."
         }
+      },
+      "linkedPeople": {
+        "title": "Verknüpfte Konten",
+        "count": "{count, plural, =0 {Noch niemand hat ein Konto verknüpft.} one {# Mitglied hat sein Konto verknüpft.} other {# Mitglieder haben ihr Konto verknüpft.}}",
+        "hint": "Mitglieder können ihr eigenes Konto dieser Quelle im Profil unter „Verknüpfte Konten“ verknüpfen. Das hilft allen, die die Quelle nicht über die E-Mail-Adresse kennt."
       }
     },
     "setup": {
@@ -5270,6 +5306,150 @@
             "label": "Ordner (optional)",
             "description": "Nur diesen Ordner synchronisieren, zum Beispiel handbook/2026. Leer lassen für den ganzen Bucket."
           }
+        },
+        "azure_blob_storage": {
+          "sas_url": {
+            "label": "SAS-URL",
+            "description": "Azure zeigt sie nur einmal, als Blob-SAS-URL. Geben Sie nie einen Kontoschlüssel ein."
+          }
+        },
+        "freshdesk": {
+          "subdomain": {
+            "label": "Freshdesk-Subdomain",
+            "description": "Bei acme.freshdesk.com geben Sie acme ein."
+          },
+          "api_key": {
+            "label": "API-Schlüssel",
+            "description": "In Ihren Freshdesk-Profileinstellungen, unter View API key."
+          }
+        },
+        "trello": {
+          "api_key": {
+            "label": "API-Schlüssel",
+            "description": "Von Ihrem eigenen Power-Up, unter API key."
+          },
+          "api_token": {
+            "label": "Token",
+            "description": "Mit scope=read erstellt, für das Konto, das die Boards öffnet."
+          }
+        },
+        "freshservice": {
+          "subdomain": {
+            "label": "Freshservice-Subdomain",
+            "description": "Bei acme.freshservice.com geben Sie acme ein."
+          },
+          "api_key": {
+            "label": "API-Schlüssel",
+            "description": "In Ihren Freshservice-Profileinstellungen."
+          }
+        },
+        "guru": {
+          "email": {
+            "label": "E-Mail-Adresse in Guru",
+            "description": "Die Adresse der Person, die das Token erstellt hat."
+          },
+          "user_token": {
+            "label": "Benutzer-Token",
+            "description": "In Guru unter Apps and integrations, API access."
+          }
+        },
+        "dynamics_365": {
+          "environment": {
+            "label": "Adresse der Umgebung",
+            "description": "Zum Beispiel acme.crm4.dynamics.com."
+          },
+          "tenant_id": {
+            "label": "Verzeichnis-ID (Mandant)",
+            "description": "Auf der Übersichtsseite der App-Registrierung."
+          },
+          "client_id": {
+            "label": "Anwendungs-ID (Client)",
+            "description": "Auf der Übersichtsseite der App-Registrierung."
+          },
+          "client_secret": {
+            "label": "Geheimer Clientschlüssel",
+            "description": "Der Wert des Schlüssels, nicht seine ID."
+          }
+        },
+        "stack_overflow": {
+          "address": {
+            "label": "Adresse des Teams",
+            "description": "Kopieren Sie sie aus dem Browser, zum Beispiel https://stackoverflowteams.com/c/acme."
+          },
+          "token": {
+            "label": "Zugriffstoken",
+            "description": "Ein persönliches Zugriffstoken ohne Schreibzugriff."
+          }
+        },
+        "coda": {
+          "api_token": {
+            "label": "API-Token",
+            "description": "Beschränken Sie es beim Erstellen auf Lesen."
+          }
+        },
+        "web_pages": {
+          "address": {
+            "label": "Adresse der Website",
+            "description": "Eine Website wie https://www.example.com/docs oder ihre Sitemap."
+          }
+        },
+        "help_scout": {
+          "docs_api_key": {
+            "label": "Docs-API-Schlüssel",
+            "description": "In Ihrem Help-Scout-Profil unter Authentication, API Keys."
+          },
+          "app_id": {
+            "label": "App-ID",
+            "description": "In Ihrem Help-Scout-Profil unter My Apps, Create My App."
+          },
+          "app_secret": {
+            "label": "App-Geheimnis",
+            "description": "Steht neben der App-ID."
+          }
+        },
+        "contentful": {
+          "space_id": {
+            "label": "Space-ID",
+            "description": "In Contentful unter Settings, General settings."
+          },
+          "environment_id": {
+            "label": "Umgebungs-ID",
+            "description": "Meistens master."
+          },
+          "region": {
+            "label": "Datenregion",
+            "description": "Geben Sie us ein, oder eu, wenn Ihre Daten in der EU liegen."
+          },
+          "access_token": {
+            "label": "Zugriffstoken der Content Delivery API",
+            "description": "Nicht das Preview-Token und kein Management-Token."
+          }
+        },
+        "discourse": {
+          "address": {
+            "label": "Adresse des Forums",
+            "description": "Zum Beispiel https://forum.example.com."
+          },
+          "api_username": {
+            "label": "API-Benutzer",
+            "description": "Der Benutzername des Administrators, für den der Schlüssel erstellt wurde."
+          },
+          "api_key": {
+            "label": "API-Schlüssel",
+            "description": "Ein Schlüssel mit dem Umfang Read-only. Er wird nur einmal angezeigt."
+          }
+        },
+        "shortcut": {
+          "api_token": {
+            "label": "API-Token nur zum Lesen",
+            "description": "In Shortcut unter Settings, API Tokens. Wählen Sie read-only."
+          }
+        },
+        "gitbook": {
+          "api_token": {
+            "label": "API-Token",
+            "description": "In Ihren GitBook-Entwicklereinstellungen. Wählen Sie read-only."
+          }
         }
       },
       "confluenceGuide": {
@@ -5372,6 +5552,62 @@
         "amazon_s3": {
           "description": "Liest die Dokumente eines Buckets oder Ordners in Amazon S3.",
           "instruction": "Erstellen Sie einen IAM-Benutzer ohne Konsolenzugriff, geben Sie ihm die Richtlinie unten mit dem Namen Ihres Buckets und erstellen Sie einen Zugriffsschlüssel für ihn."
+        },
+        "azure_blob_storage": {
+          "description": "Liest die Dokumente ausgewählter Container in Azure Blob Storage.",
+          "instruction": "Öffnen Sie im Azure-Portal den Container und wählen Sie SAS generieren. Erlauben Sie nur Lesen und Auflisten, legen Sie ein Ablaufdatum fest und kopieren Sie die Blob-SAS-URL. Nach dem Ablauf ist eine neue nötig."
+        },
+        "freshdesk": {
+          "description": "Liest die Hilfeartikel und auf Wunsch die Tickets eines Freshdesk-Kontos.",
+          "instruction": "Melden Sie sich in Freshdesk als Administrator an, der alle Tickets sehen kann, öffnen Sie Ihre Profileinstellungen und kopieren Sie den API-Schlüssel."
+        },
+        "trello": {
+          "description": "Liest die offenen Karten ausgewählter Trello-Boards.",
+          "instruction": "Erstellen Sie ein Power-Up und seinen API-Schlüssel. Öffnen Sie dann https://trello.com/1/authorize?expiration=never&scope=read&response_type=token&name=Rudix&key=YOUR_API_KEY mit Ihrem Schlüssel anstelle von YOUR_API_KEY, erlauben Sie den Zugriff und kopieren Sie das Token."
+        },
+        "freshservice": {
+          "description": "Liest die Hilfeartikel und auf Wunsch die Tickets eines Freshservice-Arbeitsbereichs.",
+          "instruction": "Melden Sie sich in Freshservice als Kontoadministrator an, öffnen Sie Ihre Profileinstellungen und kopieren Sie den API-Schlüssel."
+        },
+        "guru": {
+          "description": "Liest die veröffentlichten Karten ausgewählter Guru-Sammlungen.",
+          "instruction": "Melden Sie sich in Guru als Person an, die alle gewünschten Sammlungen öffnen kann, erstellen Sie ein Benutzer-Token und geben Sie es mit der E-Mail-Adresse dieser Person ein."
+        },
+        "dynamics_365": {
+          "description": "Liest die Hilfeartikel und auf Wunsch Fälle, Firmen und Verkaufschancen einer Dynamics-365-Umgebung.",
+          "instruction": "Registrieren Sie in Microsoft Entra eine App und geben Sie ihr einen geheimen Clientschlüssel. Fügen Sie sie dann im Power Platform Admin Center als Anwendungsbenutzer der Umgebung hinzu, mit einer Sicherheitsrolle, die nur lesen darf."
+        },
+        "stack_overflow": {
+          "description": "Liest die Fragen, Antworten und Artikel eines Teams in Stack Overflow Internal.",
+          "instruction": "Erstellen Sie als Administrator unter Account settings ein persönliches Zugriffstoken ohne Schreibzugriff und geben Sie es mit der Adresse Ihres Teams ein."
+        },
+        "coda": {
+          "description": "Liest die Seiten und Tabellenzeilen ausgewählter Coda-Dokumente.",
+          "instruction": "Erstellen Sie in Ihren Coda-Kontoeinstellungen ein API-Token, das auf Lesen, aber nicht auf ein einzelnes Dokument beschränkt ist, und kopieren Sie es."
+        },
+        "web_pages": {
+          "description": "Liest die Seiten einer öffentlichen Website. Alle in Ihrer Organisation können sie finden.",
+          "instruction": "Geben Sie die Adresse einer öffentlichen Website ein. Fügen Sie nur Websites hinzu, deren Inhalte Sie nutzen dürfen. Mit einer Sitemap werden die meisten Seiten gefunden."
+        },
+        "help_scout": {
+          "description": "Liest die veröffentlichten Hilfeartikel und auf Wunsch die Konversationen gemeinsamer Posteingänge in Help Scout.",
+          "instruction": "Melden Sie sich in Help Scout als Inhaber oder Administrator an. Erzeugen Sie in Ihrem Profil einen Docs-API-Schlüssel und eine App und geben Sie alle drei Werte ein. Falls eine Weiterleitungsadresse verlangt wird, genügt eine beliebige eigene Adresse."
+        },
+        "contentful": {
+          "description": "Liest die veröffentlichten Einträge ausgewählter Inhaltstypen eines Contentful-Space.",
+          "instruction": "Öffnen Sie in Contentful Settings, API keys, fügen Sie einen Schlüssel hinzu, geben Sie ihm Zugriff auf die Umgebung und kopieren Sie sein Zugriffstoken der Content Delivery API. Wenn Ihre Seiten aus Abschnitten bestehen, wählen Sie auch die Abschnittstypen aus."
+        },
+        "discourse": {
+          "description": "Liest die Themen ausgewählter Kategorien eines Discourse-Forums.",
+          "instruction": "Erstellen Sie im Adminbereich von Discourse unter API Keys einen Schlüssel für einen einzelnen Administrator mit dem Umfang Read-only und geben Sie ihn mit dessen Benutzernamen ein."
+        },
+        "shortcut": {
+          "description": "Liest die Storys, Epics, Iterationen und Ziele eines Shortcut-Workspace.",
+          "instruction": "Öffnen Sie in Shortcut Settings, API Tokens und erstellen Sie ein Token nur zum Lesen für den gewünschten Workspace. Token mit Schreibzugriff werden abgelehnt."
+        },
+        "gitbook": {
+          "description": "Liest die Seiten ausgewählter GitBook-Spaces und -Sammlungen.",
+          "instruction": "Erstellen Sie als Administrator der Organisation in Ihren GitBook-Entwicklereinstellungen ein API-Token nur zum Lesen und geben Sie es hier ein."
         }
       },
       "connect": {
@@ -5418,7 +5654,8 @@
           "key_check_failed": "Der Schlüssel konnte nicht geprüft werden.",
           "source_unavailable": "Die Quelle hat nicht geantwortet. Versuchen Sie es später erneut.",
           "source_busy": "Die Quelle ist ausgelastet. Versuchen Sie es in einer Minute erneut."
-        }
+        },
+        "nextNoSecret": "Die Adresse wird einmal geprüft, bevor etwas gelesen wird."
       }
     }
   },
@@ -5519,6 +5756,37 @@
         "tooLong": "Verwenden Sie höchstens {max} Zeichen.",
         "mismatch": "Die beiden Passwörter sind verschieden.",
         "changed": "Passwort geändert. Ihre anderen Geräte sind abgemeldet."
+      },
+      "linkedAccounts": {
+        "title": "Verknüpfte Konten",
+        "description": "Manche Quellen sagen nicht, wer ihre Personen sind. Melden Sie sich dort einmal an, dann findet Rudix, was Ihr Konto lesen darf. Nur die Konto-ID wird gespeichert.",
+        "empty": "Keine verbundene Quelle braucht das.",
+        "seesEverything": "Als Inhaber oder Admin sehen Sie alle Dokumente und brauchen keine Verknüpfung.",
+        "linked": "Verknüpft <when></when>",
+        "known": "Diese Quelle kennt Sie bereits über Ihre E-Mail-Adresse.",
+        "notLinked": "Nicht verknüpft",
+        "link": "Mein Konto verknüpfen",
+        "linkOf": "Mein Konto verknüpfen: {name}",
+        "unlink": "Verknüpfung lösen",
+        "unlinkOf": "Verknüpfung lösen: {name}",
+        "finishing": "Ihr Konto wird verknüpft…",
+        "done": "Konto verknüpft.",
+        "removed": "Verknüpfung gelöst.",
+        "confirmTitle": "Verknüpfung lösen?",
+        "confirmBody": "Sie finden dann nicht mehr, was nur Ihr Konto bei {name} lesen darf. Sie können es jederzeit wieder verknüpfen.",
+        "errors": {
+          "invalid_state": "Diese Anmeldung ist nicht mehr gültig. Beginnen Sie von vorn.",
+          "sign_in_cancelled": "Die Anmeldung wurde nicht abgeschlossen. Es wurde nichts verknüpft.",
+          "sign_in_failed": "Die Quelle hat die Anmeldung nicht angenommen. Beginnen Sie von vorn.",
+          "account_not_usable": "Dieses Konto kann nicht verknüpft werden. Verwenden Sie Ihr eigenes Konto des verbundenen Arbeitsbereichs.",
+          "account_taken": "Ein anderes Mitglied hat dieses Konto bereits verknüpft.",
+          "already_linked": "Sie haben bereits ein Konto dieser Quelle verknüpft. Lösen Sie es zuerst.",
+          "not_offered": "Konten dieser Quelle können derzeit nicht verknüpft werden.",
+          "not_needed": "Für diese Quelle brauchen Sie keine Verknüpfung.",
+          "connection_not_found": "Diese Quelle ist nicht mehr verbunden.",
+          "source_busy": "Die Quelle ist ausgelastet. Versuchen Sie es später erneut.",
+          "source_unavailable": "Die Quelle hat nicht geantwortet. Versuchen Sie es später erneut."
+        }
       }
     },
     "organization": {

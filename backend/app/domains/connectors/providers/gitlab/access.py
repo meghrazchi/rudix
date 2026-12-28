@@ -96,3 +96,17 @@ def readers(members: Iterable[Mapping[str, Any]], role: int) -> tuple[AccessPrin
         ):
             found.add(user_id)
     return tuple(AccessPrincipal.user(str(user_id)) for user_id in sorted(found))
+
+
+def own_account(user: Mapping[str, Any]) -> str | None:
+    """The id readers have, for an active person; tokens of projects and groups are bots."""
+    user_id = user.get("id")
+    if (
+        type(user_id) is not int
+        or user_id <= 0
+        or user.get("state") != "active"
+        or user.get("bot") is True
+        or user.get("locked") is True
+    ):
+        return None
+    return str(user_id)

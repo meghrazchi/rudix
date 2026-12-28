@@ -1,6 +1,8 @@
 from __future__ import annotations
 
+from collections.abc import Sequence
 from typing import Annotated, Any
+from urllib.parse import urlencode
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException, Request, status
@@ -20,6 +22,7 @@ from app.db.session import get_db_session
 from app.domains.admin.services.audit_service import sanitize_metadata
 from app.domains.connectors.schemas.connectors import ProviderRegistration
 from app.domains.connectors.schemas.sign_in import KEY_AUTH_TYPES, ProviderKeySignIn
+from app.domains.connectors.services.account_link_rules import is_link_state
 from app.domains.connectors.services.connector_service import (
     ConnectorPlatformDisabledError,
     ConnectorPlatformService,
@@ -53,6 +56,8 @@ router = APIRouter(prefix="/connectors", tags=["connectors"])
 public_router = APIRouter(prefix="/connectors", tags=["connectors"])
 
 _ADMIN_ROLES = (OrganizationRole.owner.value, OrganizationRole.admin.value)
+# The page of the frontend where a member manages linked accounts.
+_LINKED_ACCOUNTS_PATH = "/user/profile"
 _ALL_MEMBER_ROLES = tuple(role.value for role in OrganizationRole)
 _authorization_service = AuthorizationService()
 _setup_service = ConnectorSetupService()
@@ -232,6 +237,8 @@ class ConnectorDisconnectResponse(BaseModel):
     status: str
     disabled_sync_jobs: int
     remote_revoked_token_count: int
+    # The provider did not take the sign-in back: an admin should remove it there.
+    remote_revoke_failed: bool = False
 
 
 class ScopeWarningResponse(BaseModel):
@@ -286,6 +293,14 @@ def _is_prepared(reg: ProviderRegistration) -> bool:
     return reg.sign_in is not None or reg.capabilities.auth_type not in KEY_AUTH_TYPES
 
 
+def _app_scopes(reg: ProviderRegistration) -> list[str]:
+    """What the operator sets on the app: for the connection, and for members who link."""
+    if reg.oauth is None:
+        return []
+    linking = reg.account_link.scopes if reg.account_link is not None else ()
+    return list(dict.fromkeys([*(reg.oauth.default_scopes or reg.oauth.app_permissions), *linking]))
+
+
 def _provider_summary(reg: ProviderRegistration) -> ProviderSummaryResponse:
     caps = reg.capabilities
     return ProviderSummaryResponse(
@@ -316,7 +331,7 @@ def _provider_summary(reg: ProviderRegistration) -> ProviderSummaryResponse:
         connect_fields=list(reg.oauth.endpoint_params) if reg.oauth else [],
         is_prepared=_is_prepared(reg),
         app_console_url=reg.app_console_url,
-        app_scopes=list(reg.oauth.default_scopes) if reg.oauth else [],
+        app_scopes=_app_scopes(reg),
         sign_in=reg.sign_in,
     )
 
@@ -557,6 +572,25 @@ async def list_connections(
     )
 
 
+async def _visible_connection_ids(
+    principal: AuthenticatedPrincipal,
+    db_session: AsyncSession,
+    connections: Sequence[ConnectorConnection],
+) -> set[UUID]:
+    """The connections the policy engine lets the caller list; owners and admins see all."""
+    if not frozenset(_ADMIN_ROLES).isdisjoint(principal.roles or []):
+        return {connection.id for connection in connections}
+    contexts = await build_connector_resource_contexts(
+        db_session, connections=connections, organization_id=_org_id(principal)
+    )
+    return {
+        UUID(context.resource_id)
+        for context in await _authorization_service.filter_accessible_resources(
+            principal, Action.list, contexts, db_session
+        )
+    }
+
+
 @router.get("/available", response_model=ConnectorConnectionsListResponse)
 async def list_available_connections(
     principal: Annotated[
@@ -573,19 +607,8 @@ async def list_available_connections(
     connections = await _load_connections(db_session, organization_id=organization_id)
     active = [c for c in connections if c.status == "active"]
 
-    # Filter connections through the policy engine for non-admin principals.
-    user_roles = list(principal.roles or [])
-    if not frozenset(_ADMIN_ROLES).intersection(user_roles):
-        resource_contexts = await build_connector_resource_contexts(
-            db_session, connections=active, organization_id=organization_id
-        )
-        accessible_ids = {
-            ctx.resource_id
-            for ctx in await _authorization_service.filter_accessible_resources(
-                principal, Action.list, resource_contexts, db_session
-            )
-        }
-        active = [c for c in active if str(c.id) in accessible_ids]
+    visible = await _visible_connection_ids(principal, db_session, active)
+    active = [c for c in active if c.id in visible]
 
     counts = await _indexed_document_counts_by_connection(
         db_session,
@@ -746,6 +769,21 @@ async def begin_oauth_connect(
     )
 
 
+def _account_link_redirect(state: str, code: str | None) -> RedirectResponse:
+    """Hand a member's sign-in to their own session, which finishes it.
+
+    Nothing is looked up or used here: this route does not know who is asking. The values are
+    in the fragment, which browsers send to no server.
+    """
+    result = {"link_state": state, **({"link_code": code} if code else {})}
+    frontend_base = str(settings.frontend_base_url).rstrip("/")
+    return RedirectResponse(
+        url=f"{frontend_base}{_LINKED_ACCOUNTS_PATH}#{urlencode(result)}",
+        status_code=status.HTTP_302_FOUND,
+        headers={"Cache-Control": "no-store", "Referrer-Policy": "no-referrer"},
+    )
+
+
 @public_router.get("/oauth/callback")
 async def complete_oauth_callback_get(
     state: str,
@@ -754,6 +792,8 @@ async def complete_oauth_callback_get(
     code: str | None = None,
     error: str | None = None,
 ) -> RedirectResponse:
+    if is_link_state(state):
+        return _account_link_redirect(state, code)
     try:
         connection = await _service().complete_callback_public(
             db_session,

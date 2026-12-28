@@ -297,6 +297,8 @@ class Walker:
         """The download that follows needs the same text again."""
         if len(document.text) <= MAX_REMEMBERED_TEXT:
             self.memories.texts.put(self.credential, item.provider_item_id, document.text)
+        else:  # an older text must not be taken for this one
+            self.memories.texts.pop(self.credential, item.provider_item_id)
 
     async def _work_step(self, project: Project, run: Run, page: Changes) -> None:
         ids = await work_items.changed_ids(

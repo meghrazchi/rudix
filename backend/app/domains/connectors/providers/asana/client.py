@@ -7,7 +7,6 @@ a signed address, without the token.
 
 from __future__ import annotations
 
-import json
 import re
 from dataclasses import dataclass
 from types import TracebackType
@@ -16,6 +15,7 @@ from typing import Any
 import httpx
 
 from app.domains.connectors.providers.asana.config import is_gid
+from app.domains.connectors.sdk.json_text import read_json
 from app.domains.connectors.sdk.rate_limits import raise_for_rate_limit
 from app.domains.connectors.services.provider_adapter import (
     ConnectorAuthError,
@@ -133,7 +133,7 @@ class AsanaClient:
         )
         _raise_for_status(status, headers)
         try:
-            answer = json.loads(body)
+            answer = read_json(body)
         except ValueError:
             raise ConnectorProviderUnavailableError("Asana sent an unreadable answer") from None
         if not isinstance(answer, dict):

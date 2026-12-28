@@ -27,16 +27,17 @@ _notifications = NotificationRepository()
 _logger = get_logger("connectors.sync_engine")
 
 
-async def _recipients(
-    session: AsyncSession, *, organization_id: UUID, connection_id: UUID
+async def connection_admins(
+    session: AsyncSession, *, organization_id: UUID, source_id: str, unread_only: bool = True
 ) -> list[UUID]:
-    """Active owners and admins without an unread notice for this connection."""
+    """Active owners and admins without an (unread) notice about ``source_id``."""
     informed = select(Notification.user_id).where(
         Notification.organization_id == organization_id,
         Notification.event_type == NotificationEventType.connector_sync_issue.value,
-        Notification.source_id == str(connection_id),
-        Notification.is_read.is_(False),
+        Notification.source_id == source_id,
     )
+    if unread_only:
+        informed = informed.where(Notification.is_read.is_(False))
     rows = await session.execute(
         select(User.id)
         .join(OrganizationMember, OrganizationMember.user_id == User.id)
@@ -71,8 +72,8 @@ async def notify_sync_issue(
             )
             if name is None:
                 return 0
-            recipients = await _recipients(
-                session, organization_id=organization_id, connection_id=connection_id
+            recipients = await connection_admins(
+                session, organization_id=organization_id, source_id=str(connection_id)
             )
             for user_id in recipients:
                 await _notifications.create_notification(

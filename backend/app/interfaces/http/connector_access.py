@@ -7,7 +7,7 @@ from typing import Annotated
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException, Query, status
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.auth.dependencies import require_roles
@@ -59,6 +59,8 @@ class SourceAccessReportResponse(BaseModel):
     oldest_group_read_at: datetime | None
     members: list[MemberAccessResponse]
     members_total: int
+    offers_links: bool = Field(description="Members can link their own account of the source.")
+    people_linked: int = Field(description="Members who linked their own account of the source.")
 
 
 class SourceAccessPolicyRequest(BaseModel):
@@ -95,6 +97,8 @@ def _report_response(connection_id: UUID, report: AccessReport) -> SourceAccessR
             for member in report.members
         ],
         members_total=report.members_total,
+        people_linked=report.people_linked,
+        offers_links=report.offers_links,
     )
 
 

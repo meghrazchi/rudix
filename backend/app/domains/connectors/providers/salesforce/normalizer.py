@@ -4,7 +4,6 @@ from __future__ import annotations
 
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
-from html.parser import HTMLParser
 from typing import Any
 from uuid import UUID
 
@@ -21,6 +20,7 @@ from app.domains.connectors.providers.salesforce.plan import (
 )
 from app.domains.connectors.schemas.connectors import NormalizedExternalItem
 from app.domains.connectors.sdk.content_hash import hash_text
+from app.domains.connectors.sdk.html_text import SafeHTMLParser
 from app.domains.connectors.sdk.transcript import render_document
 from app.domains.connectors.services.provider_adapter import ConnectorProviderUnavailableError
 from app.models.enums import ExternalItemType, ExternalItemVisibility
@@ -31,7 +31,7 @@ _BLOCKS = frozenset(
 )
 
 
-class _Text(HTMLParser):
+class _Text(SafeHTMLParser):
     def __init__(self) -> None:
         super().__init__(convert_charrefs=True)
         self.parts: list[str] = []

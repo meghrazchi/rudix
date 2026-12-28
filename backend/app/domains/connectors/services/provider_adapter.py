@@ -5,6 +5,7 @@ from __future__ import annotations
 from abc import ABC, abstractmethod
 from collections.abc import Sequence
 from dataclasses import dataclass, field
+from datetime import datetime
 from typing import TYPE_CHECKING, Any, ClassVar
 
 from app.domains.connectors.schemas.access import GroupMembers, ItemAccess
@@ -160,6 +161,13 @@ class ConnectorProviderAdapter(ABC):
         """
         return {item.provider_item_id for item in items}
 
+    def key_expires_at(self, credential: dict) -> datetime | None:
+        """Optional: when a key or token an admin typed in ends, if the key itself says so.
+
+        The admins are told before. Called with a key the source just accepted.
+        """
+        return None
+
     async def fetch_attachments(
         self,
         *,
@@ -199,6 +207,28 @@ class ConnectorProviderAdapter(ABC):
         members: nobody keeps access through it.
         """
         return []
+
+    async def account_link_values(self, *, decrypted_credential: dict) -> dict[str, str]:
+        """Optional: values the sign-in of a member needs from the source itself.
+
+        They fill the ``{name}`` parts of ``ProviderAccountLink.endpoint_params``, such as the
+        tenant this connection reads, and ``read_own_account`` finds them in its credential.
+        Called with the credential of the connection.
+        """
+        return {}
+
+    async def read_own_account(self, *, decrypted_credential: dict, sign_in: dict) -> str | None:
+        """Optional: which account just signed in, for ``ProviderRegistration.account_link``.
+
+        ``decrypted_credential`` holds the settings of the connection and the token of the
+        member. For ``shares_grant`` it is also asked with the credential of the connection, to
+        know which account that is; ``sign_in`` is empty then. ``sign_in`` is what the token answer said:
+        ``account_id`` and the fields of ``token_metadata_fields``. Return the id that
+        ``ItemAccess.readers`` uses for this person, from one call to the provider. Return None
+        for an account that must not match: a bot or app, a blocked account, or an account of
+        another workspace, site, or tenant.
+        """
+        return None
 
     async def discover_sources(
         self,

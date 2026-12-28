@@ -146,6 +146,9 @@ async def test_the_default_rerank_is_lost_to_the_output_cap(run_smoke: RunSmoke)
     assert report["failed"] == ["not_found_rate_max"] and report["wrong_refusals"] == 3
 
 
+# 24 complete chat requests (about 1.5 s in all, evenly spread, 2300 statements): every
+# question counts in the rates, and a starved machine once needed over a minute for them.
+@pytest.mark.timeout(300)
 @pytest.mark.parametrize("capped", [False, True])
 async def test_the_skip_gives_the_same_result_without_the_calls(
     run_smoke: RunSmoke, capped: bool

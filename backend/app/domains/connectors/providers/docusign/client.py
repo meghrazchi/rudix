@@ -7,7 +7,6 @@ which must be one label under ``docusign.net``. Redirects and links from answers
 from __future__ import annotations
 
 import hashlib
-import json
 import math
 import re
 import time
@@ -18,6 +17,7 @@ from typing import Any
 import httpx
 
 from app.domains.connectors.providers.docusign.registration import AUTH_BASE
+from app.domains.connectors.sdk.json_text import read_json
 from app.domains.connectors.sdk.memory import ScopedMemory
 from app.domains.connectors.sdk.rate_limits import parse_retry_after
 from app.domains.connectors.services.provider_adapter import (
@@ -72,7 +72,7 @@ def _seconds_to_reset(headers: httpx.Headers) -> int:
 
 def _error_code(body: bytes) -> str:
     try:
-        data = json.loads(body)
+        data = read_json(body)
     except ValueError:
         return ""
     if not isinstance(data, dict):
@@ -119,7 +119,7 @@ class DocuSignClient:
         except _TooLargeError as exc:
             raise ConnectorProviderUnavailableError("DocuSign answer is too large") from exc
         try:
-            data = json.loads(body)
+            data = read_json(body)
         except ValueError as exc:
             raise ConnectorProviderUnavailableError("DocuSign answer is not JSON") from exc
         if not isinstance(data, dict):

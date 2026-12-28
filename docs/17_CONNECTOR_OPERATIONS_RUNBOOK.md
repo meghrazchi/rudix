@@ -145,8 +145,29 @@ No run stays silent: it goes on, shows what it waits for, or ends with a code.
   `CONNECTOR_SYNC_DELETE_GUARD_MIN_ITEMS` items and `CONNECTOR_SYNC_DELETE_GUARD_PERCENT` of the
   source, nothing is removed (`deletions_held` on the run). A second full pass starts after
   `CONNECTOR_SYNC_DELETE_CONFIRM_SECONDS` and removes only what is missing from both.
-- **A page that is gone from Notion is still in Rudix.** A run confirms at most
-  `CONNECTOR_SYNC_MISSING_CHECKS_PER_RUN` missing pages; the log event
+- **People lost access to documents they reach through a group.** The source stopped letting the
+  connection read that group (log event `connector.sync.group_members_expired`). After
+  `CONNECTOR_GROUP_MEMBERS_MAX_AGE_SECONDS` (7 days) without a successful read, a sync empties the
+  group in Rudix, also a sync that fails for another reason. Give the connected account the right to read the group again; the next sync
+  restores the members.
+- **A member does not find a document they can open in the source.** The source may not give their
+  verified address. They link their own account under Profile, Linked accounts. The permissions tab of
+  the connection says how many members did. A link works at once, for the readers the last sync stored.
+- **Linking fails.** The provider refuses the sign-in when a scope for linking is missing on the app
+  (`docs/connectors/`), or when the callback address is not the registered one. The address is
+  `redirect_uri` of the client in `CONNECTOR_OAUTH_CLIENTS`, otherwise it is made from
+  `API_BASE_URL`. The audit log has `connector.account.link_failed` with a reason and no account.
+- **"Another member already linked this account."** One account belongs to one member per connection.
+  The other member removes their link, or leaves the organization.
+- **"Connector key ends soon".** A key with an end does not renew itself. Create a new one at the
+  provider and choose Reconnect. The notice comes `CONNECTOR_KEY_EXPIRY_NOTICE_DAYS` (3) before, once
+  per person and key.
+- **Documents of a deleted connection.** They stay stored, but only owners and admins can open them.
+  Delete them on the documents page when they are not needed any more.
+- **`remote_revoke_failed` on a disconnect.** The connection is closed in Rudix and its tokens are
+  forgotten, but the provider did not answer. Remove Rudix from the connected apps there.
+- **A page that is gone from Notion is still in Rudix.** A run stops asking after
+  `CONNECTOR_SYNC_MISSING_CHECKS_PER_RUN` missing pages that still exist; the log event
   `connector.sync.missing_items_left` counts the others. Start a full sync again or raise the value.
 - `Check connection` on the connector page (`POST /api/v1/connectors/{id}/check`) signs in, lists
   one page, and reads one item without storing it. Use it first.

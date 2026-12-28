@@ -285,6 +285,9 @@ RLS_STRICT_TABLES_AUTOMATIONS: tuple[str, ...] = (
     "automation_result_reads",
 )
 
+# Migration 20261228_0009 created it (a member's own account at a connected source).
+RLS_STRICT_TABLES_ACCOUNT_LINKS: tuple[str, ...] = ("connector_account_links",)
+
 RLS_STRICT_TABLES: tuple[str, ...] = (
     RLS_STRICT_TABLES_0_4_0
     + RLS_STRICT_TABLES_0_6_0
@@ -299,6 +302,7 @@ RLS_STRICT_TABLES: tuple[str, ...] = (
     + RLS_STRICT_TABLES_CONNECTOR_ACCESS
     + RLS_STRICT_TABLES_DOCUMENT_RELATIONS
     + RLS_STRICT_TABLES_AUTOMATIONS
+    + RLS_STRICT_TABLES_ACCOUNT_LINKS
 )
 
 # Tables that carry a tenant column but no policy yet (0.6.0, R06-09). Existing rows are

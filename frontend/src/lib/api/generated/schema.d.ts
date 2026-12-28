@@ -1665,6 +1665,70 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/connectors/account-links": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Account Links
+         * @description The connected sources where the caller linked their own account, or can.
+         */
+        get: operations["list_account_links_api_v1_connectors_account_links_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/connectors/account-links/complete": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Complete Account Link
+         * @description Finish a sign-in that the same person started a few minutes ago.
+         */
+        post: operations["complete_account_link_api_v1_connectors_account_links_complete_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/connectors/{connection_id}/account-link": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Start Account Link
+         * @description The address of the provider where the caller signs in with their own account.
+         */
+        post: operations["start_account_link_api_v1_connectors__connection_id__account_link_post"];
+        /**
+         * Remove Account Link
+         * @description Forget the caller's account; what it opened is closed with the next request.
+         */
+        delete: operations["remove_account_link_api_v1_connectors__connection_id__account_link_delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/connectors/providers": {
         parameters: {
             query?: never;
@@ -10027,6 +10091,28 @@ export interface components {
                 [key: string]: unknown;
             } | null;
         };
+        /** AccountLinkCompleteRequest */
+        AccountLinkCompleteRequest: {
+            /** State */
+            state: string;
+            /** Code */
+            code?: string | null;
+        };
+        /** AccountLinkCompleteResponse */
+        AccountLinkCompleteResponse: {
+            /** Connection Id */
+            connection_id: string;
+        };
+        /** AccountLinkStartResponse */
+        AccountLinkStartResponse: {
+            /** Authorization Url */
+            authorization_url: string;
+            /**
+             * Expires At
+             * Format: date-time
+             */
+            expires_at: string;
+        };
         /**
          * AccountRequestAcceptedResponse
          * @description The same body for every email: known, unknown, inactive, or SSO-only.
@@ -15415,6 +15501,11 @@ export interface components {
             disabled_sync_jobs: number;
             /** Remote Revoked Token Count */
             remote_revoked_token_count: number;
+            /**
+             * Remote Revoke Failed
+             * @default false
+             */
+            remote_revoke_failed: boolean;
         };
         /** ConnectorDiscoveredSourceListResponse */
         ConnectorDiscoveredSourceListResponse: {
@@ -20828,6 +20919,36 @@ export interface components {
             /** Coverage Warning Languages */
             coverage_warning_languages?: string[];
         };
+        /** LinkableSourceListResponse */
+        LinkableSourceListResponse: {
+            /** Items */
+            items: components["schemas"]["LinkableSourceResponse"][];
+            /**
+             * Sees Everything
+             * @description Owners and admins read every synced document, with or without a link.
+             */
+            sees_everything: boolean;
+        };
+        /** LinkableSourceResponse */
+        LinkableSourceResponse: {
+            /** Connection Id */
+            connection_id: string;
+            /** Display Name */
+            display_name: string;
+            /** Provider Key */
+            provider_key: string;
+            /** Provider Name */
+            provider_name: string;
+            /** Linked At */
+            linked_at: string | null;
+            /**
+             * Matched By Email
+             * @description The source knows the caller by their address; there is nothing to link.
+             */
+            matched_by_email: boolean;
+            /** Can Link */
+            can_link: boolean;
+        };
         /** LlmMetrics */
         LlmMetrics: {
             /** Total Events */
@@ -23745,6 +23866,11 @@ export interface components {
             instruction: string;
             /** Policy */
             policy?: string | null;
+            /**
+             * Needs Secret
+             * @default true
+             */
+            needs_secret: boolean;
         };
         /** ProviderObservabilityRange */
         ProviderObservabilityRange: {
@@ -27349,6 +27475,16 @@ export interface components {
             members: components["schemas"]["MemberAccessResponse"][];
             /** Members Total */
             members_total: number;
+            /**
+             * Offers Links
+             * @description Members can link their own account of the source.
+             */
+            offers_links: boolean;
+            /**
+             * People Linked
+             * @description Members who linked their own account of the source.
+             */
+            people_linked: number;
         };
         /**
          * SourceFreshnessRecord
@@ -34081,6 +34217,119 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["ConnectorDiscoveredSourceListResponse"];
                 };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_account_links_api_v1_connectors_account_links_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LinkableSourceListResponse"];
+                };
+            };
+        };
+    };
+    complete_account_link_api_v1_connectors_account_links_complete_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AccountLinkCompleteRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AccountLinkCompleteResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    start_account_link_api_v1_connectors__connection_id__account_link_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                connection_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AccountLinkStartResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    remove_account_link_api_v1_connectors__connection_id__account_link_delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                connection_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Validation Error */
             422: {

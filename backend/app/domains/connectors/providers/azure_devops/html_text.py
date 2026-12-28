@@ -3,7 +3,8 @@
 from __future__ import annotations
 
 import re
-from html.parser import HTMLParser
+
+from app.domains.connectors.sdk.html_text import SafeHTMLParser
 
 _BLOCKS = frozenset(
     "address blockquote br dd div dl dt h1 h2 h3 h4 h5 h6 hr li ol p pre table tr ul".split()
@@ -12,7 +13,7 @@ _CELLS = frozenset({"td", "th"})
 _SKIPPED = frozenset({"script", "style"})
 
 
-class _Extractor(HTMLParser):
+class _Extractor(SafeHTMLParser):
     def __init__(self) -> None:
         super().__init__(convert_charrefs=True)
         self.parts: list[str] = []

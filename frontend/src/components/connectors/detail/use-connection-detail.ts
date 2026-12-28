@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
+import { useTranslations } from "next-intl";
 
 import { isActiveRun } from "@/components/connectors/detail/connection-format";
 import {
@@ -113,6 +114,7 @@ export function useConnectionActions(
   jobId: string | undefined,
 ) {
   const router = useRouter();
+  const t = useTranslations("connectors.detail.confirm");
   const queryClient = useQueryClient();
   const [error, setError] = useState<string | null>(null);
 
@@ -148,9 +150,11 @@ export function useConnectionActions(
   });
   const disconnect = useMutation({
     mutationFn: () => disconnectConnector(connectionId),
-    onSuccess: () => {
-      reload(queryKeys.connectorConnections);
-      router.push(CONNECTIONS_HREF);
+    onSuccess: (result) => {
+      reload(queryKeys.connectorConnections, connectionKey);
+      // Stay here, so that the admin reads what is left to do.
+      if (result.remote_revoke_failed) setError(t("revokeFailed"));
+      else router.push(CONNECTIONS_HREF);
     },
     onError,
   });

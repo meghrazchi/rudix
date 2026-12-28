@@ -83,7 +83,12 @@ beforeEach(() => {
   refresh.mockReset();
   logout.mockReset().mockResolvedValue(undefined);
   api.current = createFakeApi();
-  api.current.reply({ "/me": me(), "/prefs": {}, "POST /prefs": {} });
+  api.current.reply({
+    "/me": me(),
+    "/prefs": {},
+    "POST /prefs": {},
+    "/connectors/account-links": { items: [], sees_everything: false },
+  });
   configure(URLS);
 });
 afterEach(() => {
@@ -148,7 +153,9 @@ describe("identity", () => {
     fireEvent.drop(screen.getByTestId("photo-field"), {
       dataTransfer: { files: [image()] },
     });
-    expect(api.current.calls).toHaveLength(0);
+    expect(
+      api.current.calls.filter(({ path }) => !path.startsWith("/connectors")),
+    ).toHaveLength(0);
   });
 
   it("copes without a session", async () => {
@@ -486,6 +493,13 @@ describe("account", () => {
     press("Delete account");
     expect(
       screen.getByLabelText("Type “Delete account” to confirm"),
+    ).toBeVisible();
+  });
+
+  it("has a place for linked accounts", async () => {
+    render();
+    expect(
+      await screen.findByRole("heading", { name: "Linked accounts" }),
     ).toBeVisible();
   });
 });

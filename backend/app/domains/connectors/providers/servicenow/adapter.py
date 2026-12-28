@@ -289,6 +289,11 @@ class ServiceNowConnectorAdapter(ConnectorProviderAdapter):
             text = normalizer.record_text(table, row)
         return text.encode("utf-8"), f"{table}-{sys_id}.txt", "text/plain"
 
+    async def read_own_account(self, *, decrypted_credential: dict, sign_in: dict) -> str | None:
+        settings = parse_settings(decrypted_credential)
+        async with ServiceNowClient(settings, self._transport) as client:
+            return await client.own_user_id()
+
     async def fetch_group_members(
         self, *, group_ids: Sequence[str], decrypted_credential: dict
     ) -> list[GroupMembers]:
