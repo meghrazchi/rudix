@@ -68,6 +68,7 @@ export function MembersSection({ ctl }: { ctl: TeamController }) {
 
   function rowActions(member: TeamMember): MenuAction[] {
     const isOwnerRow = member.role === "owner";
+    const isDisabled = member.status === "disabled";
     const canResetMfa = ctl.isOwner && member.user_id !== ctl.userId;
     return [
       ...(isOwnerRow
@@ -93,7 +94,17 @@ export function MembersSection({ ctl }: { ctl: TeamController }) {
             },
           ]
         : []),
-      ...(isOwnerRow
+      ...(isDisabled
+        ? [
+            {
+              label: t("actions.reactivate"),
+              disabled: isMutating,
+              onSelect: () =>
+                ctl.setConfirmAction({ kind: "reactivate", member }),
+            },
+          ]
+        : []),
+      ...(isOwnerRow || isDisabled
         ? []
         : [
             {
@@ -103,6 +114,10 @@ export function MembersSection({ ctl }: { ctl: TeamController }) {
               onSelect: () =>
                 ctl.setConfirmAction({ kind: "deactivate", member }),
             },
+          ]),
+      ...(isOwnerRow
+        ? []
+        : [
             {
               label: t("actions.remove"),
               danger: true,
@@ -150,7 +165,7 @@ export function MembersSection({ ctl }: { ctl: TeamController }) {
           label: t("columns.status"),
           value: ctl.statusFilter || null,
           onChange: ctl.changeStatusFilter,
-          options: ["active", "invited"].map((status) => ({
+          options: ["active", "invited", "disabled"].map((status) => ({
             value: status,
             label: t(`statuses.${status}`),
           })),

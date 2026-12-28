@@ -28,6 +28,7 @@ const PREFERENCE_GROUPS: ReadonlyArray<{
     labelKey: "teamSecurity",
     keys: [
       "invite_received",
+      "invitation_accepted",
       "security_alert",
       "quota_warning",
       "billing_warning",
@@ -35,7 +36,22 @@ const PREFERENCE_GROUPS: ReadonlyArray<{
   },
   {
     labelKey: "account",
-    keys: ["onboarding_reminder", "email_verification", "password_reset"],
+    keys: [
+      "account_welcome",
+      "onboarding_reminder",
+      "email_verification",
+      "password_reset",
+      "password_changed",
+      "mfa_changed",
+      "account_locked",
+      "api_key_created",
+      "email_changed",
+      "role_changed",
+      "account_deactivated",
+      "account_reactivated",
+      "member_removed",
+      "account_deleted",
+    ],
   },
 ];
 

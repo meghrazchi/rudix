@@ -26,6 +26,7 @@ from app.domains.scim.schemas.scim import (
     SCIM2UserRequest,
     SCIM2UserResponse,
 )
+from app.domains.scim.services import scim_notices
 from app.domains.scim.services.scim_filters import ScimFilterError, parse_filter
 from app.domains.scim.services.scim_patch import (
     ScimPatchError,
@@ -243,7 +244,7 @@ async def replace_user(
 ) -> JSONResponse:
     config = await authenticate_scim(authorization, db_session, method="PUT")
     user = await _load_user(db_session, config, scim_id, "replace")
-    was_active = user.is_active
+    was_active, old_email = user.is_active, user.email
     try:
         user = await _scim_service.update_user(
             db_session,
@@ -269,7 +270,11 @@ async def replace_user(
             "severity": "info",
         },
     )
+    notices = await scim_notices.queue_update(
+        db_session, config, user, was_active=was_active, old_email=old_email
+    )
     await db_session.commit()
+    await scim_notices.send(db_session, notices)
     record_scim_request("replace", "success")
     return _user_json(user, request)
 
@@ -290,7 +295,7 @@ async def patch_user(
     except ScimPatchError as exc:
         raise _translate("patch", exc) from exc
 
-    was_active = user.is_active
+    was_active, old_email = user.is_active, user.email
     is_active = changes.active if changes.is_set("active") else user.is_active
     name_changed, display_name = compose_display_name(user.display_name, changes)
     try:
@@ -323,7 +328,11 @@ async def patch_user(
             "severity": "info",
         },
     )
+    notices = await scim_notices.queue_update(
+        db_session, config, user, was_active=was_active, old_email=old_email
+    )
     await db_session.commit()
+    await scim_notices.send(db_session, notices)
     record_scim_request("patch", "success")
     return _user_json(user, request)
 
@@ -350,7 +359,9 @@ async def delete_user(
             "severity": "warning",
         },
     )
+    await scim_notices.queue_removed(db_session, config, user)
     await db_session.commit()
+    await scim_notices.send(db_session, None)
     record_scim_request("delete", "success")
     return Response(status_code=status.HTTP_204_NO_CONTENT)
 

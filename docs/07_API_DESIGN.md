@@ -163,7 +163,7 @@ No self-serve signup: there is no `POST /auth/register`, and `/signup` keeps red
   `missing_character_classes`, `matches_email`, `breached`. On success it sets the password,
   clears the lockout counters, revokes every refresh session of the user (old access tokens
   answer `401` too), revokes the user's other reset tokens, writes the audit event
-  `auth.password.reset.completed`, and queues the "password changed" security email.
+  `auth.password.reset.completed`, and queues the "password changed" email.
 - `verify-email` sets `users.email_verified_at` and writes `auth.email.verified`.
 - Login: with `AUTH_EMAIL_VERIFICATION_REQUIRED=true`, a correct password for a manual user
   created at or after `AUTH_EMAIL_VERIFICATION_ENFORCED_FROM` without a verified address answers
@@ -205,6 +205,7 @@ MFA past its grace period and the user has no factor: the token only opens enrol
 | `POST /auth/mfa/recovery-codes/regenerate` | session, step-up | | `{recovery_codes}` |
 | `DELETE /auth/mfa/totp` | session, step-up | | `{disabled}`; 409 `mfa_required_by_policy` while any of the user's organisations requires MFA |
 | `POST /team/members/{member_id}/mfa/reset` | owner, step-up | `{reason}` | `{member_id, user_id, factors_removed, sessions_revoked}`; 404 outside the organisation, 409 for yourself |
+| `POST /team/members/{member_id}/reactivate` | `team_manage`, step-up | | the member (`status`, `is_active`); 404 outside the organisation, 403 `foreign_identity`, 403 `plan_limit_exceeded` |
 | `GET /security/login-policy`, `PATCH` (step-up) | owner/admin | `mfa_required`, `mfa_grace_period_days` (0 to 90) | additive `mfa_grace_period_days`, `mfa_required_since`; turning it on needs your own factor (409 `enrol_before_requiring`) |
 | `GET /security/sessions`, `DELETE /security/sessions/{id}`, `POST /security/sessions/revoke-all` | session | | the caller's real sessions; revoke-all keeps the current one and returns `revoked_count` |
 
@@ -243,7 +244,8 @@ error text); the attempt does not count towards the lockout and the challenge st
 lives `AUTH_STEP_UP_TTL_SECONDS`, and is bound to the user and the session. Guarded routes: API
 key create and rotate, service-account token create and rotate, `PATCH /team/members/{id}/role`,
 custom role create/update/delete, role-matrix writes, SSO configuration writes and removal,
-`PATCH /security/login-policy`, MFA disable and recovery-code regeneration, owner MFA reset. With
+`PATCH /security/login-policy`, MFA disable and recovery-code regeneration, owner MFA reset,
+reactivating a member. With
 `AUTH_STEP_UP_MODE=mfa_enrolled` (default) only users with a factor step up; `required` refuses
 users without one (`step_up_requires_mfa`); `off` disables it. Audit rows of guarded actions carry
 `step_up: true`.
@@ -295,6 +297,12 @@ recovery-code regeneration and `DELETE /me` (`SSO_RESTRICT_FOREIGN_IDENTITY_SESS
 `POST /team/members/{member_id}/set-password` answers `403` with
 `{"code": "foreign_identity"}` when the member's account belongs to another organisation
 (1.0.0, B2-13; `TEAM_RESTRICT_FOREIGN_IDENTITY_PASSWORD_SET`).
+`POST /team/members/{member_id}/reactivate` follows the same rule, without a setting to turn it
+off. It activates an account that `POST /team/members/{member_id}/deactivate` or SCIM switched
+off, writes the audit event `team.member.reactivated`, and emails the member; for an active
+member it changes nothing and answers `200`. The seat of a deactivated member was never free, so
+it is refused only when the organisation is over its seat limit. Paused automations stay paused.
+Members of a switched-off account have `status` `disabled` in the member list and its filter.
 
 `GET /admin/sso` and `PUT /admin/sso` add `certificate_status` (`missing`, `configured`,
 `invalid`), `certificate_count`, and `signature_required`. `PUT` refuses an unreadable
@@ -2522,7 +2530,10 @@ Owner/admin only unless noted; all organisation-scoped. Secret values are never 
 - `GET /admin/email/templates` lists the templates admins may preview or test-send
   (allowlisted; the `base.html` layout is excluded). `POST /admin/email/preview` and
   `POST /admin/email/test-send` refuse any other name with `422` `unknown_template`; a
-  render failure answers `422` `template_render_failed` without internal detail.
+  render failure answers `422` `template_render_failed` without internal detail. Both fill the
+  template with sample data (`context` replaces single values) and take `language` (`en`, `de`,
+  `es`, `fr`, `ar`, `fa`; default `en`; account emails only). The preview also returns
+  `subject` and `text`. A test of an account email is logged under the event of its template.
 - `POST /admin/email/test-send` is rate limited per user (the `admin` scope,
   `RATE_LIMIT_ADMIN_REQUESTS` per `RATE_LIMIT_WINDOW_SECONDS`, `429` with `Retry-After`).
   In production it sends only to the caller's own address (`403`
@@ -2535,7 +2546,8 @@ Owner/admin only unless noted; all organisation-scoped. Secret values are never 
   timestamps), `limit` (larger values are clamped to 200) and `offset`.
 - `GET /admin/email/preferences/me` and `PUT /admin/email/preferences/me` stay open to
   every role. Each item now carries `mandatory`; mandatory types (invitations, security
-  alerts) always read as enabled and cannot be turned off.
+  alerts, and every account email except `invitation_accepted` and `account_welcome`) always
+  read as enabled and cannot be turned off. All emails: `backend/README.md`, "Emails".
 
 ## Search/debug endpoints
 

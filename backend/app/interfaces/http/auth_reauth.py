@@ -24,6 +24,7 @@ from app.db.session import get_db_session
 from app.domains.auth.schemas.one_time_tokens import OneTimeTokenPurpose
 from app.domains.auth.schemas.reauth import ReauthErrorResponse, ReauthRequest, ReauthResponse
 from app.domains.auth.services import lockout, one_time_tokens
+from app.domains.email.account.queue import queue_account_locked
 from app.interfaces.http.auth_common import (
     _enforce_auth_rate_limit,
     _password_hasher,
@@ -110,7 +111,8 @@ async def reauthenticate(
     if not verify_password(
         payload.password.get_secret_value(), user.hashed_password, _password_hasher
     ):
-        lockout.register_failed_attempt(user)
+        if lockout.register_failed_attempt(user):
+            await queue_account_locked(db_session, user)
         await _audit(db_session, principal, request, succeeded=False, reason="invalid_password")
         await db_session.commit()
         _refuse(status.HTTP_401_UNAUTHORIZED, "invalid_password", "The password is not correct.")

@@ -19,15 +19,6 @@ pytest_plugins = ["tests.cov_http3_support"]
 BASE = "/api/v1/team/members"
 
 
-@pytest.fixture(autouse=True)
-def _no_email(monkeypatch: pytest.MonkeyPatch) -> list[dict[str, object]]:
-    import app.workers.email_tasks as email_tasks
-
-    sent: list[dict[str, object]] = []
-    monkeypatch.setattr(email_tasks, "dispatch_email", lambda **kw: sent.append(kw))
-    return sent
-
-
 @pytest.mark.asyncio
 async def test_list_filters_by_member_status(
     cov_client: AsyncClient, db_session: AsyncSession

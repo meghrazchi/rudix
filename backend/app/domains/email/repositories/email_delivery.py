@@ -3,7 +3,8 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
+from typing import Literal
 from uuid import UUID, uuid4
 
 from sqlalchemy import ColumnElement, func, select, update
@@ -11,6 +12,10 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models.email import EmailDeliveryLog
 from app.models.enums import EmailDeliveryStatus, EmailEventType
+
+# An attempt that has not reported back for this long was cut off (a killed worker).
+ATTEMPT_TIMEOUT = timedelta(seconds=90)
+Claim = Literal["claimed", "sent", "in_progress"]
 
 
 @dataclass(frozen=True)
@@ -25,19 +30,65 @@ class EmailDeliveryLogFilters:
 
 
 class EmailDeliveryRepository:
+    async def claim(
+        self,
+        session: AsyncSession,
+        *,
+        message_id: UUID,
+        organization_id: UUID,
+        user_id: UUID | None,
+        event_type: EmailEventType,
+        recipient_email: str,
+        subject: str,
+        provider: str,
+        now: datetime | None = None,
+    ) -> Claim:
+        """Take one attempt at a message; the log row has the id of the message.
+
+        ``sent``: an earlier attempt delivered it. ``in_progress``: another worker is at it.
+        The caller commits a claim before it sends, so a repeated task sees it.
+        """
+        moment = now or datetime.now(UTC)
+        log = await session.get(EmailDeliveryLog, message_id, with_for_update=True)
+        if log is None:
+            await self.create_log(
+                session,
+                organization_id=organization_id,
+                user_id=user_id,
+                event_type=event_type,
+                recipient_email=recipient_email,
+                subject=subject,
+                provider=provider,
+                log_id=message_id,
+            )
+            return "claimed"
+        if log.status == EmailDeliveryStatus.sent.value:
+            return "sent"
+        if log.status == EmailDeliveryStatus.queued.value:
+            started = log.updated_at
+            started = started if started.tzinfo is not None else started.replace(tzinfo=UTC)
+            if moment - started < ATTEMPT_TIMEOUT:
+                return "in_progress"
+        log.status = EmailDeliveryStatus.queued.value
+        log.attempt_count = (log.attempt_count or 0) + 1
+        log.updated_at = moment
+        await session.flush()
+        return "claimed"
+
     async def create_log(
         self,
         session: AsyncSession,
         *,
         organization_id: UUID,
-        user_id: UUID,
+        user_id: UUID | None,
         event_type: EmailEventType,
         recipient_email: str,
         subject: str,
         provider: str,
+        log_id: UUID | None = None,
     ) -> UUID:
         log = EmailDeliveryLog(
-            id=uuid4(),
+            id=log_id or uuid4(),
             organization_id=organization_id,
             user_id=user_id,
             event_type=event_type.value,

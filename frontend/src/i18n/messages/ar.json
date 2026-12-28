@@ -41,7 +41,19 @@
       "onboarding_reminder": "تذكيرات البدء",
       "email_verification": "التحقق من البريد",
       "password_reset": "إعادة تعيين كلمة المرور",
-      "automation_result": "نتائج جديدة للأتمتة"
+      "automation_result": "نتائج جديدة للأتمتة",
+      "invitation_accepted": "قبول الدعوة",
+      "account_welcome": "رسالة ترحيب",
+      "password_changed": "تغيير كلمة المرور",
+      "role_changed": "تغيير الدور",
+      "account_deactivated": "إلغاء تنشيط الحساب",
+      "account_reactivated": "إعادة تنشيط الحساب",
+      "member_removed": "الإزالة من المؤسسة",
+      "account_deleted": "حذف الحساب",
+      "account_locked": "قفل الحساب بعد محاولات فاشلة",
+      "mfa_changed": "تغيير التحقق بخطوتين",
+      "email_changed": "تغيير البريد الإلكتروني",
+      "api_key_created": "مفتاح API جديد"
     },
     "mandatoryBadge": "مُفعّل دائمًا",
     "mandatoryHint": "تُرسل الدعوات وتنبيهات الأمان دائمًا حتى لا تفوتك تغييرات الوصول أو الحساب.",
@@ -6316,6 +6328,7 @@
     },
     "actions": {
       "deactivate": "إلغاء التنشيط",
+      "reactivate": "إعادة التنشيط",
       "remove": "إزالة",
       "resend": "إعادة الإرسال",
       "revoke": "إلغاء الدعوة",
@@ -6343,6 +6356,10 @@
       "title": "هل تريد إلغاء تنشيط {name}؟",
       "description": "سيؤدي ذلك إلى إلغاء تنشيط حساب العضو وإلغاء جميع جلساته النشطة."
     },
+    "confirmReactivate": {
+      "title": "هل تريد إعادة تنشيط {name}؟",
+      "description": "سيتمكن العضو من تسجيل الدخول مجددًا بكلمة المرور نفسها. تبقى الأتمتة المتوقفة مؤقتًا متوقفة."
+    },
     "confirmRevoke": {
       "title": "هل تريد إلغاء دعوة {email}؟",
       "description": "لن يعود رابط الدعوة صالحاً."
@@ -6359,6 +6376,7 @@
       "roleUpdated": "تم تحديث الدور.",
       "memberRemoved": "تمت إزالة العضو.",
       "memberDeactivated": "تم إلغاء تنشيط العضو.",
+      "memberReactivated": "تمت إعادة تنشيط العضو.",
       "inviteResent": "تمت إعادة إرسال الدعوة.",
       "inviteRevoked": "تم إلغاء الدعوة.",
       "passwordUpdated": "تم تحديث كلمة المرور."
@@ -9327,7 +9345,8 @@
     "preview": {
       "template": "القالب",
       "none": "لا توجد قوالب متاحة.",
-      "frameTitle": "معاينة {name}"
+      "frameTitle": "معاينة {name}",
+      "language": "اللغة"
     },
     "tabs": {
       "sent": "الرسائل المرسلة",
@@ -9337,7 +9356,14 @@
     "templateNames": {
       "base": "إطار كل الرسائل",
       "password_changed": "تغيّرت كلمة المرور",
-      "contact_submission": "رسالة من نموذج الاتصال"
+      "contact_submission": "رسالة من نموذج الاتصال",
+      "password_set_by_admin": "كلمة مرور جديدة عيّنها مسؤول",
+      "mfa_enabled": "تشغيل التحقق بخطوتين",
+      "mfa_disabled": "إيقاف التحقق بخطوتين",
+      "recovery_codes_regenerated": "رموز استرداد جديدة",
+      "mfa_reset": "إعادة ضبط التحقق بخطوتين",
+      "email_changed_old": "تغيير البريد الإلكتروني (إلى العنوان القديم)",
+      "service_token_created": "رمز جديد لحساب خدمة"
     }
   },
   "adminModelKeys": {

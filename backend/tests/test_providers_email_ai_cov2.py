@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import os
+import smtplib
 from types import SimpleNamespace
 from typing import Any, ClassVar
 
@@ -281,8 +282,6 @@ class _SMTP:
 
 @pytest.mark.anyio
 async def test_smtp_provider(monkeypatch: pytest.MonkeyPatch) -> None:
-    import smtplib
-
     monkeypatch.setattr(smtplib, "SMTP", _SMTP)
     monkeypatch.setattr(smtplib, "SMTP_SSL", _SMTP)
     _SMTP.instances.clear()
@@ -347,3 +346,65 @@ def test_email_factory_branches(monkeypatch: pytest.MonkeyPatch, tmp_path: Any) 
         email_factory.build_email_provider()
     monkeypatch.setattr(settings, "postmark_server_token", SecretStr("t"))
     assert isinstance(email_factory.build_email_provider(), PostmarkEmailProvider)
+
+
+@pytest.mark.anyio
+async def test_providers_tell_a_refusal_from_a_failure(
+    monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
+) -> None:
+    provider = ResendEmailProvider("key")
+    for status_code, retryable in ((422, False), (429, True), (503, True)):
+        answer = httpx.Response(status_code, text="no mailbox to@example.com")
+        fake = _patch_httpx(monkeypatch, "resend", answer)
+        result = await provider.send(_msg(idempotency_key="m-1"))
+        assert result.retryable is retryable
+        assert result.error_detail == f"HTTP {status_code}: no mailbox [recipient]"
+        assert fake.posts[0]["headers"]["Idempotency-Key"] == "m-1"
+    assert "to@example.com" not in caplog.text
+
+
+@pytest.mark.parametrize(
+    ("error", "retryable"),
+    [
+        (smtplib.SMTPRecipientsRefused({"to@example.com": (550, b"unknown")}), False),
+        (smtplib.SMTPRecipientsRefused({"to@example.com": (450, b"busy")}), True),
+        (smtplib.SMTPAuthenticationError(535, b"wrong password"), True),
+        (smtplib.SMTPDataError(554, b"refused"), False),
+        (smtplib.SMTPDataError(451, b"later"), True),
+        (TimeoutError("slow"), True),
+    ],
+)
+@pytest.mark.anyio
+async def test_smtp_retries_only_what_can_change(
+    monkeypatch: pytest.MonkeyPatch, error: Exception, retryable: bool
+) -> None:
+    class Refusing(_SMTP):
+        def sendmail(self, frm: str, to: list[str], body: str) -> None:
+            assert "Message-ID: <m-1@rudix>" in body
+            raise error
+
+    monkeypatch.setattr(smtplib, "SMTP", Refusing)
+    result = await SMTPEmailProvider("h", 25, None, None, False, 5.0).send(
+        _msg(idempotency_key="m-1")
+    )
+    assert result.success is False and result.retryable is retryable
+    assert "to@example.com" not in str(result.error_detail)
+
+
+def test_headers_stay_on_one_line() -> None:
+    message = _msg(subject="Hi\r\nBcc: x@evil.test", from_name="A\nB", reply_to="r@example.com\n")
+    assert (message.subject, message.from_name) == ("Hi Bcc: x@evil.test", "A B")
+    assert message.reply_to == "r@example.com"
+
+
+def test_email_metric_counts_by_type_and_status(monkeypatch: pytest.MonkeyPatch) -> None:
+    from app.core.metrics_email import EMAIL_MESSAGES_TOTAL, record_email_message
+
+    counter = EMAIL_MESSAGES_TOTAL.labels(event_type="role_changed", status="sent")
+    before = counter._value.get()
+    monkeypatch.setattr(settings, "metrics_enabled", False)
+    record_email_message("role_changed", "sent")
+    assert counter._value.get() == before
+    monkeypatch.setattr(settings, "metrics_enabled", True)
+    record_email_message("role_changed", "sent")
+    assert counter._value.get() == before + 1

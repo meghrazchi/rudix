@@ -19,6 +19,7 @@ import {
   buildNewPasswordSchema,
   type NewPasswordValues,
 } from "@/components/account/password-schema";
+import { useHashToken } from "@/components/account/use-hash-token";
 import { Link } from "@/i18n/navigation";
 import {
   classifyAccountError,
@@ -64,17 +65,38 @@ function stateForError(error: unknown): PageState {
   return { status: "error", error: classifyAccountError(error) };
 }
 
+function TerminalNotice({ kind }: { kind: keyof typeof TERMINAL_STATES }) {
+  const t = useTranslations("authAccount.invite");
+  const [title, body, signIn] = TERMINAL_STATES[kind];
+  return (
+    <AccountShell label={t("label")} footer={!signIn}>
+      <AccountHeading title={t(title)} description={t(body)} />
+      {signIn ? (
+        <Link href="/login" className={primaryLinkClassName}>
+          {t("signIn")}
+        </Link>
+      ) : null}
+    </AccountShell>
+  );
+}
+
 function AcceptInviteContent() {
+  const hash = useHashToken();
+  // Links of invitations sent before the token moved to the fragment.
+  const earlierToken = useSearchParams().get("token");
+  const token = hash.status === "found" ? hash.token : earlierToken;
+  if (token) return <AcceptInviteForm token={token} />;
+  if (hash.status === "reading") return <AcceptInviteFallback />;
+  return <TerminalNotice kind="invalid" />;
+}
+
+function AcceptInviteForm({ token }: { token: string }) {
   const t = useTranslations("authAccount.invite");
   const common = useTranslations("authAccount.common");
   const violationText = useTranslations("authAccount.violations");
-  const searchParams = useSearchParams();
   const router = useRouter();
-  const token = searchParams.get("token");
 
-  const [pageState, setPageState] = useState<PageState>(
-    token ? { status: "form" } : { status: "invalid" },
-  );
+  const [pageState, setPageState] = useState<PageState>({ status: "form" });
   const [violations, setViolations] = useState<PasswordViolationCode[]>([]);
   const [showPassword, setShowPassword] = useState(false);
   const [loggingIn, setLoggingIn] = useState(false);
@@ -92,10 +114,6 @@ function AcceptInviteContent() {
   });
 
   async function handleSubmit(values: NewPasswordValues) {
-    if (!token) {
-      setPageState({ status: "invalid" });
-      return;
-    }
     setViolations([]);
     let data;
     try {
@@ -171,17 +189,8 @@ function AcceptInviteContent() {
   }
 
   if (pageState.status in TERMINAL_STATES) {
-    const [title, body, signIn] =
-      TERMINAL_STATES[pageState.status as keyof typeof TERMINAL_STATES];
     return (
-      <AccountShell label={t("label")} footer={!signIn}>
-        <AccountHeading title={t(title)} description={t(body)} />
-        {signIn ? (
-          <Link href="/login" className={primaryLinkClassName}>
-            {t("signIn")}
-          </Link>
-        ) : null}
-      </AccountShell>
+      <TerminalNotice kind={pageState.status as keyof typeof TERMINAL_STATES} />
     );
   }
 

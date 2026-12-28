@@ -19,6 +19,7 @@ import {
   resendInvitation,
   revokeInvitation,
   deactivateTeamMember,
+  reactivateTeamMember,
 } from "@/lib/api/team-invitations";
 import {
   PAGE_SIZE,
@@ -48,6 +49,7 @@ export function useTeamController() {
   const [statusFilter, setStatusFilter] = useUrlState<string>("status", "", [
     "active",
     "invited",
+    "disabled",
   ]);
   const [page, setPage] = useUrlPage();
   const [showInviteDialog, setShowInviteDialog] = useState(false);
@@ -172,6 +174,23 @@ export function useTeamController() {
     },
   });
 
+  const reactivateMutation = useMutation({
+    mutationFn: (memberId: string) =>
+      runWithStepUp(() => reactivateTeamMember(memberId)),
+    onSuccess: async () => {
+      setToast({ tone: "success", message: t("toasts.memberReactivated") });
+      setConfirmAction(null);
+      await queryClient.invalidateQueries({
+        queryKey: queryKeys.adminTeam.all,
+      });
+    },
+    onError: (err) => {
+      setConfirmAction(null);
+      if (isStepUpCancelledError(err)) return;
+      setToast({ tone: "error", message: getApiErrorMessage(err) });
+    },
+  });
+
   const resendMutation = useMutation({
     mutationFn: (invitationId: string) => resendInvitation(invitationId),
     onSuccess: async () => {
@@ -230,13 +249,16 @@ export function useTeamController() {
       removeMutation.mutate(confirmAction.member.member_id);
     else if (confirmAction.kind === "deactivate")
       deactivateMutation.mutate(confirmAction.member.member_id);
+    else if (confirmAction.kind === "reactivate")
+      reactivateMutation.mutate(confirmAction.member.member_id);
     else revokeMutation.mutate(confirmAction.invitation.invitation_id);
   }
 
   const isMutating =
     updateRoleMutation.isPending ||
     removeMutation.isPending ||
-    deactivateMutation.isPending;
+    deactivateMutation.isPending ||
+    reactivateMutation.isPending;
 
   const members = membersQuery.data?.items ?? [];
   const membersTotal = membersQuery.data?.total ?? 0;
@@ -281,6 +303,7 @@ export function useTeamController() {
     updateRoleMutation,
     removeMutation,
     deactivateMutation,
+    reactivateMutation,
     resendMutation,
     revokeMutation,
     handleConfirm,

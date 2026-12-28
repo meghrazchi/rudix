@@ -19,9 +19,9 @@ vi.mock("@/lib/api/team-invitations", () => ({
   acceptInvitation: state.accept,
 }));
 
-describe("AcceptInviteView token loss", () => {
+describe("AcceptInviteView token", () => {
   it("treats a token that disappeared before submit as invalid", async () => {
-    render(<AcceptInviteView />);
+    const view = render(<AcceptInviteView key="a" />);
     await userEvent.type(
       await screen.findByPlaceholderText("Min 8 characters"),
       "password123",
@@ -31,16 +31,31 @@ describe("AcceptInviteView token loss", () => {
       "password123",
     );
 
-    // The URL loses the token; toggling visibility re-renders the form.
+    // The URL loses the token.
     state.token = null;
-    await userEvent.click(
-      screen.getByRole("button", { name: "Show password" }),
+    view.rerender(<AcceptInviteView key="b" />);
+
+    expect(await screen.findByText("Invalid invitation")).toBeInTheDocument();
+    expect(state.accept).not.toHaveBeenCalled();
+  });
+
+  it("takes the token from the fragment and removes it from the address", async () => {
+    state.token = null;
+    state.accept.mockRejectedValue(new Error("offline"));
+    window.history.replaceState(null, "", "/en/accept-invite#token=hash-token");
+    render(<AcceptInviteView />);
+    await userEvent.type(
+      await screen.findByPlaceholderText("Min 8 characters"),
+      "password123",
+    );
+    expect(window.location.hash).toBe("");
+    await userEvent.type(
+      screen.getByPlaceholderText("Repeat password"),
+      "password123",
     );
     await userEvent.click(
       screen.getByRole("button", { name: "Accept & set password" }),
     );
-
-    expect(await screen.findByText("Invalid invitation")).toBeInTheDocument();
-    expect(state.accept).not.toHaveBeenCalled();
+    expect(state.accept).toHaveBeenCalledWith("hash-token", "password123");
   });
 });

@@ -41,6 +41,7 @@ INCLUDE: list[str] = [
     "app.workers.document_tasks",
     "app.workers.document_reaper_tasks",
     "app.workers.email_tasks",
+    "app.workers.account_email_tasks",
     "app.workers.evaluation_tasks",
     "app.workers.connector_sync_tasks",
     "app.workers.agent_tasks",
@@ -115,6 +116,7 @@ TASK_ROUTES: dict[str, dict[str, str]] = {
     "maintenance.retention.purge": _route(settings.celery_task_default_queue),
     "maintenance.partitions.ensure": _route(settings.celery_task_default_queue),
     "app.workers.email_tasks.send_transactional_email": _route(settings.celery_queue_email),
+    "app.workers.account_email_tasks.send_account_email": _route(settings.celery_queue_email),
     # anchor: S2
     **{
         f"documents.ingest.{stage}": _route(settings.celery_queue_documents_processing)

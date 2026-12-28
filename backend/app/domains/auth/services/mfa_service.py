@@ -23,6 +23,7 @@ from app.core.logging import get_logger
 from app.core.metrics_auth import MfaSecretOperation, record_mfa_event, record_mfa_secret_error
 from app.domains.auth.repositories.mfa import MfaRepository
 from app.domains.auth.services import lockout, mfa_secrets, totp
+from app.domains.email.account.queue import queue_account_locked
 from app.models.mfa import UserMfaFactor
 from app.models.user import User
 
@@ -247,6 +248,8 @@ class MfaService:
                 _logger.info("auth.mfa.recovery_code_used", user_id=str(user.id))
                 return SecondFactorResult(method="recovery_code")
         locked = lockout.register_failed_attempt(user)
+        if locked:
+            await queue_account_locked(session, user)
         record_mfa_event("failed", "failure")
         _logger.info("auth.mfa.verify_failed", user_id=str(user.id), locked=locked)
         raise MfaError("invalid_mfa_code", "The code is not valid.")

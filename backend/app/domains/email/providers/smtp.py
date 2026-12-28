@@ -11,8 +11,18 @@ from functools import partial
 
 from app.core.logging import get_logger
 from app.domains.email.providers.base import AbstractEmailProvider, EmailMessage, SendResult
+from app.domains.email.safe_text import provider_error
 
 _logger = get_logger("email.provider.smtp")
+
+
+def _is_permanent(exc: Exception) -> bool:
+    """A 5xx answer to this message or this address: the server will not change its mind."""
+    if isinstance(exc, smtplib.SMTPRecipientsRefused):
+        return all(code >= 500 for code, _text in exc.recipients.values())
+    if isinstance(exc, smtplib.SMTPAuthenticationError):
+        return False
+    return isinstance(exc, smtplib.SMTPResponseException) and exc.smtp_code >= 500
 
 
 class SMTPEmailProvider(AbstractEmailProvider):
@@ -43,7 +53,7 @@ class SMTPEmailProvider(AbstractEmailProvider):
         msg["To"] = message.to_address
         if message.reply_to:
             msg["Reply-To"] = message.reply_to
-        message_id = f"<{uuid.uuid4().hex}@rudix>"
+        message_id = f"<{message.idempotency_key or uuid.uuid4().hex}@rudix>"
         msg["Message-ID"] = message_id
 
         if message.text_body:
@@ -60,8 +70,12 @@ class SMTPEmailProvider(AbstractEmailProvider):
                 server.sendmail(message.from_address, [message.to_address], msg.as_string())
             return SendResult(success=True, provider_message_id=message_id)
         except Exception as exc:
-            _logger.warning("email.smtp.send_error", error=str(exc), to=message.to_address)
-            return SendResult(success=False, error_detail=str(exc)[:512])
+            _logger.warning("email.smtp.send_error", error_type=type(exc).__name__)
+            return SendResult(
+                success=False,
+                error_detail=provider_error(str(exc), recipient=message.to_address),
+                retryable=not _is_permanent(exc),
+            )
 
     async def send(self, message: EmailMessage) -> SendResult:
         loop = asyncio.get_event_loop()

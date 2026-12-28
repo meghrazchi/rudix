@@ -48,7 +48,7 @@ function inviteLink(address: string): string | null {
     const mail = JSON.parse(readFileSync(path.join(CAPTURE_DIR, name), "utf8"));
     if (String(mail.to).toLowerCase() !== address.toLowerCase()) continue;
     const match = String(mail.html).match(
-      /https?:\/\/[^"\s]+\/accept-invite\?token=([A-Za-z0-9_-]+)/,
+      /https?:\/\/[^"\s]+\/accept-invite#token=([A-Za-z0-9_-]+)/,
     );
     if (match) return match[1];
   }

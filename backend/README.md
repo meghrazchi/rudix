@@ -238,7 +238,7 @@ Current endpoint authorization:
   with `AUTH_EMAIL_VERIFICATION_ENFORCED_FROM`, token TTLs, the `AUTH_PASSWORD_*` policy,
   `RATE_LIMIT_AUTH_RECOVERY_*` and `RATE_LIMIT_AUTH_INVITATION_ACCEPT_IP_REQUESTS`.
 - `EMAIL_PROVIDER=capture` with `EMAIL_CAPTURE_DIR` writes each message as JSON
-  (`{to, subject, html, created_at}`) for the integration Playwright suite; refused outside
+  (`{to, subject, html, text, created_at}`) for the integration Playwright suite; refused outside
   development and test.
 - Multi-factor authentication (0.9.0, A2): TOTP and recovery codes under `/auth/mfa/*`
   (`app/interfaces/http/auth_mfa.py`, services in `app/domains/auth/services/` `totp.py`,
@@ -258,6 +258,8 @@ Current endpoint authorization:
 - Owner MFA reset: `POST /team/members/{member_id}/mfa/reset` (`team_mfa.py`); for a sole owner,
   `.venv/bin/python scripts/reset_user_mfa.py --email owner@example.com --reason "..." --confirm`
   (dry run without `--confirm`).
+- Reactivate a member: `POST /team/members/{member_id}/reactivate` (`team_reactivate.py`, logic in
+  `app/domains/team/services/reactivation.py`).
 - SAML and SCIM (0.9.0, A3, R09-10): SSO routes in `app/interfaces/http/auth_sso.py`;
   validation in `app/domains/sso/services/saml_signature.py` (XML signature),
   `saml_validation.py` (structure, conditions, audience, recipient), and `saml_state.py`
@@ -288,6 +290,51 @@ Current endpoint authorization:
   that loses a concurrent rotation counts as reuse. `POST /team/members/{id}/set-password`
   answers `403 foreign_identity` for a member whose account belongs to another organisation
   (`app/auth/foreign_identity.py`, `TEAM_RESTRICT_FOREIGN_IDENTITY_PASSWORD_SET`, default true).
+
+## Emails
+
+Emails go through the queue `celery_queue_email` and are sent only with `EMAIL_ENABLED=true`.
+
+Account emails live in `app/domains/email/account/`: `catalog.py` lists them, `locales/*.json`
+holds the words (en, de, es, fr, ar, fa), `queue.py` queues them, `delivery.py` runs in the
+worker. The language is the one in the profile of the reader; an invitation to a new person uses
+the language of the inviter; English is the fallback. Every email has an HTML and a text form.
+
+| Email | Sent when | To | Can be turned off |
+|---|---|---|---|
+| `invite` | A person is invited, or the invitation is sent again | The invited person | No |
+| `invitation_accepted` | The invitation is accepted | The person who invited | Yes |
+| `account_welcome` | The invitation is accepted | The new member | Yes |
+| `password_reset` | "Forgot password?" for an eligible account | The user | No |
+| `verify_email` | A new confirmation link is asked for | The user | No |
+| `password_changed` | The password is reset by link or changed in the settings | The user | No |
+| `password_set_by_admin` | An administrator sets a password | The member | No |
+| `role_changed` | The role or custom role becomes another one | The member | No |
+| `account_deactivated` | A member is deactivated | The member | No |
+| `account_reactivated` | A member is activated again | The member | No |
+| `member_removed` | A member is removed from the organization | The former member | No |
+| `account_deleted` | A user deletes the own account | The address it had | No |
+| `account_locked` | Failed sign-ins lock the account; once per user in `EMAIL_ACCOUNT_LOCKED_COOLDOWN_HOURS` | The user | No |
+| `mfa_enabled`, `mfa_disabled` | Two-step verification is turned on or off | The user | No |
+| `recovery_codes_regenerated` | New recovery codes are made | The user | No |
+| `mfa_reset` | An owner or the operator script resets two-step verification | The member | No |
+| `email_changed`, `email_changed_old` | SCIM changes the address, with `EMAIL_SCIM_ACCOUNT_NOTICES` | The new and the old address | No |
+| `api_key_created`, `service_token_created` | An API key or a service account token is created | The person who created it | No |
+
+SCIM: with `EMAIL_SCIM_ACCOUNT_NOTICES=true` (default false) changes by a directory also send
+`account_deactivated`, `account_reactivated`, and `member_removed`. Creating a user through SCIM
+never sends an email.
+
+Other emails use their own template and are English only: `automation_result`, `upload_failure`,
+`connector_sync_failure`, `billing_warning`, `onboarding_reminder` (can be turned off),
+`security_alert` (cannot), and `contact_submission` to `CONTACT_RECEIVER_EMAIL`.
+
+To send an account email, call `queue_account_email(...)` in the transaction of the change and
+`send_queued_emails(...)` after the commit. Queue it only when something changed. The delivery log
+row has the id of the message, so a repeated task sends nothing twice. Failures of the provider
+are retried three times; an answer that refuses the message itself is not retried.
+
+An older worker does not know the task `send_account_email`: update the workers before the API.
 
 ## DDD layout
 

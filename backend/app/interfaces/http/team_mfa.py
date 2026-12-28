@@ -2,7 +2,7 @@
 
 ``POST /team/members/{member_id}/mfa/reset``: owners only, with the owner's own step-up when
 enrolled. Removes the member's factors and recovery codes, revokes their sessions and pending
-MFA tokens, writes ``auth.mfa.reset_by_owner``, and emails the member a security alert.
+MFA tokens, writes ``auth.mfa.reset_by_owner``, and emails the member.
 """
 
 from __future__ import annotations
@@ -20,6 +20,7 @@ from app.auth.step_up import require_step_up
 from app.db.session import get_db_session
 from app.domains.auth.schemas.mfa import TeamMemberMfaResetRequest, TeamMemberMfaResetResponse
 from app.domains.auth.services.mfa_reset import reset_user_mfa
+from app.domains.email.account.queue import send_queued_emails
 from app.domains.team.repositories.team import TeamRepository
 from app.models.enums import OrganizationRole
 
@@ -76,6 +77,7 @@ async def reset_member_mfa(
         now=datetime.now(UTC),
     )
     await db_session.commit()
+    await send_queued_emails(db_session)
     return TeamMemberMfaResetResponse(
         member_id=str(member.id),
         user_id=str(member.user_id),

@@ -47,10 +47,10 @@ async def test_test_send_reports_template_render_errors_without_sending(
     assert await _log_count(db_session) == 0
 
     # A render failure returns a safe 422 without leaking the exception and sends nothing.
-    def _boom(template_name: str, context: dict[str, object]) -> str:
+    def _boom(template_name: str, context: dict[str, object], **_: object) -> str:
         raise RuntimeError("secret internal render detail")
 
-    monkeypatch.setattr(admin_email, "render_email_template", _boom)
+    monkeypatch.setattr(admin_email, "render_email", _boom)
     r = await cov_client.post(URL, headers=headers, json=_payload("invite.html"))
     assert r.status_code == 422
     assert r.json()["detail"]["code"] == "template_render_failed"

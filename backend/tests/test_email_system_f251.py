@@ -146,7 +146,7 @@ def test_render_invite_template() -> None:
     assert "ACME Corp" in html
     assert "Alice" in html
     assert "accept-invite" in html
-    assert "member" in html
+    assert "Member" in html
 
 
 def test_render_upload_failure_template() -> None:

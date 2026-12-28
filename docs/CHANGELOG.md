@@ -4,6 +4,10 @@ All notable changes to Rudix, the product and its documentation, are recorded he
 
 ## [Unreleased]
 
+### Upgrade note: account emails
+
+Update the workers before the API, or together with it: an older worker does not know the new email task. Run migration `20261228_0010` first; it only allows new values and is safe with the previous release.
+
 ### Upgrade note: file storage
 
 Installations that use the bundled MinIO must act once. Rudix now runs SeaweedFS and does not start while the old MinIO volume holds files that were not copied; nothing is deleted. Copy the files with `docs/runbooks/MINIO_TO_SEAWEEDFS.md` (Rudix is off during the copy). Env files and secrets do not have to change: the `MINIO_*` names are deprecated but still read. Staging and production refuse the secrets `minioadmin` and `storageadmin`. Installations with their own S3 store on Compose set `OBJECT_STORAGE_ENDPOINT`; the Helm chart does not change.
@@ -23,6 +27,8 @@ Installations that use the bundled MinIO must act once. Rudix now runs SeaweedFS
 
 ### Added
 
+- Emails about the own account, in six languages, as HTML and text: role changed, account deactivated, activated again, locked or deleted, removed from the organization, password changed by link, in the settings or by an administrator, two-step verification and recovery codes, email address changed, new API key or service account token, welcome, and invitation accepted. Emails about access and sign-in are always sent; welcome and invitation accepted can be turned off. Changes by SCIM send none unless `EMAIL_SCIM_ACCOUNT_NOTICES=true`. Invitations name the person who invites, and their link keeps its token out of server logs. A repeated task no longer sends an email twice, and emails that are switched off are no longer retried. The preview on the admin page shows sample data in a chosen language. List: `backend/README.md`, "Emails". Metric `rudix_email_messages_total`, migration `20261228_0010`.
+- Deactivated members can be activated again (People, or `POST /team/members/{member_id}/reactivate`). They are now shown as disabled in the list of members and can be filtered.
 - Every supported sentence of a chat answer names its source, also when it is worded differently from the document. The model marks the sentences, the server removes the marks, checks them, and returns `sentence_sources` with the answer, in the stream, the history, shared chats and answers, and `tool_loop` agent runs. Costs about 80 input tokens per answer and about 4 output tokens per marker; `CHAT_SENTENCE_SOURCES_ENABLED=false` turns it off. The answer prompt changes, so prompts cached at a provider are written again once. No migration; earlier messages keep the numbers they had.
 - Messages carry `not_found` and the validation flags. Freshness and evidence warnings, the conflict summary, and stopped agent runs have stable codes and are shown in all six languages. Documents that are restricted, quarantined, or deleted after an answer no longer appear among the sources of stored and shared answers.
 - Questions that name a code (invoice, part, contract, error number) find the passages with exactly that code, also without hybrid retrieval (`CHAT_CODE_SEARCH_ENABLED`, default on; docs/03, "Stage 1"). `scripts/question_path_benchmark.py` measures passages and waiting time offline (docs/12).

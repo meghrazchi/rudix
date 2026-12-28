@@ -159,6 +159,27 @@ WebSocket chat (`/chat/ws`):
 - [ ] Decide on `AUTH_EMAIL_VERIFICATION_REQUIRED` and its enforcement date, and on
   `AUTH_PASSWORD_BREACH_CHECK=local_list` (operator, 0.9.0) (deferred: operator, 1.0.0 tag)
 
+### Account emails
+
+- People are told about every change of their access and sign-in (list in `backend/README.md`,
+  "Emails"). These emails are mandatory; only `invitation_accepted` and `account_welcome` can be
+  turned off. No email holds a password, a key, or a code.
+- Tasks and outbox rows hold ids and role names; the worker looks up names and addresses. The
+  one exception is an address that is no longer stored (a deleted account, the old address of an
+  account that moved): it travels in the broker message only, and the delivery log keeps
+  "(deleted account)" instead.
+- Invitation links are made by the worker like recovery links: the token is in the message and
+  in the URL fragment, and only its hash is stored. Links sent before still work.
+- Names are escaped, cut, and never shown as a link; subjects and sender names stay on one line;
+  every link leads to `FRONTEND_BASE_URL`.
+- Logs, exceptions, and metrics carry the event type and ids, never an address or a name.
+- The "account locked" email is sent at most once per user in
+  `EMAIL_ACCOUNT_LOCKED_COOLDOWN_HOURS` (default 24), and later than the answer to the sign-in.
+- Changes through SCIM send no email unless `EMAIL_SCIM_ACCOUNT_NOTICES=true` (default false).
+- Only the home organisation of an account can activate it again (403 `foreign_identity`,
+  audited): `backend/tests/test_team_reactivate.py`.
+- [ ] Decide on `EMAIL_SCIM_ACCOUNT_NOTICES` when a directory manages the accounts (operator).
+
 ### Multi-factor authentication (0.9.0)
 
 - TOTP per RFC 6238 (SHA-1, 6 digits, 30 s) with the standard library; `AUTH_MFA_TOTP_WINDOW_STEPS`

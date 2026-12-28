@@ -41,7 +41,19 @@
       "onboarding_reminder": "Rappels d'intégration",
       "email_verification": "Vérification de l'e-mail",
       "password_reset": "Réinitialisation du mot de passe",
-      "automation_result": "Nouveaux résultats d’automatisations"
+      "automation_result": "Nouveaux résultats d’automatisations",
+      "invitation_accepted": "Invitation acceptée",
+      "account_welcome": "Message de bienvenue",
+      "password_changed": "Mot de passe modifié",
+      "role_changed": "Rôle modifié",
+      "account_deactivated": "Compte désactivé",
+      "account_reactivated": "Compte réactivé",
+      "member_removed": "Retrait de l'organisation",
+      "account_deleted": "Compte supprimé",
+      "account_locked": "Compte bloqué après des échecs de connexion",
+      "mfa_changed": "Validation en deux étapes modifiée",
+      "email_changed": "Adresse e-mail modifiée",
+      "api_key_created": "Nouvelle clé API"
     },
     "mandatoryBadge": "Toujours activée",
     "mandatoryHint": "Les invitations et alertes de sécurité sont toujours envoyées pour ne manquer aucun changement d'accès ou de compte.",
@@ -6322,6 +6334,7 @@
     },
     "actions": {
       "deactivate": "Désactiver",
+      "reactivate": "Réactiver",
       "remove": "Retirer",
       "resend": "Renvoyer",
       "revoke": "Révoquer",
@@ -6349,6 +6362,10 @@
       "title": "Désactiver {name}?",
       "description": "Ceci désactivera le compte du membre et révoquera toutes les sessions actives."
     },
+    "confirmReactivate": {
+      "title": "Réactiver {name}?",
+      "description": "Le membre pourra se reconnecter avec le même mot de passe. Les automatisations en pause restent en pause."
+    },
     "confirmRevoke": {
       "title": "Révoquer l'invitation de {email}?",
       "description": "Le lien d'invitation ne sera plus valide."
@@ -6365,6 +6382,7 @@
       "roleUpdated": "Rôle mis à jour.",
       "memberRemoved": "Membre retiré.",
       "memberDeactivated": "Membre désactivé.",
+      "memberReactivated": "Membre réactivé.",
       "inviteResent": "Invitation renvoyée.",
       "inviteRevoked": "Invitation révoquée.",
       "passwordUpdated": "Mot de passe mis à jour."
@@ -9333,7 +9351,8 @@
     "preview": {
       "template": "Modèle",
       "none": "Aucun modèle disponible.",
-      "frameTitle": "Aperçu de {name}"
+      "frameTitle": "Aperçu de {name}",
+      "language": "Langue"
     },
     "tabs": {
       "sent": "Messages envoyés",
@@ -9343,7 +9362,14 @@
     "templateNames": {
       "base": "Cadre de tous les messages",
       "password_changed": "Mot de passe modifié",
-      "contact_submission": "Message du formulaire de contact"
+      "contact_submission": "Message du formulaire de contact",
+      "password_set_by_admin": "Nouveau mot de passe défini par un administrateur",
+      "mfa_enabled": "Validation en deux étapes activée",
+      "mfa_disabled": "Validation en deux étapes désactivée",
+      "recovery_codes_regenerated": "Nouveaux codes de récupération",
+      "mfa_reset": "Validation en deux étapes réinitialisée",
+      "email_changed_old": "Adresse e-mail modifiée (à l'ancienne adresse)",
+      "service_token_created": "Nouveau jeton de compte de service"
     }
   },
   "adminModelKeys": {

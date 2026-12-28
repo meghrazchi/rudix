@@ -1,8 +1,9 @@
 """Reset a user's MFA: owner action or operator script (0.9.0, R09-02).
 
 Deletes the user's factors and recovery codes, revokes every session and pending MFA token,
-writes ``auth.mfa.reset_by_owner`` (actor ``owner`` or ``operator-script``), and queues a
-security alert to the user. The caller commits.
+writes ``auth.mfa.reset_by_owner`` (actor ``owner`` or ``operator-script``), and queues an
+email to the user in the same transaction. The caller commits, then calls
+``send_queued_emails``.
 """
 
 from __future__ import annotations
@@ -16,10 +17,10 @@ from fastapi import Request
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.auth.session_repository import AuthSessionRepository
-from app.core.config import settings
 from app.domains.auth.schemas.one_time_tokens import OneTimeTokenPurpose
 from app.domains.auth.services import one_time_tokens
 from app.domains.auth.services.mfa_service import MfaService
+from app.domains.email.account.queue import queue_account_email
 from app.interfaces.http.auth_common import _record_auth_audit
 from app.models.user import User
 
@@ -38,29 +39,6 @@ _mfa = MfaService()
 class ResetOutcome:
     factors_removed: int
     sessions_revoked: int
-
-
-def _send_alert(user: User, organization_id: UUID, *, now: datetime) -> None:
-    from app.workers.email_tasks import dispatch_email
-
-    base_url = str(settings.frontend_base_url).rstrip("/")
-    dispatch_email(
-        organization_id=str(organization_id),
-        user_id=str(user.id),
-        recipient_email=user.email,
-        event_type="security_alert",
-        template_name="security_alert.html",
-        subject="Your Rudix multi-factor authentication was reset",
-        template_context={
-            "recipient_name": user.display_name,
-            "alert_message": (
-                "Multi-factor authentication was reset for your account by a workspace owner. "
-                "You were signed out everywhere; set it up again after you sign in."
-            ),
-            "occurred_at": now.strftime("%Y-%m-%d %H:%M"),
-            "action_url": f"{base_url}/settings?tab=security",
-        },
-    )
 
 
 async def reset_user_mfa(
@@ -97,5 +75,11 @@ async def reset_user_mfa(
             "sessions_revoked": revoked,
         },
     )
-    _send_alert(user, organization_id, now=now)
+    await queue_account_email(
+        db_session,
+        "mfa_reset",
+        organization_id=organization_id,
+        user_id=user.id,
+        actor_id=actor_user_id,
+    )
     return ResetOutcome(factors_removed=removed, sessions_revoked=revoked)

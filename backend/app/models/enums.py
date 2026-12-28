@@ -413,6 +413,19 @@ class EmailEventType(StrEnum):
     email_verification = "email_verification"
     password_reset = "password_reset"
     automation_result = "automation_result"
+    # Account emails (migration 20261228_0010 extends the CHECK constraints).
+    invitation_accepted = "invitation_accepted"
+    account_welcome = "account_welcome"
+    password_changed = "password_changed"
+    role_changed = "role_changed"
+    account_deactivated = "account_deactivated"
+    account_reactivated = "account_reactivated"
+    member_removed = "member_removed"
+    account_deleted = "account_deleted"
+    account_locked = "account_locked"
+    mfa_changed = "mfa_changed"
+    email_changed = "email_changed"
+    api_key_created = "api_key_created"
 
 
 class EmailDeliveryStatus(StrEnum):

@@ -73,6 +73,8 @@ UNRESOLVED_ALLOWLIST: dict[str, str] = {
     "(reviewed; no archive is older than the exported one)",
     "20261228_0005": "one helper replaces CHECK lists of notifications, email_delivery_logs, "
     "user_notification_preferences and ai_activity_events (reviewed, exported ones registered)",
+    "20261228_0010": "one helper replaces the event_type CHECK lists of email_delivery_logs and "
+    "user_notification_preferences (reviewed, both are registered as no_change)",
     "20261228_0008": "the dynamic statement only reads pg_index for the index name; the index is "
     "on org_model_provider_change_log, which has its no_change step",
     "20261228_0009": "RLS statements of the one new table connector_account_links "

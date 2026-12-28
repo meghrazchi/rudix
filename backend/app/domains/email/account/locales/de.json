@@ -1,0 +1,210 @@
+{
+  "greeting": "Hallo {name},",
+  "greeting_plain": "Hallo,",
+  "link_help": "Falls die Schaltfläche nicht funktioniert, öffnen Sie diesen Link:",
+  "expiry": "Der Link funktioniert einmal und ist {duration} gültig.",
+  "fallback": {
+    "organization": "Ihre Organisation",
+    "actor": "Ein Administrator",
+    "member": "Ein neues Mitglied"
+  },
+  "duration": {
+    "minutes": { "one": "{n} Minute", "other": "{n} Minuten" },
+    "hours": { "one": "{n} Stunde", "other": "{n} Stunden" },
+    "days": { "one": "{n} Tag", "other": "{n} Tage" }
+  },
+  "facts": {
+    "organization": "Organisation",
+    "actor": "Geändert von",
+    "member": "Mitglied",
+    "role": "Rolle",
+    "old_role": "Bisherige Rolle",
+    "new_role": "Neue Rolle",
+    "key_name": "Name",
+    "time": "Zeit"
+  },
+  "roles": {
+    "owner": "Inhaber",
+    "admin": "Administrator",
+    "member": "Mitglied",
+    "viewer": "Betrachter",
+    "reviewer": "Prüfer",
+    "developer": "Entwickler",
+    "security_admin": "Sicherheitsadministrator",
+    "billing_admin": "Abrechnungsadministrator"
+  },
+  "notes": {
+    "ignore": "Wenn Sie diese E-Mail nicht erwartet haben, können Sie sie ignorieren. Es ändert sich nichts.",
+    "unexpected": "Wenn Sie das nicht erwartet haben, wenden Sie sich an einen Administrator Ihrer Organisation.",
+    "not_you": "Wenn Sie das nicht waren, wählen Sie sofort über „Passwort vergessen?“ auf der Anmeldeseite ein neues Passwort und informieren Sie einen Administrator Ihrer Organisation.",
+    "locked": "Wenn Sie das nicht waren, versucht vielleicht jemand, Ihr Passwort zu erraten. Wählen Sie ein neues, das Sie nirgendwo sonst verwenden."
+  },
+  "reasons": {
+    "account": "Sie erhalten diese E-Mail, weil sie Ihr Rudix-Konto betrifft. Solche E-Mails lassen sich nicht abschalten.",
+    "optional": "Solche E-Mails können Sie in Rudix in den Einstellungen Ihrer Benachrichtigungen abschalten.",
+    "invitation": "Sie erhalten diese E-Mail, weil jemand diese Adresse zu Rudix eingeladen hat."
+  },
+  "messages": {
+    "invite": {
+      "subject": "Einladung zu Rudix: {organization}",
+      "title": "Einladung: {organization}",
+      "body": [
+        "{actor} hat Sie zu Rudix eingeladen. Organisation: {organization}.",
+        "Nehmen Sie die Einladung an, um Zugang zu erhalten. Wenn Sie neu bei Rudix sind, wählen Sie auf der nächsten Seite ein Passwort."
+      ],
+      "action": "Einladung annehmen"
+    },
+    "invitation_accepted": {
+      "subject": "Einladung angenommen: {member}",
+      "title": "Ihre Einladung wurde angenommen",
+      "body": ["{member} hat Ihre Einladung angenommen. Organisation: {organization}."],
+      "action": "Mitglieder öffnen"
+    },
+    "account_welcome": {
+      "subject": "Willkommen bei Rudix: {organization}",
+      "title": "Willkommen bei Rudix",
+      "body": [
+        "Ihr Konto ist bereit.",
+        "Stellen Sie Fragen zu den Dokumenten Ihrer Organisation und prüfen Sie jede Antwort anhand ihrer Quellen."
+      ],
+      "action": "Rudix öffnen"
+    },
+    "password_reset": {
+      "subject": "Rudix-Passwort zurücksetzen",
+      "title": "Passwort zurücksetzen",
+      "body": [
+        "Für Ihr Rudix-Konto wurde angefordert, das Passwort zurückzusetzen. Ihr jetziges Passwort bleibt gültig, bis Sie ein neues wählen."
+      ],
+      "action": "Neues Passwort wählen"
+    },
+    "verify_email": {
+      "subject": "E-Mail-Adresse bestätigen",
+      "title": "E-Mail-Adresse bestätigen",
+      "body": ["Bitte bestätigen Sie, dass dies die E-Mail-Adresse Ihres Rudix-Kontos ist."],
+      "action": "E-Mail-Adresse bestätigen"
+    },
+    "password_changed": {
+      "subject": "Ihr Rudix-Passwort wurde geändert",
+      "title": "Ihr Passwort wurde geändert",
+      "body": [
+        "Das Passwort Ihres Rudix-Kontos wurde geändert. Sie wurden auf allen Geräten abgemeldet.",
+        "Wenn Sie das waren, müssen Sie nichts weiter tun."
+      ],
+      "action": "Anmelden"
+    },
+    "password_set_by_admin": {
+      "subject": "Ein Administrator hat ein neues Passwort für Sie festgelegt",
+      "title": "Sie haben ein neues Passwort",
+      "body": [
+        "{actor} hat ein neues Passwort für Ihr Rudix-Konto festgelegt. Zu Ihrer Sicherheit steht es nicht in dieser E-Mail.",
+        "Fragen Sie persönlich oder telefonisch nach dem Passwort und ändern Sie es nach der Anmeldung in Ihren Einstellungen."
+      ],
+      "action": "Anmelden"
+    },
+    "role_changed": {
+      "subject": "Ihre Rolle wurde geändert: {organization}",
+      "title": "Ihre Rolle wurde geändert",
+      "body": [
+        "{actor} hat Ihre Rolle geändert. Organisation: {organization}.",
+        "Was Sie in Rudix sehen und tun können, richtet sich ab jetzt nach der neuen Rolle. Eventuell müssen Sie sich neu anmelden."
+      ],
+      "action": "Rudix öffnen"
+    },
+    "account_deactivated": {
+      "subject": "Ihr Rudix-Konto wurde deaktiviert",
+      "title": "Ihr Konto wurde deaktiviert",
+      "body": [
+        "{actor} hat Ihr Konto deaktiviert. Organisation: {organization}. Sie können sich nicht mehr anmelden.",
+        "Ihre Dokumente und Chats bleiben erhalten, und ein Administrator kann das Konto wieder aktivieren."
+      ]
+    },
+    "account_reactivated": {
+      "subject": "Ihr Rudix-Konto ist wieder aktiv",
+      "title": "Ihr Konto ist wieder aktiv",
+      "body": [
+        "{actor} hat Ihr Konto wieder aktiviert. Organisation: {organization}. Sie können sich wie bisher anmelden.",
+        "Pausierte Automationen bleiben pausiert, bis Sie sie wieder starten."
+      ],
+      "action": "Anmelden"
+    },
+    "member_removed": {
+      "subject": "Ihr Zugang wurde beendet: {organization}",
+      "title": "Ihr Zugang wurde beendet",
+      "body": [
+        "{actor} hat Ihren Zugang bei Rudix beendet. Organisation: {organization}. Sie können deren Dokumente und Chats nicht mehr öffnen."
+      ]
+    },
+    "account_deleted": {
+      "subject": "Ihr Rudix-Konto wurde gelöscht",
+      "title": "Ihr Konto wurde gelöscht",
+      "body": [
+        "Ihr Rudix-Konto wurde gelöscht, wie in Ihren Einstellungen angefordert. Sie können sich damit nicht mehr anmelden.",
+        "Dies ist die letzte E-Mail zu diesem Konto."
+      ]
+    },
+    "account_locked": {
+      "subject": "Ihr Rudix-Konto ist kurzzeitig gesperrt",
+      "title": "Zu viele fehlgeschlagene Anmeldungen",
+      "body": [
+        "Ihr Konto ist nach mehreren fehlgeschlagenen Anmeldungen {locked_for} gesperrt. Danach können Sie sich wie gewohnt anmelden.",
+        "Wenn Sie Ihr Passwort vergessen haben, können Sie jetzt ein neues wählen."
+      ],
+      "action": "Neues Passwort wählen"
+    },
+    "mfa_enabled": {
+      "subject": "Bestätigung in zwei Schritten wurde eingeschaltet",
+      "title": "Bestätigung in zwei Schritten ist an",
+      "body": [
+        "Ihr Rudix-Konto fragt bei der Anmeldung jetzt nach einem Code aus Ihrer Authenticator-App.",
+        "Bewahren Sie Ihre Wiederherstellungscodes sicher auf. Sie brauchen sie, wenn Sie Ihr Telefon verlieren."
+      ],
+      "action": "Sicherheitseinstellungen prüfen"
+    },
+    "mfa_disabled": {
+      "subject": "Bestätigung in zwei Schritten wurde ausgeschaltet",
+      "title": "Bestätigung in zwei Schritten ist aus",
+      "body": ["Ihr Rudix-Konto ist jetzt nur noch durch Ihr Passwort geschützt."],
+      "action": "Sicherheitseinstellungen prüfen"
+    },
+    "recovery_codes_regenerated": {
+      "subject": "Neue Wiederherstellungscodes wurden erstellt",
+      "title": "Sie haben neue Wiederherstellungscodes",
+      "body": ["Für Ihr Rudix-Konto wurden neue Wiederherstellungscodes erstellt. Die alten Codes funktionieren nicht mehr."],
+      "action": "Sicherheitseinstellungen prüfen"
+    },
+    "mfa_reset": {
+      "subject": "Ihre Bestätigung in zwei Schritten wurde zurückgesetzt",
+      "title": "Bestätigung in zwei Schritten wurde zurückgesetzt",
+      "body": [
+        "{actor} hat die Bestätigung in zwei Schritten für Ihr Rudix-Konto zurückgesetzt. Sie wurden auf allen Geräten abgemeldet.",
+        "Melden Sie sich mit Ihrem Passwort an und richten Sie die Bestätigung in zwei Schritten neu ein."
+      ],
+      "action": "Anmelden"
+    },
+    "email_changed": {
+      "subject": "Dies ist jetzt die Adresse Ihres Rudix-Kontos",
+      "title": "Ihre E-Mail-Adresse wurde geändert",
+      "body": ["Ihr Rudix-Konto verwendet jetzt diese E-Mail-Adresse. Melden Sie sich ab jetzt damit an."],
+      "action": "Anmelden"
+    },
+    "email_changed_old": {
+      "subject": "Die E-Mail-Adresse Ihres Rudix-Kontos wurde geändert",
+      "title": "Ihre E-Mail-Adresse wurde geändert",
+      "body": ["Ihr Rudix-Konto verwendet jetzt eine andere E-Mail-Adresse. Mit dieser können Sie sich nicht mehr anmelden."]
+    },
+    "api_key_created": {
+      "subject": "Ein neuer API-Schlüssel wurde erstellt",
+      "title": "Ein neuer API-Schlüssel wurde erstellt",
+      "body": ["Mit Ihrem Rudix-Konto wurde ein neuer API-Schlüssel erstellt. Der Schlüssel selbst wird nie per E-Mail verschickt."],
+      "action": "API-Schlüssel prüfen"
+    },
+    "service_token_created": {
+      "subject": "Ein neues Token für ein Dienstkonto wurde erstellt",
+      "title": "Ein neues Token für ein Dienstkonto wurde erstellt",
+      "body": [
+        "Mit Ihrem Rudix-Konto wurde ein neues Token für ein Dienstkonto erstellt. Das Token selbst wird nie per E-Mail verschickt."
+      ],
+      "action": "Dienstkonten prüfen"
+    }
+  }
+}

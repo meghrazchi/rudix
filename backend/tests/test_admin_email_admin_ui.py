@@ -9,10 +9,12 @@ from uuid import uuid4
 import pytest
 from httpx import AsyncClient
 from pydantic import SecretStr
+from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.clients import redis_client as redis_module
 from app.core.config import Environment, RateLimitRedisFailureMode, settings
+from app.domains.email.account.catalog import ACCOUNT_TEMPLATES
 from app.domains.email.services.template_service import EMAIL_TEMPLATE_ALLOWLIST
 from app.interfaces.http import admin_email
 from app.models.email import EmailDeliveryLog
@@ -129,12 +131,9 @@ async def test_template_allowlist_excludes_base_and_gates_preview(
     db_session: AsyncSession,
 ) -> None:
     on_disk = sorted(path.name for path in _TEMPLATES_DIR.glob("*.html"))
-    # base.html is the layout; the A1 account-recovery templates carry one-time links and are
-    # sent by the auth flows only, never previewed or test-sent from the admin console.
-    system_only = {"base.html", "password_changed.html", "password_reset.html", "verify_email.html"}
-    assert sorted(EMAIL_TEMPLATE_ALLOWLIST) == [name for name in on_disk if name not in system_only]
-    for name in system_only - {"base.html"}:
-        assert name not in EMAIL_TEMPLATE_ALLOWLIST
+    # The two layouts are no message on their own; every account email uses the second one.
+    layouts = {"base.html", "account_message.html"}
+    assert set(EMAIL_TEMPLATE_ALLOWLIST) == (set(on_disk) - layouts) | set(ACCOUNT_TEMPLATES)
     user, org = await _seed_admin(db_session)
 
     listed = await email_client.get("/api/v1/admin/email/templates", headers=_headers(user, org))
@@ -165,10 +164,10 @@ async def test_preview_render_error_is_safe(
     db_session: AsyncSession,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    def _boom(name: str, context: dict[str, object]) -> str:
+    def _boom(name: str, context: dict[str, object], **_: object) -> str:
         raise RuntimeError("internal path /srv/templates leaked")
 
-    monkeypatch.setattr(admin_email, "render_email_template", _boom)
+    monkeypatch.setattr(admin_email, "render_email", _boom)
     user, org = await _seed_admin(db_session)
     response = await email_client.post(
         "/api/v1/admin/email/preview",
@@ -336,3 +335,70 @@ async def test_member_is_forbidden_from_admin_email_routes(
         "email_enabled": False,
         "mandatory": False,
     }
+
+
+@pytest.mark.asyncio
+async def test_preview_shows_sample_data_in_the_chosen_language(
+    email_client: AsyncClient,  # noqa: F811
+    db_session: AsyncSession,
+) -> None:
+    user, org = await _seed_admin(db_session)
+    url, headers = "/api/v1/admin/email/preview", _headers(user, org)
+    body = {"template_name": "role_changed.html", "language": "de"}
+    preview = await email_client.post(url, json=body, headers=headers)
+    assert preview.status_code == 200
+    assert preview.json()["subject"] == "Ihre Rolle wurde geändert: Example Company"
+    assert "Sam Sample" in preview.json()["text"] and 'lang="de"' in preview.json()["html"]
+    own = await email_client.post(
+        url, json={**body, "context": {"org_name": "ACME"}}, headers=headers
+    )
+    assert own.json()["subject"] == "Ihre Rolle wurde geändert: ACME"
+    # A link of a sample leads to the page, never with a token.
+    reset = await email_client.post(
+        url, json={"template_name": "password_reset.html"}, headers=headers
+    )
+    assert "/reset-password" in reset.json()["html"] and "token" not in reset.json()["html"]
+    unknown = await email_client.post(url, json={**body, "language": "xx"}, headers=headers)
+    assert unknown.status_code == 422
+
+
+@pytest.mark.asyncio
+async def test_test_send_uses_the_event_of_the_template_and_both_forms(
+    email_client: AsyncClient,  # noqa: F811
+    db_session: AsyncSession,
+    monkeypatch: pytest.MonkeyPatch,
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    from app.domains.email.providers import factory
+    from tests.account_recovery_support import CapturingProvider
+
+    provider = CapturingProvider()
+    monkeypatch.setattr(factory, "build_email_provider", lambda: provider)
+    user, org = await _seed_admin(db_session)
+    sent = await email_client.post(
+        "/api/v1/admin/email/test-send",
+        json={**_send_body("someone@example.com"), "template_name": "mfa_reset.html"},
+        headers=_headers(user, org),
+    )
+    assert sent.status_code == 200, sent.text
+    assert "Sam Sample" in str(provider.messages[0].text_body)
+    log = (await db_session.execute(select(EmailDeliveryLog))).scalar_one()
+    assert log.event_type == "mfa_changed"
+    assert "someone@example.com" not in caplog.text
+
+
+@pytest.mark.asyncio
+async def test_only_informational_account_emails_can_be_turned_off(
+    email_client: AsyncClient,  # noqa: F811
+    db_session: AsyncSession,
+) -> None:
+    user, org = await _seed_admin(db_session)
+    url, headers = "/api/v1/admin/email/preferences/me", _headers(user, org)
+    items = (await email_client.get(url, headers=headers)).json()["items"]
+    mandatory = {item["event_type"]: item["mandatory"] for item in items}
+    assert not mandatory["account_welcome"] and not mandatory["invitation_accepted"]
+    for event_type, expected in (("account_welcome", 200), ("role_changed", 422)):
+        response = await email_client.put(
+            url, json={"event_type": event_type, "email_enabled": False}, headers=headers
+        )
+        assert response.status_code == expected

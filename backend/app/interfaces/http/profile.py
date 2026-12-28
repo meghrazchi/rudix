@@ -29,6 +29,8 @@ from app.core.config import settings
 from app.core.error_codes import OBJECT_STORAGE_UNAVAILABLE, OBJECT_STORAGE_UNAVAILABLE_MESSAGE
 from app.db.session import get_db_session
 from app.domains.admin.services.audit_service import AuditLogService
+from app.domains.email.account.queue import send_email_to_address
+from app.domains.email.account.texts import language_of_preferences
 from app.models.organization_member import OrganizationMember
 from app.models.user import User
 
@@ -501,5 +503,16 @@ async def delete_personal_account(
             except Exception:
                 pass
 
+    address, name = user.email, user.display_name
+    language = language_of_preferences(user.preferences_json)
     await db.delete(user)
     await db.commit()
+    await send_email_to_address(
+        "account_deleted",
+        organization_id=(
+            uuid.UUID(principal.organization_id) if principal.organization_id else None
+        ),
+        address=address,
+        name=name,
+        language=language,
+    )

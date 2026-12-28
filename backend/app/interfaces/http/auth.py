@@ -49,6 +49,7 @@ from app.domains.auth.services.session_issuer import (
     issue_session,
     set_refresh_cookie,
 )
+from app.domains.email.account.queue import queue_account_locked
 from app.domains.portability.services import org_lifecycle
 from app.interfaces.http.auth_common import (
     _DUMMY_PASSWORD_HASH,
@@ -438,6 +439,8 @@ async def login(
                 "email": user.email,
             },
         )
+        if lock_reason is not None:
+            await queue_account_locked(db_session, user)
         await db_session.commit()
         raise _unauthorized("Invalid email or password")
 
