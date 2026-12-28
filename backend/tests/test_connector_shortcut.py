@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 import re
 from collections.abc import Callable
 from typing import Any
@@ -36,7 +37,6 @@ ORG, CONNECTION, SOURCE = str(uuid4()), str(uuid4()), str(uuid4())
 WS = "11111111-1111-1111-1111-111111111111"
 OTHER_WS = "22222222-2222-2222-2222-222222222222"
 ANN = "33333333-3333-3333-3333-333333333333"
-DOC = "44444444-4444-4444-4444-444444444444"
 CREDENTIAL = {"api_token": "placeholder-token", "connection_scope": "one"}
 
 Route = Callable[[httpx.Request], httpx.Response] | httpx.Response | dict[str, Any]
@@ -146,9 +146,11 @@ def test_only_read_only_tokens_are_taken(token: str, fits: bool) -> None:
 def test_settings() -> None:
     assert parse_settings({}).kinds() == ("story", "epic", "iteration", "objective")
     chosen = parse_settings(
-        {"include_epics": "false", "include_planning": False, "include_documents": "TRUE"}
+        {"include_epics": "false", "include_planning": False, "include_documents": True}
     )
-    assert chosen.kinds() == ("story", "doc")
+    # Docs can be private and the API does not say which are, so no setting reads them.
+    assert chosen.kinds() == ("story",)
+    assert "include_documents" not in REGISTRATION.config_schema["properties"]
     assert chosen.fingerprint() != parse_settings({}).fingerprint()
     with pytest.raises(ConnectorPermissionError, match="true or false"):
         parse_settings({"include_archived": "yes"})
@@ -265,23 +267,22 @@ async def test_everything_is_listed_with_its_readers() -> None:
         empty_lists(
             **{
                 "acme/stories": [listed(story(), cursor="c1"), listed(story(2), {"name": "no id"})],
-                "acme/documents": listed({"id": DOC, "title": None}),
+                "acme/objectives": listed({"id": 9, "name": None}),
             }
         )
     )
-    first = await api.page(include_documents=True)
-    second = await api.page(first.next_cursor, include_documents=True)
+    first = await api.page()
+    second = await api.page(first.next_cursor)
     assert api.calls[-1].params.multi_items() == [("cursor", "c1")]
     assert [item.provider_item_id for item in first.items] == [f"story:{WS}:1"]
     assert first.items[0].access.mode is ItemAccessMode.restricted
     assert [reader.provider_id for reader in first.items[0].access.readers] == [f"members:{WS}"]
     assert first.items[0].source_url == "https://app.shortcut.com/acme/story/1"
     assert [item.provider_item_id for item in second.items] == [f"story:{WS}:2"]
-    last = await api.page(second.next_cursor, include_documents=True)
+    last = await api.page(second.next_cursor)
     assert not last.has_more and last.next_cursor is None
-    assert last.items[0].title == "Untitled Doc"
-    assert last.items[0].access.mode is ItemAccessMode.unknown
-    assert last.items[0].source_url == "https://app.shortcut.com/acme/write"
+    assert last.items[0].title == "Objective 9"
+    assert last.items[0].source_url == "https://app.shortcut.com/acme/objective/9"
 
 
 async def test_the_delta_lists_all_and_asks_for_a_full_pass() -> None:
@@ -395,7 +396,7 @@ def test_hashes_are_stable_and_follow_the_text() -> None:
 
 
 @pytest.mark.parametrize(
-    "bad", ["story:1", f"page:{WS}:1", "story:ws:1", f"story:{WS}:1/..", f"doc:{WS}:1"]
+    "bad", ["story:1", f"page:{WS}:1", "story:ws:1", f"story:{WS}:1/..", f"doc:{WS}:{OTHER_WS}"]
 )
 async def test_a_strange_id_is_never_asked_for(bad: str) -> None:
     api = Api({})
@@ -476,7 +477,7 @@ async def test_a_discussion_too_long_is_left_out(monkeypatch: pytest.MonkeyPatch
     top = {"id": 1, "comments": {"total_items": 1, "entities": []}}
     api = Api(
         {
-            "acme/epics/5": {"entity": {"id": 5, "comments": {"total_items": 1}}},
+            "acme/epics/5": {"entity": {"id": 5, "name": "E", "comments": {"total_items": 1}}},
             "acme/epics/5/comments": listed(top),
         }
     )
@@ -484,20 +485,17 @@ async def test_a_discussion_too_long_is_left_out(monkeypatch: pytest.MonkeyPatch
         await api.text(f"epic:{WS}:5")
 
 
-async def test_planning_records_and_docs_have_their_text() -> None:
+async def test_planning_records_have_their_text() -> None:
     iteration = {"name": "S1", "start_date": "2026-01-01", "end_date": "2026-01-14"}
     objective = {"name": "Aim", "state": "to do", "categories": [{"name": "Growth"}]}
     api = Api(
         {
             "acme/iterations/2": {"entity": iteration},
             "acme/objectives/3": {"entity": objective},
-            f"acme/documents/{DOC}": {"entity": {"title": "Guide", "content_markdown": "# How"}},
         }
     )
     assert "Start: 2026-01-01\nEnd: 2026-01-14" in await api.text(f"iteration:{WS}:2")
     assert "State: to do\nCategories: Growth" in await api.text(f"objective:{WS}:3")
-    assert await api.text(f"doc:{WS}:{DOC}") == "Guide\n\n# How\n"
-    assert api.calls[-1].params["content_format"] == "markdown"
 
 
 @pytest.mark.parametrize("status", [403, 404, 422])
@@ -520,6 +518,7 @@ async def test_a_record_of_another_workspace_is_not_read() -> None:
 async def test_only_what_is_surely_gone_is_removed() -> None:
     api = Api(
         {
+            "acme/stories": listed(story()),
             "acme/stories/1": {"entity": story()},
             "acme/stories/2": httpx.Response(404),
             "acme/stories/3": httpx.Response(403),
@@ -528,21 +527,60 @@ async def test_only_what_is_surely_gone_is_removed() -> None:
         }
     )
     ids = [f"story:{WS}:{n}" for n in range(1, 6)]
-    others = [f"story:{OTHER_WS}:1", f"doc:{WS}:{DOC}", "odd"]
+    others = [f"story:{OTHER_WS}:1", f"epic:{WS}:1", "odd"]
     items = [MissingItem(item_id, "issue") for item_id in ids + others]
 
     async def gone(**settings: Any) -> set[str]:
+        settings = {"include_epics": False, **settings}
         return await api.adapter.find_gone(
             items=items,
             provider_source_id=None,
             decrypted_credential={**CREDENTIAL, **settings},
         )
 
-    assert await gone() == {ids[1], others[0], others[1]}
-    assert await gone(include_archived=False) == {ids[1], ids[3], others[0], others[1]}
+    # A record the token may not read any more must not keep its readers.
+    assert await gone() == {ids[1], ids[2], *others[:2]}
+    assert await gone(include_archived=False) == {*ids[1:4], *others[:2]}
     api.routes["acme/stories/1"] = httpx.Response(503)
     with pytest.raises(ConnectorProviderUnavailableError):
         await gone()
+
+
+@pytest.mark.parametrize(
+    ("answer", "gone"), [(httpx.Response(404), 0), (httpx.Response(403), 2), (listed(), 2)]
+)
+async def test_a_moved_address_is_not_a_deletion(answer: Any, gone: int) -> None:
+    api = Api({"acme/objectives": answer})
+    ids = {f"objective:{WS}:{number}" for number in (1, 2)}
+    found = await api.adapter.find_gone(
+        items=[MissingItem(item_id, "record") for item_id in sorted(ids)],
+        provider_source_id=None,
+        decrypted_credential=CREDENTIAL,
+    )
+    assert found == (ids if gone else set())
+    assert len([url for url in api.calls if url.path.endswith("/objectives")]) == 1
+
+
+async def test_a_changed_shape_stores_nothing() -> None:
+    renamed = {"id": 1, "title": "Story", "updated_at": "2026-01-02T00:00:00Z"}
+    api = Api(
+        empty_lists(**{"acme/stories": listed(renamed), "acme/stories/1": {"entity": renamed}})
+    )
+    with pytest.raises(ConnectorProviderUnavailableError, match="shape"):
+        await api.page()
+    with pytest.raises(ConnectorProviderUnavailableError, match="shape"):
+        await api.text(f"story:{WS}:1")
+
+
+async def test_text_that_cannot_be_stored_is_cleaned() -> None:
+    none = {"total_items": 0, "entities": []}
+    odd = story(name="Half \ud83d", description="zero\x00 and \ud83d")
+    odd |= {"comments": none, "checklist_items": none}
+    answers = {"acme/stories": listed(odd), "acme/stories/1": {"entity": odd}}
+    # As JSON escapes, which is how such text arrives.
+    api = Api({path: httpx.Response(200, text=json.dumps(body)) for path, body in answers.items()})
+    assert (await api.page()).items[0].title == "Half \N{REPLACEMENT CHARACTER}"
+    assert "zero and \N{REPLACEMENT CHARACTER}" in await api.text(f"story:{WS}:1")
 
 
 # -- readers -------------------------------------------------------------------------

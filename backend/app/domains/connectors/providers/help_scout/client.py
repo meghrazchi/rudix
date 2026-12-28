@@ -8,7 +8,6 @@ is requested, so a key or token cannot leave its host.
 from __future__ import annotations
 
 import base64
-import json
 from collections.abc import AsyncIterator, Mapping
 from contextlib import asynccontextmanager
 from dataclasses import dataclass
@@ -17,6 +16,7 @@ from typing import Any
 import httpx
 
 from app.domains.connectors.providers.help_scout.config import Keys
+from app.domains.connectors.sdk.json_text import read_json
 from app.domains.connectors.sdk.memory import ScopedMemory
 from app.domains.connectors.services.provider_adapter import (
     ConnectorAuthError,
@@ -92,8 +92,8 @@ async def _read(http: httpx.AsyncClient, request: httpx.Request) -> dict[str, An
     except httpx.HTTPError as exc:
         raise ConnectorProviderUnavailableError("The Help Scout request failed.") from exc
     try:
-        data = json.loads(body)
-    except (ValueError, RecursionError) as exc:
+        data = read_json(body)
+    except ValueError as exc:
         raise ConnectorProviderUnavailableError("The Help Scout answer is not JSON.") from exc
     if not isinstance(data, dict):
         raise ConnectorProviderUnavailableError("The Help Scout answer is not a record.")
@@ -144,6 +144,16 @@ class HelpScoutClient:
             "GET", path, params=dict(params or {}), headers={"Authorization": f"Bearer {token}"}
         )
         return await _read(self.inbox_http, request)
+
+    def remembered(self, name: str) -> str | None:
+        """A value kept for this connection and these keys."""
+        if not self._scoped():
+            return None
+        return self.tokens.get(dict(self.credential), (name, self.keys.fingerprint))
+
+    def remember(self, name: str, value: str) -> None:
+        if self._scoped():
+            self.tokens.put(dict(self.credential), (name, self.keys.fingerprint), value)
 
     def _scoped(self) -> bool:
         return bool(self.credential.get("connection_scope"))
@@ -229,6 +239,13 @@ def listed(data: Mapping[str, Any], name: str) -> tuple[list[dict[str, Any]], in
         # Skipping a broken answer would look like removed items.
         raise ConnectorProviderUnavailableError("The Help Scout answer is not the expected list.")
     return rows, pages
+
+
+def count_of(data: Mapping[str, Any], name: str) -> int | None:
+    """How many entries a Docs list has on all its pages."""
+    wrapper = data.get(name, data)
+    count = wrapper.get("count") if isinstance(wrapper, Mapping) else None
+    return count if type(count) is int else None
 
 
 def record(data: Mapping[str, Any], name: str) -> dict[str, Any]:

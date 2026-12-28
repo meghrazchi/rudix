@@ -6,7 +6,6 @@ is followed with the token. Files come from ClickUp's attachment host without th
 
 from __future__ import annotations
 
-import json
 import re
 import time
 from collections.abc import Mapping
@@ -15,6 +14,7 @@ from typing import Any
 
 import httpx
 
+from app.domains.connectors.sdk.json_text import read_json
 from app.domains.connectors.sdk.rate_limits import parse_retry_after
 from app.domains.connectors.services.provider_adapter import (
     ConnectorAuthError,
@@ -51,7 +51,7 @@ def _wait_seconds(headers: httpx.Headers) -> int:
 
 def _error_code(body: bytes) -> str:
     try:
-        answer = json.loads(body)
+        answer = read_json(body)
     except ValueError:
         return ""
     return str(answer.get("ECODE") or "") if isinstance(answer, dict) else ""
@@ -133,7 +133,7 @@ class ClickUpClient:
         )
         _raise_for_status(status, headers, body)
         try:
-            return json.loads(body)
+            return read_json(body)
         except ValueError:
             raise ConnectorProviderUnavailableError("ClickUp sent an unreadable answer.") from None
 

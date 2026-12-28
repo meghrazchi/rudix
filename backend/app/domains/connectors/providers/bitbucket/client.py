@@ -6,7 +6,6 @@ follow the address of the next page as it is; it is followed only on that host.
 
 from __future__ import annotations
 
-import json
 from dataclasses import dataclass
 from types import TracebackType
 from typing import Any
@@ -15,6 +14,7 @@ from urllib.parse import quote, urlsplit
 import httpx
 
 from app.domains.connectors.providers.bitbucket.settings import repository_key
+from app.domains.connectors.sdk.json_text import read_json
 from app.domains.connectors.sdk.rate_limits import parse_retry_after
 from app.domains.connectors.services.provider_adapter import (
     ConnectorAuthError,
@@ -185,7 +185,7 @@ class BitbucketClient:
     async def _get_json(self, url: str, params: Params | None) -> dict[str, Any]:
         body = await self._get(url, params, MAX_JSON_BYTES)
         try:
-            value = json.loads(body)
+            value = read_json(body)
         except ValueError:
             raise ConnectorProviderUnavailableError("Bitbucket sent an unreadable answer") from None
         return as_object(value)

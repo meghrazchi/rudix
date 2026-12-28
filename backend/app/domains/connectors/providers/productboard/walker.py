@@ -35,14 +35,24 @@ async def _start(reader: Reader) -> State:
     kinds = [kind for kind in reader.settings.entity_types if kind in schema]
     if reader.settings.include_notes:
         kinds.append(NOTE)
-    return {"kinds": kinds, "at": 0, "page": None, "skip": 0, "read": False, "refused": False}
+    return {
+        "chosen": reader.settings.chosen(),
+        "kinds": kinds,
+        "at": 0,
+        "page": None,
+        "skip": 0,
+        "read": False,
+        # The page position of this type was refused once, and the type started again.
+        "again": False,
+    }
 
 
 async def walk(
     reader: Reader, scope: Scope, cursor: State, page_size: int
 ) -> tuple[list[Document], State | None]:
     """The next documents and where to go on; None after the last ones."""
-    state = dict(cursor) if "kinds" in cursor else await _start(reader)
+    same = cursor.get("chosen") == reader.settings.chosen()
+    state = dict(cursor) if same else await _start(reader)
     size = max(1, min(page_size, MAX_ITEMS))
     for _ in range(MAX_EMPTY_CALLS):
         if state["at"] >= len(state["kinds"]):
@@ -62,9 +72,12 @@ async def _page(reader: Reader, scope: Scope, kind: str, state: State, size: int
     try:
         answer = await reader.client.get("notes" if kind == NOTE else "entities", query)
     except ProductboardRefusedError as refused:
+        if state["page"] and not state["again"]:
+            state.update(page=None, skip=0, again=True)
+            return []
         # The others are read all the same. What is missed now is asked for by id later.
         _logger.warning("connector.productboard.list_refused", item_type=kind)
-        state.update(at=state["at"] + 1, page=None, skip=0, refused=True)
+        state.update(at=state["at"] + 1, page=None, skip=0, again=False)
         if state["at"] >= len(state["kinds"]) and not state["read"]:
             raise ConnectorPermissionError(NOTHING_READABLE) from refused
         return []
@@ -85,7 +98,7 @@ async def _page(reader: Reader, scope: Scope, kind: str, state: State, size: int
     elif following:
         state.update(page=following, skip=0)
     else:
-        state.update(at=state["at"] + 1, page=None, skip=0)
+        state.update(at=state["at"] + 1, page=None, skip=0, again=False)
     for document in documents:
         reader.keep(document)
     return documents

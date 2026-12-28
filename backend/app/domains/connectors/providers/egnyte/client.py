@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import asyncio
-import json
 from datetime import UTC, datetime
 from types import TracebackType
 from typing import Any
@@ -12,6 +11,7 @@ from urllib.parse import quote
 import httpx
 
 from app.domains.connectors.providers.egnyte.config import EgnyteConfig
+from app.domains.connectors.sdk.json_text import read_json
 from app.domains.connectors.sdk.rate_limits import parse_retry_after
 from app.domains.connectors.services.provider_adapter import (
     ConnectorAuthError,
@@ -64,7 +64,7 @@ class EgnyteClient:
         if not content:
             return None
         try:
-            data = json.loads(content)
+            data = read_json(content)
         except ValueError as exc:
             raise ConnectorProviderUnavailableError("Egnyte sent an unreadable answer") from exc
         if not isinstance(data, dict):

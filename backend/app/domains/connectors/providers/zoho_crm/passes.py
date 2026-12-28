@@ -95,7 +95,12 @@ async def full_page(
     reader: Reader, cursor: Mapping[str, Any], page_size: int, find: FindIndex
 ) -> ItemPage:
     facts = reader.facts
-    if cursor.get("phase") != "full" or cursor.get("org") != facts.org:
+    if cursor.get("phase") == "full" and cursor.get("org") != facts.org:
+        # Going on would keep what the other organization listed among the items of this pass.
+        raise ConnectorPermissionError(
+            "The Zoho CRM organization changed during the sync. Start the sync again."
+        )
+    if cursor.get("phase") != "full":
         # An empty first page: the stored cursor after a full pass is never empty.
         first = {"phase": "full", "org": facts.org, "facts": facts.fingerprint}
         return ItemPage(

@@ -8,7 +8,6 @@ redirects are not followed, so neither the secret nor the token can reach anothe
 
 from __future__ import annotations
 
-import json
 import re
 from collections.abc import AsyncIterator, Mapping
 from contextlib import asynccontextmanager
@@ -21,6 +20,7 @@ import httpx
 from app.core.egress_guard import check_url_syntax
 from app.domains.connectors.providers.dynamics_365.config import SignIn
 from app.domains.connectors.providers.dynamics_365.registration import GUID
+from app.domains.connectors.sdk.json_text import read_json
 from app.domains.connectors.sdk.memory import ScopedMemory
 from app.domains.connectors.sdk.rate_limits import raise_for_rate_limit
 from app.domains.connectors.services.provider_adapter import (
@@ -232,7 +232,7 @@ class DynamicsClient:
         except httpx.HTTPError as exc:
             raise ConnectorProviderUnavailableError("The Dynamics 365 request failed.") from exc
         try:
-            data = json.loads(body)
+            data = read_json(body)
         except ValueError as exc:
             raise ConnectorProviderUnavailableError("The Dynamics 365 answer is no JSON.") from exc
         if not isinstance(data, dict):

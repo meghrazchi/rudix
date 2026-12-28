@@ -7,7 +7,6 @@ text, so that they keep all their digits.
 
 from __future__ import annotations
 
-import json
 import re
 from collections.abc import AsyncIterator, Mapping
 from contextlib import asynccontextmanager
@@ -16,6 +15,7 @@ from urllib.parse import parse_qs, urlsplit
 
 import httpx
 
+from app.domains.connectors.sdk.json_text import read_json
 from app.domains.connectors.sdk.rate_limits import parse_retry_after
 from app.domains.connectors.services.provider_adapter import (
     ConnectorAuthError,
@@ -78,8 +78,8 @@ class ProductboardClient:
             raise ConnectorProviderUnavailableError("Productboard could not be reached.") from exc
         _check(response)
         try:
-            answer = json.loads(body, parse_float=str)
-        except (ValueError, RecursionError):
+            answer = read_json(body, parse_float=str)
+        except ValueError:
             answer = None
         if not isinstance(answer, dict):
             raise ConnectorProviderUnavailableError("Productboard sent an unreadable answer.")

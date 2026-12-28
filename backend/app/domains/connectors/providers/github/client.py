@@ -7,7 +7,6 @@ lookup (a renamed repository), and there only on the same host. Paging uses page
 
 from __future__ import annotations
 
-import json
 import time
 from dataclasses import dataclass
 from types import TracebackType
@@ -16,6 +15,7 @@ from urllib.parse import quote, urljoin, urlsplit
 
 import httpx
 
+from app.domains.connectors.sdk.json_text import read_json
 from app.domains.connectors.sdk.rate_limits import parse_retry_after
 from app.domains.connectors.services.provider_adapter import (
     ConnectorAuthError,
@@ -215,6 +215,6 @@ class GitHubClient:
 
 def _parse(body: bytes) -> Any:
     try:
-        return json.loads(body)
+        return read_json(body)
     except ValueError:
         raise ConnectorProviderUnavailableError("GitHub sent an unreadable answer") from None

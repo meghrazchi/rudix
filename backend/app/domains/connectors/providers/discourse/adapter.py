@@ -8,7 +8,11 @@ from uuid import UUID
 
 import httpx
 
-from app.domains.connectors.providers.discourse.categories import all_categories, read_category
+from app.domains.connectors.providers.discourse.categories import (
+    Category,
+    all_categories,
+    read_category,
+)
 from app.domains.connectors.providers.discourse.client import (
     DiscourseClient,
     discourse_client,
@@ -33,8 +37,10 @@ from app.domains.connectors.providers.discourse.walker import (
     MAX_REQUESTS,
     Cursor,
     Found,
+    find_gone,
+    recheck,
     start,
-    still_there,
+    to_review,
     walk,
 )
 from app.domains.connectors.schemas.access import GroupMembers
@@ -85,13 +91,17 @@ class DiscourseConnectorAdapter(ConnectorProviderAdapter):
         state: Cursor = dict(cursor)
         async with discourse_client(settings.account, self._transport) as client:
             await client.require_admin()
-            # What another forum or another choice listed says nothing about this one.
-            if state.get("site") != settings.account.site:
+            if state and state.get("site") != settings.account.site:
+                # Going on would keep what the other forum listed among the items of this pass.
+                raise ConnectorPermissionError(
+                    "The Discourse forum changed during the sync. Start the sync again."
+                )
+            if state.get("chosen") != list(settings.categories):
                 state = start(settings, {})
             found, state = await walk(client, settings, state, page_size)
         items = self._items(scope, settings, decrypted_credential, found)
         if state["index"] >= len(settings.categories):
-            state = _done(settings, state["seen"])
+            state = _done(state)
         return ItemPage(items=items, next_cursor=state, has_more=True)
 
     async def delta_sync(
@@ -113,46 +123,64 @@ class DiscourseConnectorAdapter(ConnectorProviderAdapter):
         changes: list[DeltaItem] = []
         async with discourse_client(settings.account, self._transport) as client:
             await client.require_admin()
-            if state.get("phase", DONE) == DONE:
-                state = start(settings, state["known"])
+            same = state.get("chosen") == list(settings.categories)
+            if state.get("phase", DONE) == DONE or not same:
+                state = start(settings, state["known"], str(state.get("reviewed") or ""))
             if state["phase"] == CONFIRM:
-                changes, state = await self._confirm(client, settings, state, page_size)
+                changes, state = await self._confirm(
+                    client, settings, scope, decrypted_credential, state, page_size
+                )
             else:
                 found, state = await walk(client, settings, state, page_size)
                 items = self._items(scope, settings, decrypted_credential, found)
                 changes = [DeltaItem(item.provider_item_id, item=item) for item in items]
                 if state["index"] >= len(settings.categories):
-                    missing = sorted(set(state["known"]) - set(state["seen"]))
-                    if is_too_much_missing(len(missing), len(state["known"])):
+                    known, seen = state["known"], state["seen"]
+                    missing = sorted(set(known) - set(seen))
+                    refused = {str(number) for number in state["refused"]}
+                    # A refusal is a clear answer, not a short list: closed at once.
+                    revoked = [key for key in missing if known[key].split("|")[3] in refused]
+                    changes += [DeltaItem(key, permission_revoked=True) for key in revoked]
+                    missing = [key for key in missing if key not in set(revoked)]
+                    if is_too_much_missing(len(missing), len(known) - len(revoked)):
                         return DeltaPage(items=changes, full_pass_needed=True)
-                    state = {**state, "phase": CONFIRM, "missing": missing}
-        if state["phase"] == CONFIRM and not state["missing"]:
-            state = _done(settings, state["seen"])
+                    review = to_review(known, seen, state["reviewed"])
+                    state = {**state, "phase": CONFIRM, "ask": missing + review}
+                    state["reviewed"] = review[-1] if review else ""
+        if state["phase"] == CONFIRM and not state["ask"]:
+            state = _done(state)
         return DeltaPage(items=changes, next_cursor=state, has_more=state["phase"] != DONE)
 
     async def _confirm(
-        self, client: DiscourseClient, settings: Settings, state: Cursor, page_size: int
+        self,
+        client: DiscourseClient,
+        settings: Settings,
+        scope: Scope,
+        credential: dict,
+        state: Cursor,
+        page_size: int,
     ) -> tuple[list[DeltaItem], Cursor]:
-        """Ask by id for topics the lists did not show."""
-        share = max(1, min(page_size, MAX_READS))
+        """Asks by id for topics the lists did not show, and for a share of the others."""
         seen = dict(state["seen"])
-        removed: list[DeltaItem] = []
+        changes: list[DeltaItem] = []
+        found: list[Found] = []
+        categories: dict[int, Category | None] = {}
         asked = 0
-        for key in state["missing"][:share]:
+        for key in state["ask"][: max(1, min(page_size, MAX_READS))]:
             if client.requests >= MAX_REQUESTS:
                 break
             asked += 1
-            try:
-                keep = await still_there(client, settings, key)
-            except (ConnectorPermissionError, ConnectorContentError):
-                keep = True  # refused or too large to read, so not known to be gone
-            if keep:
-                # Kept, and read again by the next delta.
-                _, text_hash, acl = state["known"][key].split("|")
-                seen[key] = f"|{text_hash}|{acl}"
-            else:
-                removed.append(DeltaItem(key, is_deleted=True))
-        return removed, {**state, "missing": state["missing"][asked:], "seen": seen}
+            prior = seen.pop(key, state["known"][key])
+            entry, kept = await recheck(client, settings, key, prior, categories)
+            if kept is None:
+                changes.append(DeltaItem(key, is_deleted=True))
+                continue
+            seen[key] = kept
+            if entry is not None:
+                found.append(entry)
+        items = self._items(scope, settings, credential, found)
+        changes += [DeltaItem(item.provider_item_id, item=item) for item in items]
+        return changes, {**state, "ask": state["ask"][asked:], "seen": seen}
 
     def _items(
         self, scope: Scope, settings: Settings, credential: dict, found: list[Found]
@@ -214,16 +242,9 @@ class DiscourseConnectorAdapter(ConnectorProviderAdapter):
         decrypted_credential: dict,
     ) -> set[str]:
         settings = parse_settings(decrypted_credential, provider_source_id)
-        gone: set[str] = set()
         async with discourse_client(settings.account, self._transport) as client:
             await client.require_admin()
-            for item in items:
-                try:
-                    if not await still_there(client, settings, item.provider_item_id):
-                        gone.add(item.provider_item_id)
-                except (ConnectorPermissionError, ConnectorContentError):
-                    continue  # refused or too large to read, so not known to be gone
-        return gone
+            return await find_gone(client, settings, [item.provider_item_id for item in items])
 
     async def fetch_group_members(
         self,
@@ -273,8 +294,9 @@ def _filename(text: str, number: int) -> str:
     return "".join(c if c.isalnum() or c in " -_" else "_" for c in title)[:100] + ".txt"
 
 
-def _done(settings: Settings, known: dict[str, str]) -> Cursor:
-    return {"phase": DONE, "known": known, "site": settings.account.site}
+def _done(state: Cursor) -> Cursor:
+    kept = {name: state[name] for name in ("site", "chosen", "reviewed")}
+    return {"phase": DONE, "known": state["seen"], **kept}
 
 
 def _scope(organization_id: str, connection_id: str, external_source_id: str | None) -> Scope:

@@ -17,11 +17,13 @@ from app.domains.connectors.providers.contentful.config import (
 )
 from app.domains.connectors.providers.contentful.content import read_content
 from app.domains.connectors.providers.contentful.normalizer import Scope
+from app.domains.connectors.providers.contentful.render import ALL_LOCALES
 from app.domains.connectors.providers.contentful.schema import Schema, read_schema, read_types
 from app.domains.connectors.providers.contentful.walker import MAX_PAGE, State, Walker
 from app.domains.connectors.sdk.memory import ScopedMemory
 from app.domains.connectors.sdk.models import ExternalSource
 from app.domains.connectors.services.provider_adapter import (
+    ConnectorPermissionError,
     ConnectorProviderAdapter,
     DeltaItem,
     DeltaPage,
@@ -41,7 +43,8 @@ class ContentfulConnectorAdapter(ConnectorProviderAdapter):
     def __init__(self, *, transport: httpx.AsyncBaseTransport | None = None) -> None:
         self._transport = transport
         # The content model only, so that a download need not read it for every entry.
-        self._schemas: ScopedMemory[Schema] = ScopedMemory()
+        # Kept briefly: a text written with old field names would stay until its next change.
+        self._schemas: ScopedMemory[Schema] = ScopedMemory(ttl_seconds=60)
 
     async def _schema(
         self, client: ContentfulClient, credential: dict, fingerprint: str, *, fresh: bool = False
@@ -75,6 +78,7 @@ class ContentfulConnectorAdapter(ConnectorProviderAdapter):
             if cursor.get("fp") != fingerprint or cursor.get("phase") != "full":
                 # Taken before anything is listed, so that nothing falls in between.
                 schema = await self._schema(client, decrypted_credential, fingerprint, fresh=True)
+                _check_language(settings, schema)
                 state = {
                     "phase": "full",
                     "fp": fingerprint,
@@ -104,7 +108,9 @@ class ContentfulConnectorAdapter(ConnectorProviderAdapter):
         scope = _scope(organization_id, connection_id, external_source_id)
         async with contentful_client(account, self._transport) as client:
             if cursor.get("phase") != "walk" or cursor.get("fp") != fingerprint:
-                return await self._begin(client, decrypted_credential, fingerprint, cursor)
+                return await self._begin(
+                    client, decrypted_credential, settings, fingerprint, cursor
+                )
             schema = await self._schema(client, decrypted_credential, fingerprint)
             walker = Walker(client, settings, schema, scope)
             items, state = await walker.page(cursor, min(page_size, MAX_PAGE))
@@ -117,10 +123,16 @@ class ContentfulConnectorAdapter(ConnectorProviderAdapter):
         )
 
     async def _begin(
-        self, client: ContentfulClient, credential: dict, fingerprint: str, cursor: dict
+        self,
+        client: ContentfulClient,
+        credential: dict,
+        settings: Settings,
+        fingerprint: str,
+        cursor: dict,
     ) -> DeltaPage:
         """Removals first; then, when something was published, the listing again."""
         schema = await self._schema(client, credential, fingerprint, fresh=True)
+        _check_language(settings, schema)
         stamp = await changes.stamp(client, schema)
         # A position of another space or of other settings is not used.
         same = cursor.get("fp") == fingerprint
@@ -134,6 +146,13 @@ class ContentfulConnectorAdapter(ConnectorProviderAdapter):
                 full, token = True, await changes.start_token(client)
             else:
                 removed, token = found
+                there = await changes.still_there(client, removed)
+                if there:
+                    full = True  # published again, or a removal in another environment
+                    removed = [item_id for item_id in removed if item_id not in there]
+                if there is None:
+                    full, removed = True, []
+                full = full or changes.unexplained(cursor.get("stamp"), stamp, removed)
         else:
             # Without the list of removals only a full pass shows what is gone.
             token = await changes.start_token(client)
@@ -142,7 +161,9 @@ class ContentfulConnectorAdapter(ConnectorProviderAdapter):
         items = [DeltaItem(item_id, is_deleted=True) for item_id in removed]
         if not changed:
             return DeltaPage(items=items, next_cursor=state, full_pass_needed=full)
-        walk = {**state, "phase": "walk", "full": full}
+        before = cursor.get("stamp") if same else None
+        since = before[-1] if isinstance(before, list) and before else None
+        walk = {**state, "phase": "walk", "full": full, "since": since}
         return DeltaPage(items=items, next_cursor=walk, has_more=True)
 
     async def download_file_content(
@@ -181,6 +202,13 @@ class ContentfulConnectorAdapter(ConnectorProviderAdapter):
                 for kind in types.values()
                 if wanted in kind.name.casefold()
             ]
+        )
+
+
+def _check_language(settings: Settings, schema: Schema) -> None:
+    if settings.locale not in ("", ALL_LOCALES, *schema.locales):
+        raise ConnectorPermissionError(
+            "The chosen language does not exist in this Contentful environment."
         )
 
 

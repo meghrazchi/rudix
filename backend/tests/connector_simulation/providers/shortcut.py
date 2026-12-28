@@ -1,4 +1,4 @@
-"""A Shortcut workspace with stories, epics, an iteration, an objective, and a Doc.
+"""A Shortcut workspace with stories, epics, an iteration, and an objective.
 
 Written from the REST API v4 reference: a read-only Bearer token of one workspace, GET only,
 cursor pages where a cursor is the only parameter, and nested lists that hold the first entries.
@@ -11,7 +11,7 @@ import uuid
 from typing import Any
 
 from tests.connector_simulation.oauth import SignIn, SignInServer
-from tests.connector_simulation.service import UNKNOWN, Arrives, Expect, Service, iso
+from tests.connector_simulation.service import Arrives, Expect, Service, iso
 from tests.connector_simulation.wire import Answer, Call, check, route
 
 _REFERENCE = "https://developer.shortcut.com/api/rest/v4"
@@ -23,7 +23,6 @@ _KINDS = {
     "epics": "epic",
     "iterations": "iteration",
     "objectives": "objective",
-    "documents": "doc",
 }
 # Which of them may be asked for archived records.
 _FILTERS = ("exclude_archived", "include_archived")
@@ -59,7 +58,7 @@ class Shortcut(Service):
     key = "shortcut"
     docs = (_REFERENCE, f"{_REFERENCE}/shortcut.openapi.json")
     api_hosts = frozenset({_HOST})
-    pages = 6
+    pages = 5
     main_route = "listing"
     arrives = {
         "edit": Arrives.next,
@@ -70,7 +69,6 @@ class Shortcut(Service):
         "access_lost": Arrives.next,
     }
     unsupported = {"refresh": "an API token has no refresh"}
-    settings = {"include_documents": True}
 
     def __init__(self, name: str) -> None:
         self.sign_in = SignIn(
@@ -123,7 +121,7 @@ class Shortcut(Service):
         self._say(self.launch, "Who writes the text?", "Vera does")
         self.sprint = self._add("iteration", "Sprint", "Two weeks of polish")
         self.aim = self._add("objective", "Aim", "Be found by search")
-        self.handbook = self._add("doc", "Handbook", "How we work")
+        self.seeded = True
 
     def _member(self, who: str, role: str, **more: Any) -> None:
         self.members.append(
@@ -137,15 +135,13 @@ class Shortcut(Service):
             }
         )
 
-    def _readers(self, kind: str) -> Any:
-        if kind == "doc":
-            return UNKNOWN
+    def _readers(self) -> Any:
         return frozenset(
             m["email_address"] for m in self.members if not m["disabled"] and not m.get("agent")
         )
 
     def _when(self) -> str:
-        return iso(self.tick() if hasattr(self, "handbook") else self.early())
+        return iso(self.tick() if hasattr(self, "seeded") else self.early())
 
     def _comment(self, text: str) -> dict[str, Any]:
         self.next_id += 1
@@ -169,13 +165,13 @@ class Shortcut(Service):
 
     def _add(self, kind: str, name: str, text: str, *, title: str = "") -> str:
         self.next_id += 1
-        number = _uuid(self.name, str(self.next_id)) if kind == "doc" else str(self.next_id)
+        number = str(self.next_id)
         title = title or self.own(name)
         body = text if name == "" else self.own(text)
         row: dict[str, Any] = {
-            "id": number if kind == "doc" else int(number),
-            "title" if kind == "doc" else "name": title,
-            "content_markdown" if kind == "doc" else "description": body,
+            "id": self.next_id,
+            "name": title,
+            "description": body,
             "archived": False,
             "created_at": self._when(),
             "comments_": [],
@@ -186,7 +182,7 @@ class Shortcut(Service):
             row |= {"story_type": "feature", "workflow_state": {"name": "To do"}}
         self.records[kind][number] = row
         item_id = f"{kind}:{self.workspace}:{number}"
-        self.expected[item_id] = Expect(title, self._readers(kind), (body,))
+        self.expected[item_id] = Expect(title, self._readers(), (body,))
         return item_id
 
     def _record(self, item_id: str) -> dict[str, Any]:
@@ -237,8 +233,7 @@ class Shortcut(Service):
             if member["email_address"] == self.person("oskar"):
                 member["disabled"] = True
         for item_id, want in list(self.expected.items()):
-            readers = self._readers(item_id.split(":")[0])
-            self.expected[item_id] = Expect(want.title, readers, want.text, want.content)
+            self.expected[item_id] = Expect(want.title, self._readers(), want.text, want.content)
 
     def add_sparse(self) -> None:
         item_id = self._add("story", "Bare", "only text")
@@ -249,11 +244,11 @@ class Shortcut(Service):
     def add_odd(self) -> None:
         broken = self._add("story", "Broken", "cannot be read")
         self.broken.add(broken.split(":")[2])
-        self.expected[broken] = Expect(self.own("Broken"), self._readers("story"))
+        self.expected[broken] = Expect(self.own("Broken"), self._readers())
         nameless = self._add("story", "", "a story without a name", title=" ")
         number = nameless.split(":")[2]
         self.expected[nameless] = Expect(
-            f"Story {number}", self._readers("story"), ("a story without a name",)
+            f"Story {number}", self._readers(), ("a story without a name",)
         )
         self.records["story"]["999999"] = {"name": self.own("No id")}
 
@@ -282,12 +277,8 @@ class Shortcut(Service):
             "list_url": f"https://{_HOST}{_BASE}",
         }
 
-    def _body(self, kind: str, row: dict[str, Any], *, content: bool = False) -> dict[str, Any]:
+    def _body(self, kind: str, row: dict[str, Any]) -> dict[str, Any]:
         body = {k: v for k, v in row.items() if not k.endswith("_")}
-        if kind == "doc":
-            if not content:
-                body.pop("content_markdown", None)
-            return body
         if "id" in row:
             body["app_url"] = f"https://app.shortcut.com/{self.name}/{kind}/{row['id']}"
         if kind in ("story", "epic"):
@@ -357,12 +348,12 @@ class Shortcut(Service):
         if kind == "iteration":
             check(archived in ("", "all"), "iterations have no archived filter")
         else:
-            check(archived in _FILTERS, "an unknown filter")
+            check(archived in ("", *_FILTERS), "an unknown filter")
         check(query.get("order_by", "created_at") in _ORDERS, "an unknown order")
         rows = [
             self._body(kind, row)
             for row in self.records[kind].values()
-            if archived != "exclude_archived" or not row.get("archived")
+            if archived in ("include_archived", "all") or not row.get("archived")
         ]
         limit = int(query.get("limit", "10"))
         return self._list(call, call.path, rows, limit=limit, main=kind == "story")
@@ -372,16 +363,14 @@ class Shortcut(Service):
         check(collection in _KINDS, "an unknown list")
         return self.records[_KINDS[collection]].get(number)
 
-    @route("GET", f"{_BASE}/{{slug}}/{{collection}}/{{number}}", optional=("content_format",))
+    @route("GET", f"{_BASE}/{{slug}}/{{collection}}/{{number}}")
     def _one(self, call: Call, slug: str, collection: str, number: str) -> Answer:
         row = self._find(slug, collection, number)
         if row is None:
             return self._missing()
         if number in self.broken:
             return Answer(403, json={"message": "no", "tag": "forbidden"})
-        content = call.query.get("content_format") == "markdown"
-        check(content or "content_format" not in call.query, "an unknown format")
-        entity = self._body(_KINDS[collection], row, content=content)
+        entity = self._body(_KINDS[collection], row)
         return Answer(200, json={"$schema": "entity", "entity": entity})
 
     def _children(self, call: Call, name: str, rows: list[dict[str, Any]]) -> Answer:

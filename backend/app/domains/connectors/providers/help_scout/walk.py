@@ -21,6 +21,7 @@ from app.domains.connectors.providers.help_scout.client import (
     CLOSED,
     HelpScoutClient,
     HelpScoutTooLargeError,
+    count_of,
     listed,
 )
 from app.domains.connectors.providers.help_scout.config import Settings
@@ -32,6 +33,7 @@ from app.domains.connectors.providers.help_scout.conversations import (
     read_conversation,
 )
 from app.domains.connectors.providers.help_scout.docs import (
+    article_mode,
     is_id,
     is_public_category,
     openness,
@@ -206,7 +208,7 @@ class Walk:
         tasks: list[list[Any]] = []
         if found.mode == "public":
             try:
-                tasks = [["category", number, row, 0] for row in await self._categories(number)]
+                tasks = [["category", number, row, 0, 0] for row in await self._categories(number)]
             except ConnectorContentError:
                 self.state["shut"].append(number)
         size = max(1, min(self.size, ARTICLE_PAGE))
@@ -214,19 +216,29 @@ class Walk:
         self.state["queue"][:0] = tasks
 
     async def _categories(self, collection_id: str) -> list[str]:
+        """All of them: a category that was missed could be one that is not public."""
         ids: list[str] = []
+        count: int | None = 0
         page, pages = 1, 1
         while page <= pages:
             path = f"/v1/collections/{collection_id}/categories"
-            rows, pages = listed(await self.client.docs(path, {"page": page}), "categories")
+            data = await self.client.docs(path, {"page": page})
+            rows, pages = listed(data, "categories")
+            count = count_of(data, "categories")
             if pages > MAX_CATEGORY_PAGES or not all(is_id(row.get("id")) for row in rows):
                 raise ConnectorContentError("The Help Scout categories cannot be checked.")
             ids += [row["id"] for row in rows]
             page += 1
+        if pages > 1 and len(set(ids)) != count:
+            raise ConnectorContentError("The Help Scout categories changed meanwhile.")
         return ids
 
-    async def _category(self, collection_id: str, category_id: str, page: int) -> None:
-        """Notes the articles of a category that is not public. ``page`` 0 asks which it is."""
+    async def _category(
+        self, collection_id: str, category_id: str, page: int, count: int | None
+    ) -> None:
+        """Notes the articles of a category that is not public. ``page`` 0 asks which it is.
+        ``count``: how many articles it had on the page before. When that changes, one of them
+        can have moved to a page that was read already, and the collection is closed."""
         if page == 0:
             try:
                 if await is_public_category(self.client, category_id):
@@ -237,16 +249,27 @@ class Walk:
         try:
             data = await self.client.docs(
                 f"/v1/categories/{category_id}/articles",
-                {"page": page, "pageSize": ARTICLE_PAGE, "status": "published"},
+                {
+                    "page": page,
+                    "pageSize": ARTICLE_PAGE,
+                    "status": "published",
+                    "sort": "createdAt",
+                    "order": "asc",
+                },
             )
         except ConnectorContentError:
             self.state["shut"].append(collection_id)
             return
         rows, pages = listed(data, "articles")
-        self.state["closed"] += [row["id"] for row in rows if is_id(row.get("id"))]
+        total = count_of(data, "articles")
+        unclear = total is None if page == 1 else total != count
+        if (pages > 1 and unclear) or not all(is_id(row.get("id")) for row in rows):
+            self.state["shut"].append(collection_id)
+            return
+        self.state["closed"] += [row["id"] for row in rows]
         if page < pages:
             self.state["queue"].insert(
-                0, ["category", collection_id, category_id, _following(page)]
+                0, ["category", collection_id, category_id, _following(page), total]
             )
 
     async def _articles(
@@ -282,7 +305,7 @@ class Walk:
             if row.get("status") != "published":
                 continue
             as_mode = closed if row["id"] in hidden else mode
-            access = article_access(as_mode)  # type: ignore[arg-type]
+            access = article_access(as_mode, self.state["company"])  # type: ignore[arg-type]
             self._report(article_item(self.scope, row, access), f"c:{collection_id}")
         if page < pages:
             self._go_on(rows)
@@ -299,7 +322,7 @@ class Walk:
             return
         except ConnectorContentError:
             return
-        access = inbox_access(inbox_id)
+        access = inbox_access(inbox_id, self.state["company"])
         for row in rows:
             if is_wanted(row) and row.get("mailboxId") == inbox_id:
                 item = conversation_item(self.scope, row, access, notes=self.settings.notes)
@@ -334,7 +357,29 @@ class Walk:
                 self.found.gone.append(item_id)
             else:
                 self.state["known"][item_id] = container
+                await self._report_again(item_id)
         return self.found
+
+    async def _report_again(self, item_id: str) -> None:
+        """An item that is there although no list shows it gets the readers of today."""
+        kind, _, number = item_id.partition(":")
+        company = self.state["company"]
+        try:
+            if kind == ARTICLE:
+                article = await read_article(self.client, number)
+                if article is not None:
+                    access = article_access(
+                        await article_mode(self.client, article, self.memory), company
+                    )
+                    item = article_item(self.scope, article, access)
+                    self._report(item, f"c:{article['collectionId']}")
+            elif read := await read_conversation(self.client, int(number), self.settings):
+                row, inbox_id = read
+                access = inbox_access(inbox_id, company)
+                item = conversation_item(self.scope, row, access, notes=self.settings.notes)
+                self._report(item, f"i:{inbox_id}")
+        except ConnectorContentError:
+            pass  # not clear: it stays as it is
 
 
 def _following(page: int) -> int:

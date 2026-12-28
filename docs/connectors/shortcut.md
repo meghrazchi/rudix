@@ -10,10 +10,13 @@ Read-only connector for one Shortcut workspace (provider key `shortcut`).
 | Epic | Name, state, teams, objectives, owners, labels, deadline, description, comments with replies |
 | Iteration | Name, dates, teams, labels, description |
 | Objective | Name, state, teams, owners, categories, key results, description |
-| Doc (off by default) | Title and Markdown content |
 
 Attached files and linked files are **not** read: the API reference does not say how a file is
 downloaded with a token. Story history and reactions are not read.
+
+**Docs** are not read either. A Doc can be private or shared with a few people, and the API does not
+say which. Opening the connection to all members would open such Docs too, so there is no setting
+for them.
 
 ## Setup
 
@@ -38,7 +41,6 @@ Use the token of a long-lived account: a token stops working when its owner leav
 | `include_epics` | Include epics | on |
 | `include_planning` | Include iterations and objectives | on |
 | `include_archived` | Include archived items | on |
-| `include_documents` | Include Docs | off |
 
 ## Who can read
 
@@ -47,8 +49,6 @@ Use the token of a long-lived account: a token stops working when its owner leav
   nothing. The readers are one group, the active people of the workspace: role owner, admin,
   member, or observer, not disabled, not an agent. It is never "public". A member whose role or
   state is missing gets nothing.
-- **Docs: `unknown`, which is closed.** A Doc can be workspace-wide, shared with some people, or
-  private, and the API does not say which. Nobody finds Docs in Rudix, which is why they are off.
 - Member addresses come from `email_address`. Shortcut's reference does not say that it is
   verified; an address opens documents only to the Rudix member it belongs to.
 - A person who is disabled loses access at the next sync (the group is read again).
@@ -61,10 +61,15 @@ Use the token of a long-lived account: a token stops working when its owner leav
 - Every run lists everything with cursor pages of up to 100. Text is read by id, only for items
   whose listed data changed. A delta then asks for a full pass, so a deletion arrives with the
   second sync.
-- Nothing is removed only because a list left it out: each missing item is read by id, and only
-  a 404 (or a filtered-out archived item) removes it.
-- A list that Shortcut refuses (for example Docs that are turned off) is left out and the others
-  are synced. A run in which no list can be read fails and removes nothing.
+- Nothing is removed only because a list left it out: each missing item is read by id. It is removed
+  after a 404, a 403 (the token works but may not read it any more), or when it is archived and
+  archived items are off. A 404 counts only while the list of that kind still exists, so a changed
+  address of the beta API removes nothing.
+- A list that Shortcut refuses is left out and the others are synced. A run in which no list can be
+  read fails and removes nothing.
+- When records come without their `name`, or lists without `entities`, the API has changed: the run
+  stops, is tried again later, and nothing stored is touched. A renamed text field other than the
+  name would not be noticed.
 - A token of another workspace gives other item ids: the items of the old workspace are removed.
 
 ## Limits
@@ -84,7 +89,6 @@ Use the token of a long-lived account: a token stops working when its owner leav
 - The values of the member `role` field are not listed in the reference; other roles than the
   four of the help center get no access.
 - The exact request limit per minute of v4 tokens (v3 documents 200).
-- The web address of a Doc: the API does not give one, so the link opens the Docs page.
 - Terms: Shortcut's terms of service do not mention the API, storing, indexing, or AI use by a
   third party. Ask Shortcut before relying on that silence for regulated data.
 

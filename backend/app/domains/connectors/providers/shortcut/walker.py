@@ -21,7 +21,10 @@ from app.domains.connectors.providers.shortcut.config import PATHS, Settings
 from app.domains.connectors.providers.shortcut.normalizer import Scope, to_item
 from app.domains.connectors.providers.shortcut.workspace import Workspace
 from app.domains.connectors.schemas.connectors import NormalizedExternalItem
-from app.domains.connectors.services.provider_adapter import ConnectorPermissionError
+from app.domains.connectors.services.provider_adapter import (
+    ConnectorPermissionError,
+    ConnectorProviderUnavailableError,
+)
 
 # Lists asked for in one call while none of them has an item.
 MAX_CALLS = 10
@@ -97,6 +100,9 @@ async def walk(
                 continue
             state = _left_out(state, kind, type(exc).__name__)
         else:
+            if rows and not any("name" in row for row in rows):
+                # The API is a beta: a changed shape must not empty the stored texts.
+                raise ConnectorProviderUnavailableError("Shortcut sent a list in an unknown shape.")
             items = [item for row in rows if (item := to_item(kind, row, workspace, scope))]
             if after is None:
                 state = state.following(True)

@@ -5,7 +5,6 @@ The key goes to the API host only. Files are read without it, from the listed fi
 
 from __future__ import annotations
 
-import json
 from collections.abc import AsyncIterator, Mapping
 from contextlib import asynccontextmanager
 from typing import Any
@@ -14,6 +13,7 @@ from urllib.parse import parse_qs, urlsplit
 import httpx
 
 from app.domains.connectors.providers.contentful.config import API_HOSTS, FILE_HOSTS, Account
+from app.domains.connectors.sdk.json_text import read_json
 from app.domains.connectors.sdk.rate_limits import parse_retry_after
 from app.domains.connectors.services.provider_adapter import (
     ConnectorAuthError,
@@ -62,8 +62,8 @@ class ContentfulClient:
             raise ConnectorProviderUnavailableError("Contentful could not be reached.") from exc
         try:
             # Decimal numbers stay text, so that no digit is lost.
-            answer = json.loads(body, parse_float=str)
-        except (ValueError, RecursionError):
+            answer = read_json(body, parse_float=str)
+        except ValueError:
             answer = None
         _check(response, answer)
         if not isinstance(answer, dict):
@@ -129,7 +129,7 @@ def _check(response: httpx.Response, answer: Any) -> None:
         wait = str(response.headers.get(_RESET) or "")
         raise ConnectorRateLimitError(
             "The call limit of Contentful is reached.",
-            retry_after_seconds=int(wait)
+            retry_after_seconds=max(1, int(wait))
             if wait.isdigit()
             else parse_retry_after(response.headers, default_seconds=2),
         )

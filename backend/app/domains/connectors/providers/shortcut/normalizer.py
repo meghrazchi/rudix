@@ -10,7 +10,6 @@ from uuid import UUID
 
 from app.domains.connectors.providers.shortcut.registration import PROVIDER_KEY
 from app.domains.connectors.providers.shortcut.workspace import Workspace, uuid_of
-from app.domains.connectors.schemas.access import ItemAccess
 from app.domains.connectors.schemas.connectors import NormalizedExternalItem
 from app.domains.connectors.sdk.content_hash import hash_dict
 from app.domains.connectors.sdk.transcript import Entry, render_document
@@ -22,7 +21,6 @@ _TYPES = {
     "epic": ExternalItemType.record,
     "iteration": ExternalItemType.record,
     "objective": ExternalItemType.record,
-    "doc": ExternalItemType.wiki_page,
 }
 
 
@@ -49,13 +47,11 @@ def parse_key(provider_item_id: str) -> ItemKey | None:
     parts = provider_item_id.split(":")
     if len(parts) != 3 or parts[0] not in _TYPES or uuid_of(parts[1]) is None:
         return None
-    return ItemKey(*parts) if record_id(parts[0], parts[2]) == parts[2] else None
+    return ItemKey(*parts) if record_id(parts[2]) == parts[2] else None
 
 
-def record_id(kind: str, value: object) -> str | None:
-    """A Doc has a UUID, everything else a whole number."""
-    if kind == "doc":
-        return uuid_of(value)
+def record_id(value: object) -> str | None:
+    """A whole number."""
     text = str(value) if isinstance(value, int | str) and not isinstance(value, bool) else ""
     return text if text.isascii() and text.isdigit() and len(text) <= 19 else None
 
@@ -69,7 +65,9 @@ def timestamp(value: object) -> datetime:
 
 
 def _text(value: object) -> str:
-    return value if isinstance(value, str) else ""
+    """The text without what cannot be stored: zero characters and half emoji."""
+    text = value.replace("\x00", "") if isinstance(value, str) else ""
+    return text.encode("utf-8", "replace").decode()
 
 
 def _record(value: object) -> dict[str, Any]:
@@ -101,9 +99,7 @@ def _day(value: object) -> str | None:
 
 
 def title_of(kind: str, row: dict[str, Any], number: str) -> str:
-    raw = _text(row.get("title" if kind == "doc" else "name")).strip()
-    fallback = "Untitled Doc" if kind == "doc" else f"{kind.capitalize()} {number}"
-    return raw[:1024].strip() or fallback
+    return _text(row.get("name")).strip()[:1024].strip() or f"{kind.capitalize()} {number}"
 
 
 def fields_of(kind: str, row: dict[str, Any]) -> dict[str, str | None]:
@@ -135,19 +131,17 @@ def fields_of(kind: str, row: dict[str, Any]) -> dict[str, str | None]:
             "Teams": _names(row.get("teams")),
             "Labels": _names(row.get("labels")),
         }
-    if kind == "objective":
-        return {
-            "State": _text(row.get("state")) or None,
-            "Teams": _names(row.get("teams")),
-            "Owners": _names(row.get("owners")),
-            "Categories": _names(row.get("categories")),
-            "Key results": _names(row.get("key_results")),
-        }
-    return {}
+    return {
+        "State": _text(row.get("state")) or None,
+        "Teams": _names(row.get("teams")),
+        "Owners": _names(row.get("owners")),
+        "Categories": _names(row.get("categories")),
+        "Key results": _names(row.get("key_results")),
+    }
 
 
-def body_of(kind: str, row: dict[str, Any], checklist: Iterable[dict[str, Any]] = ()) -> str:
-    text = _text(row.get("content_markdown" if kind == "doc" else "description"))
+def body_of(row: dict[str, Any], checklist: Iterable[dict[str, Any]] = ()) -> str:
+    text = _text(row.get("description"))
     tasks = [
         f"- [{'x' if task.get('completed') is True else ' '}] {description}"
         for task in checklist
@@ -179,7 +173,7 @@ def document(
     return render_document(
         title_of(kind, row, number),
         fields=fields_of(kind, row),
-        body=body_of(kind, row, checklist),
+        body=body_of(row, checklist),
         entries=entries(comments),
     )
 
@@ -188,7 +182,7 @@ def to_item(
     kind: str, row: dict[str, Any], workspace: Workspace, scope: Scope
 ) -> NormalizedExternalItem | None:
     """A row of a list; None when it does not name its record."""
-    number = record_id(kind, row.get("id"))
+    number = record_id(row.get("id"))
     if number is None:
         return None
     updated = timestamp(row.get("updated_at") or row.get("created_at"))
@@ -196,7 +190,7 @@ def to_item(
     seen = [
         title_of(kind, row, number),
         fields_of(kind, row),
-        body_of(kind, row),
+        body_of(row),
         [
             (part.get("id"), part.get("text"), part.get("description"), part.get("deleted"))
             for name in ("comments", "checklist_items")
@@ -206,8 +200,7 @@ def to_item(
     ]
     url = _text(row.get("app_url"))
     if not url.startswith(_APP) or len(url) > 2048:
-        page = "write" if kind == "doc" else f"{kind}/{number}"
-        url = f"{_APP}{workspace.slug}/{page}"
+        url = f"{_APP}{workspace.slug}/{kind}/{number}"
     return NormalizedExternalItem(
         organization_id=scope.organization_id,
         connection_id=scope.connection_id,
@@ -221,6 +214,5 @@ def to_item(
         updated_at=updated,
         sync_version=1,
         mime_type="text/plain",
-        # Shortcut does not say who may read a Doc: it can be private or shared with a few.
-        access=ItemAccess.unknown() if kind == "doc" else workspace.access(),
+        access=workspace.access(),
     )

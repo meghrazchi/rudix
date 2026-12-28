@@ -7,7 +7,6 @@ followed, and neither are redirects, so the token cannot leave that host.
 from __future__ import annotations
 
 import asyncio
-import json
 import math
 import time
 from collections.abc import AsyncIterator, Mapping
@@ -19,6 +18,7 @@ import httpx
 from app.core.config import settings
 from app.core.egress_guard import check_url_syntax
 from app.domains.connectors.providers.aha.config import Account
+from app.domains.connectors.sdk.json_text import read_json
 from app.domains.connectors.services.provider_adapter import (
     ConnectorAuthError,
     ConnectorContentError,
@@ -106,8 +106,8 @@ class AhaClient:
             waited += 1
             await asyncio.sleep(answer)
         try:
-            data = json.loads(answer)
-        except (ValueError, RecursionError) as exc:
+            data = read_json(answer)
+        except ValueError as exc:
             raise ConnectorProviderUnavailableError("The Aha! answer is not JSON.") from exc
         if not isinstance(data, dict):
             raise ConnectorProviderUnavailableError("The Aha! answer is not an object.")

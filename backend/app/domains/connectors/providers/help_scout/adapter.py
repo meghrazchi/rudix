@@ -97,11 +97,15 @@ class HelpScoutConnectorAdapter(ConnectorProviderAdapter):
         settings = parse_settings(decrypted_credential)
         scope = _scope(organization_id, connection_id, external_source_id)
         async with self._client(decrypted_credential) as client:
-            state: Cursor = (
-                dict(cursor)
-                if cursor.get("phase") == "walk"
-                else first_state(settings, await company(client), {})
-            )
+            if cursor.get("phase") == "walk":
+                state: Cursor = dict(cursor)
+                if state.get("company") != await company(client):
+                    # Going on would keep what the other account listed among the items.
+                    raise ConnectorPermissionError(
+                        "The Help Scout account changed during the sync. Start the sync again."
+                    )
+            else:
+                state = first_state(settings, await company(client, fresh=True), {})
             found = await Walk(client, settings, scope, state, page_size, self._ids).step()
         if not state["queue"]:
             state = done(state)
@@ -124,12 +128,13 @@ class HelpScoutConnectorAdapter(ConnectorProviderAdapter):
         scope = _scope(organization_id, connection_id, external_source_id)
         state: Cursor = dict(cursor)
         async with self._client(decrypted_credential) as client:
-            if state.get("phase") not in ("walk", "confirm"):
-                account = await company(client)
-                known = state.get("known")
-                # A cursor of another account says nothing about this one.
-                if state.get("company") != account or not isinstance(known, dict):
-                    return DeltaPage(full_pass_needed=True)
+            running = state.get("phase") in ("walk", "confirm")
+            account = await company(client, fresh=not running)
+            known = state.get("known")
+            # A cursor of another account says nothing about this one.
+            if state.get("company") != account or not isinstance(known, dict):
+                return DeltaPage(full_pass_needed=True)
+            if not running:
                 state = first_state(settings, account, known)
             walk = Walk(client, settings, scope, state, page_size, self._ids)
             found = await (walk.step() if state["phase"] == "walk" else walk.confirm())
@@ -193,7 +198,9 @@ class HelpScoutConnectorAdapter(ConnectorProviderAdapter):
         article = await read_article(client, number)
         if article is None:
             return None
-        access = article_access(await article_mode(client, article, self._ids))
+        access = article_access(
+            await article_mode(client, article, self._ids), await company(client)
+        )
         return _download(article_title(article), article_text(article), access)
 
     async def fetch_group_members(
@@ -246,7 +253,8 @@ async def _conversation(
         return None
     row, inbox_id = read
     text = await read_transcript(client, row, settings)
-    return _download(conversation_title(row), text, inbox_access(inbox_id))
+    access = inbox_access(inbox_id, await company(client))
+    return _download(conversation_title(row), text, access)
 
 
 def _download(title: str, text: str, access: Any) -> Download:

@@ -85,6 +85,30 @@ async def test_a_lost_space_leaves_in_one_sync_and_comes_back(
     await world.check(tenant)
 
 
+async def test_a_page_list_that_cannot_be_read_does_not_keep_old_readers(
+    world: World,  # noqa: F811
+) -> None:
+    service, tenant = await _synced(world)
+    service.world = world
+    kept = dict(service.expected)
+    _answer(service, "/v1/spaces/sp-help/content/pages", 400)
+    result = await world.sync_ok(tenant)
+    assert result.items_deleted == 0
+    await world.check(tenant)
+
+    service.roles["sp-help"].remove("olga")
+    _forget(service, "sp-help")
+    result = await world.sync_ok(tenant)
+    assert result.items_deleted == 3
+    await world.check(tenant)
+
+    world.internet.faults.clear()
+    service.expected.update(kept)
+    service._expect_space("sp-help")
+    await world.sync_ok(tenant)
+    await world.check(tenant)
+
+
 @pytest.mark.parametrize("status", [429, 503])
 async def test_a_temporary_error_on_a_space_removes_nothing(
     world: World,  # noqa: F811

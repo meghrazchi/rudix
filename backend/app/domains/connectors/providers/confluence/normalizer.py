@@ -3,12 +3,12 @@
 from __future__ import annotations
 
 from datetime import UTC, datetime
-from html.parser import HTMLParser
 from typing import Any
 from uuid import UUID
 
 from app.domains.connectors.schemas.connectors import NormalizedExternalItem
 from app.domains.connectors.sdk.content_hash import hash_dict
+from app.domains.connectors.sdk.html_text import SafeHTMLParser
 from app.domains.connectors.sdk.metadata import build_metadata
 from app.models.enums import ExternalItemType, ExternalItemVisibility
 
@@ -27,7 +27,7 @@ def _parse_datetime(value: str | None) -> datetime:
         return datetime.now(UTC)
 
 
-class _HTMLTextExtractor(HTMLParser):
+class _HTMLTextExtractor(SafeHTMLParser):
     """Strips HTML tags and collects text nodes."""
 
     def __init__(self) -> None:

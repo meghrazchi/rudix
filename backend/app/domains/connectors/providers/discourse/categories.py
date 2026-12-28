@@ -6,7 +6,7 @@ from dataclasses import dataclass
 from typing import Any
 
 from app.domains.connectors.providers.discourse.access import category_access
-from app.domains.connectors.providers.discourse.client import DiscourseClient
+from app.domains.connectors.providers.discourse.client import CLOSED, DiscourseClient
 from app.domains.connectors.providers.discourse.config import Account
 from app.domains.connectors.schemas.access import ItemAccess
 from app.domains.connectors.services.provider_adapter import (
@@ -33,14 +33,14 @@ async def _anonymous(client: DiscourseClient, number: int) -> bool:
 
 
 async def read_category(client: DiscourseClient, account: Account, number: int) -> Category | None:
-    """None when this category cannot be read: deleted or refused."""
+    """None when this category is deleted or refused. An unclear answer raises."""
     try:
         data = await client.get(f"/c/{number}/show.json")
-    except (ConnectorContentError, ConnectorPermissionError):
+    except CLOSED:
         return None
     row = data.get("category")
     if not isinstance(row, dict) or row.get("id") != number:
-        return None
+        raise ConnectorContentError("The category could not be read.")
     if "group_permissions" not in row:
         # Only who may edit the category is told its groups.
         raise ConnectorPermissionError(

@@ -10,7 +10,6 @@ import re
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from datetime import UTC, datetime
-from html.parser import HTMLParser
 from typing import Any
 from uuid import UUID
 
@@ -18,6 +17,7 @@ from app.domains.connectors.providers.discourse.config import Account
 from app.domains.connectors.providers.discourse.registration import PROVIDER_KEY
 from app.domains.connectors.schemas.access import ItemAccess
 from app.domains.connectors.schemas.connectors import NormalizedExternalItem
+from app.domains.connectors.sdk.html_text import SafeHTMLParser
 from app.domains.connectors.sdk.transcript import Entry, render_document
 from app.models.enums import ExternalItemType, ExternalItemVisibility
 
@@ -43,7 +43,7 @@ class Scope:
     external_source_id: UUID | None = None
 
 
-class _Text(HTMLParser):
+class _Text(SafeHTMLParser):
     """Keeps the lines of code blocks, collapses the spaces of everything else."""
 
     def __init__(self) -> None:
@@ -124,8 +124,13 @@ def is_shown(post: object) -> bool:
     )
 
 
+def _sound(text: str) -> str:
+    """Without halves of a character, which cannot be stored or hashed."""
+    return text.encode("utf-8", "replace").decode("utf-8")
+
+
 def title_of(row: Row, number: int) -> str:
-    return str(row.get("title") or "").strip()[:1024] or f"Topic {number}"
+    return _sound(str(row.get("title") or "").strip()[:1024]) or f"Topic {number}"
 
 
 def tag_names(row: Row) -> str:
@@ -155,6 +160,7 @@ def topic_text(
         fields={"Type": "Topic", "Category": category, "Tags": tag_names(topic) or None},
         entries=entries,
     )
+    text = _sound(text)
     if len(text) > MAX_TEXT_CHARS:
         return text[:MAX_TEXT_CHARS] + "\n[truncated]\n"
     return text + "\n[truncated]\n" if truncated else text

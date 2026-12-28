@@ -79,6 +79,16 @@ every sync:
 - **Unknown (closed)**: the sharing default of the module is missing or not known, or a private
   record has no owner.
 
+A group also names the organization, the module, and the fields that the text holds. So without
+reading a record again:
+
+- a person whose profile no longer sees one of these fields, or the notes, loses the text, as does
+  everybody when the module of a linked account or contact becomes private, until the full pass that
+  follows has written the text without it;
+- nobody has a group of a module that Zoho refuses now;
+- nobody has a group of another Zoho organization. When the connection changes to another one while
+  a sync runs, that sync fails and the next one reads everything.
+
 Left out, because the API does not say reliably who gets a record through them: sharing rules,
 records shared by hand, territories, "share data with peers", and managers in a reporting
 hierarchy. Zoho's help says that these only add readers, so such people see less in Rudix than in
@@ -94,11 +104,15 @@ the Rudix member it belongs to. Account linking is not offered.
 |---|---|
 | New or edited record, new owner, new or edited note, deleted record, converted lead | next sync |
 | A user, role, or profile that changes who is in a group; a module that becomes private | next sync (rights are remembered for up to 5 minutes) |
-| A module that becomes public; a field or the notes hidden from a profile | the sync after the next one (full pass); until then a text still holds the field |
+| A module that becomes public | the sync after the next one (full pass) |
+| A field or the notes hidden from a profile | next sync for the people with that profile; the text without the field comes with the full pass after it |
+| A module that Zoho refuses | next sync: its records have no readers, and are kept until Zoho answers again or says they are gone |
 | Deleted note, renamed linked account | next full pass (`CONNECTOR_SYNC_FULL_PASS_DAYS`) |
 
 More than 200 removals in one delta run are checked by a full pass, which reads every missing record
-by id before it is removed. A record or list Zoho refuses to answer about stays as it was.
+by id before it is removed. A missing record that Zoho denies by itself (403, 404, 410) while the
+rest of the module can be read is removed; after another answer it stays. A record whose notes are
+refused is kept without them, and a note that does not name its record is left out.
 
 ## API credits
 
@@ -108,8 +122,8 @@ in the paid ones. The connector is built around that:
 
 - A list of up to 100 records costs 1 credit. The notes of one record cost 1 more, so a long pass
   first reads which records have notes (1 credit for 200 notes) and asks only for those.
-- Rights and fields cost 10 credits for the sharing defaults plus about 1 per profile, module, and
-  user page.
+- Rights and fields cost 10 credits for the sharing defaults plus about 1 per profile and user page,
+  and 2 per module.
 - A sync without changes costs about 40 credits; hourly that is about 1,000 a day. In the Free
   edition, do not sync more often than hourly.
 - 10,000 records of which 2,000 have notes cost roughly 2,200 credits in a full pass.

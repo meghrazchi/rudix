@@ -34,10 +34,14 @@ async def _follow(client: ContentfulClient, query: dict[str, str]) -> tuple[list
     for _ in range(_MAX_PAGES):
         answer = await client.get("sync", query)
         for row in dicts(answer.get("items"), "changes"):
+            # The reference shows the type and id in the row itself, other resources have ``sys``.
             system = row.get("sys")
-            kind = system.get("type") if isinstance(system, dict) else None
-            if kind in _DELETED and ident(row):
-                removed[_DELETED[kind] + ident(row)] = None
+            system = system if isinstance(system, dict) else row
+            kind, key = system.get("type"), system.get("id")
+            if not isinstance(kind, str) or not isinstance(key, str):
+                return None  # an unknown shape must not hide a removal
+            if kind in _DELETED:
+                removed[_DELETED[kind] + key] = None
         if len(removed) > MAX_REMOVALS:
             return None
         if token := query_value(answer.get("nextSyncUrl"), "sync_token"):
@@ -62,15 +66,50 @@ async def removals(client: ContentfulClient, token: str) -> tuple[list[str], str
     """None when the position is worthless or too much was removed: a full pass is needed."""
     try:
         return await _follow(client, {"sync_token": token})
-    except ContentfulRefusedError:
+    except (ContentfulRefusedError, ConnectorPermissionError):
+        # The key itself works: the content model was just read with it.
         return None
+
+
+async def still_there(client: ContentfulClient, removed: list[str]) -> set[str] | None:
+    """Which of them are published here all the same, or None when that is not clear.
+
+    The reference says that this list holds content of all environments, so a removal can belong
+    to another one. An entry can also be published again."""
+    found: set[str] = set()
+    for path, prefix in (("entries", ENTRY_PREFIX), ("assets", ASSET_PREFIX)):
+        ids = [item.removeprefix(prefix) for item in removed if item.startswith(prefix)]
+        if not ids:
+            continue
+        query = {"sys.id[in]": ",".join(ids), "limit": str(len(ids))}
+        if path == "entries":
+            query["include"] = "0"
+        try:
+            answer = await client.get(path, query)
+        except ContentfulRefusedError:
+            return None
+        found.update(prefix + ident(row) for row in dicts(answer.get("items"), path))
+    return found
+
+
+def unexplained(before: object, now: list[Any], removed: list[str]) -> bool:
+    """More is gone than the removals say, as after an alias names another environment."""
+    if not isinstance(before, list) or len(before) != len(now):
+        return True
+    return any(
+        before[at] - now[at] > sum(item.startswith(prefix) for item in removed)
+        for at, prefix in ((1, ENTRY_PREFIX), (3, ASSET_PREFIX))
+    )
 
 
 async def stamp(client: ContentfulClient, schema: Schema) -> list[Any]:
     """Differs after anything was published, unpublished, or changed in the content model."""
     found: list[Any] = [schema.digest()]
     for path in ("entries", "assets"):
-        answer = await client.get(path, {"limit": "1", "order": "-sys.updatedAt"})
+        query = {"limit": "1", "order": "-sys.updatedAt"}
+        if path == "entries":
+            query["include"] = "0"
+        answer = await client.get(path, query)
         total = answer.get("total")
         if not isinstance(total, int):
             raise ConnectorProviderUnavailableError("Contentful did not say how much there is.")

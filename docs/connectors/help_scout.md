@@ -45,6 +45,8 @@ who may read private content.
 | Private collection | Users of the account |
 | Public collection on a site that is inactive, not public, restricted, or whose restriction cannot be read | Users of the account |
 | Article in a category that is not public, or cannot be checked | Users of the account |
+| Article in several categories, one of them not public | Users of the account |
+| Public collection whose categories change while they are read | Users of the account, until the next sync |
 | Collection whose visibility is missing or unknown | Nobody (`unknown`) |
 | Conversation | Users of its inbox, as `GET /v2/users?mailbox=` lists them |
 
@@ -59,6 +61,9 @@ who may read private content.
 - Addresses: the primary address of a user is used to match Rudix members. Help Scout does not say
   whether a changed address is verified again. An address opens documents only to the Rudix member
   it belongs to.
+- Groups name the Help Scout account. After new keys of another account, nobody of that account
+  gets what the old one had; a sync that is running at that moment fails and the next one reads
+  everything.
 - A change of access reaches Rudix with the next sync: every run lists everything, and group
   members are read again. Access of an article is also read again with its text.
 
@@ -79,7 +84,7 @@ delete guard holds the removal until a second full pass misses them too. Until t
 
 - Neither API names every change, so every run lists all chosen articles and conversations. Text
   is downloaded only for what is new or changed. Known items that a list no longer shows are read
-  by id before they are removed.
+  by id before they are removed; one that is still there gets the readers it has now.
 - Docs API: 2000 requests per 10 minutes for one site, more for several. Reading one public article
   takes about five requests (article, collection, site, restriction, categories), so a large first
   sync pauses for the limit and goes on.
@@ -106,6 +111,9 @@ Not verified in an official page:
 - That light users may open private collections ("all Help Scout users" may).
 - That a user who has not accepted the invitation has no `lastVisit`.
 - That user and inbox ids are unique across Help Scout accounts.
+- That the list of categories names every category, also one that is not public. Only the page of
+  the category object mentions its visibility.
+- That articles in no category are shown on a public site (they are taken to be public).
 - What the restriction endpoint answers on a plan without Restricted Docs. If it refuses, public
   articles are readable by users of the account only.
 - The exact wrapper of single Docs records (the pages disagree; both forms are read).

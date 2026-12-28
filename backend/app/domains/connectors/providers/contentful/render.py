@@ -8,7 +8,7 @@ from collections.abc import Iterator, Mapping
 from dataclasses import dataclass, field
 from typing import Any
 
-from app.domains.connectors.providers.contentful.schema import Schema, ident, one_line
+from app.domains.connectors.providers.contentful.schema import Schema, ident, one_line, storable
 from app.domains.connectors.sdk.transcript import render_document
 
 MAX_TEXT_CHARS = 1_000_000
@@ -132,7 +132,7 @@ class Writer:
         text = render_document(
             title_of(entry, self.source),
             fields={"Content type": kind.name if kind else None},
-            body=self._fields(entry, 0),
+            body=storable(self._fields(entry, 0)),
         )
         if len(text) <= MAX_TEXT_CHARS:
             return text
@@ -168,6 +168,8 @@ class Writer:
         system = value.get("sys")
         if isinstance(system, dict) and system.get("type") == "Link":
             return self._link(str(system.get("linkType")), ident(value), level)
+        if isinstance(system, dict) and system.get("type") == "ResourceLink":
+            return ""  # points into another space, which this key does not read
         if set(value) == {"lat", "lon"}:
             return f"{value['lat']}, {value['lon']}"
         try:

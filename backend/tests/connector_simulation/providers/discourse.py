@@ -51,6 +51,7 @@ class Discourse(Service):
         "https://meta.discourse.org/t/create-and-configure-an-api-key/230124",
         f"{_REPO}config/routes.rb",
         f"{_REPO}lib/topic_view.rb",
+        f"{_REPO}lib/topic_query.rb",
         f"{_REPO}app/serializers/post_serializer.rb",
         f"{_REPO}app/serializers/category_serializer.rb",
         f"{_REPO}app/controllers/groups_controller.rb",
@@ -62,7 +63,7 @@ class Discourse(Service):
     narrows = True
     arrives = {
         # The one edit of a post that moves a topic up in the lists: a wiki first post. Other
-        # edits change nothing a list shows and arrive with the next full pass.
+        # edits change nothing a list shows; every sync reads a share of the topics again.
         "edit": Arrives.next,
         "new": Arrives.next,
         "rename": Arrives.next,
@@ -146,6 +147,8 @@ class Discourse(Service):
         }
         self.topics: dict[int, dict[str, Any]] = {}
         self.broken: set[int] = set()
+        # Topics the API user has muted: lists leave them out, their address still works.
+        self.muted: set[int] = set()
         self.seeded = False
         self.first = self._topic(_OPEN, self.own("How to deploy"), self.own("Which command"))
         self.second = self._topic(_OPEN, self.own("Who holds the keys"), self.own("Asking"))
@@ -390,6 +393,7 @@ class Discourse(Service):
         "GET",
         "/latest.json",
         query=("category", "no_subcategories", "order", "ascending", "page", "per_page"),
+        optional=("topic_ids",),
     )
     def _latest(self, call: Call) -> Answer:
         check(self._signed(call), "topics are listed with the key")
@@ -397,6 +401,7 @@ class Discourse(Service):
         check(query["order"] == "created" and query["ascending"] == "true", "oldest first")
         check(query["no_subcategories"] == "true", "only the chosen category")
         check(1 <= int(query["per_page"]) <= 100, "per_page is 1 to 100")
+        only = {int(value) for value in query.get("topic_ids", "").split(",") if value}
         rows = [
             {
                 **{key: value for key, value in topic.items() if key != "posts"},
@@ -404,7 +409,10 @@ class Discourse(Service):
                 "highest_post_number": len(topic["posts"]),
             }
             for topic in self.topics.values()
-            if topic["category_id"] == int(query["category"]) and topic["deleted_at"] is None
+            if topic["category_id"] == int(query["category"])
+            and topic["deleted_at"] is None
+            and topic["id"] not in self.muted
+            and (not only or topic["id"] in only)
         ]
         size = min(int(query["per_page"]), _PER_PAGE, self.paging.cap)
         number = int(query["page"])

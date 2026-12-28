@@ -6,7 +6,6 @@ header. Paging uses only the ``next.page`` value, never an address; redirects ar
 
 from __future__ import annotations
 
-import json
 import time
 from collections.abc import AsyncIterator, Mapping
 from contextlib import asynccontextmanager
@@ -14,6 +13,7 @@ from typing import Any
 
 import httpx
 
+from app.domains.connectors.sdk.json_text import NestedTooDeeplyError, read_json
 from app.domains.connectors.sdk.rate_limits import parse_retry_after
 from app.domains.connectors.services.provider_adapter import (
     ConnectorAuthError,
@@ -86,8 +86,8 @@ class GitBookClient:
         except httpx.HTTPError as exc:
             raise ConnectorProviderUnavailableError("The GitBook request failed.") from exc
         try:
-            data = json.loads(body)
-        except RecursionError as exc:
+            data = read_json(body)
+        except NestedTooDeeplyError as exc:
             raise ConnectorContentError("The GitBook answer is nested too deeply.") from exc
         except ValueError as exc:
             raise ConnectorProviderUnavailableError("The GitBook answer is not JSON.") from exc

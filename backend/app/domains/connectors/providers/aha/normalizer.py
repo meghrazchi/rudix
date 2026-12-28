@@ -5,7 +5,6 @@ from __future__ import annotations
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from datetime import UTC, datetime
-from html import unescape
 from typing import Any
 from uuid import UUID
 
@@ -13,6 +12,7 @@ from app.domains.connectors.providers.aha.registration import PROVIDER_KEY
 from app.domains.connectors.schemas.access import ItemAccess
 from app.domains.connectors.schemas.connectors import NormalizedExternalItem
 from app.domains.connectors.sdk.content_hash import hash_text
+from app.domains.connectors.sdk.html_text import unescape
 from app.domains.connectors.sdk.transcript import Entry, render_document
 from app.models.enums import ExternalItemType, ExternalItemVisibility
 
@@ -50,14 +50,6 @@ class Requirement:
     note: str = ""
 
 
-def _unescape(text: str) -> str:
-    """Characters written as ``&...;``. Python refuses a number of thousands of digits."""
-    try:
-        return unescape(text)
-    except ValueError:
-        return text
-
-
 def _strip_tags(html: str) -> str:
     """The text between the tags, in one pass.
 
@@ -77,7 +69,7 @@ def _strip_tags(html: str) -> str:
         if closing < 0:
             opening = len(html)
         if not hidden:
-            parts.append(_unescape(html[position:opening]))
+            parts.append(unescape(html[position:opening]))
         if closing < 0:
             break
         tag = html[opening + 1 : min(closing, opening + 20)].lower().split(maxsplit=1)

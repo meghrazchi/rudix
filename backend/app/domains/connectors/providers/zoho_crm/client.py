@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import asyncio
-import json
 import math
 from collections.abc import Awaitable, Callable, Mapping
 from decimal import Decimal
@@ -11,6 +10,7 @@ from typing import Any
 
 import httpx
 
+from app.domains.connectors.sdk.json_text import read_json
 from app.domains.connectors.services.provider_adapter import (
     ConnectorAuthError,
     ConnectorContentError,
@@ -41,6 +41,10 @@ class ZohoRequestError(ConnectorContentError):
     def __init__(self, message: str, code: str = "") -> None:
         super().__init__(message)
         self.code = code
+
+
+class ZohoNotFoundError(ZohoRequestError):
+    """What was asked for does not exist (any more)."""
 
 
 class ZohoTooLargeError(ConnectorContentError):
@@ -125,8 +129,8 @@ async def _read(response: httpx.Response, limit: int) -> bytes:
 def _parsed(content: bytes) -> dict[str, Any] | None:
     try:
         # Amounts keep every digit.
-        payload = json.loads(content, parse_float=Decimal)
-    except (ValueError, RecursionError):
+        payload = read_json(content, parse_float=Decimal)
+    except ValueError:
         return None
     return payload if isinstance(payload, dict) else None
 
@@ -172,6 +176,8 @@ def _error(status: int, code: str, headers: httpx.Headers) -> Exception:
         return ConnectorPermissionError(
             "Zoho CRM refused access; sign in as an administrator with API access"
         )
-    if status in (400, 404, 410, 422):
+    if status in (404, 410):
+        return ZohoNotFoundError("Zoho CRM does not have what was asked for", code)
+    if status in (400, 422):
         return ZohoRequestError("Zoho CRM refused the request", code)
     return ConnectorProviderUnavailableError(f"Zoho CRM returned {status}")

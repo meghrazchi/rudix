@@ -27,27 +27,29 @@ MAX_PER_DOCUMENT = 50
 _CHUNK = 50
 
 
-def locale_query(locale: str, *, asset: bool = False) -> dict[str, str]:
-    """An asset has one file per language; with all languages the default one is taken."""
+def read_query(locale: str, *, asset: bool = False) -> dict[str, str]:
+    """The language, and for entries no linked ones: Contentful sends one level of them by itself,
+    which makes answers large. An asset has one file per language; with all languages the default
+    one is taken."""
     wanted = "" if asset and locale == ALL_LOCALES else locale
-    return {"locale": wanted} if wanted else {}
+    return {**({} if asset else {"include": "0"}), **({"locale": wanted} if wanted else {})}
 
 
 async def by_ids(
-    client: ContentfulClient, path: str, ids: Sequence[str], locale: dict[str, str]
+    client: ContentfulClient, path: str, ids: Sequence[str], more: dict[str, str]
 ) -> dict[str, dict[str, Any]]:
     """What Contentful still publishes of ``ids``; a part it refuses is left out."""
     if not ids:
         return {}
-    query = {"sys.id[in]": ",".join(ids), "limit": str(len(ids)), **locale}
+    query = {"sys.id[in]": ",".join(ids), "limit": str(len(ids)), **more}
     try:
         answer = await client.get(path, query)
     except ContentfulRefusedError:
         if len(ids) == 1:
             return {}
         half = len(ids) // 2
-        first = await by_ids(client, path, ids[:half], locale)
-        return {**first, **await by_ids(client, path, ids[half:], locale)}
+        first = await by_ids(client, path, ids[:half], more)
+        return {**first, **await by_ids(client, path, ids[half:], more)}
     return {ident(row): row for row in dicts(answer.get("items"), path) if ident(row)}
 
 
@@ -89,7 +91,7 @@ async def read_linked(
         asked.update(ids)
         for start in range(0, len(ids), _CHUNK):
             chunk = ids[start : start + _CHUNK]
-            query = locale_query(source.locale)
+            query = read_query(source.locale)
             entries.update(await by_ids(client, "entries", chunk, query))
         frontier = [
             [entries[key] for key in new if key in entries and type_of(entries[key]) in chosen]
@@ -97,7 +99,7 @@ async def read_linked(
         ]
     files = list(dict.fromkeys(key for row in wanted for key in row["Asset"]))
     for start in range(0, len(files), _CHUNK):
-        query = locale_query(source.locale, asset=True)
+        query = read_query(source.locale, asset=True)
         assets.update(await by_ids(client, "assets", files[start : start + _CHUNK], query))
     return [
         Linked(

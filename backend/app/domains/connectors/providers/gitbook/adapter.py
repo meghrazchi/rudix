@@ -30,7 +30,6 @@ from app.domains.connectors.providers.gitbook.normalizer import (
     title_of,
 )
 from app.domains.connectors.providers.gitbook.reader import (
-    LOST,
     UNREADABLE,
     Audience,
     Catalog,
@@ -68,7 +67,7 @@ class _Run:
 
 
 class GitBookConnectorAdapter(ConnectorProviderAdapter):
-    # A space that cannot be read in one run keeps its pages.
+    # A space whose page list cannot be read leaves its pages out of the listing.
     listing_may_omit = True
     download_needs_metadata = True
 
@@ -168,10 +167,11 @@ class GitBookConnectorAdapter(ConnectorProviderAdapter):
                 raise ConnectorContentError("The GitBook page cannot be read any more.") from exc
             if page.get("type") != "document":
                 return None
-            who = self._audiences.get(decrypted_credential, wanted)
+            key = (parse_token(decrypted_credential), wanted)
+            who = self._audiences.get(decrypted_credential, key)
             if who is None:
                 who = await audience(client, await organization_id(client, wanted))
-                self._audiences.put(decrypted_credential, wanted, who)
+                self._audiences.put(decrypted_credential, key, who)
             access = await space_access(client, space_id, who)
         text = page_text(page, str(stored.get("path") or ""))
         title = title_of(page, "page")
@@ -211,10 +211,10 @@ class GitBookConnectorAdapter(ConnectorProviderAdapter):
                         continue
                 try:
                     pages = document_pages(await page_tree(client, space_id), "")
-                except LOST:
-                    gone |= {stored for stored, _ in asked}
-                    continue
                 except UNREADABLE:
+                    # Also a list that is too large or malformed: a full pass cannot tell
+                    # whether the stored readers are still right. They come back with the list.
+                    gone |= {stored for stored, _ in asked}
                     continue
                 there = {page.id for page in pages}
                 gone |= {stored for stored, page_id in asked if page_id not in there}

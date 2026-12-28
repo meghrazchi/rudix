@@ -387,7 +387,7 @@ def test_small_functions() -> None:
     assert html_text("a < b <br/> <ul><li>c</li></ul> <>d") == "a < b\nc\nd"
     assert html_text("<" * 100_000).startswith("<<")
     # Python refuses to read a number this long, and half a character cannot be stored.
-    assert html_text("&#" + "9" * 5000 + "; end").endswith("; end")
+    assert html_text("&#" + "9" * 5000 + "; end").endswith("\N{REPLACEMENT CHARACTER} end")
     assert html_text("a\ud800b") == "a?b"
     assert title_of({"content": "Keep <b> as written"}) == "Keep <b> as written"
     assert title_of({}) == "Untitled"

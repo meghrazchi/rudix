@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import html
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from datetime import UTC, datetime
@@ -13,6 +12,7 @@ from app.domains.connectors.providers.basecamp.config import Settings
 from app.domains.connectors.schemas.access import ItemAccess
 from app.domains.connectors.schemas.connectors import NormalizedExternalItem
 from app.domains.connectors.sdk.content_hash import hash_dict, hash_text
+from app.domains.connectors.sdk.html_text import unescape
 from app.domains.connectors.sdk.transcript import Entry, render_document
 from app.models.enums import ExternalItemType
 
@@ -95,14 +95,6 @@ def text_of(value: object) -> str:
     return value.encode("utf-8", "replace").decode("utf-8") if isinstance(value, str) else ""
 
 
-def _unescape(text: str) -> str:
-    """Characters written as ``&...;``. Python refuses a number of thousands of digits."""
-    try:
-        return html.unescape(text)
-    except ValueError:
-        return text
-
-
 def _mapping(value: object) -> Mapping[str, Any]:
     return value if isinstance(value, Mapping) else {}
 
@@ -120,7 +112,7 @@ def html_text(value: object) -> str:
         if words and words[0].lower() in _BREAKS:
             out.append("\n")
         out.append(rest)
-    lines = (line.strip() for line in _unescape("".join(out)).split("\n"))
+    lines = (line.strip() for line in unescape("".join(out)).split("\n"))
     return "\n".join(line for line in lines if line)
 
 
