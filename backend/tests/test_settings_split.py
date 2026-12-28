@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import json
 import re
+import tomllib
 from pathlib import Path
 
 import pytest
@@ -145,6 +146,9 @@ def test_sanitized_snapshot_matches_pre_split_output(monkeypatch: pytest.MonkeyP
         monkeypatch.setenv(key, value)
     loaded = Settings(_env_file=None)  # type: ignore[call-arg]
     expected = json.loads((FIXTURES / "settings_snapshot.json").read_text())
+    # The version changes with every release: take it from the project file, not the fixture.
+    pyproject = tomllib.loads((BACKEND_DIR / "pyproject.toml").read_text())
+    expected["api_version"] = pyproject["project"]["version"]
     actual = json.loads(json.dumps(loaded.sanitized_snapshot(), sort_keys=True, default=str))
     assert actual == expected
     assert sanitized_snapshot(loaded) == loaded.sanitized_snapshot()
