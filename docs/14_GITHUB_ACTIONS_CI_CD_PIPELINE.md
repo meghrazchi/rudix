@@ -85,7 +85,8 @@ without deploying anything: "Set up Helm" installs Helm `v3.19.0` (`azure/setup-
 and `helm template` of `deploy/helm/rudix` with the defaults, `values-staging.yaml`,
 `values-production.yaml`, and every `ci/*-values.yaml`) and writes the manifests to
 `$RUNNER_TEMP/helm`, "Validate rendered manifests" runs `kubeconform` `v0.6.7` (strict,
-Kubernetes `1.30.0` schemas, unknown kinds such as CRDs skipped) on them, and "Check compose
+Kubernetes `1.30.0` schemas, unknown kinds such as CRDs skipped; a failed schema download is tried up to three times, an
+invalid manifest fails at once) on them, and "Check compose
 files" runs `deploy/scripts/check_compose_config.sh` (`docker compose config` of every Compose
 file with placeholder env). The `backend` job also installs Helm before "Run backend tests" so
 the chart tests (`tests/test_helm_chart_*.py`) run instead of skipping. `kubeconform` and this

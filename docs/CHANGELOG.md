@@ -4,6 +4,10 @@ All notable changes to Rudix, the product and its documentation, are recorded he
 
 ## [Unreleased]
 
+### Fixed
+
+- CI: the `pdf` fuzz run no longer fails when its last job ends at an ignored PDFium timeout or memory limit (crashes and leaks still fail), and the manifest check tries a failed schema download again.
+
 ## [1.10.0-rc.1] - 2026-12-28
 
 ### Upgrade note: account emails

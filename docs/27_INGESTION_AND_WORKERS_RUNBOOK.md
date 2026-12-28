@@ -466,7 +466,8 @@ Security review (R15-07) signals on the service side:
   PDFium; the Python path then fails them as before.
 - A failed `Docproc fuzz` run: download the `docproc-fuzz-<target>` artifact, reproduce with
   `cargo +nightly fuzz run <target> <artifact>`, and handle it as a security report
-  (`docs/11_SECURITY_AND_PRODUCTION_CHECKLIST.md`, "docproc threat model").
+  (`docs/11_SECURITY_AND_PRODUCTION_CHECKLIST.md`, "docproc threat model"). A `pdf` run that
+  only ends at an ignored timeout or memory limit passes with a warning.
 
 ### Rolling the engines out (1.5.0, R15-08)
 

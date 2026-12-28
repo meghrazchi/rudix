@@ -162,11 +162,11 @@ def _fuzz_step_script() -> str:
 
 
 def _run_fuzz_step(
-    tmp_path: Path, target: str, findings: list[str], fails: bool
+    tmp_path: Path, target: str, findings: list[str], fails: bool, exit_status: int = 77
 ) -> tuple[int, str, list[str], str]:
     """Runs the Fuzz step with a fake ``cargo`` that records its arguments, leaves one
     artifact per name in ``findings`` (``timeout-1``, ``crash-1``), and exits 1 when
-    ``fails`` (libFuzzer stopped on a finding), else 0."""
+    ``fails`` (libFuzzer stopped on a finding, with ``exit_status``), else 0."""
     bin_dir = tmp_path / "bin"
     bin_dir.mkdir()
     fake = bin_dir / "cargo"
@@ -176,7 +176,12 @@ def _run_fuzz_step(
         'echo "$@" > args.txt\n'
         'mkdir -p "fuzz/artifacts/$TARGET"\n'
         f"{touches}"
-        f"exit {1 if fails else 0}\n"
+        + (
+            f'echo "Error: Fuzz target exited with exit status: {exit_status}" >&2\n'
+            if fails
+            else ""
+        )
+        + f"exit {1 if fails else 0}\n"
     )
     fake.chmod(0o755)
     env = {
@@ -215,6 +220,33 @@ def test_fuzz_workflow_runs_pdf_in_fork_mode_and_drops_contained(tmp_path: Path)
     assert "::warning::fuzz target pdf: 1 PDFium oom input(s)" in out
     assert "::warning::fuzz target pdf: 2 PDFium timeout input(s)" in out
     assert left == []
+
+
+@pytest.mark.parametrize(("finding", "exit_status"), [("timeout-1", 70), ("oom-1", 71)])
+def test_fuzz_workflow_passes_when_the_last_job_ends_at_a_contained_input(
+    tmp_path: Path, finding: str, exit_status: int
+) -> None:
+    status, out, left, _ = _run_fuzz_step(tmp_path, "pdf", [finding], True, exit_status)
+    assert status == 0
+    assert "no crash and no leak was found" in out
+    assert left == []
+
+
+@pytest.mark.parametrize(
+    ("target", "findings", "exit_status"),
+    [
+        ("pdf", ["oom-1", "crash-1"], 71),
+        ("pdf", ["oom-1", "leak-1"], 71),
+        ("pdf", ["oom-1"], 77),
+        ("pdf", [], 71),
+        ("text", ["oom-1"], 71),
+    ],
+)
+def test_fuzz_workflow_never_hides_another_failure(
+    tmp_path: Path, target: str, findings: list[str], exit_status: int
+) -> None:
+    status, _, _, _ = _run_fuzz_step(tmp_path, target, findings, True, exit_status)
+    assert status != 0
 
 
 @pytest.mark.parametrize("finding", ["crash-1", "leak-1"])
@@ -276,3 +308,58 @@ def test_audit_ignores_only_the_accepted_unmaintained_notice() -> None:
     assert config["advisories"]["ignore"] == ["RUSTSEC-2026-0543"]
     deny = tomllib.loads((_SERVICE / "deny.toml").read_text())
     assert deny["advisories"]["ignore"] == []
+
+
+def _run_kubeconform_step(tmp_path: Path, outputs: list[str]) -> tuple[int, int]:
+    """Runs the manifest check with a fake ``docker``: call N prints ``outputs[N]`` and fails
+    unless that is empty. Returns the exit status and the number of calls."""
+    job = _workflow("ci.yml")["jobs"]["deploy-config"]
+    (step,) = [s for s in job["steps"] if s.get("name") == "Validate rendered manifests"]
+    bin_dir = tmp_path / "bin"
+    bin_dir.mkdir()
+    for number, text in enumerate(outputs, start=1):
+        (tmp_path / f"out{number}").write_text(text)
+    (bin_dir / "docker").write_text(
+        "#!/usr/bin/env bash\n"
+        f'cd "{tmp_path}"\n'
+        "echo x >> calls\n"
+        "n=$(($(wc -l < calls)))\n"
+        'cat "out$n"\n'
+        '[ ! -s "out$n" ]\n'
+    )
+    (bin_dir / "sleep").write_text("#!/usr/bin/env bash\n")
+    for tool in ("docker", "sleep"):
+        (bin_dir / tool).chmod(0o755)
+    result = subprocess.run(
+        [shutil.which("bash") or "/bin/bash", "-eo", "pipefail", "-c", str(step["run"])],
+        env={
+            "PATH": f"{bin_dir}{os.pathsep}{os.environ.get('PATH', '')}",
+            "RUNNER_TEMP": str(tmp_path),
+        },
+        capture_output=True,
+        check=False,
+    )
+    return result.returncode, len((tmp_path / "calls").read_text().splitlines())
+
+
+_DOWNLOAD = "/m/a.yaml - Service a failed validation: failed downloading schema at https://x\n"
+_INVALID = "/m/a.yaml - Service a failed validation: port must be an integer\n"
+
+
+@pytest.mark.parametrize(
+    ("outputs", "passes", "calls"),
+    [
+        ([""], True, 1),
+        ([_DOWNLOAD, ""], True, 2),
+        ([_DOWNLOAD] * 3, False, 3),
+        ([_INVALID], False, 1),
+        ([_DOWNLOAD + _INVALID], False, 1),
+        (["docker: no such image\n"], False, 1),
+    ],
+)
+def test_manifest_check_retries_only_failed_schema_downloads(
+    tmp_path: Path, outputs: list[str], passes: bool, calls: int
+) -> None:
+    status, made = _run_kubeconform_step(tmp_path, outputs)
+    assert (status == 0) is passes
+    assert made == calls
