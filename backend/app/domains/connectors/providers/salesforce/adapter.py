@@ -20,6 +20,7 @@ from app.domains.connectors.providers.salesforce.access import (
     Directory,
     GroupReference,
     group_people,
+    own_account,
     parse_time,
 )
 from app.domains.connectors.providers.salesforce.client import SalesforceClient
@@ -249,6 +250,10 @@ class SalesforceConnectorAdapter(ConnectorProviderAdapter):
             view = _OrgView(plans, snapshot)
             self._views.put(credential, "view", view)
         return view
+
+    async def read_own_account(self, *, decrypted_credential: dict, sign_in: dict) -> str | None:
+        # The answer to the sign-in names the person, so no call is needed.
+        return own_account(sign_in, instance_url=decrypted_credential.get("instance_url"))
 
     async def fetch_group_members(
         self, *, group_ids: Sequence[str], decrypted_credential: dict

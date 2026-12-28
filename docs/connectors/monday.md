@@ -71,7 +71,14 @@ monday.com keeps for it.
   as a plan that can hide them.
 - Guests of the account cannot open a main board at monday.com. The connector asks for all people
   except guests, so a guest who also has an account in Rudix does not find those documents.
-- Only active people count, and only addresses monday.com has confirmed are matched.
+- Only active people count, and only addresses monday.com has confirmed are matched. Others
+  can link their account (Profile, Linked accounts); that sign-in asks only for `me:read` and
+  `account:read`, and it must be in the connected monday.com account.
+- monday.com ends the whole permission of an account when a token is given back. Rudix therefore
+  offers no link to owners, admins, and people who made or last
+  signed in a connection of this provider, and does not link an account that a connection of the
+  organization uses. Use a dedicated account for the connection, also when several organizations share
+  a deployment: a second sign-in with the same account can end it.
 - Team and workspace members are read again at the end of every run.
 
 ## Sync and deletions

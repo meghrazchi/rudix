@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from app.domains.connectors.schemas.account_link import ProviderAccountLink
 from app.domains.connectors.schemas.connectors import (
     ProviderCapabilities,
     ProviderOAuthConfig,
@@ -82,6 +83,13 @@ REGISTRATION = ProviderRegistration(
         "required": ["channel_ids"],
         "additionalProperties": False,
     },
+    account_link=ProviderAccountLink(
+        # "Sign in with Slack"; its scope cannot be mixed with others.
+        scopes=("openid",),
+        authorization_endpoint="https://slack.com/openid/connect/authorize",
+        token_endpoint="https://slack.com/api/openid.connect.token",
+        token_endpoint_auth_method="client_secret_post",
+    ),
     oauth=ProviderOAuthConfig(
         authorization_endpoint="https://slack.com/oauth/v2/authorize",
         token_endpoint="https://slack.com/api/oauth.v2.access",

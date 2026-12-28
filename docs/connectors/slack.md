@@ -78,7 +78,8 @@ are part of the text; reactions are not.
         "users:read",
         "users:read.email",
         "files:read"
-      ]
+      ],
+      "user": ["openid"]
     }
   },
   "settings": {
@@ -101,6 +102,7 @@ Install the app in one workspace; installs for a whole Enterprise organization a
 | `users:read.email` | Match people to Rudix accounts. Without it nobody gets access | Yes |
 | `files:read` | Download shared files | Yes |
 | `groups:read`, `groups:history` | The same for private channels | For private channels |
+| `openid` (user scope) | A member links their own account with "Sign in with Slack" | For linking |
 
 ## Settings
 
@@ -129,7 +131,8 @@ of each run.
   address. A person counts only when Slack lists them in the connected workspace. Their
   messages in a chosen channel are synced, with their user id when Slack does not list a name.
 - Deactivated people, bots, and people who never signed in are left out. An address is used
-  only when Slack marks it as confirmed; others stay without a match.
+  only when Slack marks it as confirmed. Others can link their account (Profile, Linked accounts);
+  the sign-in must be for the connected workspace.
 - When Slack cannot be asked, the stored readers stay as they were until the next run. No item is `unknown`:
   items exist only for channels whose type and id Slack returned, and an unclear type counts
   as private.

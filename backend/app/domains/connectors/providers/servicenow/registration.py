@@ -11,6 +11,7 @@ from app.domains.connectors.providers.servicenow.settings import (
     READER_ROLES,
     TABLES,
 )
+from app.domains.connectors.schemas.account_link import ProviderAccountLink
 from app.domains.connectors.schemas.connectors import (
     ProviderCapabilities,
     ProviderOAuthConfig,
@@ -101,6 +102,9 @@ REGISTRATION = ProviderRegistration(
         },
         "additionalProperties": False,
     },
+    account_link=ProviderAccountLink(
+        # Scopes are set on the application in ServiceNow, not asked for here.
+    ),
     oauth=ProviderOAuthConfig(
         authorization_endpoint=f"{_HOST}/oauth_auth.do",
         token_endpoint=f"{_HOST}/oauth_token.do",

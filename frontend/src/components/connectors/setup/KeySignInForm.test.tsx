@@ -66,6 +66,7 @@ function provider(changes: Partial<ProviderSummary> = {}): ProviderSummary {
       settings: ["prefix"],
       instruction: "Create a key.",
       policy: '{\n  "read": true\n}',
+      needs_secret: true,
     },
     ...changes,
   };
@@ -122,6 +123,21 @@ describe("key sign-in", () => {
       credentials: { secret: SECRET, region: "north-1" },
       config: { prefix: "hr" },
     });
+  });
+
+  it("speaks of an address, not of a key, when nothing is secret", async () => {
+    const signIn = provider().sign_in!;
+    api.getProvider.mockResolvedValue(
+      provider({
+        app_console_url: null,
+        sign_in: { ...signIn, fields: [field("region")], needs_secret: false },
+      }),
+    );
+    renderWithProviders(<ConnectorSetupPage providerKey="demo" />);
+    expect(
+      await screen.findByText(/address is tried once/),
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/stored encrypted/)).toBeNull();
   });
 
   it("leaves out an empty setting and asks for a second name", async () => {

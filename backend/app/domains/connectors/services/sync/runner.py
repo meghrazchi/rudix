@@ -336,6 +336,7 @@ class SyncRunner:
             exc = stopped
         code, message = describe(exc)
         details = {"reason": type(exc).__name__} if code == "permission_denied" else None
+        await self.engine.access.after_failure(scope, ctx, signed_in=code != "auth_error")
         return await self._fail(
             scope, ctx, message, code, details=details, mark_connection=code == "auth_error"
         )

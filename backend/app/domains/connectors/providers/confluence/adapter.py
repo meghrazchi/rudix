@@ -46,6 +46,7 @@ from app.domains.connectors.providers.confluence.search import (
     walk,
 )
 from app.domains.connectors.schemas.connectors import NormalizedExternalItem
+from app.domains.connectors.sdk.json_text import whole_characters
 from app.domains.connectors.sdk.memory import ScopedMemory
 from app.domains.connectors.services.provider_adapter import (
     ConnectorAuthError,
@@ -71,7 +72,7 @@ async def _discover_cloud_id(access_token: str) -> str:
             "Confluence credential is invalid or expired. Re-authorize the connection."
         )
     response.raise_for_status()
-    resources: list[dict] = response.json()
+    resources: list[dict] = whole_characters(response.json())
     if not resources:
         raise ConnectorAuthError(
             "No Confluence sites found for this account. "
@@ -381,5 +382,5 @@ class ConfluenceConnectorAdapter(ConnectorProviderAdapter):
                 headers=_bearer_headers(access_token),
             )
         raise_for_status(response)
-        data = cast(dict[str, Any], response.json())
+        data = cast(dict[str, Any], whole_characters(response.json()))
         return cast(list[dict[str, Any]], data.get("results", []))

@@ -71,7 +71,7 @@ class Monday(Service):
         self.logs: list[tuple[datetime, str, str, Any]] = []
         self.snapshots: dict[str, list[dict[str, Any]]] = {}
         self.team = ["14"]
-        self.account = {"tier": "standard", "is_during_trial": False}
+        self.account = {"id": "77", "tier": "standard", "is_during_trial": False}
         self.last_id = 3000
         self._board(ROADMAP, self.own("Roadmap"), "public")
         self._board(DEALS, self.own("Deals"), "private", subscribers=["12"], teams=[TEAM])

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from app.domains.connectors.schemas.account_link import ProviderAccountLink
 from app.domains.connectors.schemas.connectors import (
     ProviderCapabilities,
     ProviderExportFormat,
@@ -96,6 +97,7 @@ REGISTRATION = ProviderRegistration(
     },
     # Fixed to gitlab.com. The shared sign-in sends the operator's client secret to the token
     # address without the outbound address check, so a host typed by a customer is not offered.
+    account_link=ProviderAccountLink(scopes=("read_user",)),
     oauth=ProviderOAuthConfig(
         authorization_endpoint="https://gitlab.com/oauth/authorize",
         token_endpoint="https://gitlab.com/oauth/token",

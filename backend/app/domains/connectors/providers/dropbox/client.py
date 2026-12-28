@@ -8,6 +8,7 @@ from typing import Any
 
 import httpx
 
+from app.domains.connectors.sdk.json_text import read_json, whole_characters
 from app.domains.connectors.sdk.rate_limits import parse_retry_after
 from app.domains.connectors.services.provider_adapter import (
     ConnectorAuthError,
@@ -73,7 +74,7 @@ class DropboxClient:
         """For the few routes that answer with a list."""
         content = await self._post(route, argument, as_user=True)
         try:
-            data = json.loads(content)
+            data = read_json(content)
         except ValueError as exc:
             raise ConnectorProviderUnavailableError("Dropbox sent an unreadable answer") from exc
         if not isinstance(data, list):
@@ -116,7 +117,7 @@ class DropboxClient:
 
 def _json_object(content: bytes) -> dict[str, Any]:
     try:
-        data = json.loads(content)
+        data = read_json(content)
     except ValueError as exc:
         raise ConnectorProviderUnavailableError("Dropbox sent an unreadable answer") from exc
     if not isinstance(data, dict):
@@ -126,7 +127,7 @@ def _json_object(content: bytes) -> dict[str, Any]:
 
 def _error_body(response: httpx.Response) -> tuple[str, dict[str, Any]]:
     try:
-        data = response.json()
+        data = whole_characters(response.json())
     except ValueError:
         return "", {}
     if not isinstance(data, dict):

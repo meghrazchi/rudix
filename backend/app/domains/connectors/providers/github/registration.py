@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from app.domains.connectors.schemas.account_link import ProviderAccountLink
 from app.domains.connectors.schemas.connectors import (
     ProviderCapabilities,
     ProviderExportFormat,
@@ -81,6 +82,10 @@ REGISTRATION = ProviderRegistration(
         },
         "additionalProperties": False,
     },
+    account_link=ProviderAccountLink(
+        # A GitHub App needs no scope to name the person who signs in.
+        authorization_params={"prompt": "select_account"}
+    ),
     oauth=ProviderOAuthConfig(
         authorization_endpoint="https://github.com/login/oauth/authorize",
         token_endpoint="https://github.com/login/oauth/access_token",

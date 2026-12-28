@@ -60,7 +60,7 @@ async def test_what_is_really_gone_is_removed(world: World, lose: Callable[[Noti
     await world.check(tenant)
 
 
-async def test_the_rest_is_asked_about_in_later_runs(
+async def test_the_limit_of_checks_does_not_hold_back_what_is_gone(
     world: World, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     monkeypatch.setattr(settings, "connector_sync_missing_checks_per_run", 2)
@@ -71,9 +71,7 @@ async def test_the_rest_is_asked_about_in_later_runs(
         del service.entries[page]
         _forget(service, page)
     total = len(pages) + 2
-    removed = [(await world.sync_ok(tenant, full=True)).items_deleted for _ in range(4)]
-    assert max(removed) == 2
-    assert sum(removed) == total
+    assert (await world.sync_ok(tenant, full=True)).items_deleted == total
     await world.check(tenant)
 
 

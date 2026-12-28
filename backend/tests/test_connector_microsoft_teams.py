@@ -473,8 +473,9 @@ async def test_delta_round_needs_an_end_link(graph: FakeGraph) -> None:
 async def test_download_reads_the_thread_when_the_text_is_not_kept(
     graph: FakeGraph, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    monkeypatch.setattr(adapter_module, "_MAX_KEPT_TEXT_LENGTH", 10)
     graph.post(1, "a long enough text")
+    await graph.full([GENERAL])  # kept, and the next listing must not leave it behind
+    monkeypatch.setattr(adapter_module, "_MAX_KEPT_TEXT_LENGTH", 10)
     graph.reply(1, 2, "answer")
     items, _ = await graph.full([GENERAL])
     item_id = f"{GENERAL}/1"

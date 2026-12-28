@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from app.domains.connectors.schemas.account_link import ProviderAccountLink
 from app.domains.connectors.schemas.connectors import (
     ProviderCapabilities,
     ProviderOAuthConfig,
@@ -77,6 +78,11 @@ REGISTRATION = ProviderRegistration(
         "required": ["project_keys"],
         "additionalProperties": False,
     },
+    account_link=ProviderAccountLink(
+        scopes=("read:jira-user",),
+        # Atlassian keeps one permission per account and app; the newest scopes replace it.
+        shares_grant=True,
+    ),
     oauth=ProviderOAuthConfig(
         authorization_endpoint="https://auth.atlassian.com/authorize",
         token_endpoint="https://auth.atlassian.com/oauth/token",

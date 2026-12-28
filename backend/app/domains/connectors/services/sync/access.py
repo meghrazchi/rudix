@@ -2,14 +2,18 @@
 
 Access is written in the page transaction, also for items whose content did not change. An
 item without reported access is stored as unknown, which is closed. Group members are read
-from the provider at the end of a run, with no transaction open. When that fails the stored
-members stay and the run still succeeds: the access report shows how old they are.
+from the provider at the end of a run, also of a failed one, with no transaction open. When
+that fails the stored members stay and the run still succeeds: the access report shows how old
+they are. The groups read longest ago come first, so a source that lets through only a part of
+them at a time is read in full over several runs. They stay for ``CONNECTOR_GROUP_MEMBERS_MAX_AGE_SECONDS`` after the last read, then
+the group is emptied: nobody keeps access through a group that can no longer
+be checked.
 """
 
 from __future__ import annotations
 
 from collections.abc import Mapping, Sequence
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from typing import TYPE_CHECKING, Any
 from uuid import UUID
 
@@ -31,7 +35,10 @@ if TYPE_CHECKING:
 
 _logger = get_logger("connectors.sync_engine")
 _GROUPS_PER_CALL = 20
-_GROUPS_DONE = "groups_done"
+_GROUPS_PER_STATEMENT = 500
+# When this run began with the groups, and how many it asked for without an answer.
+_GROUPS_FROM = "groups_from"
+_GROUPS_UNREAD = "groups_unread"
 
 
 class SyncAccessWriter:
@@ -95,24 +102,44 @@ class SyncAccessWriter:
             session, **scope, changed=changed, existing=existing, principal_ids=principal_ids
         )
 
-    async def refresh_groups(self, scope: SyncScope, ctx: RunContext) -> None:
+    async def after_failure(self, scope: SyncScope, ctx: RunContext, *, signed_in: bool) -> None:
+        """A run that failed for good still reads the group members, or lets old ones end."""
+        if signed_in:
+            try:
+                return await self.refresh_groups(scope, ctx)
+            except lease.LeaseLostError:
+                raise
+            except Exception as exc:
+                _logger.warning(
+                    "connector.sync.groups_after_failure",
+                    sync_run_id=str(ctx.run_id),
+                    organization_id=str(ctx.organization_id),
+                    connection_id=str(ctx.connection_id),
+                    provider_key=ctx.provider_key,
+                    error=exc.__class__.__name__,
+                )
         async with scope.transaction() as session:
             group_ids = await self.repository.group_ids(
                 session, organization_id=ctx.organization_id, connection_id=ctx.connection_id
             )
-        # A run that continues in a new task goes on after the last group it saved.
-        done = str(ctx.state.notes.get(_GROUPS_DONE, ""))
-        group_ids = sorted(group_id for group_id in group_ids if group_id > done)
+        await self._expire_groups(scope, ctx, sorted(group_ids))
+
+    async def refresh_groups(self, scope: SyncScope, ctx: RunContext) -> None:
+        # A run that continues in a new task leaves out what it read or could not read before.
+        begun = str(ctx.state.notes.setdefault(_GROUPS_FROM, datetime.now(UTC).isoformat()))
+        async with scope.transaction() as session:
+            group_ids = await self.repository.group_ids(
+                session,
+                organization_id=ctx.organization_id,
+                connection_id=ctx.connection_id,
+                not_read_since=datetime.fromisoformat(begun),
+            )
+        group_ids = group_ids[int(ctx.state.notes.get(_GROUPS_UNREAD, 0)) :]
         for start in range(0, len(group_ids), _GROUPS_PER_CALL):
             ctx.check_budget()
             batch = group_ids[start : start + _GROUPS_PER_CALL]
             try:
-                groups = await with_deadline(
-                    ctx.adapter.fetch_group_members(
-                        group_ids=batch, decrypted_credential=ctx.decrypted
-                    ),
-                    settings.connector_sync_call_timeout_seconds,
-                )
+                groups = await self._read_groups(scope, ctx, batch)
             except Exception as exc:
                 _logger.warning(
                     "connector.sync.group_members_failed",
@@ -123,14 +150,69 @@ class SyncAccessWriter:
                     groups_left=len(group_ids) - start,
                     error=exc.__class__.__name__,
                 )
+                await self._expire_groups(scope, ctx, group_ids[start:])
                 return
             await self._save_groups(scope, ctx, batch, groups)
+            await self._expire_groups(scope, ctx, batch)
+
+    async def _read_groups(
+        self, scope: SyncScope, ctx: RunContext, batch: Sequence[str]
+    ) -> list[GroupMembers]:
+        """One batch; a short rate limit or outage is waited for."""
+
+        async def call() -> list[GroupMembers]:
+            return await with_deadline(
+                ctx.adapter.fetch_group_members(
+                    group_ids=batch, decrypted_credential=ctx.decrypted
+                ),
+                settings.connector_sync_call_timeout_seconds,
+            )
+
+        async def beat() -> None:
+            async with scope.transaction() as session:
+                await lease.owned_update(
+                    session,
+                    run_id=ctx.run_id,
+                    owner=ctx.owner,
+                    values={"heartbeat_at": datetime.now(UTC)},
+                )
+
+        groups: list[GroupMembers] = await self.engine.fetcher.with_backoff(ctx, call, beat)
+        return groups
+
+    async def _expire_groups(
+        self, scope: SyncScope, ctx: RunContext, group_ids: Sequence[str]
+    ) -> None:
+        max_age = timedelta(seconds=settings.connector_group_members_max_age_seconds)
+        expired = 0
+        for start in range(0, len(group_ids), _GROUPS_PER_STATEMENT):
+            async with scope.transaction() as session:
+                expired += await self.repository.expire_group_members(
+                    session,
+                    organization_id=ctx.organization_id,
+                    connection_id=ctx.connection_id,
+                    group_ids=group_ids[start : start + _GROUPS_PER_STATEMENT],
+                    read_before=datetime.now(UTC) - max_age,
+                )
+        if expired:
+            _logger.warning(
+                "connector.sync.group_members_expired",
+                sync_run_id=str(ctx.run_id),
+                organization_id=str(ctx.organization_id),
+                connection_id=str(ctx.connection_id),
+                provider_key=ctx.provider_key,
+                groups=expired,
+            )
 
     async def _save_groups(
         self, scope: SyncScope, ctx: RunContext, asked: Sequence[str], groups: list[GroupMembers]
     ) -> None:
         now = datetime.now(UTC)
-        notes = {**ctx.state.notes, _GROUPS_DONE: asked[-1]}
+        unread = len(set(asked) - {group.group_id for group in groups})
+        notes = {
+            **ctx.state.notes,
+            _GROUPS_UNREAD: int(ctx.state.notes.get(_GROUPS_UNREAD, 0)) + unread,
+        }
         async with scope.transaction() as session:
             for group in groups:
                 if group.group_id not in asked:

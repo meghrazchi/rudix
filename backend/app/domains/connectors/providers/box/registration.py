@@ -1,6 +1,7 @@
 """Box registration: metadata only, no I/O."""
 
 from app.domains.connectors.providers.box.config import DEFAULT_MAX_MB, DEFAULT_TYPES
+from app.domains.connectors.schemas.account_link import ProviderAccountLink
 from app.domains.connectors.schemas.connectors import (
     ProviderCapabilities,
     ProviderOAuthConfig,
@@ -64,6 +65,10 @@ REGISTRATION = ProviderRegistration(
     },
     source_field="folder_ids",
     app_console_url="https://account.box.com/developers/console",
+    account_link=ProviderAccountLink(
+        # Box has no scope for only the account; this one is the smallest it offers.
+        scopes=("root_readonly",)
+    ),
     oauth=ProviderOAuthConfig(
         authorization_endpoint="https://account.box.com/api/oauth2/authorize",
         token_endpoint="https://api.box.com/oauth2/token",

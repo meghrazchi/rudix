@@ -6,9 +6,10 @@ the recording, so that a citation shows who said it and when.
 
 from __future__ import annotations
 
-import html
 import re
 from dataclasses import dataclass
+
+from app.domains.connectors.sdk.html_text import unescape
 
 _TIMING = re.compile(r"^\s*(?:(\d+):)?(\d{2}):(\d{2})[.,]\d{3}\s+-->")
 _VOICE = re.compile(r"^<v(?:\.[^\s>]*)?\s+([^>]+)>")
@@ -59,8 +60,8 @@ def _cue(lines: list[str]) -> _Turn | None:
         words = " ".join(part.strip() for part in lines[number + 1 :] if part.strip())
         speaker = ""
         if voice := _VOICE.match(words):
-            speaker, words = html.unescape(voice[1]).strip(), words[voice.end() :]
-        words = html.unescape(_TAG.sub("", words)).strip()
+            speaker, words = unescape(voice[1]).strip(), words[voice.end() :]
+        words = unescape(_TAG.sub("", words)).strip()
         if not speaker and (named := _SPEAKER.match(words)):
             speaker, words = named[1].strip(), words[named.end() :]
         if not words:

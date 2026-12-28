@@ -7,7 +7,6 @@ the token cannot leave that host.
 
 from __future__ import annotations
 
-import json
 import time
 from collections.abc import AsyncIterator, Mapping
 from contextlib import asynccontextmanager
@@ -16,6 +15,7 @@ from typing import Any
 import httpx
 
 from app.domains.connectors.providers.linear.queries import Query
+from app.domains.connectors.sdk.json_text import read_json
 from app.domains.connectors.sdk.rate_limits import parse_retry_after
 from app.domains.connectors.services.provider_adapter import (
     ConnectorAuthError,
@@ -119,7 +119,7 @@ class LinearClient:
         except httpx.HTTPError as exc:
             raise ConnectorProviderUnavailableError("Linear request failed") from exc
         try:
-            body = json.loads(content)
+            body = read_json(content)
         except ValueError:
             body = None
         _check(response.status_code, response.headers, body)

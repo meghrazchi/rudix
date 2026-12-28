@@ -20,6 +20,7 @@ from app.domains.connectors.providers.slack.access import (
     channel_readers,
     is_direct_message,
     is_private,
+    own_account,
 )
 from app.domains.connectors.providers.slack.client import (
     Patience,
@@ -369,6 +370,12 @@ class SlackConnectorAdapter(ConnectorProviderAdapter):
         return result
 
     # -- setup ------------------------------------------------------------------------
+
+    async def read_own_account(self, *, decrypted_credential: dict, sign_in: dict) -> str | None:
+        config = SlackConfig.read(decrypted_credential)
+        return own_account(
+            await self._client(config).call("openid.connect.userInfo"), team_id=config.team_id
+        )
 
     async def discover_sources(
         self,

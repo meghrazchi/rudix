@@ -56,8 +56,9 @@ async def test_listed_texts_are_not_read_again() -> None:
 
 
 async def test_very_long_texts_are_not_remembered(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setattr(reader, "_REMEMBERED_TEXT", 5)
     account = Account()
+    await account.page({})  # remembered, and the next listing must not leave it behind
+    monkeypatch.setattr(reader, "_REMEMBERED_TEXT", 5)
     await account.page({})
     await account.text(f"item:{account.service.first}")
     assert account.names()[-1] == "Items"

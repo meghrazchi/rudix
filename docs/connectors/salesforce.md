@@ -40,7 +40,7 @@ A removed object or another history period leads to a full pass.
    - "API Enabled" and "View Setup and Configuration" (permission tables);
    - for articles: read access to Knowledge and visibility of **all** data categories;
    - "Manage MFA in API", used only to read whether a user confirmed their email address.
-     Without it no reader has an address, and nobody is matched by email.
+     Without it no reader has an address, and people have to link their account.
 2. In Setup, open **External Client App Manager** and create an app with OAuth enabled, the
    Rudix callback address, and the scopes below. Keep "Require Proof Key for Code Exchange" on. New connected apps are off by default.
 3. Connect in Rudix and sign in **as the integration user**.
@@ -49,6 +49,7 @@ A removed object or another history period leads to a full pass.
 |---|---|
 | `api` | Read data through the REST API. Salesforce has no read-only variant, so the permissions of the integration user are what makes the access read-only. The connector sends only `GET` requests to the API |
 | `refresh_token` | Sync without a person present |
+| `id` | A member links their own account (Profile, Linked accounts). Only accounts of the connected org count |
 
 The token goes only to the `instance_url` of the sign-in answer. It is checked before every use:
 `https`, `<my domain>.my.salesforce.com`, nothing else. Redirects are not followed.

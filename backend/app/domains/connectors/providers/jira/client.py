@@ -2,12 +2,12 @@
 
 from __future__ import annotations
 
-import json
 from types import TracebackType
 from typing import Any, Self
 
 import httpx
 
+from app.domains.connectors.sdk.json_text import read_json
 from app.domains.connectors.sdk.rate_limits import raise_for_rate_limit
 from app.domains.connectors.services.provider_adapter import (
     ConnectorAuthError,
@@ -86,7 +86,7 @@ class JiraClient:
     async def _json(self, method: str, path: str, **kwargs: Any) -> dict[str, Any]:
         content = await self._send(method, path, max_bytes=MAX_JSON_BYTES, **kwargs)
         try:
-            data = json.loads(content)
+            data = read_json(content)
         except ValueError as exc:
             raise ConnectorProviderUnavailableError("Jira sent an unreadable answer.") from exc
         if not isinstance(data, dict):
