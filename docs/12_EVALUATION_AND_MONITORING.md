@@ -139,6 +139,21 @@ Use RAGAS for:
 
 Keep custom metrics too because production systems need business-specific checks.
 
+## Question path benchmark
+
+```bash
+cd backend
+PYTHONPATH=. .venv/bin/python scripts/question_path_benchmark.py quality [--unseen]
+PYTHONPATH=. .venv/bin/python scripts/question_path_benchmark.py clock --repeat 5 [--steps]
+```
+
+`quality` sends 50 hard questions about 132 generated files (codes in long lists, near-identical
+files, two files at once, four languages, yearly versions, nothing to find) through the real chat
+pipeline and checks which passages reach the prompt. `clock` gives every outside call a fixed
+time and prints the wait for the first word and the full answer. SQLite and stand-ins, no network
+and no model: it proves order, scope and waiting, not how well a real model embeds or answers.
+Results: `docs/roadmap/TOKEN_EFFICIENCY_PLAN.md`, "From the question to the first word".
+
 ## Chunking and retrieval benchmark
 
 ```bash
@@ -682,9 +697,10 @@ Labels are fixed codes; organizations, users, and models are never labels.
   `not_reusable` or `timeout` of the single flight costs latency, not tokens.
 - `rerank.output_cap_too_small` in the logs: the LLM reranker was skipped
   (`RERANK_SKIP_IMPOSSIBLE_OUTPUT_ENABLED`, off by default, on in `balanced` and `economy`)
-  because its answer cannot fit its output cap; the vector order was used. With the switch off,
-  `rerank.failed` on most reranked questions means the provider cuts the answer at the cap: the
-  call is paid for and gives nothing (docs/03, "Token profiles").
+  because its answer cannot fit its output cap; the vector order was used. With the switch off
+  the same line follows one `rerank.failed` per hour, process and organization: the provider cut
+  that answer at the cap, and the calls after it are saved. Reranking gives nothing there until
+  `RERANK_COMPACT_PROMPT_ENABLED` or a dedicated reranker is on (docs/03, "Token profiles").
 - CI: `backend/tests/test_token_budget.py` runs the pipelines offline against recorded token
   counts and fails above the recorded value plus 2 percent, or with one more model call.
   `make token-accounting` prints the tables; after a deliberate change run

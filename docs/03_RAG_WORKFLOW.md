@@ -1028,7 +1028,23 @@ profile or the environment defaults.
 
 ### Stage 1: Vector retrieval
 
-Qdrant returns top 20 similar chunks.
+Qdrant returns the top 20 similar chunks (`RETRIEVAL_INITIAL_TOP_K` without a reranker, else
+the reranker's input limit). The access, freshness and quality filters run on them, so the
+answer still has its `final_top_k` passages when some are dropped.
+
+- **Codes.** Embedding models place "E-4107" and "E-4108" almost at the same spot. When the
+  question names a code (letters and digits, at least four characters; not a year, not an amount
+  such as "30days"; at most three), the keyword search looks for exactly that code while the
+  question is embedded (`CHAT_CODE_SEARCH_ENABLED`, default on). No model call; one keyword query
+  per code, in the same organization, document and index version scope. Hits must contain the code
+  as a whole, are fused with the vector results by reciprocal rank, and pass every later filter.
+  A code that fills the whole result is ignored. A failure leaves the vector results.
+- **Replaced files.** A file marked `deprecated`, `superseded`, `archived` or `expired` through
+  `trust_status` counts as withdrawn even while `review_status` keeps its default `current`.
+  When dropping such files leaves fewer than `final_top_k` passages, one more vector search runs
+  with the same vector and without them. If every first hit was replaced, a new passage needs to
+  come from the file that replaced one of them (`superseded_by_document_id`), or to be as near as
+  that or 80 percent of the best old one; otherwise the old passages stay, with their warning.
 
 Parallel retrieval fan-out runs safe branches together when available:
 
@@ -1265,7 +1281,9 @@ Reranker and single flight:
 - The LLM listwise reranker asks for scores keyed by chunk UUID within `max(64, 8 x batch)`
   output tokens. For five or more candidates in a batch no valid answer fits, so a provider
   that enforces `max_tokens` cuts it and the vector order is used, after a paid call. A server
-  that ignores the cap returns usable scores.
+  that ignores the cap returns usable scores. Once a provider has reported such a cut, the same
+  organization, provider and model are not asked again for an hour (in each process): the same
+  vector order, without the wait and the tokens. The next cut costs one question again.
   `RERANK_SKIP_IMPOSSIBLE_OUTPUT_ENABLED` (default `false`, on in `balanced` and `economy`)
   skips the call: the same order for less behind a cap, but a lost rerank on a server that
   ignores it, so set it to `false` explicitly there. `RERANK_COMPACT_PROMPT_ENABLED` (default
