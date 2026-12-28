@@ -143,6 +143,8 @@ People are matched by address only when the tenant has verified its domain and t
 since a guest's address is [not kept in step](https://learn.microsoft.com/en-us/entra/external-id/user-properties).
 Everybody else, guests included, links their account once (Profile, Linked accounts). `User.ReadBasic.All`
 does not show whether an account is blocked, so remove people who left from Rudix too.
+An account that Microsoft no longer knows, or whose address is no longer verified, loses the stored
+address with the next check of one of its files or groups, although SharePoint still lists it.
 
 ### When permissions change
 
@@ -208,6 +210,15 @@ and the person who connected it. After the full pass it opens to the readers Mic
 
 ## Limits
 
+- Some rules of SharePoint stand beside the permissions of a file, and Graph does not list them there.
+  Rudix does not know them, so a person with a permission finds the file although SharePoint would not
+  open it. Leave such sites and libraries out:
+  - [restricted access control](https://learn.microsoft.com/en-us/sharepoint/restricted-access-control),
+    which lets only members of certain groups into a site,
+  - libraries with
+    [drafts or content approval](https://support.microsoft.com/en-US/SharePoint/lists/documents-and-library/how-versioning-works-in-lists-and-libraries):
+    Rudix reads the version that the signed-in account sees, which can be a draft that readers do not
+    see yet.
 - With `direct`, each file costs one more request. `none` makes the first sync of a large library
   faster.
 - At most 500 folders with permissions of their own are remembered per library. Changes of others

@@ -85,7 +85,7 @@ async def test_people_and_whole_groups_are_members(graph: _Graph) -> None:
     [found] = await adapter.fetch_group_members(group_ids=[GROUP], decrypted_credential=CRED)
     assert set(found.members) == {
         AccessPrincipal.user(ANN, "ann@x.test"),
-        AccessPrincipal.user(BEN),
+        AccessPrincipal.user(BEN, email_ended=True),
     }
     # Each host gets its own token, and only that.
     [ask] = _asked(graph, TOKEN)

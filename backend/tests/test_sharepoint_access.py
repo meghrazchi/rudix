@@ -219,7 +219,7 @@ async def test_readers_get_their_address(monkeypatch: pytest.MonkeyPatch) -> Non
     assert first == ItemAccess.restricted(
         [ann, AccessPrincipal.user("not-an-entra-id"), *STAFF_READS]
     )
-    assert second == ItemAccess.restricted([ann, AccessPrincipal.user(BEN)])
+    assert second == ItemAccess.restricted([ann, AccessPrincipal.user(BEN, email_ended=True)])
     assert third == ItemAccess.unknown(), "its permissions cannot be found"
     [asked] = [r for r in graph.requests if r.url.path.endswith("/users")]
     assert asked.url.params["$filter"] == f"id in ('{ANN}','{BEN}')"
@@ -289,7 +289,10 @@ async def test_members_of_groups(monkeypatch: pytest.MonkeyPatch) -> None:
     asked = [STAFF, "site-group:d1:5", gone, hidden, broken]
     found = await adapter.fetch_group_members(group_ids=asked, decrypted_credential=CRED)
     assert {group.group_id: list(group.members) for group in found} == {
-        STAFF: [AccessPrincipal.user(ANN), AccessPrincipal.user(BEN, "ben@x.test")],
+        STAFF: [
+            AccessPrincipal.user(ANN, email_ended=True),
+            AccessPrincipal.user(BEN, "ben@x.test"),
+        ],
         gone: [],
     }
     [request] = [r for r in graph.requests if f"/groups/{STAFF}/" in r.url.path]
@@ -299,6 +302,7 @@ async def test_members_of_groups(monkeypatch: pytest.MonkeyPatch) -> None:
     graph.routes["/organization"] = httpx.Response(403)
     [staff] = await adapter.fetch_group_members(group_ids=[STAFF], decrypted_credential=CRED)
     assert [member.email for member in staff.members] == [None, None]
+    assert not any(member.email_ended for member in staff.members), "nobody could tell"
 
 
 async def test_a_personal_account_has_no_tenant(monkeypatch: pytest.MonkeyPatch) -> None:

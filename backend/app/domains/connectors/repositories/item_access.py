@@ -134,7 +134,8 @@ class ItemAccessRepository:
     ) -> dict[PrincipalKey, UUID]:
         """Row ids by key; new ones are added and changed addresses updated.
 
-        A missing address keeps the stored one (some answers leave it out). An address belongs
+        A missing address keeps the stored one (some answers leave it out), unless the source
+        says that it ended (``email_ended``). An address belongs
         to one person per connection: when it moves to somebody else, the previous holder
         loses it, so a reused address does not open the old person's items.
         """
@@ -168,6 +169,18 @@ class ItemAccessRepository:
             for key, principal in sorted(wanted.items())
             if principal.email is not None and stored[key][1] != principal.email
         }
+        ended = [
+            stored[key][0]
+            for key, principal in wanted.items()
+            if principal.email_ended and stored[key][1] is not None
+        ]
+        for ids in _batches(sorted(ended)):
+            await session.execute(
+                update(ExternalPrincipal)
+                .where(ExternalPrincipal.id.in_(ids))
+                .values(email=None)
+                .execution_options(synchronize_session=False)
+            )
         for batch in _batches(sorted(moved)):
             await session.execute(
                 update(ExternalPrincipal)

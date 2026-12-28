@@ -111,6 +111,10 @@ When the provider does not report a changed permission as a change of the item, 
 Each incremental sync asks it about `CONNECTOR_ACCESS_CHECKS_PER_RUN` items, longest unchecked first.
 Return `unknown()` for a hidden, deleted, or unclear item, and leave out one without an answer.
 
+A missing `email` keeps the stored one. When the provider was asked and says that a person has no
+verified address (any more), for example because the account was deleted, pass `email_ended=True`:
+the address can belong to somebody else later.
+
 Access can change between the listing and the download. When `download_file_content` reads the
 item again, return a `Download` with the access that this answer shows. The engine then stores
 what **both** the listing and the download allow, in the same transaction as the text, and never

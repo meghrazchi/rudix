@@ -68,7 +68,9 @@ class GraphPeople(GraphHttp):
     ) -> list[ItemAccess]:
         """The same readers, people with their verified address where it can be read.
 
-        Without an address a person can still link their account.
+        Without an address a person can still link their account. An account that Microsoft no
+        longer knows, or that has no verified address any more, loses the stored one: somebody
+        else can have that address today.
         """
         wanted = sorted(
             {
@@ -79,19 +81,20 @@ class GraphPeople(GraphHttp):
                 and ENTRA_ID.fullmatch(reader.provider_id)
             }
         )
-        emails: dict[str, str] = {}
+        emails: dict[str, str | None] = {}
         try:
             domains = await self._domains(access_token) if wanted else frozenset()
             for start in range(0, len(wanted) if domains else 0, _USERS_PER_REQUEST):
-                ids = ",".join(f"'{user}'" for user in wanted[start : start + _USERS_PER_REQUEST])
+                part = wanted[start : start + _USERS_PER_REQUEST]
+                ids = ",".join(f"'{user}'" for user in part)
                 rows = await self._all_rows(
                     access_token=access_token,
                     url=f"{GRAPH_BASE}/users",
                     params={"$filter": f"id in ({ids})", "$select": _USER_FIELDS},
                 )
+                emails.update(dict.fromkeys(user.lower() for user in part))
                 for row in rows:
-                    if email := verified_email(row, domains):
-                        emails[str(row.get("id") or "").lower()] = email
+                    emails[str(row.get("id") or "").lower()] = verified_email(row, domains)
         except REFUSED:
             _logger.info("connector.sharepoint.addresses_unreadable")
         return [_addressed(access, emails) for access in accesses]
@@ -139,11 +142,16 @@ class GraphPeople(GraphHttp):
         return found, failed
 
 
-def _addressed(access: ItemAccess, emails: dict[str, str]) -> ItemAccess:
+def _addressed(access: ItemAccess, emails: dict[str, str | None]) -> ItemAccess:
+    """``emails``: only people Microsoft was asked about, None for those without an address."""
     if not access.readers:
         return access
     return ItemAccess.restricted(
-        AccessPrincipal.user(reader.provider_id, emails.get(reader.provider_id.lower()))
+        AccessPrincipal.user(
+            reader.provider_id,
+            emails.get(reader.provider_id.lower()),
+            email_ended=reader.provider_id.lower() in emails,
+        )
         if reader.kind is AccessPrincipalKind.user
         else reader
         for reader in access.readers
@@ -152,7 +160,9 @@ def _addressed(access: ItemAccess, emails: dict[str, str]) -> ItemAccess:
 
 def _people(rows: Iterable[dict[str, Any]], domains: frozenset[str]) -> tuple[AccessPrincipal, ...]:
     people = {
-        user_id: AccessPrincipal.user(user_id, verified_email(row, domains))
+        user_id: AccessPrincipal.user(
+            user_id, verified_email(row, domains), email_ended=bool(domains)
+        )
         for row in rows
         if (user_id := str(row.get("id") or "").strip())
     }

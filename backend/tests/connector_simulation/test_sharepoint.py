@@ -11,6 +11,7 @@ from app.auth.source_access import SourceAccessPolicy
 from app.models.connector import ConnectorConnection
 from app.models.connector_access import ExternalItemAccess
 from app.models.connector_sync import ConnectorSyncJob
+from tests.connector_simulation.graph import stable_id
 from tests.connector_simulation.providers.microsoft_sharepoint_onedrive import SharePoint
 from tests.connector_simulation.service import UNKNOWN
 from tests.connector_simulation.wire import Answer, Fault, fault_reply
@@ -87,6 +88,18 @@ async def test_a_right_lost_on_one_file_is_gone_with_the_next_sync(world: World)
     await world.sync_ok(tenant)
     await world.check(tenant)
     assert tenant.adapter.downloads == []
+
+
+async def test_the_address_of_a_deleted_account_opens_nothing(world: World) -> None:
+    """The file still lists the account. The address can belong to somebody else by now."""
+    service, tenant = await _connected(world)
+    service.grants[service.first] = [service.person_grant("ivan"), service.person_grant("olga")]
+    await world.sync_ok(tenant)
+    assert service.person("ivan") in (await world.held(tenant))[service.restricts()].readers
+    service.left.add("ivan")
+    await world.sync_ok(tenant)
+    readers = {service.person("olga"), stable_id(service.name, "ivan")}
+    assert (await world.held(tenant))[service.restricts()].readers == readers
 
 
 async def test_a_library_that_is_closed_leaves(world: World) -> None:

@@ -127,6 +127,8 @@ class SharePoint(Service):
         self.staff_id = stable_id(self.name, "staff")
         # What an administrator allowed: without it, members of groups are refused.
         self.groups_allowed = True
+        # Accounts that were deleted. Files still list them, Entra does not know them.
+        self.left: set[str] = set()
         # Drives the signed-in account may not open any more.
         self.closed: set[str] = set()
         # Permissions of the items that do not take those of their folder.
@@ -533,7 +535,9 @@ class SharePoint(Service):
         wanted = match[1].replace("'", "").split(",")
         check(len(wanted) <= 15, "at most 15 values in a filter")
         people = [self._user(name) for name in ("olga", "vera", "paul", "gustav", "ivan", "sara")]
-        return Answer(200, json={"value": [row for row in people if row["id"] in wanted]})
+        gone = {stable_id(self.name, name) for name in self.left}
+        rows = [row for row in people if row["id"] in wanted and row["id"] not in gone]
+        return Answer(200, json={"value": rows})
 
     @route(
         "GET",
