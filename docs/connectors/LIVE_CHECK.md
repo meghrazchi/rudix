@@ -114,11 +114,13 @@ Settings: `{"repositories": ["<owner>/<name>"]}`
    [the Google Drive page](./google_drive.md).
 2. For the command line, the [OAuth 2.0 Playground](https://developers.google.com/oauthplayground/)
    gives a token for `https://www.googleapis.com/auth/drive.readonly`.
+3. To see readers, use files that the account may edit. Groups need Google Workspace, the Admin SDK
+   API, and the two Directory scopes of the page.
 
 An app in the state "Testing" is enough for a check. This scope needs a review by Google before
 other people can use the app.
 
-Settings: `{}` or `{"folder_ids": ["<id at the end of the folder address>"]}`
+Settings: `{"folder_ids": ["<id at the end of the folder or shared drive address>"]}`
 
 ### HubSpot
 
