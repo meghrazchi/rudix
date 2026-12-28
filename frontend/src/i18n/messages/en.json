@@ -6261,6 +6261,8 @@
       "passwordUpdated": "Password updated."
     },
     "errors": {
+      "alreadyMember": "This person is already a member. To change the role, use “Change role” in the list of members.",
+      "foreignDeactivate": "This account belongs to another organization, and only that organization can deactivate it. You can remove the member from your organization instead.",
       "forbidden": "Team management is only available to organization owners and admins.",
       "forbiddenTitle": "Team management restricted",
       "accessDenied": "Access denied",

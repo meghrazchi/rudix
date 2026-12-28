@@ -6388,6 +6388,8 @@
       "passwordUpdated": "Mot de passe mis à jour."
     },
     "errors": {
+      "alreadyMember": "Cette personne est déjà membre. Pour changer le rôle, utilisez « Changer le rôle » dans la liste des membres.",
+      "foreignDeactivate": "Ce compte appartient à une autre organisation, qui seule peut le désactiver. Vous pouvez plutôt retirer le membre de votre organisation.",
       "forbidden": "La gestion de l'équipe est réservée aux propriétaires et administrateurs de l'organisation.",
       "forbiddenTitle": "Gestion de l'équipe restreinte",
       "accessDenied": "Accès refusé",

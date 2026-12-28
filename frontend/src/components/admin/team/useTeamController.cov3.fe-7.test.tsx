@@ -12,7 +12,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { AdminTeamPage } from "@/components/admin/AdminTeamPage";
 import { useTeamController } from "@/components/admin/team/useTeamController";
-import { getApiErrorMessage } from "@/lib/api/errors";
+import { getApiErrorMessage, normalizeApiError } from "@/lib/api/errors";
 import { StepUpCancelledError } from "@/lib/auth/step-up";
 import { setAddress } from "@/test/live-navigation";
 import { chooseRowAction, openRowMenu } from "@/test/row-menu";
@@ -363,6 +363,7 @@ describe("team management controller", () => {
 
       expect(await screen.findByText(message)).toBeInTheDocument();
       expect(api[call]).toHaveBeenCalledWith(id);
+      expect(stepUp.run).toHaveBeenCalledTimes(action === "Revoke" ? 0 : 1);
       expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
     },
   );
@@ -389,6 +390,38 @@ describe("team management controller", () => {
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
     click("Dismiss");
     expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+  });
+
+  it.each([
+    ["Remove", "removeTeamMember"],
+    ["Deactivate", "deactivateTeamMember"],
+  ] as const)(
+    "changes nothing when the step-up for %s is cancelled",
+    async (action, call) => {
+      stepUp.cancel = true;
+      renderPage();
+      click(action, await openConfirm(action));
+      await waitFor(() =>
+        expect(screen.queryByRole("dialog")).not.toBeInTheDocument(),
+      );
+      expect(stepUp.run).toHaveBeenCalled();
+      expect(api[call]).not.toHaveBeenCalled();
+      expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+    },
+  );
+
+  it("points to removal when the account belongs elsewhere", async () => {
+    api.deactivateTeamMember.mockRejectedValue(
+      normalizeApiError({
+        status: 403,
+        payload: { detail: { code: "foreign_identity" } },
+      }),
+    );
+    renderPage();
+    click("Deactivate", await openConfirm("Deactivate"));
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "You can remove the member from your organization instead.",
+    );
   });
 
   it("activates a deactivated member again, after a step-up", async () => {

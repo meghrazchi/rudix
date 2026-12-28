@@ -4,7 +4,7 @@ import { isStepUpCancelledError } from "@/lib/auth/step-up";
 import { useStepUp } from "@/lib/auth/use-step-up";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
-import { getApiErrorMessage } from "@/lib/api/errors";
+import { getApiErrorMessage, isApiClientError } from "@/lib/api/errors";
 import { useAuthSession } from "@/lib/use-auth-session";
 import {
   getTeamCapabilities,
@@ -35,7 +35,7 @@ export function useTeamController() {
   const tMfa = useTranslations("authMfa");
   const { state } = useAuthSession();
   const queryClient = useQueryClient();
-  // 0.9.0 (R09-02): role changes and MFA resets may need a step-up.
+  // 0.9.0 (R09-02): actions on a member's access may need a step-up.
   const { runWithStepUp } = useStepUp();
   const [resetMfaMember, setResetMfaMember] = useState<TeamMember | null>(null);
   const [resetMfaError, setResetMfaError] = useState<string | null>(null);
@@ -145,7 +145,8 @@ export function useTeamController() {
   });
 
   const removeMutation = useMutation({
-    mutationFn: (memberId: string) => removeTeamMember(memberId),
+    mutationFn: (memberId: string) =>
+      runWithStepUp(() => removeTeamMember(memberId)),
     onSuccess: async () => {
       setToast({ tone: "success", message: t("toasts.memberRemoved") });
       setConfirmAction(null);
@@ -154,13 +155,15 @@ export function useTeamController() {
       });
     },
     onError: (err) => {
-      setToast({ tone: "error", message: getApiErrorMessage(err) });
       setConfirmAction(null);
+      if (isStepUpCancelledError(err)) return;
+      setToast({ tone: "error", message: getApiErrorMessage(err) });
     },
   });
 
   const deactivateMutation = useMutation({
-    mutationFn: (memberId: string) => deactivateTeamMember(memberId),
+    mutationFn: (memberId: string) =>
+      runWithStepUp(() => deactivateTeamMember(memberId)),
     onSuccess: async () => {
       setToast({ tone: "success", message: t("toasts.memberDeactivated") });
       setConfirmAction(null);
@@ -169,8 +172,15 @@ export function useTeamController() {
       });
     },
     onError: (err) => {
-      setToast({ tone: "error", message: getApiErrorMessage(err) });
       setConfirmAction(null);
+      if (isStepUpCancelledError(err)) return;
+      const foreign = isApiClientError(err) && err.code === "foreign_identity";
+      setToast({
+        tone: "error",
+        message: foreign
+          ? t("errors.foreignDeactivate")
+          : getApiErrorMessage(err),
+      });
     },
   });
 

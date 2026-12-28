@@ -4,12 +4,26 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { InviteDialog } from "@/components/admin/team/InviteDialog";
 import { SetPasswordDialog } from "@/components/admin/team/SetPasswordDialog";
-import { getApiErrorMessage } from "@/lib/api/errors";
+import { getApiErrorMessage, normalizeApiError } from "@/lib/api/errors";
 import type { TeamMember } from "@/lib/api/team";
+import { StepUpCancelledError } from "@/lib/auth/step-up";
 
 const api = vi.hoisted(() => ({
   inviteTeamMember: vi.fn(),
   setMemberPassword: vi.fn(),
+}));
+
+const stepUp = vi.hoisted(() => ({ cancel: false, run: vi.fn() }));
+
+vi.mock("@/lib/auth/use-step-up", () => ({
+  useStepUp: () => ({
+    runWithStepUp: async <T,>(action: () => Promise<T>) => {
+      stepUp.run();
+      if (stepUp.cancel) throw new StepUpCancelledError();
+      return action();
+    },
+    stepUpDialog: null,
+  }),
 }));
 
 vi.mock("@/lib/api/team", () => ({
@@ -82,6 +96,7 @@ describe("SetPasswordDialog", () => {
 
   beforeEach(() => {
     vi.clearAllMocks();
+    stepUp.cancel = false;
   });
 
   afterEach(async () => {
@@ -173,6 +188,44 @@ describe("SetPasswordDialog", () => {
     expect(onSuccess).not.toHaveBeenCalled();
   });
 
+  it("names the broken password rules", async () => {
+    api.setMemberPassword.mockRejectedValue(
+      normalizeApiError({
+        status: 422,
+        payload: {
+          detail: {
+            code: "password_policy_failed",
+            violations: ["matches_email", "breached"],
+          },
+        },
+      }),
+    );
+    open();
+    fillPasswords("long-enough-1", "long-enough-1");
+    submit("Set password");
+
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "It must not be your email address. It is a commonly used password.",
+    );
+  });
+
+  it("keeps the form, without an error, on a cancelled step-up", async () => {
+    stepUp.cancel = true;
+    const { onSuccess } = open();
+    fillPasswords("long-enough-1", "long-enough-1");
+    submit("Set password");
+
+    await waitFor(() => expect(stepUp.run).toHaveBeenCalled());
+    await waitFor(() =>
+      expect(
+        screen.getByRole("button", { name: "Set password" }),
+      ).toBeEnabled(),
+    );
+    expect(api.setMemberPassword).not.toHaveBeenCalled();
+    expect(onSuccess).not.toHaveBeenCalled();
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+  });
+
   it("leaves no unhandled rejection when saving fails", async () => {
     capture = captureRejections();
     api.setMemberPassword.mockRejectedValue(new Error("password reused"));
@@ -233,6 +286,21 @@ describe("InviteDialog", () => {
       getApiErrorMessage(error),
     );
     expect(onSuccess).not.toHaveBeenCalled();
+  });
+
+  it("points to the role action for somebody who is a member", async () => {
+    api.inviteTeamMember.mockRejectedValue(
+      normalizeApiError({
+        status: 409,
+        payload: { detail: { code: "already_member" } },
+      }),
+    );
+    open();
+    submit("Send invite");
+
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "This person is already a member. To change the role, use “Change role”",
+    );
   });
 
   it("leaves no unhandled rejection when the invite fails", async () => {

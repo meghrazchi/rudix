@@ -6388,6 +6388,8 @@
       "passwordUpdated": "Passwort aktualisiert."
     },
     "errors": {
+      "alreadyMember": "Diese Person ist bereits Mitglied. Die Rolle ändern Sie in der Mitgliederliste mit „Rolle ändern“.",
+      "foreignDeactivate": "Dieses Konto gehört zu einer anderen Organisation, und nur diese kann es deaktivieren. Sie können das Mitglied stattdessen aus Ihrer Organisation entfernen.",
       "forbidden": "Teamverwaltung ist nur für Organisationsinhaber und Administratoren verfügbar.",
       "forbiddenTitle": "Teamverwaltung eingeschränkt",
       "accessDenied": "Zugriff verweigert",

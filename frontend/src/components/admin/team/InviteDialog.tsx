@@ -12,7 +12,7 @@ import { Button } from "@/components/ui/Button";
 import { Field } from "@/components/ui/Field";
 import { Input, Select } from "@/components/ui/Input";
 import { Dialog } from "@/components/ui/Overlay";
-import { getApiErrorMessage } from "@/lib/api/errors";
+import { getApiErrorMessage, isApiClientError } from "@/lib/api/errors";
 import { inviteTeamMember } from "@/lib/api/team";
 
 const inviteSchema = z.object({
@@ -51,7 +51,12 @@ export function InviteDialog({
   const mutation = useMutation({
     mutationFn: inviteTeamMember,
     onSuccess: () => onSuccess(),
-    onError: (err) => setApiError(getApiErrorMessage(err)),
+    onError: (err) =>
+      setApiError(
+        isApiClientError(err) && err.code === "already_member"
+          ? t("errors.alreadyMember")
+          : getApiErrorMessage(err),
+      ),
   });
 
   function handleSubmit(values: InviteValues) {
