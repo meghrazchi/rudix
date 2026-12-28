@@ -103,9 +103,11 @@ async def _record_sync_status(session: AsyncSession, run: ConnectorSyncRun) -> N
     )
 
 
-def _missing_setup(registry: ProviderRegistry, provider_key: str, settings_: dict) -> list[str]:
+def _missing_setup(
+    registry: ProviderRegistry, provider_key: str | None, settings_: dict
+) -> list[str]:
     """What the admin has not chosen yet; only for connectors with a list to choose from."""
-    registration = registry.get(provider_key)
+    registration = registry.get(provider_key) if provider_key else None
     if registration is None or registration.source_field is None:
         return []
     return missing_settings(registration, settings_)
@@ -252,14 +254,6 @@ class SyncRunner:
         except ConnectorAdapterNotFoundError as exc:
             return await engine._fail_run(session, run, str(exc), error_code="adapter_not_found")
 
-        missing = _missing_setup(engine.provider_registry, connection.provider.key, decrypted)
-        if missing:
-            return await engine._fail_run(
-                session,
-                run,
-                f"Choose what to sync first ({', '.join(missing)}).",
-                error_code="setup_incomplete",
-            )
         cursor_before = dict(run.cursor_before_json or {})
         incremental = bool(cursor_before) and hasattr(adapter, "delta_sync")
         state = LoopState.from_run(run, start_cursor=cursor_before if incremental else {})
@@ -319,6 +313,12 @@ class SyncRunner:
 
     async def _work(self, scope: SyncScope, ctx: RunContext) -> bool:
         """Everything before the completion; False when the run was cancelled."""
+        missing = _missing_setup(self.engine.provider_registry, ctx.provider_key, ctx.decrypted)
+        if missing:
+            # Here, not before the run begins: a run that stops still ends rights that were lost.
+            raise SyncStoppedError(
+                "setup_incomplete", f"Choose what to sync first ({', '.join(missing)})."
+            )
         if not await self.pager.run_pages(scope, ctx):
             return False
         if not ctx.incremental and not await self.deletions.run(scope, ctx):

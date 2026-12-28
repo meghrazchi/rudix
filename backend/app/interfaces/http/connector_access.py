@@ -12,8 +12,8 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.auth.dependencies import require_roles
 from app.auth.models import AuthenticatedPrincipal
-from app.auth.source_access import SourceAccessPolicy
 from app.db.session import get_db_session
+from app.domains.connectors.schemas.access import SourceAccessPolicy
 from app.domains.connectors.services.access_report import (
     AccessReport,
     ConnectionNotFoundError,

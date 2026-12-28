@@ -5,11 +5,11 @@ from uuid import UUID
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.auth.source_access import SourceAccessPolicy
 from app.core.config import ConnectorRolloutStage, settings
 from app.domains.admin.services.audit_service import AuditLogService, sanitize_metadata
 from app.domains.connectors.audit import ConnectorAuditAction
 from app.domains.connectors.repositories.connectors import ConnectorRepository
+from app.domains.connectors.schemas.access import SourceAccessPolicy
 from app.domains.connectors.schemas.connectors import (
     NormalizedExternalItem,
     ProviderRegistration,

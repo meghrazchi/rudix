@@ -27,6 +27,15 @@ class ItemAccessMode(StrEnum):
     unknown = "unknown"
 
 
+class SourceAccessPolicy(StrEnum):
+    # Access is stored and reported; documents follow collections and roles only.
+    record_only = "record_only"
+    # People see what they can see in the source.
+    enforced = "enforced"
+    # An admin decided that everyone in the organization may see this source.
+    open = "open"
+
+
 class AccessPrincipalKind(StrEnum):
     user = "user"
     group = "group"
