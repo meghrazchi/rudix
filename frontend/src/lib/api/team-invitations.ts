@@ -237,8 +237,9 @@ export async function getTeamMemberDetail(
   };
 }
 
-export async function deactivateTeamMember(
+async function changeTeamMemberAccount(
   memberId: string,
+  change: "deactivate" | "reactivate",
 ): Promise<TeamMemberDetail> {
   const baseUrl = trimToNull(
     publicEnv(
@@ -249,7 +250,7 @@ export async function deactivateTeamMember(
   if (!baseUrl) {
     throw new Error("Team members endpoint not configured");
   }
-  const url = `${baseUrl.replace(/\/$/, "")}/${encodeURIComponent(memberId)}/deactivate`;
+  const url = `${baseUrl.replace(/\/$/, "")}/${encodeURIComponent(memberId)}/${change}`;
   const payload = await apiRequest<unknown>(url, {
     method: "POST",
     retry: false,
@@ -273,4 +274,16 @@ export async function deactivateTeamMember(
     created_at: typeof raw.created_at === "string" ? raw.created_at : null,
     updated_at: typeof raw.updated_at === "string" ? raw.updated_at : null,
   };
+}
+
+export function deactivateTeamMember(
+  memberId: string,
+): Promise<TeamMemberDetail> {
+  return changeTeamMemberAccount(memberId, "deactivate");
+}
+
+export function reactivateTeamMember(
+  memberId: string,
+): Promise<TeamMemberDetail> {
+  return changeTeamMemberAccount(memberId, "reactivate");
 }

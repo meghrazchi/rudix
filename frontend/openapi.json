@@ -31691,6 +31691,47 @@
         }
       }
     },
+    "/api/v1/team/members/{member_id}/reactivate": {
+      "post": {
+        "tags": ["team"],
+        "summary": "Reactivate Team Member",
+        "description": "Repeating the call for an active member changes nothing and sends no email.",
+        "operationId": "reactivate_team_member_api_v1_team_members__member_id__reactivate_post",
+        "parameters": [
+          {
+            "name": "member_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Member Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TeamMemberDetailResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/security/sessions": {
       "get": {
         "tags": ["security"],
@@ -56126,7 +56167,19 @@
           "onboarding_reminder",
           "email_verification",
           "password_reset",
-          "automation_result"
+          "automation_result",
+          "invitation_accepted",
+          "account_welcome",
+          "password_changed",
+          "role_changed",
+          "account_deactivated",
+          "account_reactivated",
+          "member_removed",
+          "account_deleted",
+          "account_locked",
+          "mfa_changed",
+          "email_changed",
+          "api_key_created"
         ],
         "title": "EmailEventType"
       },
@@ -56143,6 +56196,12 @@
             "additionalProperties": true,
             "type": "object",
             "title": "Context"
+          },
+          "language": {
+            "type": "string",
+            "enum": ["en", "de", "es", "fr", "ar", "fa"],
+            "title": "Language",
+            "default": "en"
           }
         },
         "type": "object",
@@ -56154,6 +56213,28 @@
           "html": {
             "type": "string",
             "title": "Html"
+          },
+          "subject": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Subject"
+          },
+          "text": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Text"
           },
           "template_name": {
             "type": "string",
@@ -84484,6 +84565,12 @@
             "additionalProperties": true,
             "type": "object",
             "title": "Context"
+          },
+          "language": {
+            "type": "string",
+            "enum": ["en", "de", "es", "fr", "ar", "fa"],
+            "title": "Language",
+            "default": "en"
           }
         },
         "type": "object",

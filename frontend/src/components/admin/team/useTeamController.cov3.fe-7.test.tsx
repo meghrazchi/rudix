@@ -29,6 +29,7 @@ const api = vi.hoisted(() => ({
   resendInvitation: vi.fn(),
   revokeInvitation: vi.fn(),
   deactivateTeamMember: vi.fn(),
+  reactivateTeamMember: vi.fn(),
   resetTeamMemberMfa: vi.fn(),
 }));
 
@@ -75,6 +76,7 @@ vi.mock("@/lib/api/team-invitations", async (importOriginal) => ({
   resendInvitation: api.resendInvitation,
   revokeInvitation: api.revokeInvitation,
   deactivateTeamMember: api.deactivateTeamMember,
+  reactivateTeamMember: api.reactivateTeamMember,
 }));
 
 vi.mock("@/lib/api/mfa", async (importOriginal) => ({
@@ -386,6 +388,46 @@ describe("team management controller", () => {
     );
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
     click("Dismiss");
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+  });
+
+  it("activates a deactivated member again, after a step-up", async () => {
+    seed({ members: [member({ status: "disabled" })] });
+    api.reactivateTeamMember.mockResolvedValue({});
+    renderPage();
+    await openRowMenu();
+    expect(
+      screen.queryByRole("button", { name: "Deactivate" }),
+    ).not.toBeInTheDocument();
+    click("Activate");
+    const dialog = screen.getByRole("dialog");
+    expect(within(dialog).getByRole("heading")).toHaveTextContent(
+      "Activate Alice again?",
+    );
+    click("Activate", dialog);
+    expect(await screen.findByText("Member activated.")).toBeInTheDocument();
+    expect(api.reactivateTeamMember).toHaveBeenCalledWith("member-1");
+    expect(stepUp.run).toHaveBeenCalled();
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+  });
+
+  it("reports a refused activation, but not a cancelled step-up", async () => {
+    seed({ members: [member({ status: "disabled", role: "owner" })] });
+    const error = new Error("refused");
+    api.reactivateTeamMember.mockRejectedValue(error);
+    renderPage();
+    await chooseRowAction("Activate");
+    click("Activate", screen.getByRole("dialog"));
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      getApiErrorMessage(error),
+    );
+    click("Dismiss");
+    stepUp.cancel = true;
+    await chooseRowAction("Activate");
+    click("Activate", screen.getByRole("dialog"));
+    await waitFor(() =>
+      expect(screen.queryByRole("dialog")).not.toBeInTheDocument(),
+    );
     expect(screen.queryByRole("alert")).not.toBeInTheDocument();
   });
 

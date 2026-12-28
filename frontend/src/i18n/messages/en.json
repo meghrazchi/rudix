@@ -41,7 +41,19 @@
       "onboarding_reminder": "Onboarding reminders",
       "email_verification": "Email verification",
       "password_reset": "Password reset",
-      "automation_result": "New results of automations"
+      "automation_result": "New results of automations",
+      "invitation_accepted": "Invitation accepted",
+      "account_welcome": "Welcome message",
+      "password_changed": "Password changed",
+      "role_changed": "Role changed",
+      "account_deactivated": "Account deactivated",
+      "account_reactivated": "Account activated again",
+      "member_removed": "Removed from the organization",
+      "account_deleted": "Account deleted",
+      "account_locked": "Account locked after failed sign-ins",
+      "mfa_changed": "Two-step verification changed",
+      "email_changed": "Email address changed",
+      "api_key_created": "New API key"
     },
     "mandatoryBadge": "Always on",
     "mandatoryHint": "Invitations and security alerts are always sent so you never miss access or account changes.",
@@ -6195,6 +6207,7 @@
     },
     "actions": {
       "deactivate": "Deactivate",
+      "reactivate": "Activate",
       "remove": "Remove",
       "resend": "Resend",
       "revoke": "Revoke",
@@ -6222,6 +6235,10 @@
       "title": "Deactivate {name}?",
       "description": "This will deactivate the member’s account and revoke all active sessions."
     },
+    "confirmReactivate": {
+      "title": "Activate {name} again?",
+      "description": "The member can sign in again with the same password. Paused automations stay paused."
+    },
     "confirmRevoke": {
       "title": "Revoke invitation for {email}?",
       "description": "The invitation link will no longer be valid."
@@ -6238,6 +6255,7 @@
       "roleUpdated": "Role updated.",
       "memberRemoved": "Member removed.",
       "memberDeactivated": "Member deactivated.",
+      "memberReactivated": "Member activated.",
       "inviteResent": "Invitation resent.",
       "inviteRevoked": "Invitation revoked.",
       "passwordUpdated": "Password updated."
@@ -9206,7 +9224,8 @@
     "preview": {
       "template": "Template",
       "none": "No templates available.",
-      "frameTitle": "Preview of {name}"
+      "frameTitle": "Preview of {name}",
+      "language": "Language"
     },
     "tabs": {
       "sent": "Sent messages",
@@ -9216,7 +9235,14 @@
     "templateNames": {
       "base": "Frame of every message",
       "password_changed": "Password changed",
-      "contact_submission": "Message from the contact form"
+      "contact_submission": "Message from the contact form",
+      "password_set_by_admin": "New password set by an administrator",
+      "mfa_enabled": "Two-step verification turned on",
+      "mfa_disabled": "Two-step verification turned off",
+      "recovery_codes_regenerated": "New recovery codes",
+      "mfa_reset": "Two-step verification reset",
+      "email_changed_old": "Email address changed (to the old address)",
+      "service_token_created": "New service account token"
     }
   },
   "adminModelKeys": {

@@ -41,7 +41,19 @@
       "onboarding_reminder": "یادآورهای شروع کار",
       "email_verification": "تأیید ایمیل",
       "password_reset": "بازنشانی گذرواژه",
-      "automation_result": "نتیجه‌های تازه خودکارها"
+      "automation_result": "نتیجه‌های تازه خودکارها",
+      "invitation_accepted": "پذیرش دعوت",
+      "account_welcome": "پیام خوش‌آمد",
+      "password_changed": "تغییر گذرواژه",
+      "role_changed": "تغییر نقش",
+      "account_deactivated": "غیرفعال شدن حساب",
+      "account_reactivated": "فعال شدن دوباره حساب",
+      "member_removed": "حذف از سازمان",
+      "account_deleted": "حذف حساب",
+      "account_locked": "قفل شدن حساب پس از ورودهای ناموفق",
+      "mfa_changed": "تغییر تأیید دومرحله‌ای",
+      "email_changed": "تغییر نشانی ایمیل",
+      "api_key_created": "کلید API تازه"
     },
     "mandatoryBadge": "همیشه روشن",
     "mandatoryHint": "دعوت‌ها و هشدارهای امنیتی همیشه ارسال می‌شوند تا هیچ تغییری در دسترسی یا حساب را از دست ندهید.",
@@ -6320,6 +6332,7 @@
     },
     "actions": {
       "deactivate": "غیرفعال‌کردن",
+      "reactivate": "فعال‌کردن",
       "remove": "حذف",
       "resend": "ارسال دوباره",
       "revoke": "لغو",
@@ -6347,6 +6360,10 @@
       "title": "{name} غیرفعال شود؟",
       "description": "حساب این عضو غیرفعال می‌شود و همه نشست‌های فعال او لغو خواهند شد."
     },
+    "confirmReactivate": {
+      "title": "{name} دوباره فعال شود؟",
+      "description": "این عضو می‌تواند دوباره با همان گذرواژه وارد شود. خودکارهای متوقف‌شده همچنان متوقف می‌مانند."
+    },
     "confirmRevoke": {
       "title": "دعوت‌نامه {email} لغو شود؟",
       "description": "پیوند دعوت‌نامه دیگر معتبر نخواهد بود."
@@ -6363,6 +6380,7 @@
       "roleUpdated": "نقش به‌روزرسانی شد.",
       "memberRemoved": "عضو حذف شد.",
       "memberDeactivated": "عضو غیرفعال شد.",
+      "memberReactivated": "عضو فعال شد.",
       "inviteResent": "دعوت‌نامه دوباره ارسال شد.",
       "inviteRevoked": "دعوت‌نامه لغو شد.",
       "passwordUpdated": "گذرواژه به‌روزرسانی شد."
@@ -9331,7 +9349,8 @@
     "preview": {
       "template": "قالب",
       "none": "قالبی در دسترس نیست.",
-      "frameTitle": "پیش‌نمایش {name}"
+      "frameTitle": "پیش‌نمایش {name}",
+      "language": "زبان"
     },
     "tabs": {
       "sent": "پیام‌های ارسالی",
@@ -9341,7 +9360,14 @@
     "templateNames": {
       "base": "قالب همه پیام‌ها",
       "password_changed": "گذرواژه تغییر کرد",
-      "contact_submission": "پیام از فرم تماس"
+      "contact_submission": "پیام از فرم تماس",
+      "password_set_by_admin": "گذرواژه تازه از سوی مدیر",
+      "mfa_enabled": "روشن شدن تأیید دومرحله‌ای",
+      "mfa_disabled": "خاموش شدن تأیید دومرحله‌ای",
+      "recovery_codes_regenerated": "کدهای بازیابی تازه",
+      "mfa_reset": "بازنشانی تأیید دومرحله‌ای",
+      "email_changed_old": "تغییر نشانی ایمیل (به نشانی قبلی)",
+      "service_token_created": "توکن تازه برای حساب سرویس"
     }
   },
   "adminModelKeys": {

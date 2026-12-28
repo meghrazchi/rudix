@@ -41,7 +41,19 @@
       "onboarding_reminder": "Onboarding-Erinnerungen",
       "email_verification": "E-Mail-Bestätigung",
       "password_reset": "Passwort zurücksetzen",
-      "automation_result": "Neue Ergebnisse von Automationen"
+      "automation_result": "Neue Ergebnisse von Automationen",
+      "invitation_accepted": "Einladung angenommen",
+      "account_welcome": "Willkommensnachricht",
+      "password_changed": "Passwort geändert",
+      "role_changed": "Rolle geändert",
+      "account_deactivated": "Konto deaktiviert",
+      "account_reactivated": "Konto wieder aktiviert",
+      "member_removed": "Aus der Organisation entfernt",
+      "account_deleted": "Konto gelöscht",
+      "account_locked": "Konto nach Fehlversuchen gesperrt",
+      "mfa_changed": "Zwei-Faktor-Anmeldung geändert",
+      "email_changed": "E-Mail-Adresse geändert",
+      "api_key_created": "Neuer API-Schlüssel"
     },
     "mandatoryBadge": "Immer an",
     "mandatoryHint": "Einladungen und Sicherheitswarnungen werden immer gesendet, damit Ihnen keine Zugriffs- oder Kontoänderung entgeht.",
@@ -6322,6 +6334,7 @@
     },
     "actions": {
       "deactivate": "Deaktivieren",
+      "reactivate": "Aktivieren",
       "remove": "Entfernen",
       "resend": "Erneut senden",
       "revoke": "Widerrufen",
@@ -6349,6 +6362,10 @@
       "title": "{name} deaktivieren?",
       "description": "Dies deaktiviert das Konto des Mitglieds und widerruft alle aktiven Sitzungen."
     },
+    "confirmReactivate": {
+      "title": "{name} wieder aktivieren?",
+      "description": "Das Mitglied kann sich wieder mit demselben Passwort anmelden. Pausierte Automationen bleiben pausiert."
+    },
     "confirmRevoke": {
       "title": "Einladung für {email} widerrufen?",
       "description": "Der Einladungslink ist dann nicht mehr gültig."
@@ -6365,6 +6382,7 @@
       "roleUpdated": "Rolle aktualisiert.",
       "memberRemoved": "Mitglied entfernt.",
       "memberDeactivated": "Mitglied deaktiviert.",
+      "memberReactivated": "Mitglied aktiviert.",
       "inviteResent": "Einladung erneut gesendet.",
       "inviteRevoked": "Einladung widerrufen.",
       "passwordUpdated": "Passwort aktualisiert."
@@ -9333,7 +9351,8 @@
     "preview": {
       "template": "Vorlage",
       "none": "Keine Vorlagen verfügbar.",
-      "frameTitle": "Vorschau von {name}"
+      "frameTitle": "Vorschau von {name}",
+      "language": "Sprache"
     },
     "tabs": {
       "sent": "Gesendete Nachrichten",
@@ -9343,7 +9362,14 @@
     "templateNames": {
       "base": "Rahmen jeder Nachricht",
       "password_changed": "Passwort geändert",
-      "contact_submission": "Nachricht aus dem Kontaktformular"
+      "contact_submission": "Nachricht aus dem Kontaktformular",
+      "password_set_by_admin": "Neues Passwort durch einen Administrator",
+      "mfa_enabled": "Zwei-Faktor-Anmeldung eingeschaltet",
+      "mfa_disabled": "Zwei-Faktor-Anmeldung ausgeschaltet",
+      "recovery_codes_regenerated": "Neue Wiederherstellungscodes",
+      "mfa_reset": "Zwei-Faktor-Anmeldung zurückgesetzt",
+      "email_changed_old": "E-Mail-Adresse geändert (an die alte Adresse)",
+      "service_token_created": "Neues Token für ein Dienstkonto"
     }
   },
   "adminModelKeys": {

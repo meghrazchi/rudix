@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from datetime import UTC, datetime, timedelta
-from typing import Annotated, Any
+from typing import Annotated, Any, Literal
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException, Query, status
@@ -15,6 +15,7 @@ from app.auth.models import AuthenticatedPrincipal
 from app.core.config import settings
 from app.core.logging import get_logger
 from app.db.session import get_db_session
+from app.domains.email.account.catalog import MESSAGES, message_name
 from app.domains.email.repositories.email_delivery import (
     EmailDeliveryLogFilters,
     EmailDeliveryRepository,
@@ -22,6 +23,7 @@ from app.domains.email.repositories.email_delivery import (
 from app.domains.email.repositories.notification_preferences import (
     NotificationPreferencesRepository,
 )
+from app.domains.email.samples import sample_context
 from app.domains.email.schemas.admin_email import (
     EmailDeliveryCounts,
     EmailDeliveryLogItem,
@@ -32,8 +34,9 @@ from app.domains.email.schemas.admin_email import (
 )
 from app.domains.email.services.template_service import (
     EMAIL_TEMPLATE_ALLOWLIST,
+    RenderedEmail,
     is_allowlisted_template,
-    render_email_template,
+    render_email,
 )
 from app.models.enums import EmailDeliveryStatus, EmailEventType, OrganizationRole
 from app.models.user import User
@@ -46,6 +49,7 @@ _logger = get_logger("events.admin_email")
 
 _ADMIN_ROLES = [OrganizationRole.owner, OrganizationRole.admin]
 _MAX_LOG_LIMIT = 200
+EmailLanguage = Literal["en", "de", "es", "fr", "ar", "fa"]
 
 
 class EmailPreviewRequest(BaseModel):
@@ -55,10 +59,14 @@ class EmailPreviewRequest(BaseModel):
         pattern=r"^[a-z0-9_]+\.html$",
     )
     context: dict[str, Any] = Field(default_factory=dict)
+    # Account emails exist in six languages; other templates are English only.
+    language: EmailLanguage = "en"
 
 
 class EmailPreviewResponse(BaseModel):
     html: str
+    subject: str | None = None
+    text: str | None = None
     template_name: str
 
 
@@ -74,6 +82,7 @@ class TestSendRequest(BaseModel):
     )
     subject: str = Field(min_length=1, max_length=512, default="[Test] Rudix Email Preview")
     context: dict[str, Any] = Field(default_factory=dict)
+    language: EmailLanguage = "en"
 
 
 class TestSendResponse(BaseModel):
@@ -105,11 +114,23 @@ def _unknown_template() -> HTTPException:
     )
 
 
-def _render_or_422(template_name: str, context: dict[str, Any]) -> str:
+def _render_or_422(
+    template_name: str,
+    context: dict[str, Any],
+    *,
+    language: str,
+    subject: str | None = None,
+) -> RenderedEmail:
+    """Render with sample values; what the caller sends in ``context`` replaces them."""
     if not is_allowlisted_template(template_name):
         raise _unknown_template()
     try:
-        return render_email_template(template_name, context)
+        return render_email(
+            template_name,
+            {**sample_context(template_name), **context},
+            subject=subject,
+            language=language,
+        )
     except Exception as exc:
         _logger.warning(
             "admin.email.template_render_failed",
@@ -198,14 +219,13 @@ async def preview_email_template(
         Depends(require_roles(*_ADMIN_ROLES)),
     ],
 ) -> EmailPreviewResponse:
-    base_context: dict[str, Any] = {
-        "subject": "Preview",
-        "frontend_base_url": str(settings.frontend_base_url).rstrip("/"),
-        "org_name": "Rudix",
-        **payload.context,
-    }
-    html = _render_or_422(payload.template_name, base_context)
-    return EmailPreviewResponse(html=html, template_name=payload.template_name)
+    rendered = _render_or_422(payload.template_name, payload.context, language=payload.language)
+    return EmailPreviewResponse(
+        html=rendered.html,
+        subject=rendered.subject,
+        text=rendered.text,
+        template_name=payload.template_name,
+    )
 
 
 async def _ensure_production_recipient(
@@ -248,19 +268,22 @@ async def test_send_email(
             db_session, user_id=user_id, recipient=payload.recipient_email
         )
 
-    full_context: dict[str, Any] = {
-        "subject": payload.subject,
-        "frontend_base_url": str(settings.frontend_base_url).rstrip("/"),
-        "org_name": "Rudix",
-        **payload.context,
-    }
-    html_body = _render_or_422(payload.template_name, full_context)
+    rendered = _render_or_422(
+        payload.template_name,
+        payload.context,
+        language=payload.language,
+        subject=payload.subject,
+    )
+    # An account template says itself which event it belongs to.
+    account_message = message_name(payload.template_name)
+    event_type = MESSAGES[account_message].event if account_message else payload.event_type
 
     provider = build_email_provider()
     message = EmailMessage(
         to_address=str(payload.recipient_email),
-        subject=payload.subject,
-        html_body=html_body,
+        subject=rendered.subject,
+        html_body=rendered.html,
+        text_body=rendered.text,
         from_address=settings.email_from_address,
         from_name=settings.email_from_name,
         reply_to=settings.email_reply_to,
@@ -271,9 +294,9 @@ async def test_send_email(
         db_session,
         organization_id=organization_id,
         user_id=user_id,
-        event_type=payload.event_type,
+        event_type=event_type,
         recipient_email=str(payload.recipient_email),
-        subject=payload.subject,
+        subject=rendered.subject,
         provider=provider.provider_name,
     )
     await _delivery_repo.update_status(
@@ -289,7 +312,7 @@ async def test_send_email(
         "admin.email.test_send",
         sent=result.success,
         provider=provider.provider_name,
-        to=str(payload.recipient_email),
+        template_name=payload.template_name,
         user_id=principal.user_id,
         organization_id=principal.organization_id,
     )

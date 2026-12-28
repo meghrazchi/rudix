@@ -30,7 +30,7 @@ Next.js frontend for Rudix. The current implementation includes an authenticated
   - `/forgot-password`: request a reset link (same confirmation for every address)
   - `/reset-password`: reads `#token=` from the fragment, removes it with `history.replaceState`, sets a new password (policy violations listed; invalid or expired link state)
   - `/verify-email`: submits the fragment token once; invalid or missing links offer a new link
-  - `/accept-invite` (URL unchanged, now translated): sets the password, or reports that an existing account kept its password (`existing_account`)
+  - `/accept-invite` (URL unchanged, now translated): reads `#token=` like the reset page (earlier links with `?token=` still work), sets the password, or reports that an existing account kept its password (`existing_account`)
   - `/login` links "Forgot password?" to `/forgot-password` unless `NEXT_PUBLIC_AUTH_FORGOT_PASSWORD_URL` overrides it, and offers a new confirmation link on `403 email_not_verified`
   - client `src/lib/api/auth-account.ts`; Playwright `e2e/account-recovery.spec.ts` (stateful mocked backend in `e2e/fixtures/account-backend.ts`, runs on the route-gate server) and `e2e-integration/account-recovery.spec.ts` (real stack, reads `RUDIX_E2E_EMAIL_CAPTURE_DIR`)
 - Multi-factor authentication (0.9.0, R09-02):
@@ -73,9 +73,9 @@ Next.js frontend for Rudix. The current implementation includes an authenticated
     typed name. Limits of agent runs are in the Budgets tab of `/admin/ai/agents`, external MCP
     servers in its MCP tab
   - `/admin/ai/bots` (owner/admin roles only, 0.9.0 R09-04): Slack and Teams bot administration - Connect Slack (follows only an `https://slack.com` authorize URL), Teams install form with a write-only credential, a list of bots, and per bot its channels (each saved on its own), what the bot accepts, connected people (chosen with the person picker), usage for 7/30/90 days, and disconnect; loading, empty, error, forbidden and rate-limit (retry-after) states (`src/lib/api/bots.ts`, `src/components/admin/bots/`)
-  - `/admin/organization/email` (owner/admin roles only, 0.9.0 R09-05): provider status and last-24h counts (no secret values), test send (own address only in production), delivery log with status/type/recipient/date filters and pagination, and template preview in a fully sandboxed `srcDoc` iframe (`src/lib/api/admin-email.ts`, `src/components/admin/email/`)
+  - `/admin/organization/email` (owner/admin roles only, 0.9.0 R09-05): provider status and last-24h counts (no secret values), test send (own address only in production), delivery log with status/type/recipient/date filters and pagination, and template preview with sample data in a chosen language in a fully sandboxed `srcDoc` iframe (`src/lib/api/admin-email.ts`, `src/components/admin/email/`)
   - `/protect/*` (needs `ai_security:view`; 1.9.0): AI Protect, see [AI Protect](#ai-protect-r19-10-190)
-  - Notification center preferences (0.9.0, R09-06): per-category email preferences from `GET/PUT /admin/email/preferences/me`; mandatory categories (invitations, security alerts) are locked with an explanation
+  - Notification center preferences (0.9.0, R09-06): per-category email preferences from `GET/PUT /admin/email/preferences/me`; mandatory categories (invitations, security alerts, account emails) are locked with an explanation
   - `/admin/sources/connectors` catalogue (0.9.0, R09-06): the providers the API returns; registered keys get their brand presentation and an unknown key a generic card; no placeholder or "coming soon" entries
   - `/admin/organization/features` (owner/admin roles only): every feature with a plain description, search, and a switch that asks for confirmation and an optional reason; features the server reserves for the operator are shown without a switch
   - `/admin/system/troubleshooting` (`security_center:view`): one file for support about an answer, document, source update, quality test or failed job; private content is left out by default

@@ -47,6 +47,9 @@ class TeamService:
     @staticmethod
     def resolve_member_status(member: OrganizationMember) -> TeamMemberStatus:
         user = member.user
+        # First: the invite mark stays on the account after the invitation is accepted.
+        if user is not None and not user.is_active:
+            return "disabled"
         if user is not None and user.external_auth_id.startswith(_INVITED_SUBJECT_PREFIX):
             return "invited"
         return "active"

@@ -60,12 +60,13 @@ describe("admin email client (v090-C1)", () => {
   it("calls the admin email routes with filters", async () => {
     await email.getEmailStatus();
     await email.listEmailTemplates();
-    await email.previewEmailTemplate("invite.html");
+    await email.previewEmailTemplate("invite.html", "de");
     await email.sendTestEmail({
       recipient_email: "a@b.co",
       event_type: "invite_received",
       template_name: "invite.html",
       subject: "Test",
+      language: "en",
     });
     await email.listEmailDeliveryLogs({
       status: "failed",

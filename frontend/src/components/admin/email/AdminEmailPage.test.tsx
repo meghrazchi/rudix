@@ -56,6 +56,13 @@ const render = (tab = "", role: AppRole = "owner") => {
     session: testSession(role),
   });
 };
+/** The body of the last request to a path. */
+const bodyOf = (path: string): unknown => {
+  const call = api.current.request.mock.calls
+    .filter(([url]) => url === path)
+    .at(-1);
+  return JSON.parse((call?.[1] as { body: string }).body);
+};
 const press = (name: string) =>
   fireEvent.click(screen.getByRole("button", { name }));
 const set = (label: string, value: string) =>
@@ -183,6 +190,10 @@ describe("email", () => {
     expect(
       await dialog.findByText("Test email sent through resend."),
     ).toBeInTheDocument();
+    expect(bodyOf(SEND)).toMatchObject({
+      template_name: "security_alert.html",
+      language: "en",
+    });
     api.current.reply({
       [`POST ${SEND}`]: { sent: false, provider: "resend" },
     });
@@ -248,6 +259,13 @@ describe("email", () => {
     expect(frame.getAttribute("srcdoc")).toContain("<h1>Hi</h1>");
     // The rendered HTML never becomes part of this document.
     expect(container.querySelector("script")).toBeNull();
+    set("Language", "fa");
+    await waitFor(() =>
+      expect(bodyOf(PREVIEW)).toMatchObject({
+        template_name: "invite.html",
+        language: "fa",
+      }),
+    );
     api.current.reply({ [`POST ${PREVIEW}`]: apiFailure(422) });
     set("Template", "password_changed.html");
     const retry = await screen.findByRole("button", { name: "Retry" });

@@ -20,6 +20,8 @@ export type EmailStatus = Served<Schemas["EmailStatusResponse"]>;
 export type EmailTemplateList = Served<Schemas["EmailTemplateListResponse"]>;
 export type EmailPreview = Served<Schemas["EmailPreviewResponse"]>;
 export type EmailTestSendRequest = Schemas["TestSendRequest"];
+/** Account emails exist in these languages; all others are in English. */
+export type EmailLanguage = EmailTestSendRequest["language"];
 export type EmailTestSendResponse = Served<Schemas["TestSendResponse"]>;
 export type EmailDeliveryLogList = Served<
   Schemas["EmailDeliveryLogListResponse"]
@@ -62,10 +64,15 @@ export function listEmailTemplates(): Promise<EmailTemplateList> {
 
 export function previewEmailTemplate(
   templateName: string,
+  language: EmailLanguage,
 ): Promise<EmailPreview> {
   return apiRequest<EmailPreview>(`${base}/preview`, {
     method: "POST",
-    body: JSON.stringify({ template_name: templateName, context: {} }),
+    body: JSON.stringify({
+      template_name: templateName,
+      language,
+      context: {},
+    }),
   });
 }
 
