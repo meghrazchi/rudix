@@ -103,6 +103,7 @@ async def _run(
     queries: list[str],
     keyword_enabled: bool = True,
     budget: ParallelRetrievalBudget | None = None,
+    codes: tuple[str, ...] = (),
 ) -> Any:
     return await optimizer.execute(
         session=caller_session,  # type: ignore[arg-type]
@@ -117,6 +118,7 @@ async def _run(
         qdrant_client=None,
         top_k=3,
         exact_match_boost=1.5,
+        codes=codes,
         budget=budget
         or ParallelRetrievalBudget(max_parallel_calls=4, timeout_ms=1000, max_retry_attempts=0),
     )
@@ -248,3 +250,60 @@ async def test_each_retry_attempt_gets_fresh_session(reports: dict[str, list[Any
     assert len({id(s) for s in keyword.sessions}) == 3
     assert all(r.succeeded for r in result.branch_records if r.branch_name == "keyword_search")
     assert reports["metric"] == [("keyword_search", "RuntimeError")]
+
+
+@pytest.mark.asyncio
+async def test_codes_are_searched_in_their_own_closed_session() -> None:
+    factory, keyword, caller = _Factory(), _Keyword(), object()
+    result = await _run(
+        ParallelRetrievalOptimizer(session_factory=factory),
+        keyword,
+        caller,
+        queries=["a"],
+        keyword_enabled=False,
+        codes=("E-4107",),
+    )
+    assert keyword.sessions == factory.sessions and len(factory.sessions) == 1
+    assert factory.sessions[0].closed
+    assert [r.branch_name for r in result.branch_records if r.succeeded][-1] == "code_search"
+
+
+@pytest.mark.asyncio
+async def test_a_failed_code_search_leaves_the_other_results(reports: dict[str, list[Any]]) -> None:
+    result = await _run(
+        ParallelRetrievalOptimizer(session_factory=_Factory()),
+        _Keyword(error=RuntimeError("secret question text")),
+        object(),
+        queries=["a"],
+        keyword_enabled=False,
+        codes=("E-4107",),
+    )
+    assert result.code_candidates == [] and len(result.query_records) == 1
+    assert reports["metric"] == [("code_search", "RuntimeError")]
+    assert "secret" not in str(reports["log"])
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("codes", [("E-4107",), ()])
+async def test_a_cancelled_run_stops_the_code_search(codes: tuple[str, ...]) -> None:
+    factory, keyword = _Factory(), _Keyword(delay=30)
+    run = asyncio.ensure_future(
+        _run(
+            ParallelRetrievalOptimizer(session_factory=factory),
+            keyword,
+            object(),
+            queries=["a"],
+            keyword_enabled=not codes,
+            codes=codes,
+            budget=ParallelRetrievalBudget(
+                max_parallel_calls=4, timeout_ms=60_000, max_retry_attempts=0
+            ),
+        )
+    )
+    while not keyword.sessions:
+        await asyncio.sleep(0)
+    run.cancel()
+    with pytest.raises(asyncio.CancelledError):
+        await run
+    await asyncio.sleep(0)
+    assert all(session.closed for session in factory.sessions)

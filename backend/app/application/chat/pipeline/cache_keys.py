@@ -48,6 +48,7 @@ _ANSWER_SETTINGS: Final = (
     "hybrid_retrieval_rrf_k",
     "hybrid_retrieval_exact_match_boost",
     "chat_query_filters_enabled",
+    "chat_code_search_enabled",
     "chat_near_duplicate_collapse_enabled",
     "document_relations_enabled",
     "chat_relation_context_enabled",

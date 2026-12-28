@@ -183,6 +183,10 @@ class RetrievalState:
     graph_context_result: GraphRetrievalResult = field(default_factory=GraphRetrievalResult)
     parallel_result: ParallelRetrievalResult | None = None
     rerank_result: RerankResult | None = None
+    # The document ids the search was limited to (``None``: the whole organization).
+    search_document_ids: list[UUID] | None = None
+    # Rows the freshness rules read, reused by the OCR rules.
+    trust_docs: list[Any] = field(default_factory=list)
     freshness_trust_map: dict[str, DocumentTrustData] = field(default_factory=dict)
     freshness_stale_ids: frozenset[str] = frozenset()
     freshness_stale_threshold_days: int | None = None

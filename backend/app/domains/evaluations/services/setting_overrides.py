@@ -61,6 +61,7 @@ OVERRIDABLE_SETTINGS: Final[frozenset[str]] = frozenset(
         # R12-10: retrieval quality defaults.
         "chat_query_filters_enabled",
         "chat_near_duplicate_collapse_enabled",
+        "chat_code_search_enabled",
         # Token efficiency: a whole profile, or one of its settings.
         "token_profile",
         "rerank_compact_prompt_enabled",

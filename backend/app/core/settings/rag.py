@@ -103,6 +103,9 @@ class RagSettings(BaseModel):
     feature_enable_chunking_profiles: bool = True
     feature_enable_adaptive_chunking: bool = False
     feature_enable_hybrid_retrieval: bool = False
+    # A question that names a code (invoice, part, contract, error number) also looks for the
+    # passages with exactly that code, next to the embedding call. No model call.
+    chat_code_search_enabled: bool = True
     # Weight given to vector (semantic) scores when merging. keyword weight = 1 - vector_weight.
     hybrid_retrieval_vector_weight: float = Field(default=0.7, ge=0.0, le=1.0)
     # Constant k used in Reciprocal Rank Fusion: score = 1 / (k + rank).

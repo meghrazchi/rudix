@@ -924,7 +924,8 @@ async def test_post_chat_rerank_toggle_disables_rerank_metadata_and_uses_top_k_l
     assert payload["citations"][0]["similarity_score"] == pytest.approx(0.92)
     assert payload["citations"][0]["rerank_score"] is None
     assert payload["citations"][0]["rerank_rank"] is None
-    assert qdrant_module.qdrant_client.calls[-1]["limit"] == 1
+    # The search reads deeper than the answer uses: later filters may drop candidates.
+    assert qdrant_module.qdrant_client.calls[-1]["limit"] == settings.retrieval_initial_top_k
 
 
 @pytest.mark.asyncio
