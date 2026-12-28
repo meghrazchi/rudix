@@ -111,7 +111,7 @@ export function PrivacyPolicyPage() {
           body: (
             <>
               <p>
-                Document files are stored in an object store (MinIO or
+                Document files are stored in an object store (SeaweedFS or
                 compatible). Vector embeddings are stored in Qdrant. Metadata
                 and audit logs are stored in PostgreSQL. All data at rest is
                 encrypted using AES-256. Transport is encrypted via TLS.

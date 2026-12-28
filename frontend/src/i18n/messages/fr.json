@@ -10136,7 +10136,7 @@
         "redis_cache": "Cache Redis",
         "rabbitmq": "RabbitMQ",
         "qdrant": "Qdrant",
-        "minio": "MinIO",
+        "minio": "SeaweedFS / S3",
         "neo4j": "Neo4j",
         "openai_config": "Réglages du modèle d’IA"
       },

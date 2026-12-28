@@ -31,7 +31,7 @@ describe("Subprocessors page", () => {
 
   it("lists infrastructure subprocessors", () => {
     render(<SubprocessorsRoute />);
-    expect(screen.getByText(/MinIO/i)).toBeInTheDocument();
+    expect(screen.getByText(/SeaweedFS/i)).toBeInTheDocument();
     expect(screen.getByText(/Qdrant/i)).toBeInTheDocument();
     expect(screen.getByText(/PostgreSQL/i)).toBeInTheDocument();
   });
