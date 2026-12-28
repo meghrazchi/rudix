@@ -67,6 +67,21 @@ _PROVIDER_ORG_WIDE: dict[str, frozenset[str]] = {
     ),
 }
 
+# Without these scopes the readers of a file are not fully known, and it stays closed to them.
+_READER_SCOPES: dict[str, dict[str, str]] = {
+    "microsoft-sharepoint-onedrive": {
+        "GroupMember.ReadBasic.All": (
+            "The members of groups cannot be read, so files shared with a group stay closed to "
+            "its members. An administrator of Microsoft Entra has to allow "
+            "GroupMember.ReadBasic.All for the app; then sign in again with this permission."
+        ),
+        "User.ReadBasic.All": (
+            "The addresses of people cannot be read, so people must link their Microsoft "
+            "account in Rudix. Allow User.ReadBasic.All for the app and sign in again."
+        ),
+    }
+}
+
 
 class ScopeWarning:
     """A single detected risk on a set of granted scopes."""
@@ -173,6 +188,9 @@ def analyze_scopes(
             )
             is_broad = True
 
+    for scope, message in _READER_SCOPES.get(provider_key, {}).items():
+        if scope not in normalised:
+            warnings.append(ScopeWarning(code="readers_not_known", message=message, scope=scope))
     return warnings, is_broad
 
 

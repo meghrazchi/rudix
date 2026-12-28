@@ -99,6 +99,7 @@ CONNECTOR_CLIENTS = {
         "canva",
         "clickup",
         "coda",
+        "confluence",
         "discourse",
         "docusign",
         "dropbox",

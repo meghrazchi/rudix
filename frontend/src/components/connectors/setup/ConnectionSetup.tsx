@@ -25,6 +25,12 @@ import {
 import { getApiErrorMessage } from "@/lib/api/errors";
 import { queryKeys } from "@/lib/api/query";
 
+// Advanced settings that are a choice too, typed in instead of picked. Without any choice these
+// connectors sync nothing.
+const TYPED_CHOICES: Partial<Record<string, string[]>> = {
+  "microsoft-sharepoint-onedrive": ["drive_ids", "folder_ids"],
+};
+
 /** Pick what to sync and start; everything else has a default. */
 export function ConnectionSetup({
   connectionId,
@@ -38,6 +44,7 @@ export function ConnectionSetup({
   setup: ConnectorSetup;
 }) {
   const t = useTranslations("connectors.detail.setup");
+  const tFields = useTranslations("connectors.setup.fields");
   const queryClient = useQueryClient();
   const choice = setup.fields.find((field) => field.step === "choose");
   const advanced = setup.fields.filter((field) => field.step === "advanced");
@@ -53,8 +60,22 @@ export function ConnectionSetup({
     Array.isArray(chosen) ? chosen.map(String) : [],
   );
   const [values, setValues] = useState<Record<string, SettingValue>>(stored);
+  const choiceKey = `${providerKey}.${choice?.name}.label`;
+  const typedChoices = TYPED_CHOICES[providerKey];
+  const isTyped = typedChoices?.some((name) =>
+    String(values[name] ?? "").trim(),
+  );
+  const isFirst = !setup.confirmed || !setup.complete;
+  const noteKey = `notes.${providerKey}`;
+  const warnings = [...(t.has(noteKey) ? [t(noteKey)] : []), ...setup.warnings];
+  // A connection from before there was a list syncs everything and may go on so.
+  const syncsAll =
+    choice !== undefined &&
+    !typedChoices &&
+    !isFirst &&
+    !(Array.isArray(chosen) && chosen.length > 0);
   const isValid =
-    (!choice || selected.length > 0) &&
+    (!choice || syncsAll || isTyped || selected.length > 0) &&
     advanced.every(
       ({ name, definition, required }) =>
         !validateConfigField(name, definition, values[name], required),
@@ -70,7 +91,9 @@ export function ConnectionSetup({
       );
       return saveConnectorSettings(connectionId, {
         ...buildProviderConfig(schema, changed),
-        ...(choice ? { [choice.name]: selected } : {}),
+        ...(choice && !(syncsAll && selected.length === 0)
+          ? { [choice.name]: selected }
+          : {}),
       });
     },
     onSuccess: () =>
@@ -84,7 +107,6 @@ export function ConnectionSetup({
         ].map((queryKey) => queryClient.invalidateQueries({ queryKey })),
       ),
   });
-  const isFirst = !setup.confirmed || !setup.complete;
 
   return (
     <section
@@ -99,15 +121,24 @@ export function ConnectionSetup({
           {t(choice ? "chooseTitle" : "readyTitle")}
         </h2>
         <p className="text-app-ink-muted mt-1">
-          {t(choice ? "chooseDescription" : "readyDescription", {
-            provider: providerName,
-          })}
+          {t(
+            syncsAll
+              ? "everythingDescription"
+              : choice
+                ? "chooseDescription"
+                : "readyDescription",
+            { provider: providerName },
+          )}
         </p>
       </div>
       {choice ? (
         <SourcePicker
           connectionId={connectionId}
-          label={fieldLabel(choice.name, choice.definition)}
+          label={
+            tFields.has(choiceKey)
+              ? tFields(choiceKey)
+              : fieldLabel(choice.name, choice.definition)
+          }
           selected={selected}
           onChange={setSelected}
         />
@@ -129,11 +160,11 @@ export function ConnectionSetup({
           ))}
         </Disclosure>
       ) : null}
-      {isFirst && setup.warnings.length > 0 ? (
+      {isFirst && warnings.length > 0 ? (
         <div className="space-y-1">
           <StatusText tone="warning" label={t("warningsTitle")} />
           <ul className="text-app-ink-muted list-disc space-y-1 ps-5">
-            {setup.warnings.map((warning) => (
+            {warnings.map((warning) => (
               <li key={warning}>{warning}</li>
             ))}
           </ul>

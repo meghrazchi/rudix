@@ -51,7 +51,7 @@ The last column of the tables says whether the source tells Rudix who may read a
 | No, Rudix decides | The connector does not report readers. Everybody whose role may view documents finds the content; narrow it with collections and access rules |
 | Public | The content is open on the internet, so everybody in the organization finds it |
 
-People are matched by the email address the source reports. For Basecamp, Bitbucket, Box, Dropbox, GitHub, GitLab, Jira, Microsoft Teams, Miro, monday.com, Salesforce, ServiceNow, Slack, and Zendesk, members can also link
+People are matched by the email address the source reports. For Basecamp, Bitbucket, Box, Confluence, Dropbox, GitHub, GitLab, Jira, Microsoft SharePoint / OneDrive, Microsoft Teams, Miro, monday.com, Salesforce, ServiceNow, Slack, and Zendesk, members can also link
 their own account under **Profile, Linked accounts**. Details:
 [Authorization system](./22_AUTHORIZATION_SYSTEM.md), "Source Access".
 
@@ -70,19 +70,19 @@ their own account under **Profile, Linked accounts**. Details:
 | [Dropbox](./connectors/dropbox.md) | Documents in the chosen folders | OAuth ([app settings](https://www.dropbox.com/developers/apps)) | Yes |
 | [Egnyte](./connectors/egnyte.md) | Documents in the chosen shared folders | OAuth ([app settings](https://developers.egnyte.com/my-apps)) | Yes |
 | [Google Cloud Storage](./connectors/google_cloud_storage.md) | Documents in one bucket or folder | OAuth ([app settings](https://console.cloud.google.com/apis/credentials)) | No, closed |
-| [Google Drive](./connectors/google_drive.md) | Google Docs, Sheets, and Slides, and PDF, Word, and text files | OAuth | No, Rudix decides |
-| [Microsoft SharePoint / OneDrive](./connectors/microsoft_sharepoint_onedrive.md) | Word, Excel, PowerPoint, PDF, and text files of the chosen sites and folders | OAuth | No, Rudix decides |
+| [Google Drive](./connectors/google_drive.md) | Google Docs, Sheets, and Slides, and PDF, Word, and text files | OAuth ([app settings](https://console.cloud.google.com/apis/credentials)) | Yes |
+| [Microsoft SharePoint / OneDrive](./connectors/microsoft_sharepoint_onedrive.md) | Word, Excel, PowerPoint, PDF, and text files of the chosen sites and folders | OAuth ([app settings](https://entra.microsoft.com/#view/Microsoft_AAD_RegisteredApps/ApplicationsListBlade)) | Yes |
 
 ### Documents and wikis
 
 | Connector | What can be searched | Sign-in | Tells who may read |
 | --- | --- | --- | --- |
 | [Coda](./connectors/coda.md) | Pages and table rows of the chosen docs | Key: API token ([where to get it](https://coda.io/account)) | Yes |
-| [Confluence](./connectors/confluence.md) | Pages of the chosen spaces | OAuth | No, Rudix decides |
+| [Confluence](./connectors/confluence.md) | Pages of the chosen spaces | OAuth ([app settings](https://developer.atlassian.com/console/myapps/)) | Yes |
 | [Contentful](./connectors/contentful.md) | Published entries of the chosen content types; files optional | Key: Space ID, Environment ID, Data region, Content Delivery API access token ([where to get it](https://app.contentful.com/deeplink?link=api)) | No, closed |
 | [GitBook](./connectors/gitbook.md) | Pages of the chosen spaces and collections | Key: API token ([where to get it](https://app.gitbook.com/account/developer)) | Yes |
 | [Guru](./connectors/guru.md) | Published cards of the chosen collections | Key: Guru email address, User token ([where to get it](https://help.getguru.com/docs/gurus-api)) | Yes |
-| [Notion](./connectors/notion.md) | Pages, also those in databases | OAuth | No, Rudix decides |
+| [Notion](./connectors/notion.md) | Chosen pages and databases with everything below them | OAuth ([app settings](https://app.notion.com/developers/connections)) | No, closed |
 
 ### Projects and tasks
 

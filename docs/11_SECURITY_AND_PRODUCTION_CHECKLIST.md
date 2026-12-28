@@ -479,6 +479,9 @@ Connector operations must also enforce:
 - keep `code` and `state` query values of `/connectors/oauth/callback` out of proxy and access logs
 - members of a source group that can no longer be read lose access through it after
   `CONNECTOR_GROUP_MEMBERS_MAX_AGE_SECONDS` (default 7 days); shorten it for sensitive sources
+- SharePoint does not report a changed permission of a single file: choose
+  `CONNECTOR_ACCESS_CHECKS_PER_RUN` (default 200) and the sync interval so that all files are checked
+  within the time you accept (`docs/connectors/microsoft_sharepoint_onedrive.md`)
 - no provider-specific bypasses in RAG, chat, citation, agent, or MCP adapters
 - sync-trigger, sync-start, sync-success, sync-failure, source-selection, source-deletion, disconnect, and permission-change events must be audit logged with safe metadata only
 - authorization decisions and conflicts should be recorded with safe org-scoped metadata only; do not persist raw prompts, raw source text, tokens, or credential material in those records

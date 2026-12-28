@@ -65,7 +65,7 @@ async def test_the_limit_of_checks_does_not_hold_back_what_is_gone(
 ) -> None:
     monkeypatch.setattr(settings, "connector_sync_missing_checks_per_run", 2)
     service, tenant = await _synced(world)
-    pages = [i for i, entry in service.entries.items() if entry["object"] == "page"]
+    pages = [i for i in service.expected if service.entries.get(i, {}).get("object") == "page"]
     service.left_out = set(pages)
     for page in pages:
         del service.entries[page]

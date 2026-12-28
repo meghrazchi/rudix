@@ -69,6 +69,10 @@ async def load_run(session: AsyncSession, ctx: RunContext) -> ConnectorSyncRun:
     return result.scalar_one()
 
 
+def rechecks_access(adapter: Any) -> bool:
+    return getattr(adapter, "rechecks_access", False) is True
+
+
 async def is_cancelled_now(scope: SyncScope, ctx: RunContext) -> bool:
     async with scope.transaction() as session:
         status = (
@@ -100,6 +104,7 @@ class SyncPager:
             if await is_cancelled_now(scope, ctx):
                 return False
             fetch_cursor = dict(ctx.state.cursor)
+            ctx.page_asked_at = datetime.now(UTC)
             page = await self._fetch(scope, ctx, fetch_cursor)
             if page.has_more and page.next_cursor is None:
                 # Taken for the end, a full pass would remove every item on the missing pages.
@@ -200,7 +205,9 @@ class SyncPager:
         seen_ids = [item.provider_item_id for item in seen]
         new_items = await self.engine.differ.count_new_to_run(session, run, seen_ids)
         await self.engine.differ.mark_seen(session, run, seen_ids)
-        await self.engine.access.record_page(session, run, seen, ctx.narrowed)
+        # Only where a later check puts back what two sync jobs did not agree on.
+        read_at = ctx.page_asked_at if rechecks_access(ctx.adapter) else None
+        await self.engine.access.record_page(session, run, seen, ctx.narrowed, read_at)
 
         state = replace(
             ctx.state,

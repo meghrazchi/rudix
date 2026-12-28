@@ -22,6 +22,9 @@ A user connects, signs in, picks from a list, and is done. So:
 
 - Set `source_field` to the one setting `discover_sources` offers choices for (channels,
   repositories, folders). Leave it out when the connector can sync everything the sign-in shows.
+- `source_optional` lets older connections go on without that choice. Set it only when an existing
+  connector gets a `source_field` later; new connections still have to choose: their first sign-in is
+  marked, and no sync starts without a choice.
 - An address the customer has to type is allowed only when the sign-in needs it
   (`oauth.endpoint_params`).
 - Every other setting needs a `default` and appears under "Advanced".
@@ -60,7 +63,8 @@ setup page and both routes are built from it. `amazon_s3` is the example.
 
 One adapter object serves all organizations. Keep nothing on it, on its helpers, or in a module,
 except in a `ScopedMemory` (`sdk/memory.py`), which separates connections and forgets. Never use a
-token, a workspace id, or an item id alone as a key.
+token, a workspace id, or an item id alone as a key. A run can go on in another worker that still
+remembers the run before: compare the version of a text and the beginning of the run.
 
 ## 2. What the adapter gets and returns
 
@@ -103,6 +107,17 @@ failed or a field was missing. Send groups by id and return their people from
 `fetch_group_members`. Give an `email` only when the provider verified it.
 When its documentation does not say so, write that on the page of the connector: an address opens
 documents only to the Rudix member it belongs to.
+
+When the provider does not report a changed permission as a change of the item, set
+`rechecks_access = True` and implement `fetch_item_access`: who can read the given stored items now.
+Each incremental sync asks it about `CONNECTOR_ACCESS_CHECKS_PER_RUN` items, longest unchecked first.
+Return `unknown()` for a hidden, deleted, or unclear item, and leave out one without an answer.
+A run that failed for good checks too, except after a refused sign-in. When two sync jobs of one
+connection read an item at the same time, only the readers of both answers stay until its next turn.
+
+A missing `email` keeps the stored one. When the provider was asked and says that a person has no
+verified address (any more), for example because the account was deleted, pass `email_ended=True`:
+the address can belong to somebody else later.
 
 Access can change between the listing and the download. When `download_file_content` reads the
 item again, return a `Download` with the access that this answer shows. The engine then stores

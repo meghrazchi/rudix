@@ -12,8 +12,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
-from app.auth.source_access import SourceAccessPolicy
-from app.domains.connectors.schemas.access import AccessPrincipalKind
+from app.domains.connectors.schemas.access import AccessPrincipalKind, SourceAccessPolicy
 from app.models.connector import ConnectorConnection, ConnectorProvider
 from app.models.connector_access import ExternalPrincipal
 from app.models.connector_account_link import ConnectorAccountLink

@@ -132,11 +132,11 @@ def _cred(**extra: Any) -> dict[str, Any]:
 def test_scope_helpers() -> None:
     assert notion._workspace_id({"workspace_id": " ws "}) == "ws"
     assert notion._workspace_id({}) is None
-    assert notion._scoped_page_ids({"page_ids": ["x"]}, "explicit") == ["explicit"]
-    assert notion._scoped_page_ids({"page_ids": [" a ", "", 3]}, None) == ["a", "3"]
-    assert notion._scoped_page_ids({"page_ids": []}, None) is None
-    assert notion._scoped_database_ids({"database_ids": [" d1 ", ""]}) == ["d1"]
-    assert notion._scoped_database_ids({}) is None
+    # The position of an older connection stays as it was: it needs no new full pass.
+    older = {"page_ids": [" b ", "", 3], "database_ids": [" d1 ", ""]}
+    assert notion._scope_of(older, None) == "pages 3,b databases d1"
+    assert notion._scope_of({"page_ids": ["x"]}, "explicit") == "pages explicit databases "
+    assert notion._scope_of({"page_ids": []}, None) == "pages  databases "
 
 
 # ------------------------------------------------------------------ scoped listing

@@ -2,6 +2,7 @@
 
 Notion documents that its search is no complete list, so each missing item is read by id. A
 missing capability (403) says nothing about one page: it is raised and nothing is removed.
+With a ``tree`` an entry that is known to be outside of what was chosen counts as gone too.
 """
 
 from __future__ import annotations
@@ -14,6 +15,7 @@ from app.domains.connectors.providers.notion.http import (
     NotionHttp,
     NotionNotFoundError,
 )
+from app.domains.connectors.providers.notion.tree import Tree
 from app.domains.connectors.services.provider_adapter import (
     ConnectorContentError,
     ConnectorPermissionError,
@@ -31,10 +33,18 @@ def is_trashed(entry: dict[str, Any]) -> bool:
 class NotionPresence:
     """The answers of one call; comments of a page are read once."""
 
-    def __init__(self, http: NotionHttp, access_token: str, *, include_comments: bool) -> None:
+    def __init__(
+        self,
+        http: NotionHttp,
+        access_token: str,
+        *,
+        include_comments: bool,
+        tree: Tree | None = None,
+    ) -> None:
         self._http = http
         self._access_token = access_token
         self._include_comments = include_comments
+        self._tree = tree
         self._comments: dict[str, set[str]] = {}
 
     async def gone(self, items: Sequence[MissingItem]) -> set[str]:
@@ -53,7 +63,12 @@ class NotionPresence:
             return True  # deleted for good, or not shared any more: Notion does not tell which
         except ConnectorContentError:
             return False  # an answer nobody can read is no proof
-        return is_trashed(entry)
+        return await self._is_lost(entry)
+
+    async def _is_lost(self, entry: dict[str, Any]) -> bool:
+        if is_trashed(entry):
+            return True
+        return self._tree is not None and await self._tree.holds(entry) is False
 
     async def _comment_is_gone(self, item: MissingItem) -> bool:
         page_id = item.provider_parent_id
@@ -64,7 +79,7 @@ class NotionPresence:
                 access_token=self._access_token, path=f"/pages/{page_id}"
             )
             self._comments[page_id] = (
-                set() if is_trashed(page) else await self._comment_ids(page_id)
+                set() if await self._is_lost(page) else await self._comment_ids(page_id)
             )
         return item.provider_item_id not in self._comments[page_id]
 

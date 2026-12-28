@@ -5044,7 +5044,8 @@
           "write_permission": "وصول للكتابة",
           "admin_scope": "إذن إداري",
           "org_wide_access": "وصول على مستوى المؤسسة",
-          "broad_read": "قراءة واسعة"
+          "broad_read": "قراءة واسعة",
+          "readers_not_known": "القرّاء غير معروفين بالكامل"
         },
         "blockedNotice": "تنتظر المزامنة تأكيد أحد المسؤولين للأذونات.",
         "reviewAction": "مراجعة الأذونات",
@@ -5100,11 +5101,15 @@
       "setup": {
         "chooseTitle": "اختر ما تتم مزامنته",
         "chooseDescription": "لقد سجّلت الدخول إلى {provider}. اختر عنصرًا واحدًا على الأقل. يمكنك تغيير ذلك لاحقًا.",
+        "everythingDescription": "لم يتم اختيار شيء هنا، لذلك يستمر {provider} كما كان. اختر عناصر لمزامنتها وحدها.",
         "readyTitle": "جاهز للمزامنة",
         "readyDescription": "لقد سجّلت الدخول إلى {provider}. تتم مزامنة كل ما يستطيع هذا الحساب فتحه.",
         "advanced": "إعدادات متقدمة",
         "advancedDescription": "اختياري. القيم الافتراضية تناسب معظم الفرق.",
         "warningsTitle": "يرجى المراجعة قبل البدء",
+        "notes": {
+          "microsoft-sharepoint-onedrive": "تبقى الملفات المشتركة فقط عبر مجموعات الموقع نفسه (المالكون والأعضاء والزوار) مغلقة إلى أن يسمح مسؤول للتطبيق بإذن SharePoint المفوّض AllSites.Read. وإذا كانت هذه المجموعات تضم مجموعات Microsoft 365، فاربط المصدر مع تحديد خانة أعضاء المجموعات أيضًا. أو شارك المكتبة مع الأشخاص مباشرة."
+        },
         "start": "بدء المزامنة",
         "startHint": "بالبدء تؤكد أن Rudix يمكنه قراءة هذا المحتوى.",
         "save": "حفظ ومزامنة",
@@ -5206,25 +5211,15 @@
       },
       "fields": {
         "google_drive": {
-          "folder_ids": {
-            "label": "معرّفات المجلدات",
-            "description": "مزامنة هذه المجلدات ومحتواها فقط. المعرّف هو الجزء الأخير من عنوان الويب للمجلد.",
-            "placeholder": "folder-id-1, folder-id-2"
-          },
           "include_shared_drives": {
             "label": "تضمين مساحات التخزين المشتركة",
-            "description": "تضمين المحتوى من مساحات التخزين المشتركة."
+            "description": "فقط ما دام لم يُختر شيء أعلاه: مزامنة كل مساحات التخزين المشتركة التي هذا الحساب عضو فيها أيضًا."
           }
         },
         "notion": {
-          "page_ids": {
-            "label": "معرّفات الصفحات",
-            "description": "قصر المزامنة على صفحات Notion محددة (UUID). اتركه فارغًا لكل الصفحات المتاحة.",
-            "placeholder": "page-id-1, page-id-2"
-          },
           "database_ids": {
-            "label": "معرّفات قواعد البيانات",
-            "description": "قصر المزامنة على قواعد بيانات Notion محددة (UUID).",
+            "label": "معرّفات قواعد بيانات إضافية",
+            "description": "فقط للاتصالات التي أُنشئت قبل توفر قائمة الاختيار.",
             "placeholder": "database-id-1, database-id-2"
           },
           "include_comments": {
@@ -5242,16 +5237,16 @@
         },
         "microsoft-sharepoint-onedrive": {
           "site_ids": {
-            "label": "معرّفات مواقع SharePoint",
-            "description": "استخدم قيم site:SITE_ID. اتركه فارغًا لاكتشاف المصادر أولًا."
+            "label": "المواقع والمكتبات وOneDrive",
+            "description": "اختر مواقع كاملة أو مكتبات منفردة بالاسم."
           },
           "drive_ids": {
-            "label": "معرّفات محركات الأقراص",
-            "description": "استخدم قيم drive:DRIVE_ID للمكتبات أو محركات OneDrive."
+            "label": "معرّفات المكتبات أو محركات الأقراص",
+            "description": "فقط لمكتبة غير موجودة في القائمة: drive:DRIVE_ID. عند تعبئته تُقرأ هذه وحدها ولا يُحتسب الاختيار من القائمة."
           },
           "folder_ids": {
             "label": "معرّفات المجلدات",
-            "description": "استخدم قيم folder:DRIVE_ID:FOLDER_ID لتقييد المزامنة."
+            "description": "لقراءة بعض المجلدات فقط: folder:DRIVE_ID:FOLDER_ID. عند تعبئته تُقرأ هذه وحدها ولا يُحتسب أي اختيار آخر."
           },
           "allowed_file_types": {
             "label": "أنواع الملفات المسموح بها",
@@ -5262,8 +5257,12 @@
             "description": "تُتجاوز الملفات الأكبر من هذا الحد."
           },
           "permission_import_behavior": {
-            "label": "طريقة استيراد الأذونات",
-            "description": "يحدد ما إذا كانت الأذونات المباشرة تُستورد لأجل الاستشهادات."
+            "label": "قراءة الأذونات",
+            "description": "يقرأ Rudix من يستطيع فتح كل ملف. من دون ذلك تبقى الملفات مغلقة عندما يتبع الاتصال أذونات المصدر.",
+            "options": {
+              "direct": "قراءة من يستطيع فتح كل ملف",
+              "none": "عدم قراءة الأذونات"
+            }
           }
         },
         "amazon_s3": {
@@ -5447,9 +5446,16 @@
         "copyCallback": "نسخ عنوان الاستدعاء",
         "step4Title": "منح الأذونات",
         "step4Instruction": "ضمن Confluence API ثم Permissions، أضف نطاقات OAuth التالية:",
-        "scopeDescription1": "قراءة الصفحات ومنشورات المدونة والمرفقات",
-        "scopeDescription2": "عرض المساحات المتاحة",
-        "scopeDescription3": "تجديد الوصول دون تسجيل دخول جديد",
+        "scopeDescription1": "قراءة الصفحات",
+        "scopeDescription2": "البحث عن الصفحات والتغييرات",
+        "scopeDescription3": "عرض المساحات بأسمائها",
+        "scopeDescription4": "قراءة من يستطيع فتح المساحة",
+        "scopeDescription5": "قراءة الصفحات والمجلدات التي تعلو الصفحة",
+        "scopeDescription6": "قراءة من يستطيع فتح المجلد",
+        "scopeDescription7": "قراءة أعضاء المجموعات",
+        "scopeDescription8": "قراءة الحسابات النشطة",
+        "scopeDescription9": "قراءة الحساب الذي سجّل الدخول",
+        "scopeDescription10": "تجديد الوصول دون تسجيل دخول جديد",
         "required": "مطلوب",
         "recommended": "موصى به",
         "step5Title": "إضافة بيانات الاعتماد إلى بيئة النشر",
@@ -5465,7 +5471,7 @@
         "step1Title": "إنشاء مشروع",
         "step1Instruction": "انقر على محدد المشاريع واختر New Project.",
         "step2Title": "تفعيل Google Drive API",
-        "step2Instruction": "انتقل إلى APIs & Services ثم Library، وابحث عن Google Drive API وانقر على Enable.",
+        "step2Instruction": "انتقل إلى APIs & Services ثم Library، وابحث عن Google Drive API وانقر على Enable. وللمجموعات فعّل أيضًا Admin SDK API.",
         "step3Title": "إعداد شاشة موافقة OAuth",
         "step3Instruction": "ضمن APIs & Services ثم OAuth consent screen، اختر Internal أو External وأدخل بيانات التطبيق ثم احفظ.",
         "step4Title": "إنشاء بيانات اعتماد OAuth",
@@ -5473,8 +5479,9 @@
         "copyCallback": "نسخ عنوان الاستدعاء",
         "step5Title": "إضافة نطاقات OAuth المطلوبة",
         "step5Instruction": "في شاشة موافقة OAuth، أضف النطاقات التالية:",
-        "scopeDescription1": "قراءة الملفات والمجلدات والبيانات الوصفية",
-        "scopeDescription2": "قراءة البيانات الوصفية للملفات دون تنزيل المحتوى",
+        "scopeDescription1": "قراءة الملفات والمجلدات ومشاركاتها",
+        "scopeDescription2": "قراءة أعضاء مجموعات Google (اختياري، يتطلب مسؤول Workspace)",
+        "scopeDescription3": "قراءة الأشخاص في نطاقك (اختياري، يتطلب مسؤول Workspace)",
         "required": "مطلوب",
         "recommended": "موصى به",
         "step6Title": "إضافة بيانات الاعتماد إلى بيئة النشر",
@@ -5493,14 +5500,14 @@
         "copyCallback": "نسخ عنوان الاستدعاء",
         "step3Title": "إضافة بيانات الاعتماد إلى بيئة النشر",
         "step3Instruction": "انسخ OAuth client ID وsecret، ثم اضبط متغير البيئة في الخادم:",
-        "step4Title": "اختيار النطاق في المعالج",
-        "step4Instruction": "يمكنك قصر المزامنة على صفحات أو قواعد بيانات محددة. اتركه فارغًا لفهرسة كل المحتوى المتاح.",
+        "step4Title": "اختيار ما تتم مزامنته",
+        "step4Instruction": "بعد تسجيل الدخول، اختر صفحات وقواعد بيانات من القائمة. تتم أيضًا مزامنة كل ما يندرج تحتها.",
         "readOnlyNote": "يطلب Rudix وصول القراءة فقط، ولا يمكنه إنشاء صفحات Notion أو قواعد بياناته أو تعليقاته أو تعديلها أو حذفها."
       },
       "microsoftGuide": {
         "title": "يلزم إعداد مستأجر Microsoft 365",
         "subtitle": "خطوة تُنفّذ مرة واحدة: سجّل تطبيقًا في Azure قبل الربط",
-        "introduction": "يتصل Rudix بـ SharePoint وOneDrive عبر Microsoft Graph. اضبط OAuth، ثم اختر المواقع والمكتبات ومحركات الأقراص والمجلدات وأنواع الملفات ووتيرة المزامنة.",
+        "introduction": "يتصل Rudix بـ SharePoint وOneDrive عبر Microsoft Graph. اضبط التطبيق مرة واحدة، ثم سجّل الدخول واختر المواقع والمكتبات بالاسم.",
         "open": "افتح",
         "azurePortal": "مدخل Azure",
         "step1Title": "تسجيل تطبيق",
@@ -5508,16 +5515,18 @@
         "step2Title": "إضافة عنوان إعادة التوجيه",
         "step2Instruction": "ضمن Authentication، أضف عنوان الاستدعاء هذا كما هو:",
         "step3Title": "منح أذونات Microsoft Graph",
-        "step3Instruction": "أضف نطاقات القراءة أدناه ليتمكن Rudix من التحقق من المستأجر واكتشاف المصادر وقراءة المستندات.",
+        "step3Instruction": "أضف أذونات القراءة المفوّضة أدناه. GroupMember.ReadBasic.All اختياري ويحتاج إلى موافقة مسؤول، ومن دونه تبقى الملفات المشتركة مع مجموعة فقط مغلقة. وللملفات المشتركة عبر مجموعات الموقع نفسه (المالكون والأعضاء والزوار)، أضف أيضًا الإذن المفوّض AllSites.Read ضمن SharePoint وامنح موافقة المسؤول.",
         "copyCallback": "نسخ عنوان الاستدعاء",
         "scopeDescription1": "تجديد الوصول دون إعادة تفويض التطبيق",
         "scopeDescription2": "قراءة ملفات OneDrive ومحتوى مكتبات المستندات",
         "scopeDescription3": "اكتشاف مواقع SharePoint ومكتباته",
-        "scopeDescription4": "التحقق من حساب Microsoft المسجّل دخوله",
+        "scopeDescription4": "تحديد الحساب المسجّل دخوله ومؤسستك",
+        "scopeDescription5": "مطابقة الأشخاص بعناوينهم الموثّقة",
+        "scopeDescription6": "قراءة أعضاء المجموعات (بموافقة مسؤول)",
         "required": "مطلوب",
         "recommended": "موصى به",
-        "step4Title": "اختيار النطاق في المعالج",
-        "step4Instruction": "اختر مواقع SharePoint والمكتبات ومحركات OneDrive والمجلدات، ثم اضبط أنواع الملفات ووتيرة المزامنة.",
+        "step4Title": "تسجيل الدخول والاختيار",
+        "step4Instruction": "سجّل الدخول بحساب يملك المواقع ليرى Rudix جميع أذوناتها، ثم اختر المواقع والمكتبات من القائمة.",
         "readOnlyNote": "يطلب Rudix نطاقات القراءة في Graph فقط، ولا يعدّل محتوى Microsoft 365 أو يحذفه."
       },
       "providers": {
@@ -5528,7 +5537,7 @@
           "description": "اربط مساحة عمل Notion وفهرس الصفحات وقواعد البيانات والبيانات الوصفية."
         },
         "microsoft-sharepoint-onedrive": {
-          "description": "اربط مواقع Microsoft 365 ومكتباته ومجلداته ومحتوى OneDrive مع بيانات المصدر وحقوق الوصول."
+          "description": "ملفات مواقع SharePoint والمكتبات وOneDrive التي تختارها، ويجدها من يستطيع فتحها هناك."
         },
         "amazon_s3": {
           "description": "يقرأ مستندات حاوية أو مجلد واحد في Amazon S3.",
@@ -5596,7 +5605,11 @@
         "next": "يقرأ Rudix المحتوى فقط. بعد تسجيل الدخول تختار ما تتم مزامنته.",
         "nameHint": "هذا المصدر متصل بالفعل. يساعد الاسم على التمييز بينهما.",
         "unpreparedTitle": "تنقص خطوة تحضيرية واحدة",
-        "unprepared": "على من يدير هذا الخادم تسجيل Rudix لدى {provider} مرة واحدة. الخطوات أدناه."
+        "unprepared": "على من يدير هذا الخادم تسجيل Rudix لدى {provider} مرة واحدة. الخطوات أدناه.",
+        "googleGroups": "قراءة أعضاء مجموعات Google أيضًا",
+        "googleGroupsHint": "من دون ذلك تبقى الملفات المشتركة مع مجموعة فقط مغلقة. سجّل الدخول بحساب مسؤول في Google Workspace يملك أيضًا حق التعديل في مساحات التخزين.",
+        "microsoftGroups": "قراءة أعضاء مجموعات Microsoft 365 ومجموعات الأمان أيضًا",
+        "microsoftGroupsHint": "من دون ذلك تبقى الملفات المشتركة مع مجموعة فقط مغلقة. يجب أن يكون مسؤول Microsoft Entra قد سمح للتطبيق مسبقًا بـ GroupMember.ReadBasic.All، وإلا فسيطلب تسجيل الدخول مسؤولًا."
       },
       "listHint": "افصل بين القيم المتعددة بفواصل.",
       "appGuide": {
