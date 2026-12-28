@@ -23,7 +23,8 @@ A user connects, signs in, picks from a list, and is done. So:
 - Set `source_field` to the one setting `discover_sources` offers choices for (channels,
   repositories, folders). Leave it out when the connector can sync everything the sign-in shows.
 - `source_optional` lets older connections go on without that choice. Set it only when an existing
-  connector gets a `source_field` later; new connections still have to choose.
+  connector gets a `source_field` later; new connections still have to choose: their first sign-in is
+  marked, and no sync starts without a choice.
 - An address the customer has to type is allowed only when the sign-in needs it
   (`oauth.endpoint_params`).
 - Every other setting needs a `default` and appears under "Advanced".
@@ -62,7 +63,8 @@ setup page and both routes are built from it. `amazon_s3` is the example.
 
 One adapter object serves all organizations. Keep nothing on it, on its helpers, or in a module,
 except in a `ScopedMemory` (`sdk/memory.py`), which separates connections and forgets. Never use a
-token, a workspace id, or an item id alone as a key.
+token, a workspace id, or an item id alone as a key. A run can go on in another worker that still
+remembers the run before: compare the version of a text and the beginning of the run.
 
 ## 2. What the adapter gets and returns
 

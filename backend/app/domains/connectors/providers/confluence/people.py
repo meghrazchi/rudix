@@ -38,11 +38,13 @@ class RunFacts:
     asked: set[str] = field(default_factory=set)
     # Everybody who can use Confluence, as in ``groups``.
     licensed: dict[str, bool] | None = None
+    # When the run began, as in its cursor.
+    began: str | None = None
 
 
 class RunMemory:
     """The facts of the run of a connection. A new run begins with nothing: somebody may have
-    left a group since."""
+    left a group since. So does a run that comes from another worker."""
 
     def __init__(self) -> None:
         self._facts: ScopedMemory[RunFacts] = ScopedMemory()
@@ -50,6 +52,14 @@ class RunMemory:
     def start_run(self, credential: dict[str, Any]) -> RunFacts:
         facts = RunFacts()
         self._facts.put(credential, "run", facts)
+        return facts
+
+    def go_on(self, credential: dict[str, Any], began: str | None) -> RunFacts:
+        """The facts for a page of the run that ``began`` then; None at its first page."""
+        facts = self.of(credential)
+        if began is None or facts.began != began:
+            facts = self.start_run(credential)
+        facts.began = began
         return facts
 
     def of(self, credential: dict[str, Any]) -> RunFacts:

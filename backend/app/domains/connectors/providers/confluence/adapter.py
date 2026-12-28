@@ -28,7 +28,7 @@ can read: when one of them is closed, a delta asks for a full pass.
 from __future__ import annotations
 
 from collections.abc import Sequence
-from typing import Any, cast
+from typing import Any, NamedTuple, cast
 from uuid import UUID
 
 import httpx
@@ -127,9 +127,17 @@ def _scope(credential: dict[str, Any], choice: Choice) -> str:
     return f"{scope} at {choice.site.cloud_id}" if choice.names_site else scope
 
 
-def _body_of(entry: dict[str, Any]) -> tuple[str, str]:
+class _Body(NamedTuple):
+    text: str
+    title: str
+    # The number that the metadata of the item has too.
+    version: object = None
+
+
+def _body_of(entry: dict[str, Any]) -> _Body:
     body = ((entry.get("body") or {}).get("storage") or {}).get("value")
-    return _storage_html_to_text(body), str(entry.get("title") or entry["id"])
+    title = str(entry.get("title") or entry["id"])
+    return _Body(_storage_html_to_text(body), title, (entry.get("version") or {}).get("number"))
 
 
 def _with_open(cursor: dict[str, Any], readers: Readers) -> dict[str, Any]:
@@ -143,6 +151,9 @@ class ConfluenceConnectorAdapter(ConnectorProviderAdapter):
         https://api.atlassian.com/ex/confluence/{cloud_id}/wiki/rest/api/...
     """
 
+    # Which version of a page was listed: a text remembered from an earlier run can be older.
+    download_needs_metadata = True
+
     def __init__(
         self,
         *,
@@ -153,8 +164,8 @@ class ConfluenceConnectorAdapter(ConnectorProviderAdapter):
         # Only for the calls of ``ConfluenceClient``.
         self._transport = transport
         # Bodies from list_items/delta_sync, so that download_file_content needs no second call.
-        # item id -> (body_text, title), per connection: page IDs repeat between sites.
-        self._page_body_cache: ScopedMemory[tuple[str, str]] = ScopedMemory()
+        # By item id and per connection: page IDs repeat between sites.
+        self._page_body_cache: ScopedMemory[_Body] = ScopedMemory()
         self._people = RunMemory()
 
     def _client(self, credential: dict[str, Any], cloud_id: str) -> ConfluenceClient:
@@ -200,10 +211,10 @@ class ConfluenceConnectorAdapter(ConnectorProviderAdapter):
         choice = _choice(
             decrypted_credential, await _require_cloud_id(decrypted_credential), provider_source_id
         )
-        if not cursor:
-            self._people.start_run(decrypted_credential)
+        facts = self._people.go_on(decrypted_credential, cursor.get("began"))
         readers = self._readers(decrypted_credential, choice.site.cloud_id, cursor.get("open", ()))
         found = await self._walk(choice, decrypted_credential, cursor, page_size)
+        facts.began = found.position["since"]
         items = await self._normalize(
             found,
             decrypted_credential,
@@ -239,12 +250,12 @@ class ConfluenceConnectorAdapter(ConnectorProviderAdapter):
         if not since or "start" in cursor or cursor.get("scope", before) != scope:
             return DeltaPage(full_pass_needed=True)
         open_spaces = cursor.get("open", [])
-        if "began" not in cursor:
-            self._people.start_run(decrypted_credential)
+        facts = self._people.go_on(decrypted_credential, cursor.get("began"))
         readers = self._readers(decrypted_credential, choice.site.cloud_id, open_spaces)
         if "began" not in cursor and not await readers.still_open(open_spaces):
             return DeltaPage(full_pass_needed=True)
         found = await self._walk(choice, decrypted_credential, cursor, page_size, since=str(since))
+        facts.began = found.position["since"]
         items = await self._normalize(
             found,
             decrypted_credential,
@@ -420,6 +431,7 @@ class ConfluenceConnectorAdapter(ConnectorProviderAdapter):
         provider_item_id: str,
         mime_type: str | None,
         decrypted_credential: dict,
+        metadata: dict[str, Any] | None = None,
     ) -> tuple[bytes, str, str] | None:
         """Return the body of a page as plain text bytes.
 
@@ -429,6 +441,8 @@ class ConfluenceConnectorAdapter(ConnectorProviderAdapter):
         del mime_type
         access = None
         cached = self._page_body_cache.pop(decrypted_credential, provider_item_id)
+        if cached and metadata is not None and cached.version != metadata.get("version_number"):
+            cached = None
         if cached is None:
             cloud_id = await _require_cloud_id(decrypted_credential)
             site = _choice(decrypted_credential, cloud_id, None).site
@@ -449,7 +463,7 @@ class ConfluenceConnectorAdapter(ConnectorProviderAdapter):
                 readers = self._readers(decrypted_credential, site.cloud_id)
                 now = await readers.of_page_ids([provider_item_id])
                 access = now.get(provider_item_id, ItemAccess.unknown())
-        body_text, title = cached
+        body_text, title, _ = cached
         if not body_text.strip():
             return None
         content, name = body_text.encode("utf-8"), f"{title[:200]}.txt"
