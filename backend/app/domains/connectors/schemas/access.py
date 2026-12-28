@@ -27,6 +27,15 @@ class ItemAccessMode(StrEnum):
     unknown = "unknown"
 
 
+class SourceAccessPolicy(StrEnum):
+    # Access is stored and reported; documents follow collections and roles only.
+    record_only = "record_only"
+    # People see what they can see in the source.
+    enforced = "enforced"
+    # An admin decided that everyone in the organization may see this source.
+    open = "open"
+
+
 class AccessPrincipalKind(StrEnum):
     user = "user"
     group = "group"
@@ -42,6 +51,9 @@ class AccessPrincipal(BaseModel):
     provider_id: str = Field(min_length=1, max_length=255)
     # People only, and only an address the provider itself has verified.
     email: str | None = Field(default=None, max_length=320)
+    # People only: the source was asked and has no verified address for this person now, so a
+    # stored one ends. False with no email: the source did not say, and a stored one stays.
+    email_ended: bool = False
 
     @field_validator("provider_id")
     @classmethod
@@ -63,8 +75,15 @@ class AccessPrincipal(BaseModel):
         return self
 
     @classmethod
-    def user(cls, provider_id: str, email: str | None = None) -> AccessPrincipal:
-        return cls(kind=AccessPrincipalKind.user, provider_id=provider_id, email=email)
+    def user(
+        cls, provider_id: str, email: str | None = None, *, email_ended: bool = False
+    ) -> AccessPrincipal:
+        return cls(
+            kind=AccessPrincipalKind.user,
+            provider_id=provider_id,
+            email=email,
+            email_ended=email_ended and not email,
+        )
 
     @classmethod
     def group(cls, provider_id: str) -> AccessPrincipal:

@@ -100,8 +100,8 @@ theirs.
 - After a sign-in to another tenant or workspace the stored readers of the connection end too. Its
   items stay closed until the next full pass, which is planned at once, has read their access.
 - Links are not part of an organization export; members link again after a move.
-- Linking is offered for `enforced` connections of GitHub, GitLab, Bitbucket, Jira, Microsoft Teams,
-  Slack, Zendesk, Box, Dropbox, monday.com, Miro, Salesforce, and ServiceNow.
+- Linking is offered for `enforced` connections of GitHub, GitLab, Bitbucket, Jira, Confluence, Microsoft Teams,
+  Slack, Zendesk, Box, Dropbox, monday.com, Miro, Salesforce, ServiceNow, and Basecamp.
 
 Tables: `external_principals`, `external_group_members`, `external_item_access`,
 `external_item_readers`, `connector_account_links` (strict row level security). They are not

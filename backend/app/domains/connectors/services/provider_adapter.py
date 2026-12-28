@@ -117,6 +117,9 @@ class ConnectorProviderAdapter(ABC):
     # The id of an item is not enough to read it: ``download_file_content`` also takes
     # ``metadata``, the metadata of the item as it was listed, kept with the stored item.
     download_needs_metadata: ClassVar[bool] = False
+    # On for a provider that does not report every changed permission: incremental runs then ask
+    # ``fetch_item_access`` about a limited number of stored items, longest unchecked first.
+    rechecks_access: ClassVar[bool] = False
 
     @abstractmethod
     async def list_items(
@@ -207,6 +210,20 @@ class ConnectorProviderAdapter(ABC):
         members: nobody keeps access through it.
         """
         return []
+
+    async def fetch_item_access(
+        self,
+        *,
+        provider_item_ids: Sequence[str],
+        decrypted_credential: dict,
+    ) -> dict[str, ItemAccess]:
+        """Optional: who can read these stored items now; see ``rechecks_access``.
+
+        Return ``ItemAccess.unknown()`` for an item that is hidden, deleted, or unclear. Leave
+        out one the source had no answer for: it keeps its readers until its next turn. Raise
+        when the source does not answer at all.
+        """
+        return {}
 
     async def account_link_values(self, *, decrypted_credential: dict) -> dict[str, str]:
         """Optional: values the sign-in of a member needs from the source itself.

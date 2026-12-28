@@ -110,7 +110,7 @@ def test_extract_text_blocks_filters(monkeypatch: pytest.MonkeyPatch) -> None:
         (0, 0, 10, 10, "covered", 0, 0),  # inside table
         (50, 50, 80, 60, " kept ", 1, 0),
     ]
-    monkeypatch.setattr(pdf_engine, "_blocks_with_lines", lambda _p: [(b, ()) for b in raw])
+    monkeypatch.setattr(pdf_engine, "text_blocks_of", lambda _p: raw)
     blocks, chars, area = pdf_engine._extract_text_blocks(
         SimpleNamespace(),  # type: ignore[arg-type]
         3,

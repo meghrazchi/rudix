@@ -15,6 +15,8 @@ from typing import Any, Literal
 from app.domains.connectors.schemas.connectors import ProviderRegistration
 
 SetupStep = Literal["connect", "choose", "advanced"]
+# In the metadata of a credential: signed in when a choice was needed already (``source_optional``).
+MUST_CHOOSE = "must_choose"
 _TYPES: dict[str, type] = {"string": str, "integer": int, "boolean": bool, "array": list}
 
 
@@ -58,14 +60,18 @@ def current_settings(
 
 
 def missing_settings(
-    registration: ProviderRegistration, stored: dict[str, Any] | None
+    registration: ProviderRegistration, stored: dict[str, Any] | None, *, is_new: bool = False
 ) -> list[str]:
+    """``is_new``: also what only a new connection has to choose (``source_optional``). Without
+    it the mark of the first sign-in decides."""
     values = current_settings(registration, stored)
+    must_choose = is_new or bool((stored or {}).get(MUST_CHOOSE))
+    is_free = registration.source_optional and not must_choose
+    needed = None if is_free else registration.source_field
     return [
         field.name
         for field in setup_fields(registration)
-        if (field.required or field.name == registration.source_field)
-        and values.get(field.name) in (None, "", [])
+        if (field.required or field.name == needed) and values.get(field.name) in (None, "", [])
     ]
 
 

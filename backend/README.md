@@ -633,6 +633,8 @@ needs Tesseract language data for eng, deu, spa, and fra.
 measures OCR, table, and chart accuracy and time on generated pages (offline; needs the
 Tesseract program with eng, deu, fra, spa, ara, fas, and osd). Results:
 `docs/12_EVALUATION_AND_MONITORING.md`.
+`scripts/ingest_accuracy_benchmark.py [--set tuned|unseen] [--failed] [--speed]` counts the
+facts of generated PDF, DOCX, and TXT files that are right in the finished chunks (offline).
 `scripts/docproc_ocr_pages.py <dir>` renders the corpus OCR pages for the docproc OCR parity
 example (R15-04, `docs/roadmap/V1_5_0_OCR_PARITY.md`). With `INGEST_OCR_ENGINE=rust` the OCR
 step uses the docproc result object (`app/workers/ingestion/docproc_ocr.py`) and falls back

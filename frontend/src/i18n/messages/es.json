@@ -5063,7 +5063,8 @@
           "write_permission": "Acceso de escritura",
           "admin_scope": "Permiso de administrador",
           "org_wide_access": "Acceso a toda la organización",
-          "broad_read": "Lectura amplia"
+          "broad_read": "Lectura amplia",
+          "readers_not_known": "Lectores no conocidos por completo"
         },
         "blockedNotice": "La sincronización espera a que un administrador confirme los permisos.",
         "reviewAction": "Revisar permisos",
@@ -5119,11 +5120,15 @@
       "setup": {
         "chooseTitle": "Elige qué sincronizar",
         "chooseDescription": "Has iniciado sesión en {provider}. Elige al menos un elemento. Puedes cambiarlo más tarde.",
+        "everythingDescription": "Aquí no se eligió nada, por lo que {provider} sigue como antes. Elija elementos para sincronizar solo esos.",
         "readyTitle": "Listo para sincronizar",
         "readyDescription": "Has iniciado sesión en {provider}. Se sincroniza todo lo que esta cuenta puede abrir.",
         "advanced": "Ajustes avanzados",
         "advancedDescription": "Opcional. Los valores predeterminados sirven para la mayoría de los equipos.",
         "warningsTitle": "Revisa esto antes de empezar",
+        "notes": {
+          "microsoft-sharepoint-onedrive": "Los archivos compartidos solo mediante los grupos propios del sitio (propietarios, miembros, visitantes) quedan cerrados hasta que un administrador permita a la app el permiso delegado AllSites.Read de SharePoint. Si esos grupos contienen grupos de Microsoft 365, conecta también con la casilla de miembros de grupos. O comparte la biblioteca directamente con personas."
+        },
         "start": "Empezar a sincronizar",
         "startHint": "Al empezar confirmas que Rudix puede leer este contenido.",
         "save": "Guardar y sincronizar",
@@ -5225,25 +5230,15 @@
       },
       "fields": {
         "google_drive": {
-          "folder_ids": {
-            "label": "ID de carpetas",
-            "description": "Sincroniza solo estas carpetas y su contenido. El ID es la última parte de la dirección web de la carpeta.",
-            "placeholder": "folder-id-1, folder-id-2"
-          },
           "include_shared_drives": {
             "label": "Incluir unidades compartidas",
-            "description": "Incluye el contenido de las unidades compartidas."
+            "description": "Solo mientras no haya nada elegido arriba: sincroniza también todas las unidades compartidas de las que esta cuenta es miembro."
           }
         },
         "notion": {
-          "page_ids": {
-            "label": "ID de páginas",
-            "description": "Limita la sincronización a páginas concretas de Notion (UUID). Déjelo vacío para todas las páginas accesibles.",
-            "placeholder": "page-id-1, page-id-2"
-          },
           "database_ids": {
-            "label": "ID de bases de datos",
-            "description": "Limita la sincronización a bases de datos concretas de Notion (UUID).",
+            "label": "Más ID de bases de datos",
+            "description": "Solo para conexiones anteriores a la lista de selección.",
             "placeholder": "database-id-1, database-id-2"
           },
           "include_comments": {
@@ -5261,16 +5256,16 @@
         },
         "microsoft-sharepoint-onedrive": {
           "site_ids": {
-            "label": "ID de sitios de SharePoint",
-            "description": "Use valores site:SITE_ID. Déjelo vacío para descubrir primero las fuentes."
+            "label": "Sitios, bibliotecas y OneDrive",
+            "description": "Elija sitios completos o bibliotecas sueltas por su nombre."
           },
           "drive_ids": {
-            "label": "ID de unidades",
-            "description": "Use valores drive:DRIVE_ID para bibliotecas o unidades de OneDrive."
+            "label": "ID de bibliotecas o unidades",
+            "description": "Solo para una biblioteca que no está en la lista: drive:DRIVE_ID. Si se indica, solo se leen estas y la elección de la lista no cuenta."
           },
           "folder_ids": {
             "label": "ID de carpetas",
-            "description": "Use valores folder:DRIVE_ID:FOLDER_ID para limitar la sincronización."
+            "description": "Para leer solo algunas carpetas: folder:DRIVE_ID:FOLDER_ID. Si se indica, solo se leen estas y ninguna otra elección cuenta."
           },
           "allowed_file_types": {
             "label": "Tipos de archivo permitidos",
@@ -5281,8 +5276,12 @@
             "description": "Se omiten los archivos más grandes."
           },
           "permission_import_behavior": {
-            "label": "Importación de permisos",
-            "description": "Define si se importan los permisos directos para las citas."
+            "label": "Leer permisos",
+            "description": "Rudix lee quién puede abrir cada archivo. Sin esto, los archivos quedan cerrados cuando la conexión sigue los permisos de la fuente.",
+            "options": {
+              "direct": "Leer quién puede abrir cada archivo",
+              "none": "No leer los permisos"
+            }
           }
         },
         "amazon_s3": {
@@ -5466,9 +5465,16 @@
         "copyCallback": "Copiar la URL de retorno",
         "step4Title": "Conceder permisos",
         "step4Instruction": "en Confluence API → Permissions, añada estos permisos de OAuth:",
-        "scopeDescription1": "Leer páginas, entradas de blog y adjuntos",
-        "scopeDescription2": "Listar los espacios accesibles",
-        "scopeDescription3": "Renovar el acceso sin volver a iniciar sesión",
+        "scopeDescription1": "Leer páginas",
+        "scopeDescription2": "Buscar páginas y cambios",
+        "scopeDescription3": "Listar los espacios por nombre",
+        "scopeDescription4": "Leer quién puede abrir un espacio",
+        "scopeDescription5": "Leer qué páginas y carpetas hay encima de una página",
+        "scopeDescription6": "Leer quién puede abrir una carpeta",
+        "scopeDescription7": "Leer los miembros de los grupos",
+        "scopeDescription8": "Leer qué cuentas están activas",
+        "scopeDescription9": "Leer qué cuenta inició sesión",
+        "scopeDescription10": "Renovar el acceso sin volver a iniciar sesión",
         "required": "obligatorio",
         "recommended": "recomendado",
         "step5Title": "Añadir las credenciales a su instalación",
@@ -5484,7 +5490,7 @@
         "step1Title": "Crear un proyecto",
         "step1Instruction": "abra el selector de proyectos y elija New Project.",
         "step2Title": "Activar la API de Google Drive",
-        "step2Instruction": "vaya a APIs & Services → Library, busque Google Drive API y haga clic en Enable.",
+        "step2Instruction": "vaya a APIs & Services → Library, busque Google Drive API y haga clic en Enable. Para los grupos, active también Admin SDK API.",
         "step3Title": "Configurar la pantalla de consentimiento de OAuth",
         "step3Instruction": "en APIs & Services → OAuth consent screen, elija Internal o External, introduzca los datos de la app y guarde.",
         "step4Title": "Crear credenciales de OAuth",
@@ -5492,8 +5498,9 @@
         "copyCallback": "Copiar la URL de retorno",
         "step5Title": "Añadir los permisos de OAuth necesarios",
         "step5Instruction": "en la pantalla de consentimiento de OAuth, añada estos permisos:",
-        "scopeDescription1": "Leer archivos, carpetas y metadatos",
-        "scopeDescription2": "Leer metadatos sin descargar el contenido",
+        "scopeDescription1": "Leer archivos, carpetas y con quién se comparten",
+        "scopeDescription2": "Leer los miembros de los grupos de Google (opcional, requiere un administrador de Workspace)",
+        "scopeDescription3": "Leer las personas de su dominio (opcional, requiere un administrador de Workspace)",
         "required": "obligatorio",
         "recommended": "recomendado",
         "step6Title": "Añadir las credenciales a su instalación",
@@ -5512,14 +5519,14 @@
         "copyCallback": "Copiar la URL de retorno",
         "step3Title": "Añadir las credenciales a su instalación",
         "step3Instruction": "copie el OAuth client ID y el secret y defina la variable de entorno del backend:",
-        "step4Title": "Elegir el alcance en el asistente",
-        "step4Instruction": "si lo desea, limite la sincronización a páginas o bases de datos concretas. Déjelo vacío para indexar todo el contenido accesible.",
+        "step4Title": "Elegir qué sincronizar",
+        "step4Instruction": "después de iniciar sesión, elija páginas y bases de datos de la lista. También se sincroniza todo lo que hay debajo.",
         "readOnlyNote": "Rudix solo solicita acceso de lectura. No puede crear, editar ni eliminar páginas, bases de datos o comentarios de Notion."
       },
       "microsoftGuide": {
         "title": "Configuración necesaria del inquilino de Microsoft 365",
         "subtitle": "Paso previo único: registre una app en Azure antes de conectar",
-        "introduction": "Rudix se conecta a SharePoint y OneDrive mediante Microsoft Graph. Configure OAuth y elija después los sitios, bibliotecas, unidades, carpetas, tipos de archivo y la frecuencia de sincronización.",
+        "introduction": "Rudix se conecta a SharePoint y OneDrive mediante Microsoft Graph. Configure la app una vez, inicie sesión y elija sitios y bibliotecas por su nombre.",
         "open": "abra el",
         "azurePortal": "portal de Azure",
         "step1Title": "Registrar una app",
@@ -5527,16 +5534,18 @@
         "step2Title": "Añadir la URI de redirección",
         "step2Instruction": "en Authentication, añada esta URL de retorno exacta:",
         "step3Title": "Conceder permisos de Microsoft Graph",
-        "step3Instruction": "añada los permisos de lectura siguientes para que Rudix pueda validar el inquilino, descubrir fuentes y leer documentos.",
+        "step3Instruction": "añada los permisos delegados de lectura siguientes. GroupMember.ReadBasic.All es opcional y necesita el consentimiento de un administrador; sin él, los archivos compartidos solo con un grupo quedan cerrados. Para los archivos compartidos mediante los grupos propios de un sitio (propietarios, miembros, visitantes), añada también el permiso delegado AllSites.Read en SharePoint y conceda el consentimiento de administrador.",
         "copyCallback": "Copiar la URL de retorno",
         "scopeDescription1": "Renovar el acceso sin volver a autorizar la app",
         "scopeDescription2": "Leer archivos de OneDrive y bibliotecas de documentos",
         "scopeDescription3": "Descubrir sitios y bibliotecas de SharePoint",
-        "scopeDescription4": "Validar la cuenta de Microsoft con sesión iniciada",
+        "scopeDescription4": "Identificar la cuenta con sesión iniciada y su organización",
+        "scopeDescription5": "Reconocer a las personas por su dirección verificada",
+        "scopeDescription6": "Leer quién está en un grupo (consentimiento de un administrador)",
         "required": "obligatorio",
         "recommended": "recomendado",
-        "step4Title": "Elegir el alcance en el asistente",
-        "step4Instruction": "elija sitios de SharePoint, bibliotecas, unidades de OneDrive y carpetas, y defina después los tipos de archivo y la frecuencia.",
+        "step4Title": "Iniciar sesión y elegir",
+        "step4Instruction": "inicie sesión con una cuenta propietaria de los sitios, para que Rudix vea todos sus permisos. Después elija sitios y bibliotecas de la lista.",
         "readOnlyNote": "Rudix solo solicita permisos de lectura de Graph. No modifica ni elimina contenido de Microsoft 365."
       },
       "providers": {
@@ -5547,7 +5556,7 @@
           "description": "Conecte un espacio de trabajo de Notion e indexe páginas, bases de datos y metadatos."
         },
         "microsoft-sharepoint-onedrive": {
-          "description": "Conecte sitios, bibliotecas, carpetas y contenido de OneDrive de Microsoft 365 con su origen y permisos."
+          "description": "Archivos de los sitios, bibliotecas y OneDrive de SharePoint que elija, visibles para quienes pueden abrirlos allí."
         },
         "amazon_s3": {
           "description": "Lee los documentos de un bucket o una carpeta de Amazon S3.",
@@ -5615,7 +5624,11 @@
         "next": "Rudix solo lee. Después de iniciar sesión, elige qué sincronizar.",
         "nameHint": "Esta fuente ya está conectada. El nombre permite distinguirlas.",
         "unpreparedTitle": "Falta un paso de preparación",
-        "unprepared": "Quien administra este servidor debe registrar Rudix una vez en {provider}. Los pasos están abajo."
+        "unprepared": "Quien administra este servidor debe registrar Rudix una vez en {provider}. Los pasos están abajo.",
+        "googleGroups": "Leer también los miembros de los grupos de Google",
+        "googleGroupsHint": "Sin esto, los archivos compartidos solo con un grupo quedan cerrados. Inicia sesión con una cuenta de administrador de Google Workspace que también pueda editar en las unidades.",
+        "microsoftGroups": "Leer también los miembros de los grupos de Microsoft 365 y de seguridad",
+        "microsoftGroupsHint": "Sin esto, los archivos compartidos solo con un grupo quedan cerrados. Un administrador de Microsoft Entra debe haber permitido antes GroupMember.ReadBasic.All para la app; si no, el inicio de sesión pide un administrador."
       },
       "listHint": "Separa varios con comas.",
       "appGuide": {

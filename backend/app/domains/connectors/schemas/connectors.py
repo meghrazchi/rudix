@@ -214,6 +214,9 @@ class ProviderRegistration(BaseModel):
     # admin picks from that list after signing in; every other setting needs a default, except
     # the ones a sign-in address needs (``oauth.endpoint_params``).
     source_field: str | None = Field(default=None, max_length=64)
+    # A sync may start without that choice. Only for connectors that got ``source_field`` later:
+    # their older connections sync everything and must go on.
+    source_optional: bool = False
     # Where an operator registers Rudix as an app at the provider; shown in the setup guide.
     app_console_url: str | None = Field(default=None, pattern=r"^https://[^\s]+$", max_length=512)
 

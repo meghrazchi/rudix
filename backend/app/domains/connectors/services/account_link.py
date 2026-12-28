@@ -18,9 +18,9 @@ from uuid import UUID
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.auth.source_access import SourceAccessPolicy
 from app.domains.connectors.audit import ConnectorAuditAction
 from app.domains.connectors.repositories.account_links import AccountLinkRepository
+from app.domains.connectors.schemas.access import SourceAccessPolicy
 from app.domains.connectors.schemas.connectors import ProviderRegistration
 from app.domains.connectors.services.account_link_grants import SharedGrants
 from app.domains.connectors.services.account_link_rules import (

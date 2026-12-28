@@ -48,7 +48,7 @@ from app.workers.ingestion.engines import (
 from app.workers.ingestion.errors import DocumentPipelinePermanentError
 from app.workers.ingestion.offload import run_cpu
 from app.workers.ingestion.pages import (
-    carried_blocks,
+    carried_fields,
     page_record,
     read_pages,
     to_sections,
@@ -158,7 +158,7 @@ async def run(ctx: StageContext) -> StageOutcome:
         ctx,
         StageName.clean_detect,
         [
-            page_record(section, **carried_blocks(page))
+            page_record(section, **carried_fields(page))
             for section, page in zip(cleaned, pages, strict=True)
         ],
     )

@@ -8,9 +8,9 @@ Credential dict shape (OAuth2, stored in decrypted_credential):
         "auth_type": "oauth2",
         "access_token": "<token>",
         "refresh_token": "<token>",               # optional
-        "cloud_id": "1324a887-45db-...",          # required — set at OAuth callback time
+        "cloud_id": "1324a887-45db-...",          # required: the first site of the sign-in
         "site_url": "https://myteam.atlassian.net",  # for human-readable page URLs
-        "space_keys": ["SPACE1", "SPACE2"],       # optional – if omitted, all spaces
+        "space_keys": ["myteam.atlassian.net/DOC"],  # with the site, or older ones without it
         "cql_filter": 'label = "docs"',           # optional extra CQL predicate
         "include_comments": true,                 # optional – default False
     }
@@ -19,18 +19,29 @@ cloud_id is discovered automatically via the accessible-resources endpoint durin
 OAuth callback and stored in credential metadata.  All Confluence API calls go through
 https://api.atlassian.com/ex/confluence/{cloud_id}/wiki/rest/api/...
 
-Cursor of a full pass:   {"began", "scope", "cursor", "list": "comments"}
-Position for a delta:    {"since": "2024-01-01T00:00:00+00:00", "scope"}
-The names are explained in ``search.py``.
+Cursor of a full pass:   {"began", "scope", "cursor", "list": "comments", "open"}
+Position for a delta:    {"since": "2024-01-01T00:00:00+00:00", "scope", "open"}
+The names are explained in ``search.py``. "open" holds the ids of spaces that anybody on the web
+can read: when one of them is closed, a delta asks for a full pass.
 """
 
 from __future__ import annotations
 
-from typing import Any, cast
+from collections.abc import Sequence
+from typing import Any, NamedTuple, cast
 from uuid import UUID
 
 import httpx
 
+from app.domains.connectors.providers.confluence.access import own_account
+from app.domains.connectors.providers.confluence.client import (
+    API_ROOT,
+    SPACES_SCOPE,
+    ConfluenceClient,
+    raise_for_status,
+    scopes_of,
+    tells_readers,
+)
 from app.domains.connectors.providers.confluence.normalizer import (
     _page_url,
     _storage_html_to_text,
@@ -38,26 +49,43 @@ from app.domains.connectors.providers.confluence.normalizer import (
     normalize_comment,
     normalize_page,
 )
+from app.domains.connectors.providers.confluence.people import RunMemory
+from app.domains.connectors.providers.confluence.readers import RESTRICTION_EXPAND, Readers
 from app.domains.connectors.providers.confluence.search import (
+    PAGE_EXPAND,
     Found,
-    raise_for_status,
     read_page,
     scope_of,
     walk,
 )
+from app.domains.connectors.providers.confluence.sites import (
+    Choice,
+    _choice,
+    _require_cloud_id,
+    _resolve_space_keys,
+    _site_url_for_display,
+    approved_sites,
+)
+from app.domains.connectors.providers.confluence.sources import source_page
+from app.domains.connectors.schemas.access import GroupMembers, ItemAccess
 from app.domains.connectors.schemas.connectors import NormalizedExternalItem
 from app.domains.connectors.sdk.json_text import whole_characters
 from app.domains.connectors.sdk.memory import ScopedMemory
 from app.domains.connectors.services.provider_adapter import (
     ConnectorAuthError,
+    ConnectorPermissionError,
     ConnectorProviderAdapter,
     ConnectorProviderUnavailableError,
     DeltaItem,
     DeltaPage,
+    Download,
     ItemPage,
+    SourcePage,
 )
 
-_ATLASSIAN_API_BASE = "https://api.atlassian.com/ex/confluence"
+_ATLASSIAN_API_BASE = API_ROOT
+# Each page needs one more request for what is above it.
+_MAX_PAGES_WITH_READERS = 50
 _ATTACHMENT_EXPAND = "version"
 _DEFAULT_TIMEOUT = 30.0
 
@@ -81,25 +109,8 @@ async def _discover_cloud_id(access_token: str) -> str:
     return str(resources[0]["id"])
 
 
-async def _require_cloud_id(credential: dict[str, Any]) -> str:
-    cloud_id = (credential.get("cloud_id") or "").strip()
-    if not cloud_id:
-        raise ConnectorAuthError(
-            "Confluence credential is missing 'cloud_id'. Re-authorize the connection."
-        )
-    return cloud_id
-
-
 def _api_base(cloud_id: str) -> str:
     return f"{_ATLASSIAN_API_BASE}/{cloud_id}/wiki/rest/api"
-
-
-def _site_url_for_display(credential: dict[str, Any], cloud_id: str) -> str:
-    """Return a site URL suitable for building human-readable page links."""
-    site_url = (credential.get("site_url") or "").strip().rstrip("/")
-    if site_url:
-        return site_url
-    return f"https://api.atlassian.com/ex/confluence/{cloud_id}"
 
 
 def _bearer_headers(access_token: str) -> dict[str, str]:
@@ -109,25 +120,28 @@ def _bearer_headers(access_token: str) -> dict[str, str]:
     }
 
 
-def _resolve_space_keys(
-    provider_source_id: str | None,
-    credential: dict[str, Any],
-) -> list[str] | None:
-    """Resolve which Confluence space keys to sync.
-
-    Priority: provider_source_id (per-source sync) > credential.space_keys > None (all).
-    """
-    if provider_source_id:
-        return [provider_source_id]
-    keys = credential.get("space_keys")
-    if isinstance(keys, list) and keys:
-        return [str(k).strip() for k in keys if str(k).strip()]
-    return None
+def _scope(credential: dict[str, Any], choice: Choice) -> str:
+    comments = bool(credential.get("include_comments", False))
+    readers_of = choice.site.cloud_id if tells_readers(credential) else ""
+    scope = scope_of(choice.space_keys, credential.get("cql_filter"), comments, readers_of)
+    return f"{scope} at {choice.site.cloud_id}" if choice.names_site else scope
 
 
-def _body_of(entry: dict[str, Any]) -> tuple[str, str]:
+class _Body(NamedTuple):
+    text: str
+    title: str
+    # The number that the metadata of the item has too.
+    version: object = None
+
+
+def _body_of(entry: dict[str, Any]) -> _Body:
     body = ((entry.get("body") or {}).get("storage") or {}).get("value")
-    return _storage_html_to_text(body), str(entry.get("title") or entry["id"])
+    title = str(entry.get("title") or entry["id"])
+    return _Body(_storage_html_to_text(body), title, (entry.get("version") or {}).get("number"))
+
+
+def _with_open(cursor: dict[str, Any], readers: Readers) -> dict[str, Any]:
+    return {**cursor, "open": sorted(readers.open_spaces)} if readers.open_spaces else cursor
 
 
 class ConfluenceConnectorAdapter(ConnectorProviderAdapter):
@@ -137,11 +151,43 @@ class ConfluenceConnectorAdapter(ConnectorProviderAdapter):
         https://api.atlassian.com/ex/confluence/{cloud_id}/wiki/rest/api/...
     """
 
-    def __init__(self, *, timeout: float = _DEFAULT_TIMEOUT) -> None:
+    # Which version of a page was listed: a text remembered from an earlier run can be older.
+    download_needs_metadata = True
+
+    def __init__(
+        self,
+        *,
+        timeout: float = _DEFAULT_TIMEOUT,
+        transport: httpx.AsyncBaseTransport | None = None,
+    ) -> None:
         self._timeout = timeout
+        # Only for the calls of ``ConfluenceClient``.
+        self._transport = transport
         # Bodies from list_items/delta_sync, so that download_file_content needs no second call.
-        # item id -> (body_text, title), per connection: page IDs repeat between sites.
-        self._page_body_cache: ScopedMemory[tuple[str, str]] = ScopedMemory()
+        # By item id and per connection: page IDs repeat between sites.
+        self._page_body_cache: ScopedMemory[_Body] = ScopedMemory()
+        self._people = RunMemory()
+
+    def _client(self, credential: dict[str, Any], cloud_id: str) -> ConfluenceClient:
+        token = str(credential.get("access_token") or "")
+        return ConfluenceClient(cloud_id, token, timeout=self._timeout, transport=self._transport)
+
+    def _readers(
+        self, credential: dict[str, Any], cloud_id: str, open_spaces: Sequence[str] = ()
+    ) -> Readers:
+        async def find(cql: str, expand: str, limit: int) -> list[dict[str, Any]]:
+            found, token = await self._search(credential, cloud_id, cql, expand, None, limit)
+            while token:
+                more, token = await self._search(credential, cloud_id, cql, expand, token, limit)
+                found += more
+            return found
+
+        return Readers(
+            self._client(credential, cloud_id),
+            find,
+            self._people.of(credential),
+            open_spaces=open_spaces,
+        )
 
     # ------------------------------------------------------------------
     # ConnectorProviderAdapter contract
@@ -162,11 +208,24 @@ class ConfluenceConnectorAdapter(ConnectorProviderAdapter):
         if cursor.get("since"):
             # The empty last page: this cursor is where the next delta starts.
             return ItemPage(items=[], next_cursor=None, has_more=False)
-        found = await self._walk(provider_source_id, decrypted_credential, cursor, page_size)
-        items = self._normalize(
-            found, decrypted_credential, organization_id, connection_id, external_source_id
+        choice = _choice(
+            decrypted_credential, await _require_cloud_id(decrypted_credential), provider_source_id
         )
-        return ItemPage(items=items, next_cursor=found.following or found.position, has_more=True)
+        facts = self._people.go_on(decrypted_credential, cursor.get("began"))
+        readers = self._readers(decrypted_credential, choice.site.cloud_id, cursor.get("open", ()))
+        found = await self._walk(choice, decrypted_credential, cursor, page_size)
+        facts.began = found.position["since"]
+        items = await self._normalize(
+            found,
+            decrypted_credential,
+            choice,
+            readers,
+            organization_id,
+            connection_id,
+            external_source_id,
+        )
+        following = _with_open(found.following or found.position, readers)
+        return ItemPage(items=items, next_cursor=following, has_more=True)
 
     async def delta_sync(
         self,
@@ -180,84 +239,146 @@ class ConfluenceConnectorAdapter(ConnectorProviderAdapter):
         page_size: int,
     ) -> DeltaPage:
         """Pages and comments modified since the last pass, looked for one day further back."""
-        space_keys = _resolve_space_keys(provider_source_id, decrypted_credential)
-        scope = scope_of(
-            space_keys,
-            decrypted_credential.get("cql_filter"),
-            bool(decrypted_credential.get("include_comments", False)),
+        choice = _choice(
+            decrypted_credential, await _require_cloud_id(decrypted_credential), provider_source_id
         )
+        scope = _scope(decrypted_credential, choice)
         since = cursor.get("since")
+        # A position without a scope is from before the readers were read.
+        before = scope if not tells_readers(decrypted_credential) else None
         # ``start`` marks a cursor from before the search was paged with cursors.
-        if not since or "start" in cursor or cursor.get("scope", scope) != scope:
+        if not since or "start" in cursor or cursor.get("scope", before) != scope:
             return DeltaPage(full_pass_needed=True)
-        found = await self._walk(
-            provider_source_id, decrypted_credential, cursor, page_size, since=str(since)
+        open_spaces = cursor.get("open", [])
+        facts = self._people.go_on(decrypted_credential, cursor.get("began"))
+        readers = self._readers(decrypted_credential, choice.site.cloud_id, open_spaces)
+        if "began" not in cursor and not await readers.still_open(open_spaces):
+            return DeltaPage(full_pass_needed=True)
+        found = await self._walk(choice, decrypted_credential, cursor, page_size, since=str(since))
+        facts.began = found.position["since"]
+        items = await self._normalize(
+            found,
+            decrypted_credential,
+            choice,
+            readers,
+            organization_id,
+            connection_id,
+            external_source_id,
         )
-        items = self._normalize(
-            found, decrypted_credential, organization_id, connection_id, external_source_id
-        )
+        following = {**found.following, "since": since} if found.following else found.position
         return DeltaPage(
             items=[
                 DeltaItem(provider_item_id=item.provider_item_id, is_deleted=False, item=item)
                 for item in items
             ],
-            next_cursor={**found.following, "since": since} if found.following else found.position,
+            next_cursor=_with_open(following, readers),
             has_more=found.following is not None,
         )
 
     async def _walk(
         self,
-        provider_source_id: str | None,
+        choice: Choice,
         credential: dict[str, Any],
         cursor: dict[str, Any],
         page_size: int,
         *,
         since: str | None = None,
     ) -> Found:
-        cloud_id = await _require_cloud_id(credential)
-
         async def search(
             cql: str, expand: str, token: str | None, limit: int
         ) -> tuple[list[dict[str, Any]], str | None]:
-            return await self._search(credential, cloud_id, cql, expand, token, limit)
+            return await self._search(credential, choice.site.cloud_id, cql, expand, token, limit)
 
+        with_readers = tells_readers(credential)
         return await walk(
             search,
             cursor=cursor,
-            space_keys=_resolve_space_keys(provider_source_id, credential),
+            space_keys=choice.space_keys,
             cql_filter=credential.get("cql_filter"),
             include_comments=bool(credential.get("include_comments", False)),
-            size=page_size,
+            size=min(page_size, _MAX_PAGES_WITH_READERS) if with_readers else page_size,
+            scope=_scope(credential, choice),
             since=since,
+            page_expand=f"{PAGE_EXPAND},{RESTRICTION_EXPAND}" if with_readers else PAGE_EXPAND,
         )
 
-    def _normalize(
+    async def _normalize(
         self,
         found: Found,
         credential: dict[str, Any],
+        choice: Choice,
+        readers: Readers,
         organization_id: str,
         connection_id: str,
         external_source_id: str | None,
     ) -> list[NormalizedExternalItem]:
-        site_url = _site_url_for_display(credential, str(credential.get("cloud_id")))
+        site_url = choice.site.url
         shared: dict[str, Any] = {
             "organization_id": UUID(organization_id),
             "connection_id": UUID(connection_id),
             "external_source_id": UUID(external_source_id) if external_source_id else None,
             "sync_version": 1,
         }
+        access: dict[str, ItemAccess] = {}
+        if tells_readers(credential):
+            listed = await readers.of_pages(found.pages)
+            ids = [str(page["id"]) for page in found.pages]
+            access = dict(zip(ids, listed, strict=True))
+            # Whoever may read a page may read its comments.
+            commented = {str(comment["container"]["id"]) for comment in found.comments}
+            access |= await readers.of_page_ids(sorted(commented))
         items = []
         for page in found.pages:
-            items.append(normalize_page(page, site_url=site_url, **shared))
+            allowed = access.get(str(page["id"]))
+            items.append(normalize_page(page, site_url=site_url, access=allowed, **shared))
             self._cache_body(credential, items[-1].provider_item_id, page)
         for comment in found.comments:
             page = comment["container"]
+            page_id = str(page["id"])
+            url = _page_url(site_url, page)
             items.append(
                 normalize_comment(
-                    comment, page_id=str(page["id"]), page_url=_page_url(site_url, page), **shared
+                    comment, page_id=page_id, page_url=url, access=access.get(page_id), **shared
                 )
             )
         return items
+
+    async def fetch_group_members(
+        self, *, group_ids: Sequence[str], decrypted_credential: dict
+    ) -> list[GroupMembers]:
+        if not tells_readers(decrypted_credential):
+            return []
+        cloud_id = await _require_cloud_id(decrypted_credential)
+        site = _choice(decrypted_credential, cloud_id, None).site
+        return await self._readers(decrypted_credential, site.cloud_id).members(group_ids)
+
+    async def read_own_account(self, *, decrypted_credential: dict, sign_in: dict) -> str | None:
+        # Asked at the site of the connection: an account without access to it is refused there.
+        cloud_id = await _require_cloud_id(decrypted_credential)
+        site = _choice(decrypted_credential, cloud_id, None).site
+        return own_account(await self._client(decrypted_credential, site.cloud_id).own_user())
+
+    async def discover_sources(
+        self,
+        *,
+        decrypted_credential: dict,
+        query: str | None = None,
+        cursor: str | None = None,
+        page_size: int = 50,
+    ) -> SourcePage:
+        """Spaces of every approved site, one site after the other."""
+        if SPACES_SCOPE not in scopes_of(decrypted_credential):
+            raise ConnectorPermissionError(
+                "This sign-in is from before spaces could be listed. Connect Confluence again to "
+                "choose spaces by name. Until then the connection goes on as before."
+            )
+        return await source_page(
+            approved_sites(decrypted_credential),
+            lambda site: self._client(decrypted_credential, site.cloud_id),
+            query=query,
+            cursor=cursor,
+            page_size=page_size,
+        )
 
     async def fetch_attachments(
         self,
@@ -310,6 +431,7 @@ class ConfluenceConnectorAdapter(ConnectorProviderAdapter):
         provider_item_id: str,
         mime_type: str | None,
         decrypted_credential: dict,
+        metadata: dict[str, Any] | None = None,
     ) -> tuple[bytes, str, str] | None:
         """Return the body of a page as plain text bytes.
 
@@ -317,19 +439,37 @@ class ConfluenceConnectorAdapter(ConnectorProviderAdapter):
         again, since Confluence Cloud no longer has ``GET /content/{id}``.
         """
         del mime_type
+        access = None
         cached = self._page_body_cache.pop(decrypted_credential, provider_item_id)
+        if cached and metadata is not None and cached.version != metadata.get("version_number"):
+            cached = None
         if cached is None:
             cloud_id = await _require_cloud_id(decrypted_credential)
+            site = _choice(decrypted_credential, cloud_id, None).site
             found, _ = await self._search(
-                decrypted_credential, cloud_id, f"id = {provider_item_id}", "body.storage", None, 1
+                decrypted_credential,
+                site.cloud_id,
+                f"id = {provider_item_id}",
+                "body.storage",
+                None,
+                1,
             )
             if not found:
                 return None
             cached = _body_of(found[0])
-        body_text, title = cached
+            # This text is newer than the listing, so it goes only to who may read it now. The
+            # readers are read after it: a page is restricted before a secret is written on it.
+            if tells_readers(decrypted_credential):
+                readers = self._readers(decrypted_credential, site.cloud_id)
+                now = await readers.of_page_ids([provider_item_id])
+                access = now.get(provider_item_id, ItemAccess.unknown())
+        body_text, title, _ = cached
         if not body_text.strip():
             return None
-        return body_text.encode("utf-8"), f"{title[:200]}.txt", "text/plain"
+        content, name = body_text.encode("utf-8"), f"{title[:200]}.txt"
+        if access is not None:
+            return Download(content, name, "text/plain", access)
+        return content, name, "text/plain"
 
     def _cache_body(self, credential: dict[str, Any], item_id: str, entry: dict[str, Any]) -> None:
         self._page_body_cache.put(credential, item_id, _body_of(entry))
@@ -384,3 +524,6 @@ class ConfluenceConnectorAdapter(ConnectorProviderAdapter):
         raise_for_status(response)
         data = cast(dict[str, Any], whole_characters(response.json()))
         return cast(list[dict[str, Any]], data.get("results", []))
+
+
+__all__ = ["ConfluenceConnectorAdapter", "_resolve_space_keys"]

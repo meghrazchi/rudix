@@ -115,6 +115,8 @@ class Service(ABC):
     api_hosts: ClassVar[frozenset[str]]
     file_hosts: ClassVar[frozenset[str]] = frozenset()
     key_in_address: ClassVar[bool] = False
+    # Asked for instead of the usual scopes, as with an option of the setup page.
+    requested_scopes: ClassVar[list[str] | None] = None
     # Settings asked before the sign-in (a customer's address), and after it.
     connect: ClassVar[dict[str, Any]] = {}
     settings: dict[str, Any] = {}  # noqa: RUF012 - ``seed`` may set its own

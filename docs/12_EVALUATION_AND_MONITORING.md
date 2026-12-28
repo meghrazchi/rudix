@@ -1030,6 +1030,15 @@ after `finalize` on its own queue.
   and run ID; `ingestion.page_slots_unavailable`, `ingestion.stale_copies_removed` (counts).
   Page workers log nothing themselves and their standard error is discarded.
 
+### Text accuracy of ingestion
+
+`backend/scripts/ingest_accuracy_benchmark.py` counts facts of generated PDF, DOCX, and TXT
+files that are right in the finished chunks. `--set unseen` holds layouts no rule was tuned on:
+when one of them leads to a repair, move it to the tuned set and write a new one. Before and
+after: 91 and 126 of 133 unseen facts
+([figures and limits](./roadmap/INGESTION_THROUGHPUT_PLAN.md)). `tests/test_ingest_accuracy.py`
+runs the tuned set. `--speed` times full text pages.
+
 ### OCR accuracy
 
 `backend/scripts/ocr_accuracy_benchmark.py` measures character and word error rate (CER, WER),

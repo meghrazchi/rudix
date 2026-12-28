@@ -64,6 +64,7 @@ _NESTED_LEVEL = 6
 _REPEATED_LINES_MIN_PAGES = 3
 _REPEATED_LINES_SHARE = 0.6
 _EDGE_LINES = 2
+_PICTURE = "[Image on page "
 # A shorter last line of a page (a slide, a form) says nothing about the page width.
 _MIN_FULL_LINE = 40
 
@@ -107,24 +108,59 @@ class _Edges:
 
     headers: frozenset[str] = frozenset()
     footers: frozenset[str] = frozenset()
+    # The printed number of a page minus its place in the file (a cover without a number),
+    # and whether the number stands at the top.
+    shift: int = 0
+    number_on_top: bool = False
 
     @classmethod
     def of(cls, pages: Sequence[PageLike]) -> _Edges:
         if len(pages) < _REPEATED_LINES_MIN_PAGES:
             return cls()
-        headers: Counter[str] = Counter()
-        footers: Counter[str] = Counter()
-        for page in pages:
-            lines = [line.strip() for line in page.text.split("\n") if line.strip()]
-            headers.update({_edge_key(line, None) for line in lines[:_EDGE_LINES]})
-            footers.update({_edge_key(line, page.page_number) for line in lines[-_EDGE_LINES:]})
-        needed = max(_REPEATED_LINES_MIN_PAGES, _REPEATED_LINES_SHARE * len(pages))
-        return cls(
-            *(
-                frozenset(key for key, count in seen.items() if key and count >= needed)
-                for seen in (headers, footers)
-            )
-        )
+        texts = {
+            page.page_number: [line.strip() for line in page.text.split("\n") if line.strip()]
+            for page in pages
+        }
+        shift, on_top = _printed_numbers(texts)
+        headers: set[str] = set()
+        footers: set[str] = set()
+        # Books print one header on left pages and another one on right pages.
+        for sides in ((0, 1), (0,), (1,)):
+            above: Counter[str] = Counter()
+            below: Counter[str] = Counter()
+            sheets = {number: lines for number, lines in texts.items() if number % 2 in sides}
+            for number, lines in sheets.items():
+                above.update({_edge_key(line, None) for line in lines[:_EDGE_LINES]})
+                last = [lines[index] for index in _last_lines(lines)]
+                below.update({_edge_key(line, number + shift) for line in last})
+            needed = max(_REPEATED_LINES_MIN_PAGES, _REPEATED_LINES_SHARE * len(sheets))
+            headers |= {key for key, count in above.items() if key and count >= needed}
+            footers |= {key for key, count in below.items() if key and count >= needed}
+        return cls(frozenset(headers), frozenset(footers), shift, on_top)
+
+
+def _last_lines(lines: Sequence[str]) -> list[int]:
+    """Places of the last text lines; the notes about pictures after them count as well."""
+    text = [index for index, line in enumerate(lines) if not line.startswith(_PICTURE)]
+    last = text[-_EDGE_LINES:]
+    return [*last, *range(last[-1] + 1 if last else 0, len(lines))]
+
+
+def _printed_numbers(texts: dict[int, list[str]]) -> tuple[int, bool]:
+    """How far the printed page numbers are from the places in the file, when most pages
+    agree, and whether they stand in the first line."""
+    seen: Counter[tuple[int, bool]] = Counter()
+    for number, lines in texts.items():
+        text = [line for line in lines if not line.startswith(_PICTURE)]
+        for line, on_top in ((text[0], True), (text[-1], False)) if len(text) > 1 else ():
+            printed = _printed_number(line)
+            if printed is not None:
+                seen[(printed - number, on_top)] += 1
+    if not seen:
+        return 0, False
+    found, count = seen.most_common(1)[0]
+    enough = count >= max(_REPEATED_LINES_MIN_PAGES, _REPEATED_LINES_SHARE * len(texts))
+    return found if enough else (0, False)
 
 
 def _edge_key(line: str, page_number: int | None) -> str:
@@ -133,13 +169,12 @@ def _edge_key(line: str, page_number: int | None) -> str:
     return _DIGITS.sub(lambda m: "#" if int(m.group()) == page_number else m.group(), line)
 
 
-def _is_page_number(line: str, page_number: int) -> bool:
+def _printed_number(line: str) -> int | None:
     """ "7", "- 7 -", "Page 7", "Seite 7 von 12", "Handbook - 7 / 12"."""
     found = _PAGE_NUMBER.search(line)
     if found is None or len(line) > _MAX_HEADING_CHARS:
-        return False
-    number = int(found.group("of") or found.group("named") or found.group("bare"))
-    return number == page_number
+        return None
+    return int(found.group("of") or found.group("named") or found.group("bare"))
 
 
 class StructureParser:
@@ -187,6 +222,13 @@ class StructureParser:
             self._drop_edges(lines, page.page_number)
         self._open: list[_Line] = []
         self._kind = PARAGRAPH
+        self._last_line_full = False
+        level = getattr(page, "heading_level", None)
+        if level:
+            # The file says so; the rules for lines are for text without styles.
+            self._numbered = True
+            self._add(HEADING, repair_characters(page.text), 0, len(page.text), level=level)
+            return
         index = 0
         while index < len(lines):
             index = self._take(lines, index)
@@ -198,17 +240,31 @@ class StructureParser:
     def _drop_edges(self, lines: list[_Line], page_number: int) -> None:
         """Empty running headers (after their first appearance), footers, and page numbers."""
         filled = [index for index, line in enumerate(lines) if line.text]
+        printed = page_number + self._edges.shift
+
+        def empty(index: int) -> None:
+            lines[index] = _Line("", lines[index].start, lines[index].start)
+
+        last = [filled[place] for place in _last_lines([lines[index].text for index in filled])]
+        if self._edges.number_on_top and filled:
+            if _printed_number(lines[filled[0]].text) == printed:
+                empty(filled[0])
+        headers = set()
         for index in filled[:_EDGE_LINES]:
             key = _edge_key(lines[index].text, None)
             if key in self._edges.headers:
+                headers.add(index)
                 if key in self._shown:
-                    lines[index] = _Line("", lines[index].start, lines[index].start)
+                    empty(index)
                 self._shown.add(key)
-        for index in filled[-_EDGE_LINES:]:
+        bottom = next((i for i in reversed(last) if not lines[i].text.startswith(_PICTURE)), None)
+        for index in last:
             text = lines[index].text
-            number = index == filled[-1] and _is_page_number(text, page_number)
-            if text and (number or _edge_key(text, page_number) in self._edges.footers):
-                lines[index] = _Line("", lines[index].start, lines[index].start)
+            number = index == bottom and _printed_number(text) == printed
+            # On a page of two lines the header is one of the last lines as well.
+            repeated = index not in headers and _edge_key(text, printed) in self._edges.footers
+            if text and (number or repeated):
+                empty(index)
 
     def _take(self, lines: list[_Line], index: int) -> int:
         line = lines[index]

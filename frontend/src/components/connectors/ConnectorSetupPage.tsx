@@ -12,11 +12,17 @@ import { GoogleDriveSetupGuide } from "@/components/connectors/setup/GoogleDrive
 import { MicrosoftSharePointOneDriveSetupGuide } from "@/components/connectors/setup/MicrosoftSetupGuide";
 import { KeySignInForm } from "@/components/connectors/setup/KeySignInForm";
 import { NotionSetupGuide } from "@/components/connectors/setup/NotionSetupGuide";
+import {
+  GOOGLE_DRIVE_SCOPES,
+  MICROSOFT_SHAREPOINT_ONEDRIVE_SCOPES,
+  type OAuthScope,
+} from "@/components/connectors/setup/oauthScopes";
 import { SettingField } from "@/components/connectors/setup/SettingField";
 import { useIsConnected } from "@/components/connectors/setup/use-is-connected";
 import { StatusText } from "@/components/documents/StatusText";
 import { PageContainer } from "@/components/templates/PageContainer";
 import { Button } from "@/components/ui/Button";
+import { Checkbox } from "@/components/ui/Checkbox";
 import { Field } from "@/components/ui/Field";
 import { Input } from "@/components/ui/Input";
 import { PageHeader } from "@/components/ui/PageHeader";
@@ -46,6 +52,23 @@ const GUIDES: Record<string, Guide> = {
 };
 
 /**
+ * Sources whose groups need an administrator: asked for only on request, so that anybody
+ * can sign in without.
+ */
+const GROUP_OPTIONS: Partial<
+  Record<
+    string,
+    { text: "googleGroups" | "microsoftGroups"; scopes: OAuthScope[] }
+  >
+> = {
+  google_drive: { text: "googleGroups", scopes: GOOGLE_DRIVE_SCOPES },
+  "microsoft-sharepoint-onedrive": {
+    text: "microsoftGroups",
+    scopes: MICROSOFT_SHAREPOINT_ONEDRIVE_SCOPES,
+  },
+};
+
+/**
  * One button: sign in. An address is asked only when the sign-in needs it, a
  * name only when the same source is connected already.
  */
@@ -55,6 +78,8 @@ function ConnectForm({ provider }: { provider: ProviderSummary }) {
   const [name, setName] = useState(provider.display_name);
   const [address, setAddress] = useState<Record<string, string>>({});
   const isAnother = useIsConnected(provider.key);
+  const groupOption = GROUP_OPTIONS[provider.key];
+  const [withGroups, setWithGroups] = useState(false);
   const fields = (provider.connect_fields ?? []).map((field) => {
     const definition = provider.config_schema.properties[field];
     const value = address[field] ?? String(definition.default ?? "");
@@ -86,6 +111,9 @@ function ConnectForm({ provider }: { provider: ProviderSummary }) {
       const { authorization_url: url } = await beginConnectorOAuthConnect({
         ...connection,
         redirect_uri: `${apiUrl}/connectors/oauth/callback`,
+        ...(groupOption && withGroups
+          ? { requested_scopes: groupOption.scopes.map(({ scope }) => scope) }
+          : {}),
       });
       window.location.assign(url);
     },
@@ -126,6 +154,14 @@ function ConnectForm({ provider }: { provider: ProviderSummary }) {
           }
         />
       ))}
+      {groupOption ? (
+        <Checkbox
+          label={t(`connect.${groupOption.text}`)}
+          description={t(`connect.${groupOption.text}Hint`)}
+          checked={withGroups}
+          onChange={(event) => setWithGroups(event.target.checked)}
+        />
+      ) : null}
       {connect.error ? (
         <p role="alert" className="text-app-danger text-sm">
           {getApiErrorMessage(connect.error)}

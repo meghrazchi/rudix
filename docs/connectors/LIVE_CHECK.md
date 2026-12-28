@@ -59,7 +59,7 @@ second person may open.
 ## Per provider
 
 "Settings" are what `CONNECTOR_LIVE_SETTINGS` needs at least. The scopes of the app are in the page
-of each connector, or in its registration for those without a page.
+of each connector.
 
 ### Amazon S3
 
@@ -86,8 +86,9 @@ Settings: `{"folder_ids": ["<number at the end of the folder address>"]}`
 3. Connect in Rudix and use Check connection. Atlassian shows no token to copy; an API token of a
    person does not work here, because Rudix signs in with OAuth.
 
-Settings for a token of your own: Confluence `{}` or `{"space_keys": ["DOC"]}`, Jira
-`{"project_keys": ["<site>.atlassian.net/ABC"]}`. The first site of the account is used.
+Settings for a token of your own: Confluence `{}` or `{"space_keys": ["<site>.atlassian.net/DOC"]}`, Jira
+`{"project_keys": ["<site>.atlassian.net/ABC"]}`. For Confluence also restrict a page and a folder
+above another page, and compare the readers after a full sync.
 
 ### Dropbox
 
@@ -110,14 +111,17 @@ Settings: `{"repositories": ["<owner>/<name>"]}`
 ### Google Drive
 
 1. In the Google Cloud project, enable the Drive API, set up the consent screen, add your own
-   address as a test user, and create an OAuth client of the type web application.
+   address as a test user, and create an OAuth client of the type web application, as in
+   [the Google Drive page](./google_drive.md).
 2. For the command line, the [OAuth 2.0 Playground](https://developers.google.com/oauthplayground/)
    gives a token for `https://www.googleapis.com/auth/drive.readonly`.
+3. To see readers, use files that the account may edit. Groups need Google Workspace, the Admin SDK
+   API, and the two Directory scopes of the page.
 
 An app in the state "Testing" is enough for a check. This scope needs a review by Google before
 other people can use the app.
 
-Settings: `{}` or `{"folder_ids": ["<id at the end of the folder address>"]}`
+Settings: `{"folder_ids": ["<id at the end of the folder or shared drive address>"]}`
 
 ### HubSpot
 
@@ -131,8 +135,9 @@ Settings: `{"hub_id": "<number of the account>"}`
 ### Microsoft SharePoint, OneDrive, and Teams
 
 1. Register an app in Microsoft Entra with the callback address and the delegated permissions of
-   [the Teams page](./microsoft_teams.md), or `Files.Read.All`, `Sites.Read.All`, and
-   `offline_access` for SharePoint. An administrator of the tenant has to consent.
+   [the Teams page](./microsoft_teams.md), or those of
+   [the SharePoint page](./microsoft_sharepoint_onedrive.md). An administrator of the tenant has to consent;
+   for SharePoint only to the permissions for groups.
 2. For the command line, [Graph Explorer](https://learn.microsoft.com/en-us/graph/graph-explorer/graph-explorer-features)
    shows a token on its Access token tab, after you consented to the same permissions there.
 
@@ -147,7 +152,7 @@ for Teams.
    [internal connection](https://developers.notion.com/guides/get-started/internal-connections)
    shows its token on the Configuration tab.
 
-Settings: `{}` or `{"page_ids": ["<page id>"]}`
+Settings: `{}` or `{"page_ids": ["page:<page id>"]}`
 
 ### Salesforce
 

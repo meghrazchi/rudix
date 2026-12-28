@@ -6,6 +6,7 @@ from datetime import UTC, datetime
 from typing import Any
 from uuid import UUID
 
+from app.domains.connectors.schemas.access import ItemAccess
 from app.domains.connectors.schemas.connectors import NormalizedExternalItem
 from app.domains.connectors.sdk.content_hash import hash_dict
 from app.domains.connectors.sdk.metadata import build_metadata
@@ -149,6 +150,7 @@ def normalize_file(
     connection_id: UUID,
     external_source_id: UUID | None,
     sync_version: int,
+    access: ItemAccess | None = None,
 ) -> NormalizedExternalItem:
     """Convert a raw Drive file resource into a NormalizedExternalItem."""
     file_id = file["id"]
@@ -190,6 +192,7 @@ def normalize_file(
         visibility=ExternalItemVisibility.org_wide,
         metadata=metadata,
         permissions=_permissions_snapshot(file),
+        access=access or ItemAccess.unknown(),
     )
 
 
@@ -200,6 +203,7 @@ def normalize_folder(
     connection_id: UUID,
     external_source_id: UUID | None,
     sync_version: int,
+    access: ItemAccess | None = None,
 ) -> NormalizedExternalItem:
     """Convert a raw Drive folder resource into a NormalizedExternalItem."""
     folder_id = folder["id"]
@@ -232,4 +236,5 @@ def normalize_folder(
         visibility=ExternalItemVisibility.org_wide,
         metadata=metadata,
         permissions=_permissions_snapshot(folder),
+        access=access or ItemAccess.unknown(),
     )

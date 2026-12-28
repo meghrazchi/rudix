@@ -17,6 +17,7 @@ from app.domains.connectors.services.provider_adapter import (
     ConnectorProviderUnavailableError,
     ConnectorRateLimitError,
 )
+from app.domains.connectors.services.sync.errors import SyncStoppedError
 
 GRAPH = "https://graph.microsoft.com/v1.0"
 _REAL = httpx.AsyncClient
@@ -104,11 +105,19 @@ def test_split_and_parse_scope() -> None:
     )
     assert parse(None, {"drive_ids": ["drive:d"]}) == scope.Scope(kind="drive", drive_id="d")
     assert parse(None, {"site_ids": ["site:s"]}) == scope.Scope(kind="site", site_id="s")
+    # The list to choose from offers sites and single libraries side by side.
+    assert parse(None, {"site_ids": ["site:s", "drive:d"]}) == scope.Scope(
+        kind="many",
+        targets=(
+            scope.Scope(kind="site", site_id="s"),
+            scope.Scope(kind="drive", drive_id="d"),
+        ),
+    )
     assert parse(None, {}) is None
     for cred, msg in (
         ({"folder_ids": ["drive:d"]}, "folder:<drive_id>:<folder_id>"),
         ({"drive_ids": ["site:s"]}, "drive:<drive_id>"),
-        ({"site_ids": ["drive:s"]}, "site:<site_id>"),
+        ({"site_ids": ["folder:d:f"]}, "site:<site_id> or drive:<drive_id>"),
     ):
         with pytest.raises(ValueError, match=msg):
             parse(None, cred)
@@ -146,6 +155,9 @@ def test_type_allowed_uses_mime_extension_and_filename() -> None:
     assert not files.type_allowed(
         allowed_types={"xlsx"}, original_mime=DOCX, export_mime=PDF, filename="a.docx"
     )
+    assert not files.type_allowed(
+        allowed_types={"xlsx"}, original_mime=DOCX, export_mime=PDF, filename="no ending"
+    )
     assert files.mime_candidates(None) == set()
 
 
@@ -180,10 +192,17 @@ async def test_missing_token_and_empty_scope() -> None:
         await adapter.list_items(decrypted_credential={"access_token": " "}, **kw)
     with pytest.raises(ConnectorAuthError):
         await adapter.delta_sync(decrypted_credential={}, **kw)
-    page = await adapter.list_items(decrypted_credential={"access_token": "t"}, **kw)
-    assert page.items == [] and page.has_more is False
-    delta = await adapter.delta_sync(decrypted_credential={"access_token": "t"}, **kw)
-    assert delta.items == [] and delta.next_cursor is None
+    # Nothing chosen: a clear reason, not a sync that finds nothing.
+    for read in (adapter.list_items, adapter.delta_sync):
+        with pytest.raises(SyncStoppedError, match="Choose what to sync first") as stopped:
+            await read(decrypted_credential={"access_token": "t"}, **kw)
+        assert stopped.value.code == "setup_incomplete"
+    assert (
+        await adapter.find_gone(
+            items=[], provider_source_id=None, decrypted_credential={"access_token": "t"}
+        )
+        == set()
+    )
     with pytest.raises(ConnectorAuthError):
         await adapter.download_file_content(
             provider_item_id="item:d:i", mime_type=None, decrypted_credential={}
@@ -303,7 +322,7 @@ async def test_delta_sync_site_and_folder_scopes(monkeypatch: pytest.MonkeyPatch
         ("item:d1:old", True),
     ]
     assert site.has_more is True and site.next_cursor is not None
-    assert site.next_cursor["site_id"] == "s1"
+    assert site.next_cursor["sites"] == {"drive:d1": "s1", "drive:d2": "s1"}
 
     folder = await adapter.delta_sync(cursor={}, provider_source_id="folder:d1:fo", **kw)
     assert [d.provider_item_id for d in folder.items] == ["item:d1:g1"]
@@ -315,30 +334,12 @@ async def test_delta_site_rejects_bad_queue_entries(monkeypatch: pytest.MonkeyPa
     _install(monkeypatch, {})
     with pytest.raises(ValueError, match="drive:<drive_id>"):
         await MicrosoftSharePointOneDriveConnectorAdapter().delta_sync(
-            cursor={"drive_queue": ["folder:x:y"], "drive_index": 0, "links": {}},
+            cursor={"version": 2, "drive_queue": ["folder:x"], "drive_index": 0},
             provider_source_id="site:s1",
             decrypted_credential=CRED,
             page_size=5,
             **_ids(),
         )
-
-
-@pytest.mark.asyncio
-async def test_scope_dispatch_rejects_unknown_kind() -> None:
-    adapter = MicrosoftSharePointOneDriveConnectorAdapter()
-    common: dict[str, Any] = {
-        "access_token": "t",
-        "cursor": {},
-        "page_size": 1,
-        "organization_id": uuid4(),
-        "connection_id": uuid4(),
-        "external_source_id": None,
-        "decrypted_credential": CRED,
-    }
-    with pytest.raises(ValueError, match="unsupported scope kind"):
-        await adapter._page_for_scope(scope.Scope(kind="x"), include_deletions=False, **common)
-    with pytest.raises(ValueError, match="unsupported scope kind"):
-        await adapter._delta_page_for_scope(scope.Scope(kind="x"), **common)
 
 
 # ------------------------------------------------------------------ discovery
@@ -437,7 +438,8 @@ async def test_download_requests_pdf_conversion_for_office_files(
         provider_item_id="item:d:docx", mime_type=None, decrypted_credential=cred
     )
     assert out == (b"%PDF-bytes", "r.docx.pdf", PDF)
-    assert graph.requests[-1].url.params["format"] == "pdf"
+    [content] = [r for r in graph.requests if r.url.path.endswith("/content")]
+    assert content.url.params["format"] == "pdf"
 
 
 @pytest.mark.asyncio
@@ -477,4 +479,5 @@ async def test_download_pdf_is_fetched_without_conversion(
         decrypted_credential={"access_token": "t"},
     )
     assert plain is not None and plain[0] == b"%PDF-raw"
-    assert "format" not in graph.requests[-1].url.params
+    [content] = [r for r in graph.requests if r.url.path.endswith("/content")]
+    assert "format" not in content.url.params

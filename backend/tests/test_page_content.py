@@ -201,22 +201,6 @@ def test_aligned_tables_are_off_by_default() -> None:
     assert _extract(_table_document(ROWS), aligned=False).table_blocks == []
 
 
-def test_text_beside_a_table_in_one_block_is_kept(monkeypatch: pytest.MonkeyPatch) -> None:
-    lines = (
-        TextLine("inside", (0.1, 0.1, 0.2, 0.12)),
-        TextLine("outside", (0.1, 0.5, 0.2, 0.52)),
-    )
-    raw = (20.0, 20.0, 40.0, 104.0, "inside\noutside\n", 0, 0)
-    inner = (20.0, 20.0, 40.0, 24.0, "inside\n", 1, 0)
-    monkeypatch.setattr(
-        pdf_engine, "_blocks_with_lines", lambda _: [(raw, lines), (inner, lines[:1])]
-    )
-    page: Any = SimpleNamespace(rotation=0, rect=fitz.Rect(0, 0, 200, 200))
-    tables = [fitz.Rect(150, 150, 160, 160), fitz.Rect(10, 10, 60, 40)]
-    blocks, _, _ = pdf_engine._extract_text_blocks(page, 1, excluded_rects=tables, by_line=True)
-    assert [block.text for block in blocks] == ["outside"]
-
-
 def test_text_blocks_of_joins_lines() -> None:
     document, _ = _prose_page()
     assert [b[4] for b in pdf_engine.text_blocks_of(document[0])] == ["\n".join(PROSE) + "\n"]

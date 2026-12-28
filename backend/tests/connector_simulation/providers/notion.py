@@ -7,7 +7,7 @@ from typing import Any
 
 from tests.connector_simulation.graph import stable_id
 from tests.connector_simulation.oauth import Revoke, SignIn
-from tests.connector_simulation.service import NOT_REPORTED, Arrives, Expect, Service, millis
+from tests.connector_simulation.service import UNKNOWN, Arrives, Expect, Service, millis
 from tests.connector_simulation.wire import Answer, Call, check, route
 
 _DOCS = "https://developers.notion.com/reference"
@@ -33,6 +33,8 @@ class Notion(Service):
         f"{_DOCS}/get-block-children",
         f"{_DOCS}/list-comments",
         f"{_DOCS}/retrieve-a-page",
+        f"{_DOCS}/retrieve-a-block",
+        f"{_DOCS}/post-database-query",
         f"{_DOCS}/versioning",
         f"{_DOCS}/request-limits",
         "https://developers.notion.com/page/changelog",
@@ -63,21 +65,20 @@ class Notion(Service):
         keeps={"workspace_id": "w1"},
     )
     api_hosts = frozenset({"api.notion.com"})
-    pages = 4
+    pages = 6
     main_route = "search"
     arrives = {
         "edit": Arrives.next,
         "new": Arrives.next,
         "rename": Arrives.next,
         "delete": Arrives.next,
+        "move": Arrives.next,
     }
     unsupported = {
-        "move": "a move changes only the parent, which Rudix does not show",
-        "access_lost": "the connector does not report who may open a page",
+        "access_lost": "Notion does not say who may open a page",
     }
 
     def seed(self) -> None:
-        self.settings = {"include_comments": True}
         self.entries: dict[str, dict[str, Any]] = {}
         self.blocks: dict[str, list[dict[str, Any]]] = {}
         self.comments: dict[str, list[dict[str, Any]]] = {}
@@ -85,11 +86,22 @@ class Notion(Service):
         self.left_out: set[str] = set()
         self.seeded = False
         self.first = self._page("Handbook", self.own("How we work"))
-        self.second = self._page("Holidays", self.own("Thirty days"))
-        self._page("Empty", "")
+        self.top: dict[str, Any] = {"type": "page_id", "page_id": self.first}
+        self.second = self._page("Holidays", self.own("Thirty days"), self.top)
+        # In a column of the first page, not directly on it.
+        column = self._block("column", self.own("column"), parent=self.top)
+        self.blocks[self.first].append(column)
+        self._page("Empty", "", {"type": "block_id", "block_id": column["id"]})
+        self.elsewhere = self._page("Private notes", self.own("not chosen"), chosen=False)
+        away = {"type": "page_id", "page_id": self.elsewhere}
+        self._page("Below private notes", self.own("not chosen either"), away, chosen=False)
         table = self._database("Customers")
+        self.settings = {
+            "page_ids": [f"page:{self.first}", f"database:{table}"],
+            "include_comments": True,
+        }
         self._page("Acme", self.own("Pays late"), {"type": "database_id", "database_id": table})
-        long = self._page("Minutes", self.own("line 0"))
+        long = self._page("Minutes", self.own("line 0"), self.top)
         self.blocks[long] = [
             self._block("paragraph", self.own(f"line {number}")) for number in range(130)
         ]
@@ -98,7 +110,7 @@ class Notion(Service):
         self.blocks[toggle["id"]] = [inside]
         self.blocks[long].append(toggle)
         texts = (self.own("line 0"), self.own("line 129"), self.own("a nested thought"))
-        self.expected[long] = Expect("Minutes", NOT_REPORTED, texts)
+        self.expected[long] = Expect("Minutes", UNKNOWN, texts)
         self._comment(self.first, self.own("Very helpful"))
         self._comment(self.first, self.own("One question"))
         self.seeded = True
@@ -124,19 +136,27 @@ class Notion(Service):
         self.entries[entry_id] = entry
         return entry
 
-    def _page(self, title: str, text: str, parent: dict[str, Any] | None = None) -> str:
+    def _page(
+        self,
+        title: str,
+        text: str,
+        parent: dict[str, Any] | None = None,
+        *,
+        chosen: bool = True,
+    ) -> str:
         entry = self._entry("page", parent)
         entry["properties"] = {"Name": {"id": "title", "type": "title", "title": _text(title)}}
         page: str = entry["id"]
         self.blocks[page] = [self._block("paragraph", text)] if text else []
         content = text.encode() if text else None
-        self.expected[page] = Expect(title, NOT_REPORTED, content=content)
+        if chosen:
+            self.expected[page] = Expect(title, UNKNOWN, content=content)
         return page
 
-    def _database(self, title: str) -> str:
-        entry = self._entry("database", None)
+    def _database(self, title: str, parent: dict[str, Any] | None = None) -> str:
+        entry = self._entry("database", parent)
         entry.update(title=_text(title), properties={"Name": {"type": "title", "title": {}}})
-        self.expected[entry["id"]] = Expect(title, NOT_REPORTED)
+        self.expected[entry["id"]] = Expect(title, UNKNOWN)
         return str(entry["id"])
 
     def _block(self, kind: str, text: str, **more: Any) -> dict[str, Any]:
@@ -159,43 +179,49 @@ class Notion(Service):
             }
         )
         # The sync engine makes no document of a comment: only its title can be found.
-        self.expected[f"comment:{comment_id}"] = Expect(f"Comment: {text}", NOT_REPORTED)
+        self.expected[f"comment:{comment_id}"] = Expect(f"Comment: {text}", UNKNOWN)
 
     def _change(self, page: str) -> None:
         self.entries[page]["last_edited_time"] = millis(self.tick())
 
     def add_item(self, title: str, text: str) -> str:
-        return self._page(title, text)
+        return self._page(title, text, self.top)
 
     def edit(self) -> None:
         for number, page in enumerate((self.first, self.second)):
             text = self.own(f"Version two of {number}")
-            self.blocks[page] = [self._block("paragraph", text)]
+            columns = [block for block in self.blocks[page] if block["type"] == "column"]
+            self.blocks[page] = [self._block("paragraph", text), *columns]
             self._change(page)
-            self.expected[page] = Expect(self.expected[page].title, NOT_REPORTED, (text,))
+            self.expected[page] = Expect(self.expected[page].title, UNKNOWN, (text,))
 
     def rename(self) -> None:
         title = self.own("Guide")
         self.entries[self.first]["properties"]["Name"]["title"] = _text(title)
         self._change(self.first)
-        self.expected[self.first] = Expect(title, NOT_REPORTED, (self.own("How we work"),))
+        self.expected[self.first] = Expect(title, UNKNOWN, (self.own("How we work"),))
 
     def delete(self) -> None:
         self.entries[self.second].update(archived=True, in_trash=True)
         self._change(self.second)
         del self.expected[self.second]
 
+    def move(self) -> None:
+        self.entries[self.second]["parent"] = {"type": "page_id", "page_id": self.elsewhere}
+        self._change(self.second)
+        del self.expected[self.second]
+
     def add_sparse(self) -> None:
-        page = self._page("Bare", self.own("Only blocks"))
-        for name in ("url", "created_by", "last_edited_by", "parent"):
+        page = self._page("Bare", self.own("Only blocks"), self.top)
+        for name in ("url", "created_by", "last_edited_by"):
             del self.entries[page][name]
 
     def add_odd(self) -> None:
-        nameless = self._page("", self.own("without a title"))
-        self.expected[nameless] = Expect(nameless, NOT_REPORTED, (self.own("without a title"),))
-        gone = self._page("Gone", "")
+        nameless = self._page("", self.own("without a title"), self.top)
+        self.expected[nameless] = Expect(nameless, UNKNOWN, (self.own("without a title"),))
+        gone = self._page("Gone", "", self.top)
         del self.blocks[gone]
-        strange = self._page("Strange", self.own("readable part"))
+        strange = self._page("Strange", self.own("readable part"), self.top)
         unknown = {"object": "block", "id": stable_id("x"), "type": "unsupported"}
         unknown |= {"has_children": False, "unsupported": {}}
         self.blocks[strange].insert(0, unknown)
@@ -238,8 +264,15 @@ class Notion(Service):
             for entry in self.entries.values()
             if entry["in_trash"] == bool(chosen) and entry["id"] not in self.left_out
         ]
+        query = str(body.get("query") or "").casefold()
+        rows = [entry for entry in rows if query in self._title_of(entry).casefold()]
         rows.sort(key=lambda entry: str(entry["last_edited_time"]), reverse=True)
         return self._list(f"search {chosen}", rows, body, main=not chosen)
+
+    @staticmethod
+    def _title_of(entry: dict[str, Any]) -> str:
+        words = entry.get("title") or entry["properties"]["Name"]["title"]
+        return "".join(word["plain_text"] for word in words)
 
     def _read_entry(self, kind: str, entry_id: str) -> Answer:
         entry = self.entries.get(entry_id)
@@ -254,6 +287,27 @@ class Notion(Service):
     @route("GET", "/v1/databases/{database}")
     def _get_database(self, call: Call, database: str) -> Answer:
         return self._read_entry("database", database)
+
+    @route("POST", "/v1/databases/{database}/query")
+    def _query(self, call: Call, database: str) -> Answer:
+        body = call.json or {}
+        check(set(body) <= {"start_cursor", "page_size"}, "an unknown field of a query")
+        if self.entries.get(database, {}).get("object") != "database":
+            return _error(404, "object_not_found")
+        rows = [
+            entry
+            for entry in self.entries.values()
+            if entry.get("parent", {}).get("database_id") == database and not entry["in_trash"]
+        ]
+        return self._list(f"query {database}", rows, body)
+
+    @route("GET", "/v1/blocks/{block}")
+    def _get_block(self, call: Call, block: str) -> Answer:
+        for blocks in self.blocks.values():
+            for entry in blocks:
+                if entry["id"] == block:
+                    return Answer(200, json=entry)
+        return _error(404, "object_not_found")
 
     @route("GET", "/v1/blocks/{block}/children", optional=("start_cursor", "page_size"))
     def _children(self, call: Call, block: str) -> Answer:
