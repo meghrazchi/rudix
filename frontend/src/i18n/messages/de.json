@@ -5106,6 +5106,7 @@
       "setup": {
         "chooseTitle": "Auswählen, was synchronisiert wird",
         "chooseDescription": "Sie sind bei {provider} angemeldet. Wählen Sie mindestens einen Eintrag. Sie können das später ändern.",
+        "everythingDescription": "{provider} synchronisiert alles, was dieses Konto öffnen kann, weil nichts ausgewählt wurde. Wählen Sie geteilte Ablagen oder Ordner, um nur diese zu synchronisieren.",
         "readyTitle": "Bereit zum Synchronisieren",
         "readyDescription": "Sie sind bei {provider} angemeldet. Alles, was dieses Konto öffnen kann, wird synchronisiert.",
         "advanced": "Erweiterte Einstellungen",
@@ -5212,14 +5213,9 @@
       },
       "fields": {
         "google_drive": {
-          "folder_ids": {
-            "label": "Ordner-IDs",
-            "description": "Nur diese Ordner mit ihrem Inhalt synchronisieren. Die ID ist der letzte Teil der Webadresse des Ordners.",
-            "placeholder": "folder-id-1, folder-id-2"
-          },
           "include_shared_drives": {
             "label": "Geteilte Ablagen einbeziehen",
-            "description": "Auch Inhalte aus geteilten Ablagen lesen."
+            "description": "Nur solange oben nichts ausgewählt ist: auch alle geteilten Ablagen synchronisieren, in denen dieses Konto Mitglied ist."
           }
         },
         "notion": {
@@ -5455,7 +5451,11 @@
         "step4Instruction": "fügen Sie unter Confluence API → Permissions diese OAuth-Berechtigungen hinzu:",
         "scopeDescription1": "Seiten, Blogbeiträge und Anhänge lesen",
         "scopeDescription2": "Zugängliche Bereiche auflisten",
-        "scopeDescription3": "Zugriff ohne erneute Anmeldung verlängern",
+        "scopeDescription3": "Zusammenfassungen von Seiten und Blogbeiträgen lesen",
+        "scopeDescription4": "Namen der Autoren lesen",
+        "scopeDescription5": "Seiten und Änderungen suchen",
+        "scopeDescription6": "Anhänge herunterladen",
+        "scopeDescription7": "Zugriff ohne erneute Anmeldung verlängern",
         "required": "erforderlich",
         "recommended": "empfohlen",
         "step5Title": "Zugangsdaten in Ihrer Installation hinterlegen",
@@ -5471,7 +5471,7 @@
         "step1Title": "Projekt anlegen",
         "step1Instruction": "öffnen Sie die Projektauswahl und wählen Sie New Project.",
         "step2Title": "Google Drive API aktivieren",
-        "step2Instruction": "öffnen Sie APIs & Services → Library, suchen Sie Google Drive API und klicken Sie auf Enable.",
+        "step2Instruction": "öffnen Sie APIs & Services → Library, suchen Sie Google Drive API und klicken Sie auf Enable. Für Gruppen aktivieren Sie auch Admin SDK API.",
         "step3Title": "OAuth-Zustimmungsbildschirm einrichten",
         "step3Instruction": "wählen Sie unter APIs & Services → OAuth consent screen Internal oder External, tragen Sie die App-Angaben ein und speichern Sie.",
         "step4Title": "OAuth-Zugangsdaten anlegen",
@@ -5479,8 +5479,9 @@
         "copyCallback": "Callback-URL kopieren",
         "step5Title": "OAuth-Berechtigungen hinzufügen",
         "step5Instruction": "fügen Sie auf dem Zustimmungsbildschirm diese Berechtigungen hinzu:",
-        "scopeDescription1": "Dateien, Ordner und Metadaten lesen",
-        "scopeDescription2": "Metadaten lesen, ohne Inhalte herunterzuladen",
+        "scopeDescription1": "Dateien, Ordner und ihre Freigaben lesen",
+        "scopeDescription2": "Mitglieder von Google-Gruppen lesen (optional, braucht einen Workspace-Administrator)",
+        "scopeDescription3": "Personen Ihrer Domain lesen (optional, braucht einen Workspace-Administrator)",
         "required": "erforderlich",
         "recommended": "empfohlen",
         "step6Title": "Zugangsdaten in Ihrer Installation hinterlegen",
@@ -5602,7 +5603,9 @@
         "next": "Rudix liest nur. Nach der Anmeldung wählen Sie, was synchronisiert wird.",
         "nameHint": "Diese Quelle ist bereits verbunden. Der Name unterscheidet die beiden.",
         "unpreparedTitle": "Ein Vorbereitungsschritt fehlt",
-        "unprepared": "Wer diesen Server betreibt, muss Rudix einmal bei {provider} registrieren. Die Schritte stehen unten."
+        "unprepared": "Wer diesen Server betreibt, muss Rudix einmal bei {provider} registrieren. Die Schritte stehen unten.",
+        "googleGroups": "Auch die Mitglieder von Google-Gruppen lesen",
+        "googleGroupsHint": "Ohne dies bleiben Dateien geschlossen, die nur für eine Gruppe freigegeben sind. Melden Sie sich mit einem Administratorkonto von Google Workspace an, das in den Ablagen auch Bearbeitungsrechte hat."
       },
       "listHint": "Mehrere Einträge durch Kommas trennen.",
       "appGuide": {

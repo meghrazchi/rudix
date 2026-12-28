@@ -53,8 +53,14 @@ export function ConnectionSetup({
     Array.isArray(chosen) ? chosen.map(String) : [],
   );
   const [values, setValues] = useState<Record<string, SettingValue>>(stored);
+  const isFirst = !setup.confirmed || !setup.complete;
+  // A connection from before there was a list syncs everything and may go on so.
+  const syncsAll =
+    choice !== undefined &&
+    !isFirst &&
+    !(Array.isArray(chosen) && chosen.length > 0);
   const isValid =
-    (!choice || selected.length > 0) &&
+    (!choice || syncsAll || selected.length > 0) &&
     advanced.every(
       ({ name, definition, required }) =>
         !validateConfigField(name, definition, values[name], required),
@@ -70,7 +76,9 @@ export function ConnectionSetup({
       );
       return saveConnectorSettings(connectionId, {
         ...buildProviderConfig(schema, changed),
-        ...(choice ? { [choice.name]: selected } : {}),
+        ...(choice && !(syncsAll && selected.length === 0)
+          ? { [choice.name]: selected }
+          : {}),
       });
     },
     onSuccess: () =>
@@ -84,7 +92,6 @@ export function ConnectionSetup({
         ].map((queryKey) => queryClient.invalidateQueries({ queryKey })),
       ),
   });
-  const isFirst = !setup.confirmed || !setup.complete;
 
   return (
     <section
@@ -99,9 +106,14 @@ export function ConnectionSetup({
           {t(choice ? "chooseTitle" : "readyTitle")}
         </h2>
         <p className="text-app-ink-muted mt-1">
-          {t(choice ? "chooseDescription" : "readyDescription", {
-            provider: providerName,
-          })}
+          {t(
+            syncsAll
+              ? "everythingDescription"
+              : choice
+                ? "chooseDescription"
+                : "readyDescription",
+            { provider: providerName },
+          )}
         </p>
       </div>
       {choice ? (

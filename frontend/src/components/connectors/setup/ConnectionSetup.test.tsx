@@ -173,6 +173,21 @@ describe("ConnectionSetup", () => {
     });
   });
 
+  it("lets a connection that syncs everything go on without a choice", async () => {
+    show({ ...SETUP, complete: true, confirmed: true, missing: [] });
+    expect(
+      screen.getByText(/Demo syncs everything this account can open/),
+    ).toBeInTheDocument();
+    const user = userEvent.setup();
+    const save = screen.getByRole("button", { name: "Save and sync" });
+    await user.click(save);
+    // No choice is sent, so nothing changes.
+    expect(api.save).toHaveBeenLastCalledWith("c1", {});
+    await user.click(await screen.findByRole("checkbox", { name: "General" }));
+    await user.click(save);
+    expect(api.save).toHaveBeenLastCalledWith("c1", { rooms: ["R1"] });
+  });
+
   it("offers one button when there is nothing to choose", async () => {
     api.save.mockRejectedValue(new Error("months: too large"));
     show({

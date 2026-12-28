@@ -4979,6 +4979,7 @@
       "setup": {
         "chooseTitle": "Choose what to sync",
         "chooseDescription": "You are signed in to {provider}. Pick at least one entry. You can change this later.",
+        "everythingDescription": "{provider} syncs everything this account can open, because nothing was chosen. Pick shared drives or folders to sync only those.",
         "readyTitle": "Ready to sync",
         "readyDescription": "You are signed in to {provider}. Everything this account can open is synced.",
         "advanced": "Advanced settings",
@@ -5085,14 +5086,9 @@
       },
       "fields": {
         "google_drive": {
-          "folder_ids": {
-            "label": "Folder IDs",
-            "description": "Sync only these folders and what is in them. The ID is the last part of the folder's web address.",
-            "placeholder": "folder-id-1, folder-id-2"
-          },
           "include_shared_drives": {
             "label": "Include shared drives",
-            "description": "Include content from shared drives."
+            "description": "Only while nothing is chosen above: also sync all shared drives this account is a member of."
           }
         },
         "notion": {
@@ -5328,7 +5324,11 @@
         "step4Instruction": "under Confluence API → Permissions, add these OAuth scopes:",
         "scopeDescription1": "Read pages, blog posts, and attachments",
         "scopeDescription2": "List accessible spaces",
-        "scopeDescription3": "Refresh access tokens without re-authentication",
+        "scopeDescription3": "Read summaries of pages and blog posts",
+        "scopeDescription4": "Read the names of authors",
+        "scopeDescription5": "Search for pages and changes",
+        "scopeDescription6": "Download attachments",
+        "scopeDescription7": "Refresh access tokens without re-authentication",
         "required": "Required",
         "recommended": "Recommended",
         "step5Title": "Add credentials to your deployment",
@@ -5344,7 +5344,7 @@
         "step1Title": "Create a project",
         "step1Instruction": "click the project selector and choose New Project.",
         "step2Title": "Enable the Google Drive API",
-        "step2Instruction": "go to APIs & Services → Library, find Google Drive API, and click Enable.",
+        "step2Instruction": "go to APIs & Services → Library, find Google Drive API, and click Enable. For groups, also enable Admin SDK API.",
         "step3Title": "Configure the OAuth consent screen",
         "step3Instruction": "under APIs & Services → OAuth consent screen, choose Internal or External, enter the app details, and save.",
         "step4Title": "Create OAuth credentials",
@@ -5352,8 +5352,9 @@
         "copyCallback": "Copy callback URL",
         "step5Title": "Add required OAuth scopes",
         "step5Instruction": "on the OAuth consent screen, add these scopes:",
-        "scopeDescription1": "Read files, folders, and metadata",
-        "scopeDescription2": "Read file metadata without downloading content",
+        "scopeDescription1": "Read files, folders, and their sharing",
+        "scopeDescription2": "Read the members of Google groups (optional, needs a Workspace administrator)",
+        "scopeDescription3": "Read the people of your domain (optional, needs a Workspace administrator)",
         "required": "Required",
         "recommended": "Recommended",
         "step6Title": "Add credentials to your deployment",
@@ -5475,7 +5476,9 @@
         "next": "Rudix only reads. After signing in you choose what to sync.",
         "nameHint": "This source is connected already. The name tells the two apart.",
         "unpreparedTitle": "One preparation step is missing",
-        "unprepared": "Whoever runs this server has to register Rudix at {provider} once. The steps are below."
+        "unprepared": "Whoever runs this server has to register Rudix at {provider} once. The steps are below.",
+        "googleGroups": "Also read the members of Google groups",
+        "googleGroupsHint": "Without this, files that are shared only with a group stay closed. Sign in with a Google Workspace administrator account that also has editing rights in the drives."
       },
       "listHint": "Separate several with commas.",
       "appGuide": {
