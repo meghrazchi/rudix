@@ -241,6 +241,18 @@ async def test_revoke_is_best_effort(monkeypatch: pytest.MonkeyPatch) -> None:
     assert json.loads(seen[0].content) == {"token": "t"}
 
 
+@pytest.mark.asyncio
+async def test_revoke_as_miro_asks_for_it(monkeypatch: pytest.MonkeyPatch) -> None:
+    seen = _patch_transport(monkeypatch, lambda r: httpx.Response(204))
+    await _client("miro").revoke(provider_key="miro", token="t", token_type_hint="access_token")
+    assert str(seen[0].url) == "https://api.miro.com/v2/oauth/revoke"
+    assert json.loads(seen[0].content) == {
+        "accessToken": "t",
+        "clientId": "cid",
+        "clientSecret": "csecret",
+    }
+
+
 def test_default_registry_and_timeout_fallbacks() -> None:
     client = HttpOAuthTokenClient(client_settings=[])
     assert isinstance(client.provider_registry, ProviderRegistry)

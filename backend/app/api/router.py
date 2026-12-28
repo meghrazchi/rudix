@@ -62,6 +62,7 @@ from app.interfaces.http import (
     chat_ws_ticket,
     collections,
     connector_access,
+    connector_account_links,
     connector_discovery,
     connector_key_sign_in,
     connector_platform,
@@ -172,6 +173,8 @@ api_router.include_router(billing_webhooks.router)
 # anchor: v090-D1
 protected_router.include_router(connector_platform.router)
 protected_router.include_router(connector_discovery.router)
+# Before the routes with a connection id, which would take "account-links" for one.
+protected_router.include_router(connector_account_links.router)
 protected_router.include_router(connectors.router)
 protected_router.include_router(connector_access.router)
 protected_router.include_router(connector_key_sign_in.router)

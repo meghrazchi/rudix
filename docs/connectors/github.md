@@ -82,7 +82,8 @@ selected.
 - If another repository takes over a name, the readers of the old one are removed, and the
   next run is a full pass.
 - No emails are used. GitHub's documentation does not say that a shown address is verified, so
-  people have to link their GitHub account.
+  members link their own GitHub account (Profile, Linked accounts). Rudix keeps the numeric user id, which is what
+  readers are listed by. Nothing has to be changed on the GitHub App: signing in needs no permission.
 
 ## Links
 

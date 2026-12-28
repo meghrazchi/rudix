@@ -5,9 +5,10 @@ from datetime import datetime
 from typing import Any, Literal
 from uuid import UUID
 
-from pydantic import BaseModel, Field, field_validator, model_validator
+from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
 from app.domains.connectors.schemas.access import ItemAccess
+from app.domains.connectors.schemas.account_link import ProviderAccountLink
 from app.domains.connectors.schemas.sign_in import ProviderKeySignIn, check_sign_in
 from app.models.enums import (
     ConnectorAuthType,
@@ -51,6 +52,20 @@ class ProviderCapabilities(BaseModel):
         return capability in self.capabilities
 
 
+class ConnectedAccountRequest(BaseModel):
+    """One call after the sign-in of a connection, when the token answer does not say which
+    account of the provider it is for."""
+
+    model_config = ConfigDict(frozen=True)
+
+    endpoint: str = Field(pattern=r"^https://")
+    # Sent as JSON with POST; without it the call is a GET.
+    body: dict[str, Any] | None = None
+    headers: dict[str, str] = Field(default_factory=dict)
+    # Credential key -> dotted path in the answer, as in ``token_metadata_fields``.
+    fields: dict[str, str]
+
+
 class ProviderOAuthConfig(BaseModel):
     authorization_endpoint: str = Field(min_length=1, max_length=2048)
     token_endpoint: str = Field(min_length=1, max_length=2048)
@@ -75,6 +90,9 @@ class ProviderOAuthConfig(BaseModel):
     # On only where customers define scopes of their own on the app (ServiceNow): the token may
     # then also carry those the operator named in ``token_scopes`` of the client.
     accepts_operator_scopes: bool = False
+    # Permissions to tick on the app when the provider has no scope parameter (Intercom). They
+    # are only shown in the setup guide, never sent.
+    app_permissions: tuple[str, ...] = ()
     # Extra parameters the code exchange must repeat (Zendesk: scope, ServiceNow: state).
     exchange_sends: tuple[Literal["scope", "state"], ...] = ()
     # Off for providers that refuse a scope parameter when a token is refreshed (Salesforce).
@@ -88,7 +106,8 @@ class ProviderOAuthConfig(BaseModel):
     # its own revocation (Dropbox: POST, Zendesk: DELETE). ``client``: DELETE with the client's
     # basic auth and the token as JSON (GitHub; ``{client_id}`` in the endpoint is filled in),
     # or POST (Notion). ``client_form``: a form with only the token, and the client's basic auth
-    # (Zoom). ``json``: the fields of ``form`` as JSON (monday.com).
+    # (Zoom). ``json``: the fields of ``form`` as JSON (monday.com). ``access_json``: JSON with
+    # ``accessToken``, ``clientId``, and ``clientSecret`` (Miro).
     revoke_style: Literal[
         "form",
         "bearer_post",
@@ -97,6 +116,7 @@ class ProviderOAuthConfig(BaseModel):
         "client_post",
         "client_form",
         "json",
+        "access_json",
     ] = "form"
     # Providers with one host per customer: endpoints contain ``{name}`` and the value comes
     # from the connection's config. Maps each name to the pattern its value must fully match;
@@ -105,6 +125,8 @@ class ProviderOAuthConfig(BaseModel):
     # Extra values of the token response to keep with the credential (not secret), as
     # credential key -> dotted path, e.g. ``{"team_id": "team.id"}``.
     token_metadata_fields: dict[str, str] = Field(default_factory=dict)
+    # For providers whose token response does not name the account (monday.com).
+    connected_account: ConnectedAccountRequest | None = None
     # Dotted path of the account id in the token response, e.g. ``team.id``.
     account_id_field: str | None = Field(default=None, max_length=128)
 
@@ -181,6 +203,9 @@ class ProviderRegistration(BaseModel):
     oauth: ProviderOAuthConfig | None = None
     # What to ask for when the provider takes a key or token instead of an OAuth sign-in.
     sign_in: ProviderKeySignIn | None = None
+    # Members can prove by a sign-in which account of the source is theirs. Only together with
+    # ``read_own_account`` of the adapter, and only when readers can come without an address.
+    account_link: ProviderAccountLink | None = None
     enabled_by_default: bool = Field(default=True)
     # The adapter puts ``access`` on its items. New connections then follow the source's
     # permissions from the start; other providers only record.

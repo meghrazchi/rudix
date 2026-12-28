@@ -4738,10 +4738,20 @@
         "connected": "Connected",
         "addAnother": "Add another",
         "connect": "Connect",
-        "genericDesc": "Sync content from {name} into Rudix.",
         "empty": "No connectors are available in this environment.",
         "connectTo": "Connect {name}",
-        "addAnotherOf": "Add another {name}"
+        "addAnotherOf": "Add another {name}",
+        "airtableDesc": "Search the records of the bases you choose.",
+        "azureBlobStorageDesc": "Search documents in the containers you choose.",
+        "bitbucketDesc": "Search pull requests and documentation in your repositories.",
+        "clickupDesc": "Search tasks, comments, and docs in the spaces you choose.",
+        "freshdeskDesc": "Search help articles and, if you turn them on, support tickets.",
+        "gongDesc": "Find answers in the transcripts of your recorded calls.",
+        "intercomDesc": "Search help center articles and, if you turn them on, conversations.",
+        "miroDesc": "Search the text and files on the boards you choose.",
+        "smartsheetDesc": "Search the rows and comments of the sheets you choose.",
+        "trelloDesc": "Search cards, comments, and files on the boards you choose.",
+        "genericDesc": "Sync content from {name} into Rudix."
       },
       "attention": "{count, plural, one {# source needs attention} other {# sources need attention}}"
     },
@@ -5025,6 +5035,11 @@
           "item_not_readable": "The first item has no text.",
           "rate_limit": "The source is busy. Try again later."
         }
+      },
+      "linkedPeople": {
+        "title": "Linked accounts",
+        "count": "{count, plural, =0 {Nobody has linked an account yet.} one {# member linked their account.} other {# members linked their accounts.}}",
+        "hint": "Members can link their own account of this source in their profile, under Linked accounts. It helps those the source does not know by email address."
       }
     },
     "setup": {
@@ -5131,6 +5146,32 @@
             "label": "Folder (optional)",
             "description": "Only sync this folder, for example handbook/2026. Leave blank for the whole bucket."
           }
+        },
+        "azure_blob_storage": {
+          "sas_url": {
+            "label": "SAS URL",
+            "description": "Azure shows it once as Blob SAS URL. Never enter an account key."
+          }
+        },
+        "freshdesk": {
+          "subdomain": {
+            "label": "Freshdesk subdomain",
+            "description": "For acme.freshdesk.com, enter acme."
+          },
+          "api_key": {
+            "label": "API key",
+            "description": "In your Freshdesk profile settings, under View API key."
+          }
+        },
+        "trello": {
+          "api_key": {
+            "label": "API key",
+            "description": "Of your own Power-Up, under API key."
+          },
+          "api_token": {
+            "label": "Token",
+            "description": "Made with scope=read for the account that opens the boards."
+          }
         }
       },
       "confluenceGuide": {
@@ -5233,6 +5274,18 @@
         "amazon_s3": {
           "description": "Read the documents of one Amazon S3 bucket or folder.",
           "instruction": "Create an IAM user without console access, give it the policy below with the name of your bucket, and create an access key for it."
+        },
+        "azure_blob_storage": {
+          "description": "Read the documents of chosen Azure Blob Storage containers.",
+          "instruction": "In the Azure portal, open the container and choose Generate SAS. Allow only Read and List, set an expiry date, and copy the Blob SAS URL. A new one is needed when it expires."
+        },
+        "freshdesk": {
+          "description": "Read the help articles and, if you turn them on, the tickets of one Freshdesk account.",
+          "instruction": "Sign in to Freshdesk as an administrator who can see all tickets, open your profile settings, and copy the API key."
+        },
+        "trello": {
+          "description": "Read the open cards of chosen Trello boards.",
+          "instruction": "Create a Power-Up and its API key. Then open https://trello.com/1/authorize?expiration=never&scope=read&response_type=token&name=Rudix&key=YOUR_API_KEY with your key in place of YOUR_API_KEY, allow access, and copy the token."
         }
       },
       "connect": {
@@ -5380,6 +5433,37 @@
         "tooLong": "Use at most {max} characters.",
         "mismatch": "The two passwords are different.",
         "changed": "Password changed. Your other devices are signed out."
+      },
+      "linkedAccounts": {
+        "title": "Linked accounts",
+        "description": "Some sources do not say who their people are. Sign in there once, and Rudix finds what your account may read. Only the account ID is kept.",
+        "empty": "No connected source needs this.",
+        "seesEverything": "You see all documents as an owner or admin, so you do not need a link.",
+        "linked": "Linked <when></when>",
+        "known": "This source already knows you by your email address.",
+        "notLinked": "Not linked",
+        "link": "Link my account",
+        "linkOf": "Link my account: {name}",
+        "unlink": "Unlink",
+        "unlinkOf": "Unlink: {name}",
+        "finishing": "Linking your account…",
+        "done": "Account linked.",
+        "removed": "Account unlinked.",
+        "confirmTitle": "Unlink your account?",
+        "confirmBody": "You no longer find what only your account of {name} may read. You can link it again at any time.",
+        "errors": {
+          "invalid_state": "This sign-in is no longer valid. Start again.",
+          "sign_in_cancelled": "The sign-in was not finished. Nothing was linked.",
+          "sign_in_failed": "The source did not accept the sign-in. Start again.",
+          "account_not_usable": "This account cannot be linked. Use your own account of the connected workspace.",
+          "account_taken": "Another member already linked this account.",
+          "already_linked": "You already linked an account of this source. Unlink it first.",
+          "not_offered": "Accounts of this source cannot be linked right now.",
+          "not_needed": "You do not need a link for this source.",
+          "connection_not_found": "This source is no longer connected.",
+          "source_busy": "The source is busy. Try again later.",
+          "source_unavailable": "The source did not answer. Try again later."
+        }
       }
     },
     "organization": {

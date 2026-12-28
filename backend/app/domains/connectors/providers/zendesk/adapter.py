@@ -20,7 +20,7 @@ from uuid import UUID
 
 import httpx
 
-from app.domains.connectors.providers.zendesk.access import article_access
+from app.domains.connectors.providers.zendesk.access import article_access, is_staff
 from app.domains.connectors.providers.zendesk.client import (
     ZendeskBadRequestError,
     ZendeskClient,
@@ -263,6 +263,12 @@ class ZendeskConnectorAdapter(ConnectorProviderAdapter):
                 raise ConnectorContentError("Zendesk item no longer exists") from exc
         name = "".join(c if c.isalnum() or c in " -_" else "_" for c in title)[:100]
         return text.encode("utf-8"), f"{name}.txt", "text/plain"
+
+    async def read_own_account(self, *, decrypted_credential: dict, sign_in: dict) -> str | None:
+        async with zendesk_client(decrypted_credential, self._transport) as client:
+            user = (await client.get("/api/v2/users/me")).get("user")
+        # Only the team of the customer is listed as readers. Visitors have an id too.
+        return str(user["id"]) if isinstance(user, dict) and is_staff(user) else None
 
     async def fetch_group_members(
         self,

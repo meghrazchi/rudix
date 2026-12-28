@@ -96,6 +96,33 @@ class ItemAccessRepository:
             ),
         )
 
+    async def close_connection(
+        self, session: AsyncSession, *, organization_id: UUID, connection_id: UUID
+    ) -> None:
+        """Forget who could read the items of a connection; a full pass stores it again.
+
+        The items become unknown, which is closed, so the next sync sees a difference.
+        """
+        mine = {"organization_id": organization_id, "connection_id": connection_id}
+        people = select(ExternalPrincipal.id).filter_by(**mine)
+        for model, column in (
+            (ExternalItemReader, ExternalItemReader.principal_id),
+            (ExternalGroupMember, ExternalGroupMember.group_id),
+        ):
+            await session.execute(
+                delete(model).where(column.in_(people)).execution_options(synchronize_session=False)
+            )
+        await session.execute(
+            delete(ExternalPrincipal).filter_by(**mine).execution_options(synchronize_session=False)
+        )
+        closed = ItemAccess.unknown()
+        await session.execute(
+            update(ExternalItemAccess)
+            .filter_by(**mine)
+            .values(mode=closed.mode.value, access_hash=closed.digest())
+            .execution_options(synchronize_session=False)
+        )
+
     async def save_principals(
         self,
         session: AsyncSession,

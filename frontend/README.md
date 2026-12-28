@@ -63,7 +63,7 @@ Next.js frontend for Rudix. The current implementation includes an authenticated
   - `/reports` with one period for all reports and only the reports a role may open
   - `/rag-pipeline` Pipeline Explorer
   - `/connectors`: connected sources, read only, for everyone who may see documents
-  - `/user/profile`: account, preferences and notifications
+  - `/user/profile`: account, preferences, notifications and linked accounts of connected sources
   - `/settings`: redirect to the profile or the admin page that took the tab over
   - `/admin`: admin console with eight groups; the full list with access rules is
     `docs/roadmap/V1_6_0_UI_INVENTORY.md`, old addresses are in `config/route-redirects.mjs`

@@ -94,3 +94,17 @@ def _open_board(board: Mapping[str, Any], members: list[AccessPrincipal]) -> Ite
             [*members, AccessPrincipal.group(f"{WORKSPACE_PREFIX}{number}")]
         )
     return ItemAccess.unknown()
+
+
+def account_of(me: Any) -> str:
+    """The monday.com account a token is for; empty when the answer does not say."""
+    account = me.get("account") if isinstance(me, dict) else None
+    return str(account.get("id") or "") if isinstance(account, dict) else ""
+
+
+def own_account(me: Any, *, account: object) -> str | None:
+    """The person of a token, only in the connected monday.com account."""
+    principal = person(me)
+    if principal is None or not account or account_of(me) != account:
+        return None
+    return principal.provider_id

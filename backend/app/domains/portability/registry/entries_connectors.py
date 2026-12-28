@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from app.domains.portability.registry.model import (
+    Policy,
     TableEntry,
     drop,
     redact,
@@ -39,6 +40,12 @@ CONNECTORS: tuple[TableEntry, ...] = (
         status_override=_DISABLED,
     ),
     tenant("bot_user_mappings", users=("created_by_user_id", "rudix_user_id")),
+    tenant(
+        "connector_account_links",
+        users=("user_id",),
+        policy=Policy.SKIP,
+        note="a member's own proof by signing in at the source; it is made again after a move",
+    ),
     tenant(
         "connector_connections",
         users=("created_by_user_id",),

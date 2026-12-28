@@ -69,10 +69,13 @@ choose the channels again.
   `public()` is never used.
 - A member's email is sent only when the member is not a guest, belongs to the signed-in tenant,
   and the address is in a domain the tenant has verified.
-- **Guests get no email and so no access** unless they link their account. The directory address of
+- **Guests get no email and so no access** unless they link their account
+  (Profile, Linked accounts). The directory address of
   a guest is what somebody typed in the invitation; it is
   [not kept in step](https://learn.microsoft.com/en-us/entra/external-id/user-properties) with the
   guest's real address, and Graph does not say that the guest owns it.
+- Linking signs in at the tenant of the connection and asks only for `User.Read`. A guest is linked with
+  the id they have in that tenant. Where a tenant lets only admins consent, an admin has to allow it.
 - A deleted team has no members. A team that cannot be read is left out, so its stored members
   stay; the access report shows how old they are.
 - A change of members needs no change of items: members are read at the end of every run.

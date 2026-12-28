@@ -473,6 +473,10 @@ Connector operations must also enforce:
   source does not show it to, and unknown access stays closed (`docs/22`, "Source Access"). Review
   the report (`GET /connectors/{id}/source-access`) before switching an older connection. Rolling
   back migration `20261227_0002` removes the protection: disconnect such sources first
+- linked accounts: a member proves an account of a source by signing in there; Rudix stores only the
+  account id, never the token (`docs/22`, "Linked accounts"). Rolling back migration `20261228_0009`
+  removes all links, and people without a verified address lose access until they link again
+- keep `code` and `state` query values of `/connectors/oauth/callback` out of proxy and access logs
 - members of a source group that can no longer be read lose access through it after
   `CONNECTOR_GROUP_MEMBERS_MAX_AGE_SECONDS` (default 7 days); shorten it for sensitive sources
 - no provider-specific bypasses in RAG, chat, citation, agent, or MCP adapters

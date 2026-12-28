@@ -32,7 +32,8 @@ a checked sign-in and one client per host in the shared base first.
 1. Open <https://gitlab.com/-/user_settings/applications>. For an application owned by a group:
    the group, Settings, Applications.
 2. Redirect URI: the address Rudix shows for connectors. Keep "Confidential" on.
-3. Choose only the scope `read_api`.
+3. Choose the scope `read_api`, and `read_user` so that members can link their own account (see
+   Access). No others.
 4. Save, and store the application ID and secret in `CONNECTOR_OAUTH_CLIENTS` under the provider
    key `gitlab`.
 5. Connect in Rudix and pick the projects from the list. It shows projects in which the signed-in
@@ -102,8 +103,9 @@ GitLab sets the visibility of each kind of content apart, and so does Rudix.
   moment after their issue, so a change within that time still arrives with the next sync.
 - "Public" means everybody on the internet at GitLab.com, so there are no guests to leave out.
 - When a project changes its visibility, the next delta sends all its items again.
-- No emails are used. The documentation does not say that a shown address is verified, so people
-  have to link their GitLab account.
+- No emails are used. The documentation does not say that a shown address is verified, so members
+  link their own GitLab account (Profile, Linked accounts). That sign-in asks only for `read_user` and is given back at
+  once. Bots, blocked, and locked accounts cannot be linked.
 
 ## Limits
 

@@ -15,7 +15,7 @@ cd backend && .venv/bin/python scripts/export_route_index.py
 
 CI runs it with `--check` (job `OpenAPI contract`, step "Check route index").
 
-680 routes: 21 public, 260 internal, 399 admin.
+684 routes: 21 public, 264 internal, 399 admin.
 
 | Method | Path | Audience | Tag | Deprecated |
 |---|---|---|---|---|
@@ -405,6 +405,8 @@ CI runs it with `--check` (job `OpenAPI contract`, step "Check route index").
 | GET | `/api/v1/collections/{collection_id}/scope-labels` | admin | data-scopes |  |
 | PUT | `/api/v1/collections/{collection_id}/scope-labels` | admin | data-scopes |  |
 | GET | `/api/v1/configz` | internal | health |  |
+| GET | `/api/v1/connectors/account-links` | internal | connectors |  |
+| POST | `/api/v1/connectors/account-links/complete` | internal | connectors |  |
 | GET | `/api/v1/connectors/available` | internal | connectors |  |
 | GET | `/api/v1/connectors/connections` | internal | connectors |  |
 | POST | `/api/v1/connectors/connections` | internal | connectors |  |
@@ -420,6 +422,8 @@ CI runs it with `--check` (job `OpenAPI contract`, step "Check route index").
 | GET | `/api/v1/connectors/sync-runs/{run_id}` | internal | connectors |  |
 | POST | `/api/v1/connectors/sync-runs/{run_id}/cancel` | internal | connectors |  |
 | POST | `/api/v1/connectors/sync-runs/{run_id}/retry` | internal | connectors |  |
+| DELETE | `/api/v1/connectors/{connection_id}/account-link` | internal | connectors |  |
+| POST | `/api/v1/connectors/{connection_id}/account-link` | internal | connectors |  |
 | POST | `/api/v1/connectors/{connection_id}/check` | internal | connectors |  |
 | GET | `/api/v1/connectors/{connection_id}/conflicts` | internal | connectors |  |
 | POST | `/api/v1/connectors/{connection_id}/conflicts/{conflict_id}/resolve` | internal | connectors |  |

@@ -84,6 +84,10 @@ class Peer(Protocol):
 
     name: str
 
+    # The provider documents that its key goes into the address.
+    @property
+    def key_in_address(self) -> bool: ...
+
     def serves(self, call: Call) -> bool: ...
 
     def knows(self, call: Call) -> bool: ...
@@ -181,7 +185,8 @@ class Internet:
 
     def _check_secrets(self, call: Call, peer: Any) -> None:
         text = call.everything()
-        if any(secret in str(call.request.url) for secret in peer.secrets()):
+        address = f"{call.request.url}\n{unquote(str(call.request.url))}"
+        if not peer.key_in_address and any(secret in address for secret in peer.secrets()):
             self.problem(call, "has a token or secret in the address")
         for other in self.peers:
             if (other is not peer or not peer.may_get_token(call)) and any(

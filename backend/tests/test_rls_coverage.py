@@ -159,6 +159,7 @@ def test_0_6_0_migration_literal_matches_the_prefix_it_created() -> None:
         + rls.RLS_STRICT_TABLES_CONNECTOR_ACCESS
         + rls.RLS_STRICT_TABLES_DOCUMENT_RELATIONS
         + rls.RLS_STRICT_TABLES_AUTOMATIONS
+        + rls.RLS_STRICT_TABLES_ACCOUNT_LINKS
     )
 
 
@@ -294,3 +295,10 @@ def test_document_relations_migration_literals_match_the_list() -> None:
 def test_automation_migration_literals_match_the_list() -> None:
     migration = _load_migration(MIGRATION_PATH.with_name("20261228_0004_automations.py"))
     assert tuple(migration.STRICT_TABLES) == rls.RLS_STRICT_TABLES_AUTOMATIONS
+
+
+def test_account_link_migration_literals_match_the_list() -> None:
+    migration = _load_migration(
+        MIGRATION_PATH.with_name("20261228_0009_connector_account_links.py")
+    )
+    assert tuple(migration.STRICT_TABLES) == rls.RLS_STRICT_TABLES_ACCOUNT_LINKS

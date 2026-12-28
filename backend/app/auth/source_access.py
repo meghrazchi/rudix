@@ -10,6 +10,9 @@ Two steps, both batched:
 An item is readable when it is public in its source, when the person is on its reader list
 (directly or through a group), or, for unknown access only, when the person made the
 connection. Everything else is closed. Owners and admins never reach this check.
+
+The person in a source is found by a verified address, or by the account the person linked by
+signing in there (``connector_account_links``). A link counts in its own connection only.
 """
 
 from __future__ import annotations
@@ -31,6 +34,7 @@ from app.models.connector_access import (
     ExternalItemReader,
     ExternalPrincipal,
 )
+from app.models.connector_account_link import ConnectorAccountLink
 from app.models.connector_source import SourceDocument
 from app.models.document import Document
 from app.models.enums import DocumentIngestionSource, DocumentStatus
@@ -102,18 +106,36 @@ async def source_access_by_document(
     return bound
 
 
-def _principals_of(organization_id: UUID, email: str) -> Any:
+def _principals_of(organization_id: UUID, user_id: UUID, email: str) -> Any:
     """Subquery: the person in each connection, and the groups they are in."""
-    people = select(ExternalPrincipal.id).where(
+    by_address = select(ExternalPrincipal.id).where(
         ExternalPrincipal.organization_id == organization_id,
         ExternalPrincipal.kind == AccessPrincipalKind.user.value,
         ExternalPrincipal.email == email,
     )
+    by_link = (
+        select(ExternalPrincipal.id)
+        .join(
+            ConnectorAccountLink,
+            and_(
+                ConnectorAccountLink.connection_id == ExternalPrincipal.connection_id,
+                ConnectorAccountLink.provider_user_id == ExternalPrincipal.provider_id,
+            ),
+        )
+        .where(
+            ConnectorAccountLink.organization_id == organization_id,
+            ConnectorAccountLink.user_id == user_id,
+            ExternalPrincipal.organization_id == organization_id,
+            ExternalPrincipal.kind == AccessPrincipalKind.user.value,
+        )
+    )
+    # Two selects, not one with OR: each of them has its own index.
+    people = by_address.union(by_link)
     groups = select(ExternalGroupMember.group_id).where(
         ExternalGroupMember.organization_id == organization_id,
         ExternalGroupMember.member_id.in_(people),
     )
-    return people.union(groups)
+    return by_address.union(by_link, groups)
 
 
 async def _member_email(session: AsyncSession, organization_id: UUID, user_id: UUID) -> str | None:
@@ -138,7 +160,7 @@ def _readable_items(organization_id: UUID, user_id: UUID, email: str) -> Select[
         select(ExternalItemReader.id)
         .where(
             ExternalItemReader.external_item_id == ExternalItem.id,
-            ExternalItemReader.principal_id.in_(_principals_of(organization_id, email)),
+            ExternalItemReader.principal_id.in_(_principals_of(organization_id, user_id, email)),
         )
         .exists()
     )

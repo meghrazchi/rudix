@@ -100,12 +100,38 @@ Every item carries `access` (`schemas/access.py`): `public()`, `restricted(reade
 `unknown()`. In doubt return `unknown()`: it is closed. Never return `public()` because a call
 failed or a field was missing. Send groups by id and return their people from
 `fetch_group_members`. Give an `email` only when the provider verified it.
+When its documentation does not say so, write that on the page of the connector: an address opens
+documents only to the Rudix member it belongs to.
 
 Access can change between the listing and the download. When `download_file_content` reads the
 item again, return a `Download` with the access that this answer shows. The engine then stores
 what **both** the listing and the download allow, in the same transaction as the text, and never
 more. The next listing puts the exact access back. Leave it out only when the text comes from the
 listing itself or can never change. Set `narrows` in the simulated service and write `restrict`.
+
+### Linked accounts
+
+When readers can lack a verified address, let members prove which account is theirs. Set
+`account_link` (`schemas/account_link.py`) in the registration and write `read_own_account`:
+
+- `scopes` is the least that names the account. The app at the provider and its redirect address stay
+  the same, so the page of the connector says when a scope has to be added to the app.
+- `read_own_account` gets the token of the member once and returns the same id that `ItemAccess`
+  lists as a reader. Return `None` for bots, apps, service and blocked accounts, and for an account
+  of another tenant, workspace, or host than the connection.
+- Use the address of the tenant when ids of people differ per tenant (`endpoint_params` and
+  `account_link_values`).
+- Set `shares_grant` when a second sign-in of the same account, or giving its token back, ends the
+  first one. `read_own_account` is then also asked with the credential of the connection and an empty
+  `sign_in`, so that this account is left alone.
+- When the token answer does not name the tenant of a new connection, declare `connected_account` in the
+  OAuth part of the registration: one call after the sign-in whose values are kept with the credential.
+  A change of them ends links and stored readers, like `endpoint_params` and `token_metadata_fields`.
+- Never store, log, or return the token. Rudix gives it back after the call, where
+  the provider has an address for that.
+
+Without `account_link` the connector offers no linking. Add the provider to
+`tests/test_connector_account_link_providers.py`.
 
 A permission-only change must reach Rudix: the delta reports such items, or the full pass
 finds them. Say which in the provider's page.

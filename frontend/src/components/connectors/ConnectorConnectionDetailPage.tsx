@@ -16,6 +16,7 @@ import { ConnectionSetup } from "@/components/connectors/setup/ConnectionSetup";
 import { ConnectionCheck } from "@/components/connectors/detail/ConnectionCheck";
 import { ConnectionMenu } from "@/components/connectors/detail/ConnectionMenu";
 import { CredentialSection } from "@/components/connectors/detail/CredentialSection";
+import { LinkedPeople } from "@/components/connectors/detail/LinkedPeople";
 import { ScheduleSection } from "@/components/connectors/detail/ScheduleSection";
 import { SyncTab } from "@/components/connectors/detail/SyncTab";
 import {
@@ -336,6 +337,7 @@ export function ConnectorConnectionDetailPage({
             content: (
               <div className="max-w-3xl space-y-8">
                 <ConnectorPermissionReviewPanel connectionId={connection.id} />
+                <LinkedPeople connectionId={connection.id} />
                 <ConnectionCheck connectionId={connection.id} />
                 <CredentialSection diagnostics={connection.diagnostics} />
               </div>

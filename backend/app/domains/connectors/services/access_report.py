@@ -7,16 +7,22 @@ from datetime import datetime
 from typing import Any
 from uuid import UUID
 
-from sqlalchemy import case, func, select
+from sqlalchemy import case, func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.auth.source_access import SourceAccessPolicy, count_readable_documents
 from app.domains.admin.services.audit_service import AuditLogService
 from app.domains.connectors.audit import ConnectorAuditAction
+from app.domains.connectors.repositories.account_links import AccountLinkRepository
 from app.domains.connectors.repositories.connectors import ConnectorRepository
 from app.domains.connectors.schemas.access import AccessPrincipalKind, ItemAccessMode
+from app.domains.connectors.services.provider_registry import (
+    ProviderRegistry,
+    default_provider_registry,
+)
 from app.models.connector import ConnectorConnection, ExternalItem
 from app.models.connector_access import ExternalItemAccess, ExternalPrincipal
+from app.models.connector_account_link import ConnectorAccountLink
 from app.models.document import Document
 from app.models.enums import DocumentStatus
 from app.models.organization_member import OrganizationMember
@@ -49,6 +55,10 @@ class AccessReport:
     oldest_group_read_at: datetime | None
     members: list[MemberAccess]
     members_total: int
+    # Members who linked their own account of the source.
+    people_linked: int
+    # The source lets members prove which account is theirs.
+    offers_links: bool
 
 
 class SourceAccessService:
@@ -57,9 +67,12 @@ class SourceAccessService:
         *,
         repository: ConnectorRepository | None = None,
         audit_service: AuditLogService | None = None,
+        provider_registry: ProviderRegistry | None = None,
     ) -> None:
+        self.provider_registry = provider_registry or default_provider_registry
         self.repository = repository or ConnectorRepository()
         self.audit_service = audit_service or AuditLogService()
+        self.links = AccountLinkRepository()
 
     async def _connection(
         self, session: AsyncSession, organization_id: UUID, connection_id: UUID
@@ -112,6 +125,7 @@ class SourceAccessService:
         members, total = await self._members(
             session, organization_id, connection_id, limit=limit, offset=offset
         )
+        registration = self.provider_registry.get(connection.provider.key)
         return AccessReport(
             policy=connection.source_access_policy,
             documents=sum(by_mode.values()),
@@ -123,6 +137,10 @@ class SourceAccessService:
             oldest_group_read_at=oldest,
             members=members,
             members_total=total,
+            people_linked=await self.links.count(
+                session, organization_id=organization_id, connection_id=connection_id
+            ),
+            offers_links=registration is not None and registration.account_link is not None,
         )
 
     async def _documents(
@@ -148,7 +166,7 @@ class SourceAccessService:
         self, session: AsyncSession, organization_id: UUID, connection_id: UUID
     ) -> tuple[int, int, int, int, datetime | None]:
         is_group = ExternalPrincipal.kind == AccessPrincipalKind.group.value
-        matched = (
+        by_address = (
             select(User.id)
             .join(OrganizationMember, OrganizationMember.user_id == User.id)
             .where(
@@ -157,6 +175,16 @@ class SourceAccessService:
             )
             .exists()
         )
+        by_link = (
+            select(ConnectorAccountLink.id)
+            .where(
+                ConnectorAccountLink.organization_id == organization_id,
+                ConnectorAccountLink.connection_id == ExternalPrincipal.connection_id,
+                ConnectorAccountLink.provider_user_id == ExternalPrincipal.provider_id,
+            )
+            .exists()
+        )
+        matched = or_(by_address, by_link)
 
         def count(condition: Any) -> Any:
             return func.coalesce(func.sum(case((condition, 1), else_=0)), 0)

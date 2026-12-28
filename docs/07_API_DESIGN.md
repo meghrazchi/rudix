@@ -3953,9 +3953,25 @@ organization-scoped:
 - `GET /connectors/{connection_id}/source-access` (owner/admin): the source access policy,
   documents by access mode, people and groups with how many match a member, the oldest group
   read, and per member (`limit` up to 100, `offset`) how many documents the source shows them.
+  `offers_links` and `people_linked` say whether members can link their own account and how many did.
 - `PUT /connectors/{connection_id}/source-access` (owner/admin) with
   `{"policy": "record_only" | "enforced" | "open"}`: changes the policy and is audited. A
   connection of another organization answers `404`.
+- `GET /connectors/account-links` (any member): the connected sources where the caller linked their
+  own account or can (only sources they may see): `linked_at`, `matched_by_email`, `can_link`; `sees_everything` for owners and
+  admins. Nothing about other people.
+- `POST /connectors/{connection_id}/account-link` (any member): `authorization_url` and `expires_at`
+  of a sign-in at the provider. The provider returns to `/connectors/oauth/callback`, which hands the
+  result to the profile page.
+- `POST /connectors/account-links/complete` with `state` and `code`: finishes the sign-in; only the
+  member who started it can. Answers `connection_id`. `not_needed` also means that the account is the one a
+  connection uses.
+- `DELETE /connectors/{connection_id}/account-link`: removes the caller's link (204, also when there
+  is none).
+- These four use the connector rate limit and refuse API keys and service accounts (403). Errors have
+  a `code`: 404 `connection_not_found`; 400 `invalid_state`, `sign_in_cancelled`, `sign_in_failed`;
+  409 `not_offered`, `not_needed`, `already_linked`, `account_not_usable`, `account_taken`; 429
+  `source_busy`; 502 `source_unavailable`.
 - `POST /connectors/{connection_id}/disconnect`: revokes remote tokens when the
   provider supports revocation, marks the local credential revoked, disables
   connector sync jobs, and writes an audit event. A provider that does not answer

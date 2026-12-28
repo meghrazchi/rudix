@@ -224,6 +224,8 @@ class Reader:
             found.records.append(record)
             if len(text) <= _REMEMBERED_TEXT:
                 self._memory.texts.put(self._credential, item_id, (record.title, text))
+            else:  # an older text must not be taken for this one
+                self._memory.texts.pop(self._credential, item_id)
             files = file_records(self.scope, self.settings, item, access)
             found.records += files
             if files:
