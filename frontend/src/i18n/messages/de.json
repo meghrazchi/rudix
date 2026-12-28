@@ -5113,6 +5113,9 @@
         "advanced": "Erweiterte Einstellungen",
         "advancedDescription": "Optional. Die Vorgaben passen für die meisten Teams.",
         "warningsTitle": "Bitte vor dem Start prüfen",
+        "notes": {
+          "microsoft-sharepoint-onedrive": "Dateien, die nur über die eigenen Gruppen der Website freigegeben sind (Besitzer, Mitglieder, Besucher), bleiben geschlossen, bis ein Administrator der App das delegierte SharePoint-Recht AllSites.Read erlaubt. Enthalten diese Gruppen Microsoft-365-Gruppen, verbinden Sie auch mit dem Häkchen für Gruppenmitglieder. Oder geben Sie die Bibliothek direkt für Personen frei."
+        },
         "start": "Synchronisierung starten",
         "startHint": "Mit dem Start bestätigen Sie, dass Rudix diese Inhalte lesen darf.",
         "save": "Speichern und synchronisieren",
@@ -5520,7 +5523,7 @@
         "step2Title": "Weiterleitungsadresse hinzufügen",
         "step2Instruction": "fügen Sie unter Authentication genau diese Adresse hinzu:",
         "step3Title": "Microsoft-Graph-Berechtigungen vergeben",
-        "step3Instruction": "fügen Sie die delegierten Leserechte unten hinzu. GroupMember.ReadBasic.All braucht die Zustimmung eines Administrators: Erteilen Sie sie, bevor Sie sich anmelden. Ohne sie bleiben Dateien, die für eine Gruppe freigegeben sind, für deren Mitglieder geschlossen.",
+        "step3Instruction": "fügen Sie die delegierten Leserechte unten hinzu. GroupMember.ReadBasic.All ist optional und braucht die Zustimmung eines Administrators; ohne sie bleiben Dateien geschlossen, die nur für eine Gruppe freigegeben sind. Für Dateien, die über die eigenen Gruppen einer Website freigegeben sind (Besitzer, Mitglieder, Besucher), fügen Sie unter SharePoint auch das delegierte Recht AllSites.Read hinzu und erteilen Sie die Administratorzustimmung.",
         "copyCallback": "Callback-URL kopieren",
         "scopeDescription1": "Zugriff ohne erneute Freigabe der App verlängern",
         "scopeDescription2": "OneDrive-Dateien und Dokumentbibliotheken lesen",
@@ -5612,7 +5615,9 @@
         "unpreparedTitle": "Ein Vorbereitungsschritt fehlt",
         "unprepared": "Wer diesen Server betreibt, muss Rudix einmal bei {provider} registrieren. Die Schritte stehen unten.",
         "googleGroups": "Auch die Mitglieder von Google-Gruppen lesen",
-        "googleGroupsHint": "Ohne dies bleiben Dateien geschlossen, die nur für eine Gruppe freigegeben sind. Melden Sie sich mit einem Administratorkonto von Google Workspace an, das in den Ablagen auch Bearbeitungsrechte hat."
+        "googleGroupsHint": "Ohne dies bleiben Dateien geschlossen, die nur für eine Gruppe freigegeben sind. Melden Sie sich mit einem Administratorkonto von Google Workspace an, das in den Ablagen auch Bearbeitungsrechte hat.",
+        "microsoftGroups": "Auch die Mitglieder von Microsoft-365- und Sicherheitsgruppen lesen",
+        "microsoftGroupsHint": "Ohne dies bleiben Dateien geschlossen, die nur für eine Gruppe freigegeben sind. Ein Administrator von Microsoft Entra muss der App vorher GroupMember.ReadBasic.All erlaubt haben; sonst verlangt die Anmeldung einen Administrator."
       },
       "listHint": "Mehrere Einträge durch Kommas trennen.",
       "appGuide": {

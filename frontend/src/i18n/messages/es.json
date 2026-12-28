@@ -5113,6 +5113,9 @@
         "advanced": "Ajustes avanzados",
         "advancedDescription": "Opcional. Los valores predeterminados sirven para la mayoría de los equipos.",
         "warningsTitle": "Revisa esto antes de empezar",
+        "notes": {
+          "microsoft-sharepoint-onedrive": "Los archivos compartidos solo mediante los grupos propios del sitio (propietarios, miembros, visitantes) quedan cerrados hasta que un administrador permita a la app el permiso delegado AllSites.Read de SharePoint. Si esos grupos contienen grupos de Microsoft 365, conecta también con la casilla de miembros de grupos. O comparte la biblioteca directamente con personas."
+        },
         "start": "Empezar a sincronizar",
         "startHint": "Al empezar confirmas que Rudix puede leer este contenido.",
         "save": "Guardar y sincronizar",
@@ -5520,7 +5523,7 @@
         "step2Title": "Añadir la URI de redirección",
         "step2Instruction": "en Authentication, añada esta URL de retorno exacta:",
         "step3Title": "Conceder permisos de Microsoft Graph",
-        "step3Instruction": "añada los permisos delegados de lectura siguientes. GroupMember.ReadBasic.All necesita el consentimiento de un administrador: concédalo antes de iniciar sesión. Sin él, los archivos compartidos con un grupo quedan cerrados para sus miembros.",
+        "step3Instruction": "añada los permisos delegados de lectura siguientes. GroupMember.ReadBasic.All es opcional y necesita el consentimiento de un administrador; sin él, los archivos compartidos solo con un grupo quedan cerrados. Para los archivos compartidos mediante los grupos propios de un sitio (propietarios, miembros, visitantes), añada también el permiso delegado AllSites.Read en SharePoint y conceda el consentimiento de administrador.",
         "copyCallback": "Copiar la URL de retorno",
         "scopeDescription1": "Renovar el acceso sin volver a autorizar la app",
         "scopeDescription2": "Leer archivos de OneDrive y bibliotecas de documentos",
@@ -5612,7 +5615,9 @@
         "unpreparedTitle": "Falta un paso de preparación",
         "unprepared": "Quien administra este servidor debe registrar Rudix una vez en {provider}. Los pasos están abajo.",
         "googleGroups": "Leer también los miembros de los grupos de Google",
-        "googleGroupsHint": "Sin esto, los archivos compartidos solo con un grupo quedan cerrados. Inicia sesión con una cuenta de administrador de Google Workspace que también pueda editar en las unidades."
+        "googleGroupsHint": "Sin esto, los archivos compartidos solo con un grupo quedan cerrados. Inicia sesión con una cuenta de administrador de Google Workspace que también pueda editar en las unidades.",
+        "microsoftGroups": "Leer también los miembros de los grupos de Microsoft 365 y de seguridad",
+        "microsoftGroupsHint": "Sin esto, los archivos compartidos solo con un grupo quedan cerrados. Un administrador de Microsoft Entra debe haber permitido antes GroupMember.ReadBasic.All para la app; si no, el inicio de sesión pide un administrador."
       },
       "listHint": "Separa varios con comas.",
       "appGuide": {

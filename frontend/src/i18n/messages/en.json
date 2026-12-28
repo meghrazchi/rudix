@@ -4986,6 +4986,9 @@
         "advanced": "Advanced settings",
         "advancedDescription": "Optional. The defaults suit most teams.",
         "warningsTitle": "Please check before you start",
+        "notes": {
+          "microsoft-sharepoint-onedrive": "Files that are shared only through the site's own groups (Owners, Members, Visitors) stay closed until an administrator allows the delegated SharePoint permission AllSites.Read for the app. If those groups contain Microsoft 365 groups, connect with the box for members of groups too. Or share the library directly with people."
+        },
         "start": "Start syncing",
         "startHint": "By starting you confirm that Rudix may read this content.",
         "save": "Save and sync",
@@ -5393,7 +5396,7 @@
         "step2Title": "Add the redirect URI",
         "step2Instruction": "under Authentication, add this exact callback URL:",
         "step3Title": "Grant Microsoft Graph permissions",
-        "step3Instruction": "add the read-only delegated permissions below. GroupMember.ReadBasic.All needs the consent of an administrator: choose \"Grant admin consent\" before you sign in. Without it, files shared with a group stay closed to its members.",
+        "step3Instruction": "add the read-only delegated permissions below. GroupMember.ReadBasic.All is optional and needs an administrator (\"Grant admin consent\"); without it, files shared only with a group stay closed. For files shared through a site's own groups (Owners, Members, Visitors), also add the delegated permission AllSites.Read under SharePoint and grant admin consent.",
         "copyCallback": "Copy callback URL",
         "scopeDescription1": "Refresh access without reauthorizing the app",
         "scopeDescription2": "Read OneDrive files and document library content",
@@ -5485,7 +5488,9 @@
         "unpreparedTitle": "One preparation step is missing",
         "unprepared": "Whoever runs this server has to register Rudix at {provider} once. The steps are below.",
         "googleGroups": "Also read the members of Google groups",
-        "googleGroupsHint": "Without this, files that are shared only with a group stay closed. Sign in with a Google Workspace administrator account that also has editing rights in the drives."
+        "googleGroupsHint": "Without this, files that are shared only with a group stay closed. Sign in with a Google Workspace administrator account that also has editing rights in the drives.",
+        "microsoftGroups": "Also read the members of Microsoft 365 and security groups",
+        "microsoftGroupsHint": "Without this, files that are shared only with a group stay closed. An administrator of Microsoft Entra must have allowed GroupMember.ReadBasic.All for the app first; otherwise the sign-in asks for an administrator."
       },
       "listHint": "Separate several with commas.",
       "appGuide": {

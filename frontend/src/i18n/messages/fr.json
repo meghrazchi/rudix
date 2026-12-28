@@ -5113,6 +5113,9 @@
         "advanced": "Paramètres avancés",
         "advancedDescription": "Facultatif. Les valeurs par défaut conviennent à la plupart des équipes.",
         "warningsTitle": "À vérifier avant de commencer",
+        "notes": {
+          "microsoft-sharepoint-onedrive": "Les fichiers partagés uniquement via les groupes propres au site (propriétaires, membres, visiteurs) restent fermés tant qu’un administrateur n’a pas accordé à l’application l’autorisation SharePoint déléguée AllSites.Read. Si ces groupes contiennent des groupes Microsoft 365, connectez-vous aussi avec la case des membres de groupes. Ou partagez la bibliothèque directement avec des personnes."
+        },
         "start": "Lancer la synchronisation",
         "startHint": "En lançant la synchronisation, vous confirmez que Rudix peut lire ce contenu.",
         "save": "Enregistrer et synchroniser",
@@ -5520,7 +5523,7 @@
         "step2Title": "Ajouter l’URI de redirection",
         "step2Instruction": "sous Authentication, ajoutez cette URL de rappel exacte :",
         "step3Title": "Accorder les autorisations Microsoft Graph",
-        "step3Instruction": "ajoutez les autorisations déléguées en lecture ci-dessous. GroupMember.ReadBasic.All demande le consentement d’un administrateur : accordez-le avant de vous connecter. Sans lui, les fichiers partagés avec un groupe restent fermés à ses membres.",
+        "step3Instruction": "ajoutez les autorisations déléguées en lecture ci-dessous. GroupMember.ReadBasic.All est facultatif et demande le consentement d’un administrateur ; sans lui, les fichiers partagés uniquement avec un groupe restent fermés. Pour les fichiers partagés via les groupes propres à un site (propriétaires, membres, visiteurs), ajoutez aussi l’autorisation déléguée AllSites.Read sous SharePoint et accordez le consentement administrateur.",
         "copyCallback": "Copier l’URL de rappel",
         "scopeDescription1": "Renouveler l’accès sans autoriser à nouveau l’application",
         "scopeDescription2": "Lire les fichiers OneDrive et les bibliothèques de documents",
@@ -5612,7 +5615,9 @@
         "unpreparedTitle": "Il manque une étape de préparation",
         "unprepared": "La personne qui gère ce serveur doit enregistrer Rudix une fois auprès de {provider}. Les étapes sont ci-dessous.",
         "googleGroups": "Lire aussi les membres des groupes Google",
-        "googleGroupsHint": "Sans cela, les fichiers partagés uniquement avec un groupe restent fermés. Connectez-vous avec un compte administrateur Google Workspace qui peut aussi modifier le contenu des Drive."
+        "googleGroupsHint": "Sans cela, les fichiers partagés uniquement avec un groupe restent fermés. Connectez-vous avec un compte administrateur Google Workspace qui peut aussi modifier le contenu des Drive.",
+        "microsoftGroups": "Lire aussi les membres des groupes Microsoft 365 et de sécurité",
+        "microsoftGroupsHint": "Sans cela, les fichiers partagés uniquement avec un groupe restent fermés. Un administrateur Microsoft Entra doit avoir autorisé au préalable GroupMember.ReadBasic.All pour l’application ; sinon la connexion demande un administrateur."
       },
       "listHint": "Séparez plusieurs valeurs par des virgules.",
       "appGuide": {

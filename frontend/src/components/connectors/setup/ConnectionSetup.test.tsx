@@ -202,6 +202,10 @@ describe("ConnectionSetup", () => {
       }),
     ).toBeInTheDocument();
     expect(start()).toBeEnabled();
+    // Before the first sync: what stays closed, and what to do about it.
+    expect(
+      screen.getByText(/own groups .* stay closed until .* AllSites\.Read/),
+    ).toBeInTheDocument();
     const user = userEvent.setup();
     await user.click(screen.getByRole("button", { name: /Advanced/ }));
     await user.clear(screen.getByLabelText("Library or drive IDs"));

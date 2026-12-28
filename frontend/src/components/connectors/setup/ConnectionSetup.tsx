@@ -66,6 +66,8 @@ export function ConnectionSetup({
     String(values[name] ?? "").trim(),
   );
   const isFirst = !setup.confirmed || !setup.complete;
+  const noteKey = `notes.${providerKey}`;
+  const warnings = [...(t.has(noteKey) ? [t(noteKey)] : []), ...setup.warnings];
   // A connection from before there was a list syncs everything and may go on so.
   const syncsAll =
     choice !== undefined &&
@@ -158,11 +160,11 @@ export function ConnectionSetup({
           ))}
         </Disclosure>
       ) : null}
-      {isFirst && setup.warnings.length > 0 ? (
+      {isFirst && warnings.length > 0 ? (
         <div className="space-y-1">
           <StatusText tone="warning" label={t("warningsTitle")} />
           <ul className="text-app-ink-muted list-disc space-y-1 ps-5">
-            {setup.warnings.map((warning) => (
+            {warnings.map((warning) => (
               <li key={warning}>{warning}</li>
             ))}
           </ul>
