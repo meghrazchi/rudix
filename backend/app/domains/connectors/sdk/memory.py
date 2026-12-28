@@ -17,6 +17,27 @@ from collections.abc import Callable, Hashable
 from typing import Any
 
 
+class SecretKey:
+    """A memory key made of secrets, such as an API token: another token is another entry.
+
+    It stays in memory, like the token itself, and never shows what it holds.
+    """
+
+    __slots__ = ("_parts",)
+
+    def __init__(self, *parts: str) -> None:
+        self._parts = parts
+
+    def __eq__(self, other: object) -> bool:
+        return isinstance(other, SecretKey) and self._parts == other._parts
+
+    def __hash__(self) -> int:
+        return hash(self._parts)
+
+    def __repr__(self) -> str:
+        return "SecretKey(...)"
+
+
 class ScopedMemory[T]:
     def __init__(
         self,

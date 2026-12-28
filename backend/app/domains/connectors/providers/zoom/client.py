@@ -14,6 +14,7 @@ from urllib.parse import quote
 
 import httpx
 
+from app.domains.connectors.sdk.json_text import whole_characters
 from app.domains.connectors.sdk.rate_limits import parse_retry_after
 from app.domains.connectors.services.provider_adapter import (
     ConnectorAuthError,
@@ -93,7 +94,7 @@ class ZoomClient:
             raise ConnectorProviderUnavailableError("Zoom is unreachable.") from exc
         _raise_for_status(response)
         try:
-            data = response.json()
+            data = whole_characters(response.json())
         except ValueError as exc:
             raise ConnectorProviderUnavailableError("Zoom sent an unreadable answer.") from exc
         if not isinstance(data, dict):
@@ -145,7 +146,7 @@ async def _read(response: httpx.Response, max_bytes: int) -> bytes:
 
 def _error_code(response: httpx.Response) -> int | None:
     try:
-        data = response.json()
+        data = whole_characters(response.json())
     except ValueError:
         return None
     code = data.get("code") if isinstance(data, dict) else None

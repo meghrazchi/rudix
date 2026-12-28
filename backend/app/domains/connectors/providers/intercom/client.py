@@ -7,7 +7,6 @@ token cannot leave that host. The only POST is the conversation search.
 
 from __future__ import annotations
 
-import json
 import math
 import time
 from collections.abc import AsyncIterator, Mapping
@@ -18,6 +17,7 @@ import httpx
 
 from app.domains.connectors.providers.intercom.config import parse_settings
 from app.domains.connectors.providers.intercom.registration import REGIONS
+from app.domains.connectors.sdk.json_text import read_json
 from app.domains.connectors.sdk.rate_limits import parse_retry_after
 from app.domains.connectors.services.provider_adapter import (
     ConnectorAuthError,
@@ -97,7 +97,7 @@ def _wait_seconds(headers: httpx.Headers) -> int:
 
 def _error_code(body: bytes | bytearray) -> str:
     try:
-        return str(json.loads(body)["errors"][0]["code"])
+        return str(read_json(body)["errors"][0]["code"])
     except (ValueError, KeyError, IndexError, TypeError):
         return ""
 
@@ -153,7 +153,7 @@ class IntercomClient:
         except httpx.HTTPError as exc:
             raise ConnectorProviderUnavailableError("Intercom request failed") from exc
         try:
-            data = json.loads(content)
+            data = read_json(content)
         except ValueError as exc:
             raise ConnectorProviderUnavailableError("Intercom answer is not JSON") from exc
         if not isinstance(data, dict):

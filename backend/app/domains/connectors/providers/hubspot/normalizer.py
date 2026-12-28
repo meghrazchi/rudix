@@ -5,13 +5,13 @@ from __future__ import annotations
 from collections.abc import Mapping
 from dataclasses import dataclass
 from datetime import UTC, datetime
-from html.parser import HTMLParser
 from typing import Any
 from uuid import UUID
 
 from app.domains.connectors.providers.hubspot.access import record_access
 from app.domains.connectors.schemas.connectors import NormalizedExternalItem
 from app.domains.connectors.sdk.content_hash import hash_text
+from app.domains.connectors.sdk.html_text import SafeHTMLParser
 from app.domains.connectors.sdk.transcript import Entry, render_document
 from app.models.enums import ExternalItemType, ExternalItemVisibility
 
@@ -64,7 +64,7 @@ class PropertyDefinition:
     options: Mapping[str, str]
 
 
-class _TextExtractor(HTMLParser):
+class _TextExtractor(SafeHTMLParser):
     _BREAKS = frozenset({"p", "br", "div", "li", "tr", "h1", "h2", "h3", "h4"})
 
     def __init__(self) -> None:

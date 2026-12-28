@@ -4882,6 +4882,16 @@
         "pipedriveDesc": "ابحث في الصفقات والمؤسسات والعملاء المحتملين وملاحظاتهم.",
         "stackOverflowDesc": "ابحث في أسئلة فريقك وإجاباته ومقالاته.",
         "webPagesDesc": "ابحث في صفحات موقع ويب عام.",
+        "ahaDesc": "ابحث في الميزات والملاحم والإصدارات والأهداف في مساحات العمل التي تختارها.",
+        "basecampDesc": "ابحث في رسائل المشاريع التي تختارها ومستنداتها ومهامها وملفاتها.",
+        "contentfulDesc": "ابحث في المدخلات المنشورة من أنواع المحتوى التي تختارها.",
+        "discourseDesc": "ابحث في مواضيع فئات المنتدى التي تختارها.",
+        "gitbookDesc": "ابحث في صفحات المساحات والمجموعات التي تختارها.",
+        "helpScoutDesc": "ابحث في مقالات المساعدة، وفي صناديق البريد المشتركة إن أردت.",
+        "productboardDesc": "ابحث في المنتجات والميزات والأهداف والإصدارات.",
+        "shortcutDesc": "ابحث في القصص والملاحم والتكرارات والأهداف في مساحة عملك.",
+        "wrikeDesc": "ابحث في المهام والمشاريع والملفات في المواقع التي تختارها.",
+        "zohoCrmDesc": "ابحث في الصفقات والحسابات والعملاء المحتملين والحلول مع ملاحظاتها.",
         "genericDesc": "زامن المحتوى من {name} إلى Rudix."
       },
       "attention": "{count, plural, one {مصدر واحد يحتاج إلى انتباه} two {مصدران يحتاجان إلى انتباه} few {# مصادر تحتاج إلى انتباه} many {# مصدرًا يحتاج إلى انتباه} other {# مصدر يحتاج إلى انتباه}}"
@@ -5363,6 +5373,64 @@
             "label": "عنوان الموقع",
             "description": "موقع مثل https://www.example.com/docs، أو خريطة الموقع الخاصة به."
           }
+        },
+        "help_scout": {
+          "docs_api_key": {
+            "label": "مفتاح API الخاص بـ Docs",
+            "description": "في ملفك الشخصي في Help Scout ضمن Authentication ثم API Keys."
+          },
+          "app_id": {
+            "label": "معرّف التطبيق",
+            "description": "في ملفك الشخصي في Help Scout ضمن My Apps ثم Create My App."
+          },
+          "app_secret": {
+            "label": "سر التطبيق",
+            "description": "يظهر بجوار معرّف التطبيق."
+          }
+        },
+        "contentful": {
+          "space_id": {
+            "label": "معرّف المساحة",
+            "description": "في Contentful ضمن Settings ثم General settings."
+          },
+          "environment_id": {
+            "label": "معرّف البيئة",
+            "description": "عادةً master."
+          },
+          "region": {
+            "label": "منطقة البيانات",
+            "description": "أدخل us، أو eu إذا كانت بياناتك محفوظة في الاتحاد الأوروبي."
+          },
+          "access_token": {
+            "label": "رمز الوصول إلى Content Delivery API",
+            "description": "ليس رمز المعاينة ولا رمز الإدارة."
+          }
+        },
+        "discourse": {
+          "address": {
+            "label": "عنوان المنتدى",
+            "description": "مثل https://forum.example.com."
+          },
+          "api_username": {
+            "label": "مستخدم API",
+            "description": "اسم المستخدم للمسؤول الذي أُنشئ المفتاح له."
+          },
+          "api_key": {
+            "label": "مفتاح API",
+            "description": "مفتاح بنطاق Read-only. يظهر مرة واحدة فقط."
+          }
+        },
+        "shortcut": {
+          "api_token": {
+            "label": "رمز API للقراءة فقط",
+            "description": "في Shortcut ضمن Settings ثم API Tokens. اختر read-only."
+          }
+        },
+        "gitbook": {
+          "api_token": {
+            "label": "رمز API",
+            "description": "في إعدادات المطوّر في GitBook. اختر read-only."
+          }
         }
       },
       "confluenceGuide": {
@@ -5501,6 +5569,26 @@
         "web_pages": {
           "description": "يقرأ صفحات موقع ويب عام. يمكن لكل من في مؤسستك العثور عليها.",
           "instruction": "أدخل عنوان موقع ويب عام. أضف فقط المواقع التي يحق لك استخدام محتواها. خريطة الموقع تعثر على أكبر عدد من الصفحات."
+        },
+        "help_scout": {
+          "description": "يقرأ مقالات المساعدة المنشورة، ومحادثات صناديق البريد المشتركة إذا اخترتها، في Help Scout.",
+          "instruction": "سجّل الدخول إلى Help Scout كمالك أو مسؤول. أنشئ مفتاح API الخاص بـ Docs وتطبيقًا في ملفك الشخصي، ثم أدخل القيم الثلاث. إذا طُلب عنوان إعادة توجيه، فيكفي أي عنوان تملكه."
+        },
+        "contentful": {
+          "description": "يقرأ المدخلات المنشورة من أنواع المحتوى المختارة في مساحة واحدة من Contentful.",
+          "instruction": "في Contentful، افتح Settings ثم API keys، وأضف مفتاحًا وامنحه حق الوصول إلى البيئة، ثم انسخ رمز الوصول إلى Content Delivery API. إذا كانت صفحاتك مؤلفة من أقسام، فاختر أنواع الأقسام أيضًا."
+        },
+        "discourse": {
+          "description": "يقرأ مواضيع الفئات المختارة في منتدى Discourse واحد.",
+          "instruction": "في منطقة إدارة Discourse ضمن API Keys، أنشئ مفتاحًا لمسؤول واحد بنطاق Read-only، ثم أدخله مع اسم المستخدم لذلك المسؤول."
+        },
+        "shortcut": {
+          "description": "يقرأ القصص والملاحم والتكرارات والأهداف في مساحة عمل واحدة من Shortcut.",
+          "instruction": "في Shortcut، افتح Settings ثم API Tokens، وأنشئ رمزًا للقراءة فقط لمساحة العمل المطلوبة. تُرفض الرموز التي يمكنها الكتابة."
+        },
+        "gitbook": {
+          "description": "يقرأ صفحات المساحات والمجموعات المختارة في GitBook.",
+          "instruction": "بصفتك مسؤول المؤسسة، أنشئ رمز API للقراءة فقط في إعدادات المطوّر في GitBook وأدخله هنا."
         }
       },
       "connect": {

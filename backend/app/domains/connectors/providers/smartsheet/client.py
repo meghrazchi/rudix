@@ -7,7 +7,6 @@ short-lived address Smartsheet names, without the token.
 
 from __future__ import annotations
 
-import json
 import re
 from collections.abc import AsyncIterator, Mapping
 from contextlib import asynccontextmanager
@@ -16,6 +15,7 @@ from typing import Any
 import httpx
 
 from app.domains.connectors.providers.smartsheet.config import region_of
+from app.domains.connectors.sdk.json_text import read_json
 from app.domains.connectors.sdk.rate_limits import parse_retry_after
 from app.domains.connectors.services.provider_adapter import (
     ConnectorAuthError,
@@ -77,7 +77,7 @@ class SmartsheetClient:
         if body is None:
             raise ConnectorContentError("A Smartsheet answer is larger than the limit.")
         try:
-            answer = json.loads(body)
+            answer = read_json(body)
         except ValueError:
             answer = None
         if status != 200:

@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import html
 import re
 from collections.abc import Iterable
 from dataclasses import dataclass
@@ -20,6 +19,7 @@ from app.domains.connectors.providers.slack.directory import Directory
 from app.domains.connectors.providers.slack.timeline import is_ts, ts_time
 from app.domains.connectors.schemas.connectors import NormalizedExternalItem
 from app.domains.connectors.sdk.content_hash import hash_dict, hash_text
+from app.domains.connectors.sdk.html_text import unescape
 from app.domains.connectors.sdk.models import ExternalSource
 from app.domains.connectors.sdk.transcript import Entry, render_document
 from app.models.enums import ExternalItemType, ExternalItemVisibility
@@ -118,7 +118,7 @@ def plain_text(text: object, directory: Directory) -> str:
             return f"{label} ({target})"
         return target.removeprefix("mailto:").removeprefix("tel:")
 
-    return html.unescape(_MARKUP.sub(replace, text))
+    return unescape(_MARKUP.sub(replace, text))
 
 
 def _updated_at(messages: Iterable[Message]) -> datetime:

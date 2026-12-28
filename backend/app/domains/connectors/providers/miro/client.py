@@ -5,7 +5,6 @@ The token goes to ``api.miro.com`` only. Files are read without it from a Miro h
 
 from __future__ import annotations
 
-import json
 import math
 import re
 import time
@@ -15,6 +14,7 @@ from urllib.parse import urlsplit
 
 import httpx
 
+from app.domains.connectors.sdk.json_text import read_json
 from app.domains.connectors.sdk.rate_limits import parse_retry_after
 from app.domains.connectors.services.provider_adapter import (
     ConnectorAuthError,
@@ -140,8 +140,8 @@ class MiroClient:
         """The JSON object behind a path below the API host. Callers validate ids."""
         content = await _read(self._http, f"{API_BASE}{path}", params, MAX_ANSWER_BYTES)
         try:
-            data = json.loads(content)
-        except (ValueError, RecursionError) as exc:
+            data = read_json(content)
+        except ValueError as exc:
             raise ConnectorProviderUnavailableError("The answer of Miro is not JSON.") from exc
         if not isinstance(data, dict):
             raise ConnectorProviderUnavailableError("The answer of Miro has an unexpected form.")

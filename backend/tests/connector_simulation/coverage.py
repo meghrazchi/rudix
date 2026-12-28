@@ -93,6 +93,14 @@ GROUPS: dict[str, list[Scenario]] = {
             test_trouble.test_one_bad_item_does_not_stop_the_rest,
             "odd_item",
         ),
+        *(
+            Scenario(title, test_trouble.test_a_hostile_text_stops_nobody, "", kind)
+            for title, kind in (
+                ("A text with a character number of 5,000 digits", "number"),
+                ("A text cut in the middle of an emoji", "half"),
+                ("A text with 400 tags that never end", "tags"),
+            )
+        ),
     ],
     "Interruptions": [
         Scenario(

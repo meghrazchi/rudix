@@ -9,6 +9,7 @@ from urllib.parse import quote
 import httpx
 
 from app.domains.connectors.providers.google_cloud_storage.config import is_bucket_name
+from app.domains.connectors.sdk.json_text import whole_characters
 from app.domains.connectors.sdk.rate_limits import parse_retry_after
 from app.domains.connectors.services.provider_adapter import (
     ConnectorAuthError,
@@ -82,7 +83,7 @@ class StorageClient:
             raise ConnectorProviderUnavailableError("Google Cloud Storage is unreachable") from exc
         _raise_for_status(response)
         try:
-            data = response.json()
+            data = whole_characters(response.json())
         except ValueError:
             data = None
         # An empty list has no "items", so "kind" is what tells it from a broken answer.
@@ -125,7 +126,8 @@ def _reasons(response: httpx.Response) -> set[str]:
     try:
         # "usageLimits.rateLimitExceeded" is written with and without its domain.
         return {
-            str(entry["reason"]).rpartition(".")[2] for entry in response.json()["error"]["errors"]
+            str(entry["reason"]).rpartition(".")[2]
+            for entry in whole_characters(response.json())["error"]["errors"]
         }
     except (ValueError, KeyError, TypeError):
         return set()

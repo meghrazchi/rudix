@@ -264,7 +264,10 @@ async def test_file_document(figma: FakeFigma) -> None:
     whole = figma._file("A", [], httpx.QueryParams())
     figma.fail["/v1/files/A"] = httpx.Response(200, content=json.dumps(whole).encode())
     text = await _text(figma, "file:A")
-    assert text == "File A\n\nType: Figma design\n\n# Start\nHi ?there\n\n# 2\n"
+    assert (
+        text
+        == "File A\n\nType: Figma design\n\n# Start\nHi \N{REPLACEMENT CHARACTER}there\n\n# 2\n"
+    )
     assert await _text(figma, "file:A") == text
     assert figma.asked("/v1/files/A") == 2, "one call per read"
 

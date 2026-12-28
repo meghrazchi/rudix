@@ -6,7 +6,6 @@ token is used, and only when the link stays on that host; redirects are not foll
 
 from __future__ import annotations
 
-import json
 from collections.abc import AsyncIterator, Mapping
 from contextlib import asynccontextmanager
 from typing import Any
@@ -14,6 +13,7 @@ from typing import Any
 import httpx
 
 from app.domains.connectors.providers.guru.config import Account
+from app.domains.connectors.sdk.json_text import read_json
 from app.domains.connectors.sdk.rate_limits import raise_for_rate_limit
 from app.domains.connectors.services.provider_adapter import (
     ConnectorAuthError,
@@ -85,7 +85,7 @@ class GuruClient:
         except httpx.HTTPError as exc:
             raise ConnectorProviderUnavailableError("The Guru request failed.") from exc
         try:
-            return json.loads(body), following
+            return read_json(body), following
         except ValueError as exc:
             raise ConnectorProviderUnavailableError("The Guru answer is not JSON.") from exc
 

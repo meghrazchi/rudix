@@ -7,7 +7,6 @@ the key cannot leave that host.
 
 from __future__ import annotations
 
-import json
 from collections.abc import AsyncIterator, Mapping
 from contextlib import asynccontextmanager
 from typing import Any
@@ -16,6 +15,7 @@ import httpx
 
 from app.core.egress_guard import check_url_syntax
 from app.domains.connectors.providers.freshdesk.config import Account
+from app.domains.connectors.sdk.json_text import read_json
 from app.domains.connectors.sdk.rate_limits import raise_for_rate_limit
 from app.domains.connectors.services.provider_adapter import (
     ConnectorAuthError,
@@ -65,7 +65,7 @@ class FreshdeskClient:
         except httpx.HTTPError as exc:
             raise ConnectorProviderUnavailableError("The Freshdesk request failed.") from exc
         try:
-            return json.loads(body), more
+            return read_json(body), more
         except ValueError as exc:
             raise ConnectorProviderUnavailableError("The Freshdesk answer is not JSON.") from exc
 

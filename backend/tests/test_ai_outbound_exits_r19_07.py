@@ -82,17 +82,24 @@ CLIENTS = {
 CONNECTOR_CLIENTS = {
     f"domains/connectors/providers/{provider}/client.py"
     for provider in (
+        "aha",
         "airtable",
         "asana",
         "azure_blob_storage",
         "azure_devops",
         "amazon_s3",
+        "basecamp",
         "bitbucket",
+        "contentful",
+        "gitbook",
         "pipedrive",
+        "productboard",
+        "shortcut",
         "box",
         "canva",
         "clickup",
         "coda",
+        "discourse",
         "docusign",
         "dropbox",
         "dynamics_365",
@@ -106,6 +113,7 @@ CONNECTOR_CLIENTS = {
         "gitlab",
         "gong",
         "guru",
+        "help_scout",
         "hubspot",
         "intercom",
         "jira",
@@ -119,8 +127,10 @@ CONNECTOR_CLIENTS = {
         "trello",
         "smartsheet",
         "web_pages",
+        "wrike",
         "stack_overflow",
         "zendesk",
+        "zoho_crm",
         "zoom",
     )
 }

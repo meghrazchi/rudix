@@ -13,13 +13,24 @@ import re
 import ssl
 from collections.abc import AsyncIterator, Callable, Iterable
 from dataclasses import dataclass, field
+from json import dumps
 from typing import Any, Protocol
 from urllib.parse import parse_qsl, unquote
 
 import httpx
 import pytest
 
-Answer = httpx.Response
+
+class Answer(httpx.Response):
+    """JSON goes out as ASCII, as many services send it: so half a character pair can too."""
+
+    def __init__(self, status_code: int, *, json: Any = None, **kwargs: Any) -> None:
+        if json is not None:
+            kwargs["content"] = dumps(json).encode()
+            kwargs["headers"] = {"content-type": "application/json", **kwargs.get("headers", {})}
+        super().__init__(status_code, **kwargs)
+
+
 MAX_REQUESTS = 5000
 MAX_DRIPS = 400
 _pause = asyncio.sleep

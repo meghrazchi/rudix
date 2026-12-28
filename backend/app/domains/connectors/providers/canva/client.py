@@ -6,7 +6,6 @@ read from Canva's download host without the token.
 
 from __future__ import annotations
 
-import json
 from collections.abc import Mapping
 from types import TracebackType
 from typing import Any
@@ -14,6 +13,7 @@ from urllib.parse import urlsplit
 
 import httpx
 
+from app.domains.connectors.sdk.json_text import read_json
 from app.domains.connectors.sdk.rate_limits import parse_retry_after
 from app.domains.connectors.services.provider_adapter import (
     ConnectorAuthError,
@@ -48,8 +48,8 @@ class CanvaRefusedError(ConnectorContentError):
 def _error(body: bytes) -> tuple[str, str]:
     """The code and the message of an error. The message is only looked at, never passed on."""
     try:
-        data = json.loads(body)
-    except (ValueError, RecursionError):
+        data = read_json(body)
+    except ValueError:
         return "", ""
     if not isinstance(data, dict):
         return "", ""
@@ -167,8 +167,8 @@ class CanvaClient:
             wait = _EXPORT_WAIT if method == "POST" else 60
             _raise_for(status, answer_headers, content or b"", wait)
         try:
-            data = json.loads(content or b"")
-        except (ValueError, RecursionError) as exc:
+            data = read_json(content or b"")
+        except ValueError as exc:
             raise ConnectorProviderUnavailableError("The answer of Canva is not JSON.") from exc
         if not isinstance(data, dict):
             raise ConnectorProviderUnavailableError("The answer of Canva has an unexpected form.")

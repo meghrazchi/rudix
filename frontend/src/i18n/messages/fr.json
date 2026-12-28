@@ -4888,6 +4888,16 @@
         "pipedriveDesc": "Recherchez les affaires, organisations et prospects avec leurs notes.",
         "stackOverflowDesc": "Recherchez les questions, réponses et articles de votre équipe.",
         "webPagesDesc": "Recherchez dans les pages d'un site web public.",
+        "ahaDesc": "Recherchez les fonctionnalités, epics, versions et objectifs des espaces choisis.",
+        "basecampDesc": "Recherchez les messages, documents, tâches et fichiers des projets choisis.",
+        "contentfulDesc": "Recherchez les entrées publiées des types de contenu choisis.",
+        "discourseDesc": "Recherchez les sujets des catégories du forum choisies.",
+        "gitbookDesc": "Recherchez les pages des espaces et collections choisis.",
+        "helpScoutDesc": "Recherchez les articles d'aide et, si vous le souhaitez, les boîtes partagées.",
+        "productboardDesc": "Recherchez les produits, fonctionnalités, objectifs et versions.",
+        "shortcutDesc": "Recherchez les stories, epics, itérations et objectifs de votre espace de travail.",
+        "wrikeDesc": "Recherchez les tâches, projets et fichiers des emplacements choisis.",
+        "zohoCrmDesc": "Recherchez les affaires, comptes, prospects et solutions avec leurs notes.",
         "genericDesc": "Synchronisez le contenu de {name} dans Rudix."
       },
       "attention": "{count, plural, one {# source demande votre attention} other {# sources demandent votre attention}}"
@@ -5369,6 +5379,64 @@
             "label": "Adresse du site web",
             "description": "Un site web comme https://www.example.com/docs, ou son plan de site."
           }
+        },
+        "help_scout": {
+          "docs_api_key": {
+            "label": "Clé API Docs",
+            "description": "Dans votre profil Help Scout, sous Authentication, API Keys."
+          },
+          "app_id": {
+            "label": "ID de l'application",
+            "description": "Dans votre profil Help Scout, sous My Apps, Create My App."
+          },
+          "app_secret": {
+            "label": "Secret de l'application",
+            "description": "Affiché à côté de l'ID de l'application."
+          }
+        },
+        "contentful": {
+          "space_id": {
+            "label": "ID de l'espace",
+            "description": "Dans Contentful, sous Settings, General settings."
+          },
+          "environment_id": {
+            "label": "ID de l'environnement",
+            "description": "Généralement master."
+          },
+          "region": {
+            "label": "Région des données",
+            "description": "Saisissez us, ou eu si vos données sont conservées dans l'UE."
+          },
+          "access_token": {
+            "label": "Jeton d'accès Content Delivery API",
+            "description": "Ni le jeton d'aperçu, ni un jeton de gestion."
+          }
+        },
+        "discourse": {
+          "address": {
+            "label": "Adresse du forum",
+            "description": "Par exemple https://forum.example.com."
+          },
+          "api_username": {
+            "label": "Utilisateur de l'API",
+            "description": "Le nom d'utilisateur de l'administrateur pour qui la clé a été créée."
+          },
+          "api_key": {
+            "label": "Clé API",
+            "description": "Une clé avec la portée Read-only. Elle n'est affichée qu'une fois."
+          }
+        },
+        "shortcut": {
+          "api_token": {
+            "label": "Jeton API en lecture seule",
+            "description": "Dans Shortcut, sous Settings, API Tokens. Choisissez read-only."
+          }
+        },
+        "gitbook": {
+          "api_token": {
+            "label": "Jeton API",
+            "description": "Dans vos paramètres développeur GitBook. Choisissez read-only."
+          }
         }
       },
       "confluenceGuide": {
@@ -5507,6 +5575,26 @@
         "web_pages": {
           "description": "Lit les pages d'un site web public. Toute votre organisation peut les trouver.",
           "instruction": "Saisissez l'adresse d'un site web public. N'ajoutez que des sites dont vous pouvez utiliser le contenu. Un plan de site permet de trouver le plus de pages."
+        },
+        "help_scout": {
+          "description": "Lit les articles d'aide publiés et, si vous les choisissez, les conversations des boîtes partagées de Help Scout.",
+          "instruction": "Connectez-vous à Help Scout en tant que propriétaire ou administrateur. Générez une clé API Docs et créez une application dans votre profil, puis saisissez les trois valeurs. Si une adresse de redirection est demandée, n'importe laquelle des vôtres convient."
+        },
+        "contentful": {
+          "description": "Lit les entrées publiées des types de contenu choisis dans un espace Contentful.",
+          "instruction": "Dans Contentful, ouvrez Settings, API keys, ajoutez une clé, donnez-lui accès à l'environnement et copiez son jeton d'accès Content Delivery API. Si vos pages sont composées de sections, choisissez aussi les types de section."
+        },
+        "discourse": {
+          "description": "Lit les sujets des catégories choisies d'un forum Discourse.",
+          "instruction": "Dans l'administration de Discourse, sous API Keys, créez une clé pour un seul administrateur avec la portée Read-only et saisissez-la avec son nom d'utilisateur."
+        },
+        "shortcut": {
+          "description": "Lit les stories, epics, itérations et objectifs d'un espace de travail Shortcut.",
+          "instruction": "Dans Shortcut, ouvrez Settings, API Tokens et créez un jeton en lecture seule pour l'espace de travail à synchroniser. Les jetons pouvant écrire sont refusés."
+        },
+        "gitbook": {
+          "description": "Lit les pages des espaces et collections GitBook choisis.",
+          "instruction": "En tant qu'administrateur de l'organisation, créez un jeton API en lecture seule dans vos paramètres développeur GitBook et saisissez-le ici."
         }
       },
       "connect": {
