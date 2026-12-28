@@ -109,3 +109,72 @@ jobs:
           name: backend-postgres-junit
           path: artifacts/backend-postgres-junit.xml
           if-no-files-found: ignore
+
+  # Everything Rudix asks of its object storage, against the pinned SeaweedFS exactly as the
+  # compose file runs it (ADR 0002).
+  object-storage:
+    name: Object storage tests
+    runs-on: ubuntu-latest
+    env:
+      # Throw-away values of this job.
+      MINIO_BUCKET: documents
+      MINIO_ROOT_USER: ci-admin
+      MINIO_ROOT_PASSWORD: ci-admin-placeholder
+      MINIO_ACCESS_KEY: ci-app
+      MINIO_SECRET_KEY: ci-app-placeholder
+      DOCPROC_S3_ACCESS_KEY: ci-docproc
+      DOCPROC_S3_SECRET_KEY: ci-docproc-placeholder
+      OBJECT_STORAGE_READONLY_ACCESS_KEY: ci-readonly
+      OBJECT_STORAGE_READONLY_SECRET_KEY: ci-readonly-placeholder
+      TEST_OBJECT_STORAGE_URL: http://127.0.0.1:9000
+      TEST_OBJECT_STORAGE_BUCKET: documents
+      TEST_OBJECT_STORAGE_ACCESS_KEY: ci-admin
+      TEST_OBJECT_STORAGE_SECRET_KEY: ci-admin-placeholder
+      TEST_OBJECT_STORAGE_APP_ACCESS_KEY: ci-app
+      TEST_OBJECT_STORAGE_APP_SECRET_KEY: ci-app-placeholder
+      TEST_OBJECT_STORAGE_DOCPROC_ACCESS_KEY: ci-docproc
+      TEST_OBJECT_STORAGE_DOCPROC_SECRET_KEY: ci-docproc-placeholder
+      TEST_OBJECT_STORAGE_READONLY_ACCESS_KEY: ci-readonly
+      TEST_OBJECT_STORAGE_READONLY_SECRET_KEY: ci-readonly-placeholder
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Start SeaweedFS from the compose file
+        run: |
+          cp .env.example .env
+          docker compose up -d --wait seaweedfs
+          docker compose run --rm --no-deps -T seaweedfs-init
+
+      - name: Setup Python
+        uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+
+      - name: Install backend tooling
+        run: make -C backend install
+
+      - name: Run object storage tests
+        run: >-
+          make -C backend test-object-storage
+          PYTEST_ARGS="--junitxml=$GITHUB_WORKSPACE/artifacts/object-storage-junit.xml"
+
+      - name: Restart the storage and test the document-processing client
+        # The stored bucket and its files must survive a restart of the container.
+        run: |
+          docker compose stop seaweedfs
+          docker compose up -d --wait seaweedfs
+          cd services/docproc
+          cargo test --locked -p docproc-storage live_ -- --nocapture
+
+      - name: Show the storage log
+        if: failure()
+        run: docker compose logs --no-color seaweedfs
+
+      - name: Upload test report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: object-storage-junit
+          path: artifacts/object-storage-junit.xml
+          if-no-files-found: ignore

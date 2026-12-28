@@ -89,6 +89,12 @@ test-postgres:
 	DATABASE_URL="$(TEST_DATABASE_URL)" $(ALEMBIC) upgrade head
 	TEST_DATABASE_URL="$(TEST_DATABASE_URL)" $(PYTEST) -m "requires_postgres or requires_redis" $(PYTEST_ARGS)
 
+# Object storage tests against a real S3 store (tests/test_object_storage_live.py).
+.PHONY: test-object-storage
+test-object-storage:
+	@test -n "$(TEST_OBJECT_STORAGE_URL)" || (echo "TEST_OBJECT_STORAGE_URL must be set (http://127.0.0.1:8333)"; exit 1)
+	TEST_OBJECT_STORAGE_URL="$(TEST_OBJECT_STORAGE_URL)" $(PYTEST) -m requires_object_storage $(PYTEST_ARGS)
+
 # Audits the locked set (hash-pinned), not whatever happens to be installed.
 audit: $(UV)
 	$(UV) export --frozen --no-emit-project --all-extras --format requirements-txt -o $(AUDIT_REQUIREMENTS)

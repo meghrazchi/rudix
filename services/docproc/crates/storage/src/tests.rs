@@ -235,3 +235,54 @@ async fn scoped_store_refuses_keys_outside_the_prefix() {
     let tiny = ScopedStore::new(memory, &prefix, 1);
     assert_eq!(tiny.get(&own).await, Err(StorageError::TooLarge));
 }
+
+/// Against a real store: skipped unless `TEST_OBJECT_STORAGE_URL` is set (CI job
+/// `object-storage`, or a local SeaweedFS). Uses the service's own limited credentials.
+#[tokio::test]
+async fn live_store_reads_writes_and_reports_missing_objects() {
+    let variable = |name: &str| std::env::var(format!("TEST_OBJECT_STORAGE_{name}")).ok();
+    let (Some(endpoint), Some(bucket), Some(access_key), Some(secret_key)) = (
+        variable("URL"),
+        variable("BUCKET"),
+        variable("DOCPROC_ACCESS_KEY"),
+        variable("DOCPROC_SECRET_KEY"),
+    ) else {
+        println!("TEST_OBJECT_STORAGE_* is not set; skipped");
+        return;
+    };
+    let live = S3Config {
+        bucket,
+        access_key,
+        secret_key: secret_key.clone(),
+        request_timeout: Duration::from_secs(20),
+        ..config(&endpoint)
+    };
+    let store = S3Store::new(&live).unwrap();
+    store.check().await.unwrap();
+
+    let key = "rudix-test/docproc/result \u{fc}.json";
+    let body = vec![7u8; 3 * 1024 * 1024];
+    store
+        .put(key, body.clone(), "application/json")
+        .await
+        .unwrap();
+    assert_eq!(store.get(key, 4 * 1024 * 1024).await.unwrap(), body);
+    assert!(matches!(
+        store.get(key, 1024).await,
+        Err(StorageError::TooLarge)
+    ));
+    assert!(matches!(
+        store.get("rudix-test/docproc/missing", 1024).await,
+        Err(StorageError::NotFound)
+    ));
+
+    let wrong = S3Store::new(&S3Config {
+        secret_key: format!("{secret_key}-wrong"),
+        ..live
+    })
+    .unwrap();
+    assert!(matches!(
+        wrong.check().await,
+        Err(StorageError::Unavailable)
+    ));
+}
