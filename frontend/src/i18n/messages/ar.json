@@ -5044,7 +5044,8 @@
           "write_permission": "وصول للكتابة",
           "admin_scope": "إذن إداري",
           "org_wide_access": "وصول على مستوى المؤسسة",
-          "broad_read": "قراءة واسعة"
+          "broad_read": "قراءة واسعة",
+          "readers_not_known": "القرّاء غير معروفين بالكامل"
         },
         "blockedNotice": "تنتظر المزامنة تأكيد أحد المسؤولين للأذونات.",
         "reviewAction": "مراجعة الأذونات",
@@ -5242,16 +5243,16 @@
         },
         "microsoft-sharepoint-onedrive": {
           "site_ids": {
-            "label": "معرّفات مواقع SharePoint",
-            "description": "استخدم قيم site:SITE_ID. اتركه فارغًا لاكتشاف المصادر أولًا."
+            "label": "المواقع والمكتبات وOneDrive",
+            "description": "اختر مواقع كاملة أو مكتبات منفردة بالاسم."
           },
           "drive_ids": {
-            "label": "معرّفات محركات الأقراص",
-            "description": "استخدم قيم drive:DRIVE_ID للمكتبات أو محركات OneDrive."
+            "label": "معرّفات المكتبات أو محركات الأقراص",
+            "description": "فقط لمكتبة غير موجودة في القائمة: drive:DRIVE_ID. عند تعبئته تُقرأ هذه وحدها ولا يُحتسب الاختيار من القائمة."
           },
           "folder_ids": {
             "label": "معرّفات المجلدات",
-            "description": "استخدم قيم folder:DRIVE_ID:FOLDER_ID لتقييد المزامنة."
+            "description": "لقراءة بعض المجلدات فقط: folder:DRIVE_ID:FOLDER_ID. عند تعبئته تُقرأ هذه وحدها ولا يُحتسب أي اختيار آخر."
           },
           "allowed_file_types": {
             "label": "أنواع الملفات المسموح بها",
@@ -5262,8 +5263,12 @@
             "description": "تُتجاوز الملفات الأكبر من هذا الحد."
           },
           "permission_import_behavior": {
-            "label": "طريقة استيراد الأذونات",
-            "description": "يحدد ما إذا كانت الأذونات المباشرة تُستورد لأجل الاستشهادات."
+            "label": "قراءة الأذونات",
+            "description": "يقرأ Rudix من يستطيع فتح كل ملف. من دون ذلك تبقى الملفات مغلقة عندما يتبع الاتصال أذونات المصدر.",
+            "options": {
+              "direct": "قراءة من يستطيع فتح كل ملف",
+              "none": "عدم قراءة الأذونات"
+            }
           }
         },
         "amazon_s3": {
@@ -5500,7 +5505,7 @@
       "microsoftGuide": {
         "title": "يلزم إعداد مستأجر Microsoft 365",
         "subtitle": "خطوة تُنفّذ مرة واحدة: سجّل تطبيقًا في Azure قبل الربط",
-        "introduction": "يتصل Rudix بـ SharePoint وOneDrive عبر Microsoft Graph. اضبط OAuth، ثم اختر المواقع والمكتبات ومحركات الأقراص والمجلدات وأنواع الملفات ووتيرة المزامنة.",
+        "introduction": "يتصل Rudix بـ SharePoint وOneDrive عبر Microsoft Graph. اضبط التطبيق مرة واحدة، ثم سجّل الدخول واختر المواقع والمكتبات بالاسم.",
         "open": "افتح",
         "azurePortal": "مدخل Azure",
         "step1Title": "تسجيل تطبيق",
@@ -5508,16 +5513,18 @@
         "step2Title": "إضافة عنوان إعادة التوجيه",
         "step2Instruction": "ضمن Authentication، أضف عنوان الاستدعاء هذا كما هو:",
         "step3Title": "منح أذونات Microsoft Graph",
-        "step3Instruction": "أضف نطاقات القراءة أدناه ليتمكن Rudix من التحقق من المستأجر واكتشاف المصادر وقراءة المستندات.",
+        "step3Instruction": "أضف أذونات القراءة المفوّضة أدناه. يحتاج GroupMember.ReadBasic.All إلى موافقة مسؤول: امنحها قبل تسجيل الدخول. من دونها تبقى الملفات المشتركة مع مجموعة مغلقة أمام أعضائها.",
         "copyCallback": "نسخ عنوان الاستدعاء",
         "scopeDescription1": "تجديد الوصول دون إعادة تفويض التطبيق",
         "scopeDescription2": "قراءة ملفات OneDrive ومحتوى مكتبات المستندات",
         "scopeDescription3": "اكتشاف مواقع SharePoint ومكتباته",
-        "scopeDescription4": "التحقق من حساب Microsoft المسجّل دخوله",
+        "scopeDescription4": "تحديد الحساب المسجّل دخوله ومؤسستك",
+        "scopeDescription5": "مطابقة الأشخاص بعناوينهم الموثّقة",
+        "scopeDescription6": "قراءة أعضاء المجموعات (بموافقة مسؤول)",
         "required": "مطلوب",
         "recommended": "موصى به",
-        "step4Title": "اختيار النطاق في المعالج",
-        "step4Instruction": "اختر مواقع SharePoint والمكتبات ومحركات OneDrive والمجلدات، ثم اضبط أنواع الملفات ووتيرة المزامنة.",
+        "step4Title": "تسجيل الدخول والاختيار",
+        "step4Instruction": "سجّل الدخول بحساب يملك المواقع ليرى Rudix جميع أذوناتها، ثم اختر المواقع والمكتبات من القائمة.",
         "readOnlyNote": "يطلب Rudix نطاقات القراءة في Graph فقط، ولا يعدّل محتوى Microsoft 365 أو يحذفه."
       },
       "providers": {
@@ -5528,7 +5535,7 @@
           "description": "اربط مساحة عمل Notion وفهرس الصفحات وقواعد البيانات والبيانات الوصفية."
         },
         "microsoft-sharepoint-onedrive": {
-          "description": "اربط مواقع Microsoft 365 ومكتباته ومجلداته ومحتوى OneDrive مع بيانات المصدر وحقوق الوصول."
+          "description": "ملفات مواقع SharePoint والمكتبات وOneDrive التي تختارها، ويجدها من يستطيع فتحها هناك."
         },
         "amazon_s3": {
           "description": "يقرأ مستندات حاوية أو مجلد واحد في Amazon S3.",

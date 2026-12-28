@@ -31,6 +31,7 @@ const SETUP: ConnectorSetup = {
   confirmed: false,
   missing: ["rooms"],
   has_source_list: true,
+  source_alternatives: [],
   warnings: ["Demo can read every room."],
   values: { months: 12, order: "new_first", archived: false, tags: [] },
   fields: [
@@ -86,11 +87,11 @@ const SETUP: ConnectorSetup = {
   ],
 };
 
-function show(setup: ConnectorSetup = SETUP) {
+function show(setup: ConnectorSetup = SETUP, providerKey = "demo") {
   return renderWithProviders(
     <ConnectionSetup
       connectionId="c1"
-      providerKey="demo"
+      providerKey={providerKey}
       providerName="Demo"
       setup={setup}
     />,
@@ -171,6 +172,42 @@ describe("ConnectionSetup", () => {
       archived: true,
       tags: ["a", "b"],
     });
+  });
+
+  it("takes IDs typed in under the advanced settings for a choice", async () => {
+    show(
+      {
+        ...SETUP,
+        source_alternatives: ["drive_ids"],
+        values: { site_ids: [], drive_ids: ["drive:a"] },
+        fields: [
+          {
+            name: "site_ids",
+            step: "choose",
+            required: false,
+            definition: { type: "array", title: "Sites" },
+          },
+          {
+            name: "drive_ids",
+            step: "advanced",
+            required: false,
+            definition: { type: "array", title: "Drives" },
+          },
+        ],
+      },
+      "microsoft-sharepoint-onedrive",
+    );
+    // The label comes from the translations, not from the schema.
+    expect(
+      screen.getByRole("searchbox", {
+        name: "Search Sites, libraries, and OneDrive",
+      }),
+    ).toBeInTheDocument();
+    expect(start()).toBeEnabled();
+    const user = userEvent.setup();
+    await user.click(screen.getByRole("button", { name: /Advanced/ }));
+    await user.clear(screen.getByLabelText("Library or drive IDs"));
+    expect(start()).toBeDisabled();
   });
 
   it("offers one button when there is nothing to choose", async () => {

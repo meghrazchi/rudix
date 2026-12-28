@@ -5050,7 +5050,8 @@
           "write_permission": "Accès en écriture",
           "admin_scope": "Autorisation d’administration",
           "org_wide_access": "Accès à toute l’organisation",
-          "broad_read": "Lecture étendue"
+          "broad_read": "Lecture étendue",
+          "readers_not_known": "Lecteurs pas entièrement connus"
         },
         "blockedNotice": "La synchronisation attend qu’un administrateur confirme les autorisations.",
         "reviewAction": "Vérifier les autorisations",
@@ -5248,16 +5249,16 @@
         },
         "microsoft-sharepoint-onedrive": {
           "site_ids": {
-            "label": "ID des sites SharePoint",
-            "description": "Utilisez des valeurs site:SITE_ID. Laissez vide pour découvrir d’abord les sources."
+            "label": "Sites, bibliothèques et OneDrive",
+            "description": "Choisissez des sites entiers ou des bibliothèques par leur nom."
           },
           "drive_ids": {
-            "label": "ID des lecteurs",
-            "description": "Utilisez des valeurs drive:DRIVE_ID pour les bibliothèques ou lecteurs OneDrive."
+            "label": "ID des bibliothèques ou lecteurs",
+            "description": "Seulement pour une bibliothèque absente de la liste : drive:DRIVE_ID. Si ce champ est rempli, seules celles-ci sont lues et le choix de la liste ne compte pas."
           },
           "folder_ids": {
             "label": "ID des dossiers",
-            "description": "Utilisez des valeurs folder:DRIVE_ID:FOLDER_ID pour limiter la synchronisation."
+            "description": "Pour ne lire que certains dossiers : folder:DRIVE_ID:FOLDER_ID. Si ce champ est rempli, seuls ceux-ci sont lus et aucun autre choix ne compte."
           },
           "allowed_file_types": {
             "label": "Types de fichiers autorisés",
@@ -5268,8 +5269,12 @@
             "description": "Les fichiers plus volumineux sont ignorés."
           },
           "permission_import_behavior": {
-            "label": "Importation des autorisations",
-            "description": "Définit si les autorisations directes sont importées pour les citations."
+            "label": "Lire les autorisations",
+            "description": "Rudix lit qui peut ouvrir chaque fichier. Sans cela, les fichiers restent fermés lorsque la connexion suit les autorisations de la source.",
+            "options": {
+              "direct": "Lire qui peut ouvrir chaque fichier",
+              "none": "Ne pas lire les autorisations"
+            }
           }
         },
         "amazon_s3": {
@@ -5506,7 +5511,7 @@
       "microsoftGuide": {
         "title": "Configuration requise du locataire Microsoft 365",
         "subtitle": "Préparation unique : inscrivez une application dans Azure avant la connexion",
-        "introduction": "Rudix se connecte à SharePoint et OneDrive via Microsoft Graph. Configurez OAuth, puis choisissez les sites, bibliothèques, lecteurs, dossiers, types de fichiers et la fréquence de synchronisation.",
+        "introduction": "Rudix se connecte à SharePoint et OneDrive via Microsoft Graph. Configurez l’application une fois, connectez-vous et choisissez les sites et bibliothèques par leur nom.",
         "open": "ouvrez le",
         "azurePortal": "portail Azure",
         "step1Title": "Inscrire une application",
@@ -5514,16 +5519,18 @@
         "step2Title": "Ajouter l’URI de redirection",
         "step2Instruction": "sous Authentication, ajoutez cette URL de rappel exacte :",
         "step3Title": "Accorder les autorisations Microsoft Graph",
-        "step3Instruction": "ajoutez les autorisations de lecture ci-dessous pour que Rudix puisse valider le locataire, découvrir les sources et lire les documents.",
+        "step3Instruction": "ajoutez les autorisations déléguées en lecture ci-dessous. GroupMember.ReadBasic.All demande le consentement d’un administrateur : accordez-le avant de vous connecter. Sans lui, les fichiers partagés avec un groupe restent fermés à ses membres.",
         "copyCallback": "Copier l’URL de rappel",
         "scopeDescription1": "Renouveler l’accès sans autoriser à nouveau l’application",
         "scopeDescription2": "Lire les fichiers OneDrive et les bibliothèques de documents",
         "scopeDescription3": "Découvrir les sites et bibliothèques SharePoint",
-        "scopeDescription4": "Valider le compte Microsoft connecté",
+        "scopeDescription4": "Identifier le compte connecté et votre organisation",
+        "scopeDescription5": "Reconnaître les personnes par leur adresse vérifiée",
+        "scopeDescription6": "Lire qui fait partie d’un groupe (consentement d’un administrateur)",
         "required": "obligatoire",
         "recommended": "recommandé",
-        "step4Title": "Choisir le périmètre dans l’assistant",
-        "step4Instruction": "choisissez les sites SharePoint, bibliothèques, lecteurs OneDrive et dossiers, puis réglez les types de fichiers et la fréquence.",
+        "step4Title": "Se connecter et choisir",
+        "step4Instruction": "connectez-vous avec un compte propriétaire des sites, afin que Rudix voie toutes leurs autorisations. Choisissez ensuite les sites et bibliothèques dans la liste.",
         "readOnlyNote": "Rudix ne demande que des autorisations Graph en lecture. Il ne modifie ni ne supprime de contenu Microsoft 365."
       },
       "providers": {
@@ -5534,7 +5541,7 @@
           "description": "Connectez un espace de travail Notion et indexez pages, bases de données et métadonnées."
         },
         "microsoft-sharepoint-onedrive": {
-          "description": "Connectez les sites, bibliothèques, dossiers et contenus OneDrive de Microsoft 365 avec leur origine et leurs droits d’accès."
+          "description": "Les fichiers des sites SharePoint, bibliothèques et OneDrive choisis, trouvés par les personnes qui peuvent les y ouvrir."
         },
         "amazon_s3": {
           "description": "Lit les documents d'un bucket ou d'un dossier Amazon S3.",

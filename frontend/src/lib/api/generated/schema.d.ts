@@ -15720,6 +15720,8 @@ export interface components {
             missing: string[];
             /** Has Source List */
             has_source_list: boolean;
+            /** Source Alternatives */
+            source_alternatives: string[];
             /** Fields */
             fields: components["schemas"]["SetupFieldResponse"][];
             /** Values */

@@ -38,6 +38,7 @@ export function ConnectionSetup({
   setup: ConnectorSetup;
 }) {
   const t = useTranslations("connectors.detail.setup");
+  const tFields = useTranslations("connectors.setup.fields");
   const queryClient = useQueryClient();
   const choice = setup.fields.find((field) => field.step === "choose");
   const advanced = setup.fields.filter((field) => field.step === "advanced");
@@ -53,8 +54,13 @@ export function ConnectionSetup({
     Array.isArray(chosen) ? chosen.map(String) : [],
   );
   const [values, setValues] = useState<Record<string, SettingValue>>(stored);
+  const choiceKey = `${providerKey}.${choice?.name}.label`;
+  // Something typed in under the advanced settings can replace the choice.
+  const isChosen =
+    selected.length > 0 ||
+    setup.source_alternatives.some((name) => String(values[name] ?? "").trim());
   const isValid =
-    (!choice || selected.length > 0) &&
+    (!choice || isChosen) &&
     advanced.every(
       ({ name, definition, required }) =>
         !validateConfigField(name, definition, values[name], required),
@@ -107,7 +113,11 @@ export function ConnectionSetup({
       {choice ? (
         <SourcePicker
           connectionId={connectionId}
-          label={fieldLabel(choice.name, choice.definition)}
+          label={
+            tFields.has(choiceKey)
+              ? tFields(choiceKey)
+              : fieldLabel(choice.name, choice.definition)
+          }
           selected={selected}
           onChange={setSelected}
         />

@@ -5050,7 +5050,8 @@
           "write_permission": "Schreibzugriff",
           "admin_scope": "Admin-Berechtigung",
           "org_wide_access": "Zugriff auf die ganze Organisation",
-          "broad_read": "Weitreichender Lesezugriff"
+          "broad_read": "Weitreichender Lesezugriff",
+          "readers_not_known": "Leser nicht vollständig bekannt"
         },
         "blockedNotice": "Die Synchronisierung wartet, bis ein Admin die Berechtigungen bestätigt.",
         "reviewAction": "Berechtigungen prüfen",
@@ -5248,16 +5249,16 @@
         },
         "microsoft-sharepoint-onedrive": {
           "site_ids": {
-            "label": "SharePoint-Website-IDs",
-            "description": "Werte im Format site:SITE_ID. Leer lassen, um Quellen zuerst zu suchen."
+            "label": "Websites, Bibliotheken und OneDrive",
+            "description": "Wählen Sie ganze Websites oder einzelne Bibliotheken nach Namen."
           },
           "drive_ids": {
-            "label": "Laufwerk-IDs",
-            "description": "Werte im Format drive:DRIVE_ID für Bibliotheken oder OneDrive-Laufwerke."
+            "label": "IDs von Bibliotheken oder Laufwerken",
+            "description": "Nur für eine Bibliothek, die nicht in der Liste steht: drive:DRIVE_ID. Wenn gesetzt, werden nur diese gelesen und die Auswahl aus der Liste zählt nicht."
           },
           "folder_ids": {
             "label": "Ordner-IDs",
-            "description": "Werte im Format folder:DRIVE_ID:FOLDER_ID, um die Synchronisierung einzuschränken."
+            "description": "Um nur einige Ordner zu lesen: folder:DRIVE_ID:FOLDER_ID. Wenn gesetzt, werden nur diese gelesen und jede andere Auswahl zählt nicht."
           },
           "allowed_file_types": {
             "label": "Erlaubte Dateitypen",
@@ -5268,8 +5269,12 @@
             "description": "Größere Dateien werden übersprungen."
           },
           "permission_import_behavior": {
-            "label": "Import der Berechtigungen",
-            "description": "Legt fest, ob direkte Berechtigungen für die Quellenangaben importiert werden."
+            "label": "Berechtigungen lesen",
+            "description": "Rudix liest, wer jede Datei öffnen darf. Ohne diese Angabe bleiben Dateien geschlossen, wenn die Verbindung den Berechtigungen der Quelle folgt.",
+            "options": {
+              "direct": "Lesen, wer jede Datei öffnen darf",
+              "none": "Berechtigungen nicht lesen"
+            }
           }
         },
         "amazon_s3": {
@@ -5506,7 +5511,7 @@
       "microsoftGuide": {
         "title": "Microsoft-365-Mandanten einrichten",
         "subtitle": "Einmalige Vorbereitung: vor dem Verbinden eine App in Azure registrieren",
-        "introduction": "Rudix verbindet sich mit SharePoint und OneDrive über Microsoft Graph. Richten Sie OAuth ein und wählen Sie danach Websites, Bibliotheken, Laufwerke, Ordner, Dateitypen und den Abstand der Synchronisierung.",
+        "introduction": "Rudix verbindet sich mit SharePoint und OneDrive über Microsoft Graph. Richten Sie die App einmal ein, melden Sie sich an und wählen Sie Websites und Bibliotheken nach Namen.",
         "open": "Öffnen Sie das",
         "azurePortal": "Azure-Portal",
         "step1Title": "App registrieren",
@@ -5514,16 +5519,18 @@
         "step2Title": "Weiterleitungsadresse hinzufügen",
         "step2Instruction": "fügen Sie unter Authentication genau diese Adresse hinzu:",
         "step3Title": "Microsoft-Graph-Berechtigungen vergeben",
-        "step3Instruction": "fügen Sie die Leserechte unten hinzu, damit Rudix den Mandanten prüfen, Quellen finden und Dokumente lesen kann.",
+        "step3Instruction": "fügen Sie die delegierten Leserechte unten hinzu. GroupMember.ReadBasic.All braucht die Zustimmung eines Administrators: Erteilen Sie sie, bevor Sie sich anmelden. Ohne sie bleiben Dateien, die für eine Gruppe freigegeben sind, für deren Mitglieder geschlossen.",
         "copyCallback": "Callback-URL kopieren",
         "scopeDescription1": "Zugriff ohne erneute Freigabe der App verlängern",
         "scopeDescription2": "OneDrive-Dateien und Dokumentbibliotheken lesen",
         "scopeDescription3": "SharePoint-Websites und Bibliotheken finden",
-        "scopeDescription4": "Das angemeldete Microsoft-Konto prüfen",
+        "scopeDescription4": "Das angemeldete Konto und Ihre Organisation benennen",
+        "scopeDescription5": "Personen über ihre geprüfte Adresse zuordnen",
+        "scopeDescription6": "Lesen, wer in einer Gruppe ist (Zustimmung eines Administrators)",
         "required": "erforderlich",
         "recommended": "empfohlen",
-        "step4Title": "Umfang unten wählen",
-        "step4Instruction": "wählen Sie SharePoint-Websites, Bibliotheken, OneDrive-Laufwerke und Ordner und legen Sie dann Dateitypen und Abstand fest.",
+        "step4Title": "Anmelden und auswählen",
+        "step4Instruction": "melden Sie sich mit einem Konto an, dem die Websites gehören, damit Rudix alle Berechtigungen sieht. Wählen Sie dann Websites und Bibliotheken aus der Liste.",
         "readOnlyNote": "Rudix fordert nur Leserechte in Graph an und ändert oder löscht keine Microsoft-365-Inhalte."
       },
       "providers": {
@@ -5534,7 +5541,7 @@
           "description": "Einen Notion-Workspace verbinden und Seiten, Datenbanken und Metadaten indexieren."
         },
         "microsoft-sharepoint-onedrive": {
-          "description": "Microsoft-365-Websites, Bibliotheken, Ordner und OneDrive-Inhalte mit Herkunft und Zugriffsrechten verbinden."
+          "description": "Dateien der gewählten SharePoint-Websites, Bibliotheken und OneDrive, auffindbar für alle, die sie dort öffnen dürfen."
         },
         "amazon_s3": {
           "description": "Liest die Dokumente eines Buckets oder Ordners in Amazon S3.",
