@@ -195,7 +195,7 @@ directory of timestamped dumps. Before Terraform runs, the production job calls
 `deploy/scripts/check_remote_backups.sh`, which requires every path to exist and
 to contain at least one regular file modified within the last
 `DEPLOY_BACKUP_MAX_AGE_HOURS` hours (default `26`, so a daily backup always
-passes). A failure names only the failing store (`postgres`, `minio`, or
+passes). A failure names only the failing store (`postgres`, `minio` for the object storage, or
 `qdrant`) and blocks the deploy. See [step 10](#10-set-up-production-backups).
 
 Optional repository **variables** (Settings → Secrets and variables → Actions →
@@ -253,7 +253,7 @@ gh secret set TF_STATE_BUCKET            --body "your-state-bucket"
 gh secret set TF_STATE_REGION            --body "us-east-1"
 gh secret set TF_STATE_ACCESS_KEY_ID     --body "..."
 gh secret set TF_STATE_SECRET_ACCESS_KEY --body "..."
-# Only for an S3-compatible store (MinIO, R2, Spaces):
+# Only for an S3-compatible store (SeaweedFS, R2, Spaces):
 gh secret set TF_STATE_ENDPOINT          --body "https://s3.example.com"
 ```
 
@@ -380,11 +380,12 @@ QDRANT_VECTOR_SIZE=1536
 QDRANT_BOOTSTRAP_COLLECTION=true
 
 # ── Object storage ────────────────────────────────────────────────────────────
-MINIO_ENDPOINT=http://minio:9000           # internal Docker service name — keep as-is
-MINIO_ROOT_USER=minioadmin
+# SeaweedFS is included. The names work for every S3 store; secrets: openssl rand -hex 24
+MINIO_ENDPOINT=http://seaweedfs:8333       # internal Docker service name, keep as-is
+MINIO_ROOT_USER=<administrator-key>
 MINIO_ROOT_PASSWORD=<strong-password>
-MINIO_ACCESS_KEY=<access-key>
-MINIO_SECRET_KEY=<strong-password>
+MINIO_ACCESS_KEY=<application-key>         # its own key: reaches only MINIO_BUCKET
+MINIO_SECRET_KEY=<another-strong-password>
 MINIO_BUCKET=documents
 MINIO_BOOTSTRAP_BUCKET=true
 
@@ -400,8 +401,8 @@ REDIS_PASSWORD=<output of: openssl rand -hex 32>   # URL-safe characters only
 
 # ── Infrastructure images (pin exact tags or digests; see below) ─────────────
 QDRANT_IMAGE=qdrant/qdrant@sha256:<digest>
-MINIO_IMAGE=cgr.dev/chainguard/minio@sha256:<digest>
 RABBITMQ_IMAGE=rabbitmq@sha256:<digest>
+# SeaweedFS is pinned in the compose file; MINIO_IMAGE only with COMPOSE_PROFILES=minio.
 # Optional; defaults are redis:7 and clamav/clamav-debian:stable
 # REDIS_IMAGE=redis:7
 # CLAMAV_IMAGE=clamav/clamav-debian:stable
@@ -436,8 +437,11 @@ Right after the secrets validation, both deploy jobs run
 `env:` block; values are never printed):
 
 - `REDIS_PASSWORD` must be set and match `^[A-Za-z0-9._~-]+$`.
-- `QDRANT_IMAGE`, `MINIO_IMAGE`, and `RABBITMQ_IMAGE` must be set and pinned:
-  an explicit tag other than `latest`, or a digest.
+- `QDRANT_IMAGE` and `RABBITMQ_IMAGE` must be set and pinned: an explicit tag other than
+  `latest`, or a digest. The same applies to `MINIO_IMAGE` when `COMPOSE_PROFILES` includes
+  `minio`, and to `SEAWEEDFS_IMAGE` when it is set.
+- `MINIO_ROOT_PASSWORD`, `MINIO_SECRET_KEY`, and `OBJECT_STORAGE_READONLY_SECRET_KEY` must not
+  be the development default.
 
 In production any failure stops the deploy; the image checks become warnings
 when the `DEPLOY_ALLOW_UNPINNED_IMAGES` variable is `true`. In staging every
@@ -446,21 +450,25 @@ finding is a warning.
 ### Pin the running infrastructure versions before the first deploy
 
 Unset image variables fall back to the previous floating tags
-(`qdrant/qdrant:latest`, `cgr.dev/chainguard/minio:latest`,
-`rabbitmq:3-management`), so pin what each host runs today instead of guessing
+(`qdrant/qdrant:latest`, `rabbitmq:3-management`), so pin what each host runs today instead of guessing
 a version. On each server:
 
 ```bash
 cd /opt/rudix
 docker compose -f docker-compose.production.yml images   # or docker-compose.staging.yml
 docker inspect --format '{{index .RepoDigests 0}}' "$(docker compose -f docker-compose.production.yml ps -q qdrant)"
-docker inspect --format '{{index .RepoDigests 0}}' "$(docker compose -f docker-compose.production.yml ps -q minio)"
 docker inspect --format '{{index .RepoDigests 0}}' "$(docker compose -f docker-compose.production.yml ps -q rabbitmq)"
 ```
 
-Put the printed `image@sha256:...` references into `QDRANT_IMAGE`,
-`MINIO_IMAGE`, and `RABBITMQ_IMAGE` in `PRODUCTION_ENV_FILE` /
+Put the printed `image@sha256:...` references into `QDRANT_IMAGE` and
+`RABBITMQ_IMAGE` in `PRODUCTION_ENV_FILE` /
 `STAGING_ENV_FILE`. Upgrade later by changing those values deliberately.
+
+### Upgrade from a version with MinIO
+
+The first deploy that brings SeaweedFS stops before the migrations while the old `minio_data`
+volume still holds files, and the running containers stay as they are. Copy the files in a
+maintenance window, then deploy again: [runbook](docs/runbooks/MINIO_TO_SEAWEEDFS.md).
 
 ### Maintenance window for the Redis/RabbitMQ/ClamAV rollout
 
@@ -659,7 +667,7 @@ When old code on the current schema is safe:
   columns, indexes). Check with `git diff --stat v0.2.0 -- backend/alembic/versions` and
   `alembic history -r <target head>:<current>`.
 - Never downgrade automatically. If a newer migration dropped, renamed, or rewrote data,
-  restore the database (and the matching MinIO and Qdrant backups) from before the upgrade
+  restore the database (and the matching file and Qdrant backups) from before the upgrade
   instead of running `alembic downgrade`.
 
 Deprecated fallback (kept for one milestone): leave `version` empty and pass explicit image

@@ -9,7 +9,7 @@ This folder contains a production-ready backend skeleton for the AI Document Q&A
 - Strict environment-based configuration and fail-fast validation.
 - SQLAlchemy async database foundation and Alembic scaffold.
 - Celery worker scaffold with RabbitMQ/Redis wiring.
-- Client scaffolds for Qdrant, MinIO, and ClamAV.
+- Clients for Qdrant, S3 object storage, and ClamAV.
 - Privacy-aware product analytics ingestion plus organization-level opt-out and admin-safe summaries.
 - Tenant-scoped operational report events and admin report APIs with bounded date ranges, indexed filters, pagination, and content-free payloads.
 - Dockerfile for API and worker images.
@@ -56,9 +56,9 @@ make seed-dev
 
 - Root `.env` is set up with `localhost` infra endpoints for host-run API/worker.
 - `docker-compose.yml` overrides API/worker connection URLs to Docker service hostnames for container runtime.
-- Compose dependency startup uses healthchecks for PostgreSQL, Qdrant, MinIO, RabbitMQ, and Redis.
+- Compose dependency startup uses healthchecks for PostgreSQL, Qdrant, SeaweedFS, RabbitMQ, and Redis.
 - The API and worker fail at startup if required configuration is missing or malformed.
-- URL-like settings are strictly validated (database, Qdrant, MinIO, RabbitMQ, Redis, auth provider URLs when applicable, and service base URLs).
+- URL-like settings are strictly validated (database, Qdrant, object storage, RabbitMQ, Redis, auth provider URLs when applicable, and service base URLs).
 - App-managed auth is enabled by default (`AUTH_PROVIDER=app`) and uses a signed bearer token.
 - Session-hint cookie (R07-09): `APP_AUTH_SESSION_HINT_COOKIE_ENABLED` (default `false`), `APP_AUTH_SESSION_HINT_COOKIE_NAME` (default `rudix_session_hint`) and `APP_AUTH_SESSION_HINT_COOKIE_DOMAIN` (default host-only) add a non-secret `"1"` cookie (`HttpOnly`, refresh-cookie `Secure`/`SameSite`, `Path=/`) set with the refresh cookie on login, refresh and SSO, and cleared on logout, logout-all and refresh `401`/`403` rejections (invalid, revoked or reused token). It grants nothing; the frontend route gate only checks it exists. Code: `app/interfaces/http/auth_cookies.py`.
 - With `APP_AUTH_COOKIE_SAME_SITE=none`, `POST /auth/token/refresh` and `POST /auth/logout` reject a missing or foreign `Origin` (not in `CORS_ORIGINS`) with `403 csrf_origin_rejected`; metric `rudix_auth_csrf_origin_rejections_total{endpoint,reason}`. With `lax`/`strict` nothing changes.
@@ -68,7 +68,7 @@ make seed-dev
 - Organization embedding models (1.1.0, R11-08): with organization keys on, an owner can move the organization's index to another embedding provider and model (`GET`/`PUT /admin/vector-index/embedding`). `OPENAI_EMBEDDING_MODELS` (default `text-embedding-3-small:1536,text-embedding-3-large:3072`) and `GEMINI_EMBEDDING_MODELS` list the choices; the re-embed job `vector_index.org_build` runs on `CELERY_QUEUE_DOCUMENTS_REINDEX`, the old index serves queries until it completes, and `vector_index.org_purge` removes the old points after `ORG_EMBEDDING_RETIRE_GRACE_SECONDS` (default `900`). Details: `docs/03_RAG_WORKFLOW.md` "Organization embedding generations".
 - Dependency clients are initialized through centralized factories (`app/clients/factory.py`) for consistent timeout/retry handling.
 - Language-aware RAG is enabled by default (`FEATURE_ENABLE_LANGUAGE_AWARE_RAG=true`) and supports `en`, `de`, `es`, and `fr` for question detection, answer language selection, and document language metadata.
-- Startup bootstraps MinIO bucket and Qdrant collection idempotently when enabled (`MINIO_BOOTSTRAP_BUCKET`, `QDRANT_BOOTSTRAP_COLLECTION`).
+- Startup bootstraps the object storage bucket and Qdrant collection idempotently when enabled (`MINIO_BOOTSTRAP_BUCKET`, `QDRANT_BOOTSTRAP_COLLECTION`).
 - Qdrant collection bootstrap validates vector schema (`QDRANT_VECTOR_SIZE`, `QDRANT_DISTANCE`) and fails fast on mismatch.
 - Celery uses explicit queues/routes for document processing, deletion, re-indexing, and evaluations.
 - Celery tasks use a shared retry policy (`CELERY_TASK_MAX_RETRIES`, backoff, jitter) and structured failure logging.
@@ -83,7 +83,7 @@ make seed-dev
 - Chunking/index metadata is environment-driven (`CHUNK_SIZE_TOKENS`, `CHUNK_OVERLAP_TOKENS`, `DOCUMENT_INDEX_VERSION`, `CHUNKING_STRATEGY`). `EMBEDDING_CONTEXT_HEADER_ENABLED` (default `true`) embeds chunks with the document title and heading path.
 - Production retrieval only serves `DOCUMENT_INDEX_VERSION` plus `DOCUMENT_ACTIVE_INDEX_VERSIONS` (CSV, empty by default; `eval-` entries are rejected). List an old version there while reindexing after a version change. `scripts/purge_eval_index_versions.py` reports index versions per organization and purges leftover evaluation `eval-` versions (dry run by default, `--apply` to delete). It exits `2` when inactive non-eval versions exist. See `docs/12_EVALUATION_AND_MONITORING.md`.
 - `CHUNKING_STRATEGY` selects the default strategy for all document processing (default: `structured`, docs/03_RAG_WORKFLOW.md). Set to `adaptive_hybrid` to enable automatic per-document strategy selection based on file type, OCR status, and structure heuristics.
-- Upload malware scanning is environment-driven (`MALWARE_SCAN_*`) and runs before MinIO writes. In staging and production, settings validation fails when `MALWARE_SCAN_ENABLED=true` and `MALWARE_SCAN_CLAMAV_HOST` is a loopback address (`localhost`, `127.0.0.1`, `::1`, `0.0.0.0`); the deploy compose files set it to the `clamav` service. Set `MALWARE_SCAN_ENABLED=false` explicitly to run without a scanner.
+- Upload malware scanning is environment-driven (`MALWARE_SCAN_*`) and runs before the file is stored. In staging and production, settings validation fails when `MALWARE_SCAN_ENABLED=true` and `MALWARE_SCAN_CLAMAV_HOST` is a loopback address (`localhost`, `127.0.0.1`, `::1`, `0.0.0.0`); the deploy compose files set it to the `clamav` service. Set `MALWARE_SCAN_ENABLED=false` explicitly to run without a scanner.
 - Production profile requires `SENTRY_DSN`.
 - Sentry runtime settings are environment-driven (`SENTRY_*`), including optional per-env sampling controls.
 - Non-production test event endpoint is available at `POST /api/v1/sentry-test` when enabled.
@@ -952,7 +952,7 @@ CHAT_GOLDEN_UPDATE=1 .venv/bin/pytest tests/test_chat_golden_transcripts.py \
 ## Ingestion pipeline
 
 `documents.process` and `documents.reindex` (R06-01) run the ingestion stages in
-`app/workers/ingestion/stages/` in order: `extract` (MinIO read, text extraction, OCR),
+`app/workers/ingestion/stages/` in order: `extract` (object storage read, text extraction, OCR),
 `clean_detect` (cleaning, language), `dlp`, `chunk` (pages, chunk rows, table chunks),
 `graph_extract` (inline, only when document state is persisted), `embed` (embed and upsert
 per `INGEST_EMBED_BATCH_CHUNKS` chunks), `index` (stale point cleanup and count check since
@@ -983,7 +983,7 @@ R06-06, connector source references), and `finalize` (the only writer of `indexe
   and graph run id it recorded. Embed parts record their batch size; a changed
   `INGEST_EMBED_BATCH_CHUNKS` between deliveries re-embeds every batch instead of skipping
   rows.
-- Sessions: every stage opens short sessions; none is open while MinIO, OCR, the
+- Sessions: every stage opens short sessions; none is open while object storage, OCR, the
   embedding provider, Qdrant, or Neo4j is called (`tests/test_ingestion_sessions_pg.py`).
 - Evaluation re-ingest (`persist_document_state=False`) runs the same stages with the stage
   state in memory (`MemoryStageStore`) and without graph extraction or status writes.
@@ -1270,9 +1270,12 @@ curl -sS "http://localhost:8000/api/v1/agent/runs/$AGENT_RUN_ID" \
   -H "Authorization: Bearer $TOKEN" \
   -H "X-Organization-ID: $ORG_ID" | jq
 
-# Verify uploaded object exists in MinIO
-docker compose run --rm minio-init /bin/sh -lc \
-  'mc alias set local http://minio:9000 "$MINIO_ROOT_USER" "$MINIO_ROOT_PASSWORD" >/dev/null && mc ls --recursive "local/$MINIO_BUCKET"'
+# Verify uploaded object exists in the object storage
+docker compose exec api python -c "
+from app.clients.minio_client import get_minio_client
+from app.core.config import settings
+for item in get_minio_client().list_objects_v2(Bucket=settings.minio_bucket).get('Contents', []):
+    print(item['Size'], item['Key'])"
 
 # Verify uploaded row lifecycle metadata in PostgreSQL
 docker compose exec -T postgres psql -U postgres -d rag_app -c \

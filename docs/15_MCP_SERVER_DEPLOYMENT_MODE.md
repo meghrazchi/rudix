@@ -112,7 +112,7 @@ flowchart TB
   subgraph DataPlane["Data plane (org-scoped)"]
     PG[(PostgreSQL)]
     QD[(Qdrant)]
-    MO[(MinIO)]
+    MO[(Object storage)]
     RD[(Redis)]
   end
 

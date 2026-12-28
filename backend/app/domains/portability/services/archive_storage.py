@@ -1,4 +1,4 @@
-"""Archive storage in MinIO (1.7.0, R17-03).
+"""Archive storage in the S3 bucket (1.7.0, R17-03).
 
 Archives and uploaded import files live under ``<prefix>/<organization_id>/<job_id>/`` in the
 existing private bucket; the database holds only the key. Clients never get an object URL:

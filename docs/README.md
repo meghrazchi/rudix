@@ -58,6 +58,7 @@ Tests: [what is tested for each connector](./connectors/TEST_COVERAGE.md) withou
 
 - [adr/README.md](./adr/README.md) - Index of decision records
 - [adr/0001-chat-first-white-app-ui.md](./adr/0001-chat-first-white-app-ui.md) - Chat-first, white, minimal application UI
+- [adr/0002-seaweedfs-object-storage.md](./adr/0002-seaweedfs-object-storage.md) - SeaweedFS as the bundled object storage
 
 ## Roadmap Specs (`0.2.0` to `0.9.0` implemented on `develop`, not tagged; `1.0.0` in progress)
 
@@ -129,6 +130,7 @@ Tests: [what is tested for each connector](./connectors/TEST_COVERAGE.md) withou
 - [runbooks/DR_VECTOR_INDEX_LOSS.md](./runbooks/DR_VECTOR_INDEX_LOSS.md)
 - [runbooks/DR_BROKER_LOSS.md](./runbooks/DR_BROKER_LOSS.md)
 - [runbooks/DR_CREDENTIAL_COMPROMISE.md](./runbooks/DR_CREDENTIAL_COMPROMISE.md)
+- [runbooks/MINIO_TO_SEAWEEDFS.md](./runbooks/MINIO_TO_SEAWEEDFS.md): copy the files of an older installation, check, rollback
 - [runbooks/SUPPORT_AND_INCIDENT_PROCESS.md](./runbooks/SUPPORT_AND_INCIDENT_PROCESS.md): severity levels, intake, roles, status page updates, escalation, postmortem, on-call rota (1.0.0)
 
 ## Collaboration and Governance

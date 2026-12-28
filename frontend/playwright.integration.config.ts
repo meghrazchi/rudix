@@ -3,7 +3,7 @@ import { defineConfig, devices } from "@playwright/test";
 import { consentedStorageState } from "./e2e/support/consent";
 
 // Critical-path suite against the real integration stack (R03-04): API, worker,
-// Postgres, Qdrant, MinIO, RabbitMQ, Redis and the deterministic LLM stub from
+// Postgres, Qdrant, SeaweedFS, RabbitMQ, Redis and the deterministic LLM stub from
 // deploy/compose/docker-compose.integration-stub.yml. The suite is skipped
 // unless RUDIX_E2E_INTEGRATION=1. Kept apart from playwright.config.ts
 // (testDir ./e2e), which runs against mocked APIs.
