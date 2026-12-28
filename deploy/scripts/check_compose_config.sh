@@ -22,6 +22,10 @@ cp "$repo_root"/infra/rabbitmq/* "$tmp_dir/infra/rabbitmq/"
 # (deploy_compose_remote.sh copies them there).
 mkdir -p "$tmp_dir/deploy/compose/rabbitmq"
 cp "$repo_root"/infra/rabbitmq/* "$tmp_dir/deploy/compose/rabbitmq/"
+# SeaweedFS mounts its scripts from ./seaweedfs (staging, production) or infra/seaweedfs.
+mkdir -p "$tmp_dir/deploy/compose/seaweedfs" "$tmp_dir/infra/seaweedfs"
+cp "$repo_root"/infra/seaweedfs/* "$tmp_dir/deploy/compose/seaweedfs/"
+cp "$repo_root"/infra/seaweedfs/* "$tmp_dir/infra/seaweedfs/"
 # The edge proxy mounts its Caddyfile and snippets from ./edge (R08-01).
 mkdir -p "$tmp_dir/deploy/compose/edge"
 cp "$repo_root"/deploy/compose/edge/* "$tmp_dir/deploy/compose/edge/"
@@ -69,9 +73,10 @@ check() {
 check "docker-compose.yml" -f docker-compose.yml
 check "docker-compose.yml --profile pools" -f docker-compose.yml --profile pools
 check "docker-compose.yml --profile docproc" -f docker-compose.yml --profile docproc
+check "docker-compose.yml --profile minio" -f docker-compose.yml --profile minio
 check "staging" -f deploy/compose/docker-compose.staging.yml
 check "production" -f deploy/compose/docker-compose.production.yml
-all_profiles="--profile graph --profile analytics --profile pooler --profile redis-split --profile mcp --profile backup --profile docproc"
+all_profiles="--profile graph --profile analytics --profile pooler --profile redis-split --profile mcp --profile backup --profile docproc --profile minio"
 # shellcheck disable=SC2086
 check "staging (every profile)" -f deploy/compose/docker-compose.staging.yml $all_profiles
 # shellcheck disable=SC2086

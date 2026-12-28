@@ -18,7 +18,7 @@ language detection, DLP counting). It is one stateless Rust service that speaks 
 ```mermaid
 flowchart LR
     W[Ingest worker] -- "POST /v1/* + HMAC token" --> D[docproc]
-    D -- "scoped credentials" --> M[(MinIO documents bucket)]
+    D -- "scoped credentials" --> M[(Documents bucket, S3)]
     D -- "result object + manifest" --> W
     W --> PG[(PostgreSQL)]
     W --> Q[(Qdrant)]

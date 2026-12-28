@@ -23,6 +23,9 @@ import { buildLocalizedPublicPath } from "../src/lib/public-site/seo";
  * Only the /forbidden entries were re-recorded again in December 2026: the page
  * got the shared design and a heading in plain words. For one page, run the
  * update with a filter (`-g "/forbidden matches"`), so the others stay as they are.
+ *
+ * The text hashes of /legal/privacy and /legal/subprocessors were re-recorded when
+ * SeaweedFS replaced MinIO as the storage that these pages name (ADR 0002).
  */
 
 const BASELINE_PATH = path.join(

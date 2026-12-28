@@ -79,7 +79,7 @@ def test_litellm_service_has_litellm_profile() -> None:
 def test_core_services_have_no_profiles() -> None:
     """api, worker, postgres etc. must not be gated behind a profile."""
     services = _load_compose()["services"]
-    always_on = {"api", "worker", "postgres", "qdrant", "minio", "rabbitmq", "redis"}
+    always_on = {"api", "worker", "postgres", "qdrant", "seaweedfs", "rabbitmq", "redis"}
     for name in always_on:
         assert name in services
         assert "profiles" not in services[name], f"Service '{name}' should not be profile-gated"

@@ -8,7 +8,7 @@ The bridge enforces the same security controls as a manual upload:
   2. SHA-256 checksum + duplicate detection (new items) / existing-item update (re-syncs)
   3. ClamAV malware scan  →  status: infected
   4. Basic text extraction for DLP scan  →  status: blocked
-  5. Object-storage upload (MinIO/S3)
+  5. Object-storage upload (S3)
   6. Document + SourceDocument record creation (or in-place update on re-sync)
   7. SourceReference records (document-level, chunk_id=None; chunk-level refs added later)
 
@@ -1062,9 +1062,9 @@ def _run_dlp(text: str) -> DlpScanResult:
 
 
 async def _upload_to_storage(bucket: str, key: str, content: bytes, mime_type: str) -> None:
-    """Upload file bytes to object storage (MinIO/S3).
+    """Upload file bytes to object storage (S3).
 
-    Delegates to the same MinIO client used by the document upload API.
+    Delegates to the same storage client used by the document upload API.
     Raises on any storage error so the caller can handle the failure.
     """
     from app.clients import minio_client as minio_module

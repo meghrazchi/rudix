@@ -74,7 +74,7 @@ DATABASE_URL=postgresql+asyncpg://postgres:postgres@postgres:5432/rag_app
 QDRANT_URL=http://qdrant:6333
 QDRANT_COLLECTION=documents
 
-MINIO_ENDPOINT=minio:9000
+MINIO_ENDPOINT=http://localhost:9000
 MINIO_ACCESS_KEY=minioadmin
 MINIO_SECRET_KEY=minioadmin
 MINIO_BUCKET=documents

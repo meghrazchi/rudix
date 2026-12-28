@@ -196,7 +196,7 @@ renders from it); it records what the operator's external stores must provide (R
 | RabbitMQ | Three nodes; quorum queues only after the cut-over of docs/27 "Dead-letter queue and quorum cut-over" | `CELERY_QUEUE_TYPE=quorum` after the cut-over (default `classic`) |
 | Redis (state) | Persistence (AOF) and a replica, `maxmemory-policy noeviction`: rate limits, tickets, pub/sub, resume buffer, cache version keys | `REDIS_URL` |
 | Redis (cache) | Optional second instance, `allkeys-lru`, no persistence | `REDIS_CACHE_URL` (B1); results: `CELERY_RESULT_BACKEND_URL` |
-| Object storage | S3-compatible with versioning on; provider replication to another region preferred | `MINIO_*` |
+| Object storage | S3-compatible with versioning on (AWS S3, a SeaweedFS cluster, MinIO); provider replication to another region preferred. The chart runs no store | `MINIO_*` (the names apply to every S3 store) |
 
 Losing one node of any store under load must not lose acknowledged work; that is a staging
 exit criterion, not measured here.
@@ -315,7 +315,7 @@ When Kubernetes (or `docker compose`) stops an API pod:
    = no wait, as before 0.8.0; at most 120) for those runs to finish, then cancels the rest
    (a cancelled run records its partial usage). Log `api.shutdown.drain` with
    `finished` and `cancelled` counts only.
-5. **Close clients**: the cache Redis, Redis, RabbitMQ, Qdrant, MinIO, ClamAV, Neo4j, the
+5. **Close clients**: the cache Redis, Redis, RabbitMQ, Qdrant, object storage, ClamAV, Neo4j, the
    loop-lag monitor, and the database engine close.
 
 Budget rule: `preStop sleep + UVICORN_TIMEOUT_GRACEFUL_SHUTDOWN + API_SHUTDOWN_DRAIN_SECONDS`
@@ -327,7 +327,7 @@ the drain is cancelled.
 ### Readiness scope (R08-02, contract 5.2.6)
 
 `GET /api/v1/ready` reports every dependency (`postgres`, `redis`, `redis_cache` when
-`REDIS_CACHE_URL` is set, `rabbitmq`, `qdrant`, `minio`, `neo4j` with the enterprise graph,
+`REDIS_CACHE_URL` is set, `rabbitmq`, `qdrant`, `minio` (the object storage), `neo4j` with the enterprise graph,
 `openai_config`) in its body and in `rudix_dependency_readiness`.
 `READINESS_REQUIRED_DEPENDENCIES` (comma list; unknown names fail settings validation) picks
 which failures answer `503`; the body still says `degraded` and lists every failure. Unset

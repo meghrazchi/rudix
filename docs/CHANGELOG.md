@@ -4,9 +4,18 @@ All notable changes to Rudix, the product and its documentation, are recorded he
 
 ## [Unreleased]
 
+### Upgrade note: file storage
+
+Installations that use the bundled MinIO must act once. Rudix now runs SeaweedFS and does not start while the old MinIO volume holds files that were not copied; nothing is deleted. Copy the files with `docs/runbooks/MINIO_TO_SEAWEEDFS.md` (Rudix is off during the copy), or stay on MinIO with `OBJECT_STORAGE_ENDPOINT=http://minio:9000` and the Compose profile `minio`. All `MINIO_*` settings keep their names. Staging and production refuse the secret `minioadmin`. Installations with their own S3 store on Compose set `OBJECT_STORAGE_ENDPOINT`; the Helm chart does not change.
+
+### Changed
+
+- SeaweedFS 4.59 (Apache License 2.0, pinned by digest) replaces MinIO as the bundled object storage (`docs/adr/0002-seaweedfs-object-storage.md`). Only signed S3 requests and metrics are reachable, on the internal network; the application, docproc and backup jobs can have their own keys limited to the bucket. The behaviour Rudix uses is tested against a real SeaweedFS in CI. The MinIO web console on port 9001 is gone, and storage alerts are new (`rules/storage.yml`).
+
 ### Added
 
 - Ingestion reads text PDFs faster and more of the content correctly (`docs/roadmap/INGESTION_THROUGHPUT_PLAN.md`, "Second round"). A full text page takes about a quarter of the processor time. PDF: reading order, form rows, merged cells, raised note numbers, and Arabic, Persian and Hebrew text as browsers write it. DOCX: list numbers, heading styles, merged cells, notes, text boxes and tracked insertions. TXT: UTF-16, Windows-1252 and Windows-1256. Existing documents keep their text until they are reindexed; a reindex can change the section numbers of a DOCX. No migration, no new setting.
+- `scripts/storage_copy.py` copies the files between two S3 stores: dry run, resumable, checked by SHA-256, nothing deleted at the source.
 - Linked accounts: a member signs in once at a connected source that gives no verified email (GitHub, GitLab, Bitbucket, Jira, Microsoft Teams, Slack, Zendesk, Box, Dropbox, monday.com, Miro, Salesforce, ServiceNow) and from then on finds what that account may read there (Profile, Linked accounts; `/connectors/account-links`). Rudix stores the account id, never the token. The permissions tab of a connection shows how many members linked. Additive migration `20261228_0009`. Slack, GitLab, and Zendesk apps need one more scope (`docs/connectors/`).
 - Connectors: owners and admins get a notice `CONNECTOR_KEY_EXPIRY_NOTICE_DAYS` (default 3) before a key with an end stops working, so that the source keeps syncing.
 - Amazon S3 connector, and sign-in with a key for sources without OAuth: the setup page asks for the fields the source declares, tries the key once, and stores it encrypted (`POST /connectors/key/connect`, `PUT /connectors/{id}/key` for a new key). `POST /connectors/connections` now refuses sources that need a key, because its settings are not encrypted. No migration. Not tried against a real AWS account yet; see `docs/connectors/amazon_s3.md`.

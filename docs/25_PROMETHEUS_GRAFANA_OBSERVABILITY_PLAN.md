@@ -21,7 +21,7 @@ Prometheus and Grafana address real-time time-series operational telemetry:
 - Sub-minute RED (Rate, Errors, Duration) metrics for FastAPI HTTP and MCP endpoints.
 - Stage-by-stage RAG query and document ingestion latency histograms, token rates, confidence distributions, and fallback/not-found counters.
 - Celery worker task throughput, retry spikes, failure rates, and RabbitMQ queue depth/consumer lag.
-- Infrastructure saturation and health across PostgreSQL, Qdrant, Redis, RabbitMQ, MinIO, ClamAV, and optional Neo4j / local LLM runtimes.
+- Infrastructure saturation and health across PostgreSQL, Qdrant, Redis, RabbitMQ, SeaweedFS, ClamAV, and optional Neo4j / local LLM runtimes.
 - Automated SLO burn-rate alerting and provisioned Grafana dashboards as code.
 
 ---
@@ -31,7 +31,7 @@ Prometheus and Grafana address real-time time-series operational telemetry:
 ### In Scope
 
 - Backend Prometheus instrumentation (`prometheus-client`) for FastAPI (`api`), Celery (`worker`), and standalone MCP (`mcp`).
-- Native and exporter-based scrape targets for infrastructure dependencies (`qdrant`, `rabbitmq`, `minio`, `postgres`, `redis`).
+- Native and exporter-based scrape targets for infrastructure dependencies (`qdrant`, `rabbitmq`, `seaweedfs`, `postgres`, `redis`).
 - Isolated or profile-driven Docker Compose stack (`infra/observability/docker-compose.yml` or `--profile monitoring`).
 - Provisioned Grafana data sources, dashboards-as-code, and Prometheus alerting rules mapped to Rudix production SLOs.
 - Cardinality, multi-tenant privacy, and endpoint authentication controls.
@@ -69,7 +69,7 @@ flowchart LR
     subgraph Infra["Infrastructure & Exporters"]
         QD["Qdrant (:6333/metrics)"]
         RMQ["RabbitMQ Prometheus (:15692/metrics)"]
-        MINIO["MinIO Prometheus (/minio/v2/metrics/cluster)"]
+        SEAWEEDFS["SeaweedFS Prometheus (:9327/metrics)"]
         PGE["postgres-exporter (:9187/metrics)"]
         RDE["redis-exporter (:9121/metrics)"]
     end
@@ -85,7 +85,7 @@ flowchart LR
     MCP --> PROM
     QD --> PROM
     RMQ --> PROM
-    MINIO --> PROM
+    SEAWEEDFS --> PROM
     PGE --> PROM
     RDE --> PROM
 
@@ -154,7 +154,7 @@ All application metrics MUST use the `rudix_` namespace and base units (`_second
 
 1. **Qdrant** (`qdrant:6333/metrics`): Native Prometheus endpoint exposing vector count, search latency, HNSW indexing status, and memory/disk metrics.
 2. **RabbitMQ** (`rabbitmq:15692/metrics`): Enable the built-in `rabbitmq_prometheus` plugin to track per-queue depth (`documents.processing`, `documents.deletion`, `documents.reindex`, `evaluations`, `connectors.sync`, `email`), unacknowledged messages, and consumer count.
-3. **MinIO** (`minio:9000/minio/v2/metrics/cluster`): Native Prometheus endpoint for storage capacity, bucket object counts, and S3 API latency.
+3. **SeaweedFS** (`seaweedfs:9327/metrics`): Native Prometheus endpoint for S3 requests, errors and latency, free disk space, and read-only volumes. Reachable on the internal network only.
 4. **PostgreSQL** (`postgres-exporter:9187/metrics`): Tracks active/idle SQLAlchemy pool connections, transaction rates, deadlocks, slow queries, and table sizes.
 5. **Redis** (`redis-exporter:9121/metrics`): Tracks memory usage, keyspace hit/miss ratio, evicted keys, and connected clients.
 6. **Optional Profiles**:
@@ -193,7 +193,7 @@ Provisioned as JSON under `infra/observability/grafana/dashboards/`. Files `01` 
 3. **`03-rudix-ingestion-workers.json` (Document Ingestion & Celery Queues)**:
    - RabbitMQ queue depth per routing key, Celery task rate/retries/failures, extraction/OCR/chunking stage durations, and ClamAV scan latency/rejections.
 4. **`04-rudix-data-stores.json` (Infrastructure & Storage)**:
-   - PostgreSQL connections & query rate, Qdrant vector search p95 & point counts, Redis memory & cache hit ratio, and MinIO bucket capacity.
+   - PostgreSQL connections & query rate, Qdrant vector search p95 & point counts, Redis memory & cache hit ratio, and object storage disk space.
 5. **`05-rudix-security-governance.json` (Security, Rate Limits & Agentic Guardrails)**:
    - Rate-limit rejections (`429`), auth verification failures, cross-tenant `tenant_boundary` denials, malware scan detections, and MCP/agent tool budget rejections.
 

@@ -31,7 +31,7 @@ flowchart LR
         Pooler[PgBouncer - optional]
         Redis[(Redis)]
         Qdrant[(Qdrant)]
-        MinIO[(MinIO)]
+        S3[(Object storage, S3)]
         Neo4j[(Neo4j - optional)]
         ClamAV[ClamAV]
     end
@@ -59,7 +59,7 @@ flowchart LR
     API --> Replica
     API --> Redis
     API --> Qdrant
-    API --> MinIO
+    API --> S3
     API --> ClamAV
     API --> Neo4j
     API --> MQ
@@ -68,7 +68,7 @@ flowchart LR
     Pools --> PG
     Pools --> Redis
     Pools --> Qdrant
-    Pools --> MinIO
+    Pools --> S3
     Pools --> Neo4j
     API --> LLM
     Pools --> LLM
@@ -293,7 +293,7 @@ directly. Every payload and filter carries `organization_id`. The runbook is
 
 | Component | What the code does | Drawn from |
 |---|---|---|
-| MinIO | private object storage behind `app/clients/object_storage.py`; documents, avatars, backups; no public object URLs | `app/clients/minio_client.py`, `app/clients/object_storage.py` |
+| Object storage (SeaweedFS or another S3 store) | private object storage behind `app/clients/object_storage.py`; documents, avatars, backups; no public object URLs | `app/clients/minio_client.py`, `app/clients/object_storage.py` |
 | Neo4j (optional) | GraphRAG store, opt-in with the graph flags; admin graph routes read it | `app/clients/neo4j_client.py`, `app/domains/graph/`, `docs/21` |
 | MCP server | streamable HTTP or stdio; tools, resources and prompts with the same policies as the API; side-effect tools stay API-only | `app/mcp/` (`main.py`, `server.py`, `tool_catalog.py`, `policy.py`, `rate_limit.py`) |
 | Bots | Slack and Teams installations, user mappings and delivery; admin routes under `/admin/bots`, inbound under `/bots` | `app/interfaces/http/bots.py`, `app/domains/bots/services/` |

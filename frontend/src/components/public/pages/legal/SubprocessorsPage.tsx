@@ -27,7 +27,7 @@ const SUBPROCESSORS: SubprocessorEntry[] = [
     location: "Configurable - defaults to self-hosted",
   },
   {
-    name: "MinIO (self-hosted)",
+    name: "SeaweedFS (self-hosted)",
     purpose: "Object storage for raw document files",
     location: "Configured by the deploying organization",
   },
