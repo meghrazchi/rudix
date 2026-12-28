@@ -196,8 +196,12 @@ def test_exclusion_fallback() -> None:
     assert svc.apply_exclusion_fallback([], [1, 2], frozenset({"a"})) == ([1, 2], True)
 
 
+def _reasons(**counts) -> list[str]:
+    return [text for _, text in svc.build_warnings(**counts)]
+
+
 def test_build_warning_reasons() -> None:
-    none = svc.build_warning_reasons(
+    none = _reasons(
         stale_count=0,
         excluded_count=0,
         unreviewed_count=0,
@@ -206,7 +210,7 @@ def test_build_warning_reasons() -> None:
         all_excluded_fallback=False,
     )
     assert none == []
-    many = svc.build_warning_reasons(
+    many = _reasons(
         stale_count=2,
         excluded_count=1,
         unreviewed_count=2,
@@ -220,7 +224,7 @@ def test_build_warning_reasons() -> None:
     assert "2 sources pending review" in text
     assert "2 draft sources were cited" in text
     not_fallback = " ".join(
-        svc.build_warning_reasons(
+        _reasons(
             stale_count=0,
             excluded_count=3,
             unreviewed_count=0,
@@ -232,7 +236,7 @@ def test_build_warning_reasons() -> None:
     assert "2 deprecated or archived sources were used" in not_fallback
     assert "3 sources excluded from retrieval" in not_fallback
     assert "1 deprecated or archived source was used" in " ".join(
-        svc.build_warning_reasons(
+        _reasons(
             stale_count=0,
             excluded_count=1,
             unreviewed_count=0,
@@ -241,7 +245,7 @@ def test_build_warning_reasons() -> None:
             all_excluded_fallback=False,
         )
     )
-    single = svc.build_warning_reasons(
+    single = _reasons(
         stale_count=1,
         excluded_count=0,
         unreviewed_count=1,

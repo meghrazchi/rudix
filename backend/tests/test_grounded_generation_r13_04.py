@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from dataclasses import replace
 from decimal import Decimal
+from types import SimpleNamespace
 from typing import Any
 
 import pytest
@@ -24,6 +25,8 @@ from app.domains.chat.services.grounded_generation import (
     VerificationControls,
 )
 from app.domains.chat.services.llm_service import LLMAnswerResult
+from app.domains.chat.services.sentence_sources import SourceRange
+from app.domains.chat.services.source_markers import SourceMark
 
 NOT_FOUND = "I could not find this information in the accessible document context."
 DOC = "11111111-1111-1111-1111-111111111111"
@@ -243,3 +246,35 @@ async def test_policy_warning_adds_the_disclaimer_to_an_allowed_answer() -> None
     result = await _generator(llm).generate(_request(effective_policy=policy))
     assert not result.not_found
     assert result.answer.startswith("Verify sources.")
+
+
+@pytest.mark.asyncio
+async def test_sentence_sources_follow_markers_and_verifier() -> None:
+    marks = (SourceMark(16, (1,)), SourceMark(34, (1,)))
+    llm = _Llm(
+        replace(_llm_result("Two days a week. Fridays are free. Ask us."), source_marks=marks)
+    )
+    result = await _generator(llm).generate(_request())
+    assert result.source_ranges == (
+        SourceRange(0, 16, (CHUNK,)),
+        SourceRange(17, 34, (CHUNK,)),
+    )
+    claim = SimpleNamespace(
+        claim_text="Fridays are free.", support_status="unsupported", citation_indices=[]
+    )
+    verdict = replace(_verdict("Two days a week. Fridays are free."), claims=[claim])
+    controls = VerificationControls(enabled=True, mode="standard", threshold=0.7)
+    checked = await _generator(llm, _Verifier(verdict)).generate(_request(verification=controls))
+    assert checked.source_ranges == (SourceRange(0, 16, (CHUNK,)),)
+    # Without the marker prompt nothing is known.
+    plain = await _generator(_Llm(_llm_result("Two days a week."))).generate(_request())
+    assert plain.source_ranges is None
+
+
+@pytest.mark.asyncio
+async def test_a_marker_does_not_replace_a_valid_citation() -> None:
+    llm_result = _llm_result("Two days a week.", chunk_id=FAKE_CHUNK)
+    llm = _Llm(replace(llm_result, source_marks=(SourceMark(16, (1,)),)))
+    result = await _generator(llm).generate(_request())
+    assert result.not_found and result.reason == REASON_NO_VALID_CITATIONS
+    assert result.source_ranges == ()

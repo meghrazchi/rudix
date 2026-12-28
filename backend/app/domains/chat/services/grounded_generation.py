@@ -40,6 +40,7 @@ from app.domains.ai_response_policy.services.policy_engine import (
 )
 from app.domains.chat.schemas.chat import ChatCitationResponse
 from app.domains.chat.services.answer_output import ParsedCitation
+from app.domains.chat.services.answer_sources import AnswerSources
 from app.domains.chat.services.aux_llm import AuxCallUsage
 from app.domains.chat.services.citation_service import (
     CitationContextChunk,
@@ -63,6 +64,12 @@ from app.domains.chat.services.grounded_rules import (
 )
 from app.domains.chat.services.llm_service import LLMAnswerResult, LLMService
 from app.domains.chat.services.prompt_service import PromptContextChunk, PromptService
+from app.domains.chat.services.sentence_sources import (
+    SentenceLink,
+    SourceRange,
+    place_links,
+)
+from app.domains.chat.services.sentence_support import SourceText
 from app.domains.chat.services.trust_records import _build_verifier_citations
 from app.domains.chat.services.untrusted_context import new_context_boundary
 
@@ -122,6 +129,8 @@ class GroundedAnswer:
     confidence: ConfidenceResult
     reason: str | None = None
     citations: list[ChatCitationResponse] = field(default_factory=list)
+    # Where the sentences stand in ``answer``, with their chunks; ``None``: not known.
+    source_ranges: tuple[SourceRange, ...] | None = ()
     citation_validation_score: float = 1.0
     invalid_citation_count: int = 0
     # No model citation was valid and every chunk is cited instead (only without
@@ -135,6 +144,10 @@ class GroundedAnswer:
     topic_refusal: TopicRefusal | None = None
     # Helper-model calls (verifier) made for this answer; the generation is ``llm_result``.
     aux_usage: list[AuxCallUsage] = field(default_factory=list)
+
+
+def answer_sources(chunks: list[GroundedChunk]) -> AnswerSources:
+    return AnswerSources([SourceText(chunk.chunk_id, chunk.text) for chunk in chunks])
 
 
 class GroundedAnswerGenerator:
@@ -201,7 +214,18 @@ class GroundedAnswerGenerator:
             result = self._not_found(request, REASON_MODEL_NOT_FOUND)
             result.llm_result = llm_result
             return result
-        result = await self.finalize(request, answer=answer, model_citations=llm_result.citations)
+        citations = llm_result.citations
+        sources = None
+        if llm_result.source_marks is not None:
+            sources = answer_sources(request.chunks)
+            marked = sources.read_marks(answer, llm_result.source_marks, citations)
+            # Markers complete a citation list, they do not replace a missing one.
+            known = {chunk.chunk_id for chunk in request.chunks}
+            if any(citation.chunk_id in known for citation in citations):
+                citations = marked
+        result = await self.finalize(
+            request, answer=answer, model_citations=citations, sources=sources
+        )
         result.llm_result = llm_result
         return result
 
@@ -211,8 +235,10 @@ class GroundedAnswerGenerator:
         *,
         answer: str,
         model_citations: list[ParsedCitation],
+        sources: AnswerSources | None = None,
     ) -> GroundedAnswer:
-        """Validate, score, verify, and post-check an answer generated from the chunks."""
+        """Validate, score, verify, and post-check an answer generated from the chunks.
+        ``sources`` holds its source markers, when the prompt asked for them."""
         if not request.chunks:
             return self._not_found(request, REASON_NO_CONTEXT)
         citation_result = self._citations.build_citations(
@@ -222,7 +248,8 @@ class GroundedAnswerGenerator:
             model_citations=model_citations,
             question=request.question,
         )
-        answer = renumber_markers(answer, citation_result.marker_numbers)
+        if sources is None:
+            answer = renumber_markers(answer, citation_result.marker_numbers)
         if request.require_model_citations and citation_result.accepted_model_citation_count == 0:
             # The loop cannot answer from model memory: no valid chunk citation, no answer.
             result = self._not_found(request, REASON_NO_VALID_CITATIONS)
@@ -244,13 +271,28 @@ class GroundedAnswerGenerator:
             ),
         )
         await self._verify(request, result, signals)
+        links = self._links(result, sources)
         self._post_check(request, result)
         if not result.not_found:
             refused = await self._topic_refusal(request, [result.answer], "answer")
             if refused is not None:
                 refused.aux_usage = result.aux_usage
                 return refused
+            result.source_ranges = place_links(result.answer, links) if links is not None else None
         return result
+
+    @staticmethod
+    def _links(
+        result: GroundedAnswer, sources: AnswerSources | None
+    ) -> tuple[SentenceLink, ...] | None:
+        if sources is None:
+            return None
+        verifier = result.verifier_result
+        return sources.link(
+            result.answer,
+            claims=verifier.claims if verifier is not None and verifier.applied else [],
+            cited=[citation.chunk_id for citation in result.citations],
+        )
 
     async def _topic_refusal(
         self, request: GroundedAnswerRequest, texts: list[str], stage: str

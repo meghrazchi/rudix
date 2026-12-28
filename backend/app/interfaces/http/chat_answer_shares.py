@@ -38,6 +38,7 @@ from app.domains.chat.schemas.answer_share import (
     SharedAnswerResponse,
 )
 from app.domains.chat.services.confidence_calibration import _confidence_category_from_score
+from app.domains.chat.services.sentence_sources import numbered, read_ranges
 from app.interfaces.http.chat_feedback import _get_own_assistant_message
 from app.interfaces.http.outbound_refusal import refuse_or_continue
 from app.models.ai_activity import AudienceKind, DestinationType
@@ -447,6 +448,7 @@ async def get_shared_answer(
                     if warning
                     else None
                 ),
+                source_freshness_warning_code="source_not_current" if warning else None,
             )
         )
 
@@ -477,6 +479,11 @@ async def get_shared_answer(
         question=question_text,
         answer=assistant_msg.content,
         citations=safe_citations,
+        sentence_sources=numbered(
+            read_ranges(assistant_msg.content, assistant_msg.trust_metadata_json),
+            [citation.chunk_id for citation in safe_citations],
+        ),
+        not_found=(assistant_msg.trust_metadata_json or {}).get("not_found") is True,
         confidence_score=assistant_msg.confidence_score,
         confidence_category=_confidence_category_from_score(assistant_msg.confidence_score),
         shared_at=share.created_at,

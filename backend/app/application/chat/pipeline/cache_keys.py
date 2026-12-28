@@ -54,6 +54,7 @@ _ANSWER_SETTINGS: Final = (
     "chat_relation_context_enabled",
     "query_rewriting_max_sub_queries",
     "chat_lean_prompt_enabled",
+    "chat_sentence_sources_enabled",
     "prompt_cache_layout_enabled",
     "chat_answer_max_output_tokens",
     "chat_context_token_counter",

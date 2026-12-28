@@ -32,6 +32,7 @@ from app.domains.chat.services.answer_output import (
 from app.domains.chat.services.answer_prompt_layout import (
     LEAN_ANSWER_PROMPT_VERSION,
     LEAN_ANSWER_SYSTEM_TEMPLATE,
+    LEAN_MARKED_REFERENCE_RULE,
 )
 from app.domains.chat.services.citation_service import CitationContextChunk, CitationService
 from app.domains.chat.services.llm_service import LLMService
@@ -42,6 +43,7 @@ from app.domains.chat.services.prompt_service import (
     citation_ref,
     lean_citation_refs,
 )
+from app.domains.chat.services.source_markers import MarkerSpec
 from app.domains.chat.services.untrusted_context import (
     UNTRUSTED_CONTEXT_SYSTEM_RULE,
     context_end,
@@ -152,7 +154,10 @@ def test_lean_citation_refs_map_each_reference_to_its_chunk(lean: None) -> None:
             document_id=DOC_ID, chunk_id=CHUNK_2, filename="handbook.docx", page_number=None
         ),
     }
-    assert _layout().llm_kwargs() == {"citation_refs": refs}
+    assert _layout().llm_kwargs() == {
+        "citation_refs": refs,
+        "source_markers": MarkerSpec("c", 2),
+    }
     assert citation_ref(3) == "c3"
     assert lean_citation_refs([]) == {}
 
@@ -191,7 +196,9 @@ def test_organization_edited_template_keeps_the_legacy_format(lean: None) -> Non
     layout = _layout(template=template)
     assert layout.citation_refs is None
     assert "chunk_id=" + CHUNK_1 in layout.prompt
-    assert "[c1]" not in layout.prompt
+    assert "[c1] policy.pdf" not in layout.prompt
+    assert layout.source_markers is not None
+    assert layout.source_markers.rule() in layout.prompt
     assert layout.prompt_format == "legacy"
 
 
@@ -254,9 +261,11 @@ def test_lean_cache_layout_has_a_static_system_message(lean: None, cache_layout:
     )
     assert first.system_message is not None
     assert first.system_message == second.system_message
-    assert first.system_message.startswith(
-        LEAN_ANSWER_SYSTEM_TEMPLATE.replace("{{ not_found_answer }}", "Not found.")
+    rules = LEAN_ANSWER_SYSTEM_TEMPLATE.replace("{{ not_found_answer }}", "Not found.").replace(
+        "{{ reference_rule }}", LEAN_MARKED_REFERENCE_RULE
     )
+    assert first.source_markers is not None
+    assert first.system_message.startswith(f"{rules}\n\n{first.source_markers.rule()}")
     assert first.system_message.endswith(UNTRUSTED_CONTEXT_SYSTEM_RULE)
     assert BOUNDARY not in first.system_message
     assert first.cache_key == prompt_cache_key(ORG_A, first.system_message)
@@ -264,6 +273,7 @@ def test_lean_cache_layout_has_a_static_system_message(lean: None, cache_layout:
         "system_message": first.system_message,
         "prompt_cache_key": first.cache_key,
         "citation_refs": first.citation_refs,
+        "source_markers": first.source_markers,
     }
 
 
@@ -275,8 +285,17 @@ def test_lean_cache_keys_stay_per_organization(lean: None, cache_layout: None) -
     assert _layout(organization_id=None).cache_key is None
 
 
-def test_lean_rules_keep_references_out_of_the_answer_text() -> None:
-    assert "never write them in the answer text" in LEAN_ANSWER_SYSTEM_TEMPLATE
+def test_lean_rules_keep_references_out_of_the_answer_text(
+    lean: None, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    rule = "never write them in the answer text"
+    assert rule not in _layout().prompt
+    assert "Source markers:" in _layout().prompt
+    monkeypatch.setattr(settings, "chat_sentence_sources_enabled", False)
+    layout = _layout()
+    assert rule in layout.prompt
+    assert "Source markers:" not in layout.prompt
+    assert layout.source_markers is None
 
 
 def test_lean_and_legacy_system_messages_differ(

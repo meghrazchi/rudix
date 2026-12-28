@@ -19,6 +19,10 @@ from app.application.chat.pipeline.stages._confidence import (
 )
 from app.application.chat.pipeline.stages._final import emit_final_events
 from app.application.chat.pipeline.stages._ledger import record_aux_usage
+from app.application.chat.pipeline.stages._sentence_sources import (
+    link_answer_sentences,
+    place_answer_sentences,
+)
 from app.application.chat.pipeline.stages._topics import guard_answer, topic_blocks_answer
 from app.application.chat.pipeline.stages.answer_cache import capture_pre_policy_answer
 from app.application.chat.pipeline.stages.policies import (
@@ -71,6 +75,7 @@ class VerifyStage:
             if gen.answer_block_ran and gen.not_found:
                 score_not_found(ctx)
             await self._critic_and_refiner(ctx)
+            link_answer_sentences(ctx)
 
         ctx.latencies_ms["llm"] = gen.llm_latency_ms
         # R12-08: the answer cache stores the answer before the policy post-check, which
@@ -79,6 +84,7 @@ class VerifyStage:
         self._policy_post_check(ctx)
         await topic_blocks_answer(ctx)
         await guard_answer(ctx)
+        place_answer_sentences(ctx)
         # The answer, citations, and confidence are final from here on.
         # anchor: A1 final event
         await emit_final_events(ctx)

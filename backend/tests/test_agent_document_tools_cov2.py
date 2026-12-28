@@ -413,6 +413,7 @@ def _llm_result(answer: str, *, not_found: bool = False) -> Any:
         completion_tokens=2,
         total_tokens=5,
         approximate_cost_usd=0.0,
+        source_marks=None,
     )
 
 

@@ -6,14 +6,15 @@ from datetime import datetime
 from decimal import Decimal
 from uuid import UUID, uuid4
 
-from sqlalchemy import case, delete, func, select
+from sqlalchemy import ColumnElement, and_, case, delete, func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.application.graph.relation_events import request_relation_sync
+from app.domains.documents.services.ai_restriction import visible_to_ai
 from app.models.chat import ChatMessage, ChatSession
 from app.models.citation import Citation
 from app.models.document import Document
-from app.models.enums import ChatRole
+from app.models.enums import ChatRole, DocumentStatus
 from app.shared.pagination import CursorValue, KeysetColumn, apply_keyset
 
 SESSION_SORT_NAME = "chat_sessions.updated_at.desc"
@@ -22,7 +23,22 @@ MESSAGE_SORT_NAME = "chat_messages.created_at.asc"
 # so a cursor issued for one order is rejected by the other.
 MESSAGE_SORT_NAME_DESC = "chat_messages.created_at.desc"
 SESSION_SORT_COLUMNS = (ChatSession.updated_at, ChatSession.id)
+# A cited file with one of these is withdrawn or being deleted.
+_WITHDRAWN_STATUSES = (
+    DocumentStatus.delete_requested.value,
+    DocumentStatus.deleting.value,
+    DocumentStatus.deleted.value,
+    DocumentStatus.retained_by_policy.value,
+    DocumentStatus.quarantined.value,
+    DocumentStatus.blocked.value,
+    DocumentStatus.infected.value,
+)
 _ROLE_RANK = {ChatRole.user.value: 0, ChatRole.assistant.value: 1}
+
+
+def _still_shown() -> tuple[ColumnElement[bool], ColumnElement[bool]]:
+    """A source that was restricted or withdrawn after the answer is no longer shown with it."""
+    return visible_to_ai(), Document.status.not_in(_WITHDRAWN_STATUSES)
 
 
 def _message_sort_columns() -> tuple[KeysetColumn, KeysetColumn, KeysetColumn]:
@@ -359,7 +375,11 @@ class ChatRepository:
     ) -> list[Citation]:
         result = await session.execute(
             select(Citation)
-            .where(Citation.chat_message_id == chat_message_id)
+            .outerjoin(Document, Document.id == Citation.document_id)
+            .where(
+                Citation.chat_message_id == chat_message_id,
+                or_(Document.id.is_(None), and_(*_still_shown())),
+            )
             .order_by(Citation.created_at.asc(), Citation.id.asc())
         )
         return list(result.scalars().all())
@@ -373,7 +393,7 @@ class ChatRepository:
         result = await session.execute(
             select(Citation, Document.filename)
             .join(Document, Document.id == Citation.document_id)
-            .where(Citation.chat_message_id == chat_message_id)
+            .where(Citation.chat_message_id == chat_message_id, *_still_shown())
             .order_by(Citation.created_at.asc(), Citation.id.asc())
         )
         return [(row[0], row[1]) for row in result.all()]
@@ -394,7 +414,7 @@ class ChatRepository:
         result = await session.execute(
             select(Citation, Document.filename)
             .join(Document, Document.id == Citation.document_id)
-            .where(Citation.chat_message_id.in_(chat_message_ids))
+            .where(Citation.chat_message_id.in_(chat_message_ids), *_still_shown())
             .order_by(Citation.chat_message_id, Citation.created_at.asc(), Citation.id.asc())
         )
         grouped: dict[UUID, list[tuple[Citation, str | None]]] = {}

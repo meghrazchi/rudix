@@ -39,6 +39,7 @@ from app.core.metrics_billing import record_chat_stage_costs
 from app.core.metrics_tokens import record_question_tokens
 from app.core.token_profile import active_profile
 from app.domains.chat.schemas.trust_metadata import StageSkipRecord
+from app.domains.chat.services.sentence_sources import SENTENCE_SOURCES_KEY, stored_ranges
 from app.domains.chat.services.tool_orchestrator import ChatExecutionFacts, record_executions
 from app.domains.chat.services.trust_metadata_builder import _build_trust_metadata
 from app.domains.chat.services.trust_records import _build_retrieval_diagnostics_payload
@@ -236,7 +237,10 @@ class PersistStage:
             related_sources=ret.related_sources,
         )
         out.trust_metadata = trust_metadata
-        assistant_message.trust_metadata_json = trust_metadata.model_dump(mode="json")
+        stored = trust_metadata.model_dump(mode="json")
+        if gen.source_ranges is not None:
+            stored[SENTENCE_SOURCES_KEY] = stored_ranges(gen.answer, gen.source_ranges)
+        assistant_message.trust_metadata_json = stored
         db_session.add(assistant_message)
         await db_session.flush()
 

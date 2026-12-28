@@ -6,6 +6,10 @@ the context is rejected (``citation_validation_failed``), never trusted.
 
 from app.application.chat.citation_places import with_places
 from app.application.chat.pipeline.context import ChatContext
+from app.application.chat.pipeline.stages._sentence_sources import (
+    prompt_blocks,
+    read_source_marks,
+)
 from app.application.chat.pipeline.stages._tree_search import (
     context_chunks,
     empty_citation_result,
@@ -36,14 +40,16 @@ def build_answer_citations(ctx: ChatContext) -> None:
     gen = ctx.generation
     if not gen.not_found:
         assert gen.llm_result is not None
+        gen.sources, model_citations = read_source_marks(gen.llm_result, prompt_blocks(ctx))
         gen.citation_result = ctx.deps.citation_service.build_citations(
             not_found=False,
             answer=gen.answer,
             retrieved_chunks=context_chunks(ctx),
-            model_citations=gen.llm_result.citations,
+            model_citations=model_citations,
             question=ctx.question,
         )
-        gen.answer = renumber_markers(gen.answer, gen.citation_result.marker_numbers)
+        if gen.sources is None:
+            gen.answer = renumber_markers(gen.answer, gen.citation_result.marker_numbers)
     if gen.citation_result is None:
         gen.citation_result = empty_citation_result()
 

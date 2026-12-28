@@ -4,7 +4,7 @@ Tests cover:
   - derive_freshness_state() for all status combinations
   - preferred_source_bump (PREFERRED_SOURCE_BUMP applied to verified/trusted)
   - apply_exclusion_fallback() — re-include when all excluded
-  - build_warning_reasons() — structured warning message generation
+  - build_warnings() — structured warning message generation
   - build_trust_map() — last_updated_at propagation
   - SourceFreshnessRecord new fields (unreviewed_count, deprecated_count, etc.)
   - CitationTrustRecord new fields (freshness_state, doc_last_updated_at, etc.)
@@ -273,12 +273,16 @@ def test_exclusion_fallback_empty_before_stays_empty() -> None:
 
 
 # ---------------------------------------------------------------------------
-# build_warning_reasons
+# build_warnings
 # ---------------------------------------------------------------------------
 
 
+def _reasons(**counts) -> list[str]:
+    return [text for _, text in svc.build_warnings(**counts)]
+
+
 def test_warning_reasons_stale_only() -> None:
-    reasons = svc.build_warning_reasons(
+    reasons = _reasons(
         stale_count=2,
         excluded_count=0,
         unreviewed_count=0,
@@ -292,7 +296,7 @@ def test_warning_reasons_stale_only() -> None:
 
 
 def test_warning_reasons_unreviewed_only() -> None:
-    reasons = svc.build_warning_reasons(
+    reasons = _reasons(
         stale_count=0,
         excluded_count=0,
         unreviewed_count=1,
@@ -305,7 +309,7 @@ def test_warning_reasons_unreviewed_only() -> None:
 
 
 def test_warning_reasons_deprecated_only() -> None:
-    reasons = svc.build_warning_reasons(
+    reasons = _reasons(
         stale_count=0,
         excluded_count=0,
         unreviewed_count=0,
@@ -318,7 +322,7 @@ def test_warning_reasons_deprecated_only() -> None:
 
 
 def test_warning_reasons_excluded_only() -> None:
-    reasons = svc.build_warning_reasons(
+    reasons = _reasons(
         stale_count=0,
         excluded_count=2,
         unreviewed_count=0,
@@ -331,7 +335,7 @@ def test_warning_reasons_excluded_only() -> None:
 
 
 def test_warning_reasons_all_excluded_fallback_leads() -> None:
-    reasons = svc.build_warning_reasons(
+    reasons = _reasons(
         stale_count=0,
         excluded_count=3,
         unreviewed_count=0,
@@ -343,7 +347,7 @@ def test_warning_reasons_all_excluded_fallback_leads() -> None:
 
 
 def test_warning_reasons_empty_when_no_issues() -> None:
-    reasons = svc.build_warning_reasons(
+    reasons = _reasons(
         stale_count=0,
         excluded_count=0,
         unreviewed_count=0,
@@ -355,7 +359,7 @@ def test_warning_reasons_empty_when_no_issues() -> None:
 
 
 def test_warning_reasons_multiple_issues() -> None:
-    reasons = svc.build_warning_reasons(
+    reasons = _reasons(
         stale_count=1,
         excluded_count=2,
         unreviewed_count=1,

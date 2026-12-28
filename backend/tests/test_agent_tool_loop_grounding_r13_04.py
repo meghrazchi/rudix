@@ -66,6 +66,10 @@ async def test_one_grounded_answer_is_verified_without_a_new_generation(
     assert "Model memory" not in result.outcome.answer
     assert [c["chunk_id"] for c in result.outcome.citations] == [CHUNK]
     assert result.outcome.citations[0]["filename"] == "Policy.pdf"
+    # The tool answer has no markers; its words are found in the source.
+    assert [s.model_dump() for s in result.outcome.sentence_sources or []] == [
+        {"start": 0, "end": 16, "citation_numbers": [1]}
+    ]
     assert llm.prompts == []
     run = await AgentRunRepository().get_agent_run(
         db_session, agent_run_id=UUID(result.run_id), organization_id=org

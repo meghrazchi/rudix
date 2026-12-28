@@ -8,7 +8,7 @@ from uuid import UUID
 from fastapi import APIRouter, Depends, HTTPException, Query, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.application.chat.message_citations import load_message_citations
+from app.application.chat.message_citations import load_message_citations, message_response
 from app.application.chat.pipeline.deps import default_deps
 from app.application.chat.pipeline.request_helpers import _principal_user_and_org
 from app.auth.credential_scopes import require_roles_or_scopes
@@ -29,14 +29,12 @@ from app.domains.chat.schemas.chat import (
     ChatMessageResponse,
     ChatSessionListResponse,
     ChatSessionMessageListResponse,
-    ChatSessionMessageResponse,
     ChatSessionResponse,
     ChatStatsResponse,
     CreateChatSessionRequest,
     UpdateChatSessionRequest,
 )
 from app.domains.chat.services.citation_enrichment import _with_provenance
-from app.domains.chat.services.confidence_calibration import _confidence_category_from_score
 from app.models.enums import OrganizationRole
 from app.models.permissions import PermissionType
 from app.rate_limit import RateLimitScope, enforce_rate_limit
@@ -298,16 +296,7 @@ async def list_chat_session_messages(
         provenance_service=_source_provenance_service,
     )
     items = [
-        ChatSessionMessageResponse(
-            message_id=str(message.id),
-            role=message.role,
-            content=message.content,
-            confidence_score=message.confidence_score,
-            confidence_category=_confidence_category_from_score(message.confidence_score),
-            citations=citations_by_message.get(message.id, []),
-            created_at=message.created_at,
-        )
-        for message in messages
+        message_response(message, citations_by_message.get(message.id, [])) for message in messages
     ]
 
     log_query_event(

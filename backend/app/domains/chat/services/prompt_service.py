@@ -2,12 +2,15 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
+from app.core.config import settings
 from app.core.token_profile import token_flag
 from app.domains.chat.services.answer_output import ParsedCitation
 from app.domains.chat.services.answer_prompt_layout import (
     ANSWER_SYSTEM_TEMPLATE,
     CUSTOM_TEMPLATE_SYSTEM_MESSAGE,
     LEAN_ANSWER_SYSTEM_TEMPLATE,
+    LEAN_MARKED_REFERENCE_RULE,
+    LEAN_REFERENCE_RULE,
     answer_user_message,
     lean_answer_user_message,
     request_instructions,
@@ -18,6 +21,7 @@ from app.domains.chat.services.prompt_cache import (
     prompt_cache_key,
     prompt_cache_layout_enabled,
 )
+from app.domains.chat.services.source_markers import MarkerSpec
 from app.domains.chat.services.untrusted_context import (
     declare_boundary,
     neutralise_markers,
@@ -130,6 +134,20 @@ def _language_instruction(answer_language: str | None, *, numbered: bool = True)
     )
 
 
+def _marker_spec(
+    chunks: list[PromptContextChunk], question: str, conflict_context: str
+) -> MarkerSpec | None:
+    """The source markers of this request, unlike any text in its untrusted parts."""
+    if not settings.chat_sentence_sources_enabled or not chunks:
+        return None
+    texts = [text for chunk in chunks for text in (chunk.filename, chunk.text)]
+    return MarkerSpec.for_context(len(chunks), [question, conflict_context, *texts])
+
+
+def _with_marker_rule(rules: str, markers: MarkerSpec | None) -> str:
+    return rules if markers is None else f"{rules}\n\n{markers.rule()}"
+
+
 def _is_default_template(template: str | None) -> bool:
     return template is None or template.strip() == ANSWER_GENERATION_TEMPLATE.strip()
 
@@ -196,7 +214,11 @@ class PromptService:
         before it. An organization-edited template is sent whole in the user message.
         R12-05: with ``CHAT_LEAN_PROMPT_ENABLED`` the default template is sent in its lean
         version (``_lean_layout``), in either layout.
+        With ``CHAT_SENTENCE_SOURCES_ENABLED`` the prompt also asks for source markers. The
+        rule is added in code, so an organization-edited template has it too, and the layout
+        names the markers for the caller, who has to take them out of the answer.
         """
+        markers = _marker_spec(chunks, question, conflict_context)
         if token_flag("chat_lean_prompt_enabled") and _is_default_template(template):
             return self._lean_layout(
                 question=question,
@@ -207,20 +229,25 @@ class PromptService:
                 answer_language=answer_language,
                 boundary=context_boundary or new_context_boundary(),
                 organization_id=organization_id,
+                markers=markers,
             )
         if not prompt_cache_layout_enabled():
-            return PromptLayout(
-                prompt=self.build_prompt(
-                    question=question,
-                    chunks=chunks,
-                    not_found_answer=not_found_answer,
-                    conflict_context=conflict_context,
-                    strategy_instruction=strategy_instruction,
-                    answer_language=answer_language,
-                    template=template,
-                    context_boundary=context_boundary,
-                )
+            boundary = context_boundary or new_context_boundary()
+            prompt = self.build_prompt(
+                question=question,
+                chunks=chunks,
+                not_found_answer=not_found_answer,
+                conflict_context=conflict_context,
+                strategy_instruction=strategy_instruction,
+                answer_language=answer_language,
+                template=template,
+                context_boundary=boundary,
             )
+            if markers is not None:
+                # Directly behind the untrusted-context rule, in front of the template.
+                rule = untrusted_context_rule(boundary)
+                prompt = _with_marker_rule(rule, markers) + prompt.removeprefix(rule)
+            return PromptLayout(prompt=prompt, source_markers=markers)
         boundary = context_boundary or new_context_boundary()
         if _is_default_template(template):
             system = render_prompt_template(
@@ -251,11 +278,12 @@ class PromptService:
                     "answer_language_instruction": _language_instruction(answer_language),
                 },
             )
-        system_message = with_untrusted_system_rule(system)
+        system_message = with_untrusted_system_rule(_with_marker_rule(system, markers))
         return PromptLayout(
             prompt=declare_boundary(body, boundary),
             system_message=system_message,
             cache_key=prompt_cache_key(organization_id, system_message),
+            source_markers=markers,
         )
 
     @staticmethod
@@ -269,13 +297,21 @@ class PromptService:
         answer_language: str | None,
         boundary: str,
         organization_id: object | None,
+        markers: MarkerSpec | None,
     ) -> PromptLayout:
         """The lean answer prompt (R12-05). Cache layout: the static lean rules are the
         system message and the user message opens with the boundary declaration. Legacy
         layout: one prompt, the boundary rule first, then the rules and the request part."""
         rules = render_prompt_template(
-            LEAN_ANSWER_SYSTEM_TEMPLATE, {"not_found_answer": not_found_answer}
+            LEAN_ANSWER_SYSTEM_TEMPLATE,
+            {
+                "not_found_answer": not_found_answer,
+                "reference_rule": LEAN_REFERENCE_RULE
+                if markers is None
+                else LEAN_MARKED_REFERENCE_RULE,
+            },
         )
+        rules = _with_marker_rule(rules, markers)
         body = lean_answer_user_message(
             instructions=request_instructions(
                 strategy_instruction=strategy_instruction,
@@ -291,6 +327,7 @@ class PromptService:
             return PromptLayout(
                 prompt=f"{untrusted_context_rule(boundary)}\n\n{rules}\n\n{body}",
                 citation_refs=refs,
+                source_markers=markers,
             )
         system_message = with_untrusted_system_rule(rules)
         return PromptLayout(
@@ -298,6 +335,7 @@ class PromptService:
             system_message=system_message,
             cache_key=prompt_cache_key(organization_id, system_message),
             citation_refs=refs,
+            source_markers=markers,
         )
 
     def build_guidance_prompt(

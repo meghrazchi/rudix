@@ -41,6 +41,7 @@ from app.domains.chat.services.answer_critic_service import CriticResult
 from app.domains.chat.services.answer_mode_service import AnswerModeResult
 from app.domains.chat.services.answer_planner_service import PlannerResult
 from app.domains.chat.services.answer_refiner_service import RefinerResult
+from app.domains.chat.services.answer_sources import AnswerSources
 from app.domains.chat.services.citation_service import CitationBuildResult
 from app.domains.chat.services.confidence_service import (
     ConfidenceChunkSignal,
@@ -60,6 +61,10 @@ from app.domains.chat.services.query_rewriting_service import QueryRewritingResu
 from app.domains.chat.services.rerank_service import RerankDiagnostics, RerankResult, RerankSettings
 from app.domains.chat.services.retrieval_strategy_router import RetrievalRouteResult
 from app.domains.chat.services.retrieved_chunk import RetrievedChunk
+from app.domains.chat.services.sentence_sources import (
+    SentenceLink,
+    SourceRange,
+)
 from app.domains.chat.services.source_freshness_service import DocumentTrustData
 from app.domains.chat.services.source_scope_service import ResolvedSourceScope
 from app.domains.chat.services.table_retrieval_service import TableBoostResult
@@ -234,6 +239,11 @@ class GenerationState:
     not_found: bool = False
     citations: list[ChatCitationResponse] = field(default_factory=list)
     citation_result: CitationBuildResult | None = None
+    # The checked source markers of the generated answer, its sentences with their chunks,
+    # and where those stand in the final answer. ``None``: not known (no marker prompt).
+    sources: AnswerSources | None = None
+    sentence_links: tuple[SentenceLink, ...] | None = None
+    source_ranges: tuple[SourceRange, ...] | None = None
     llm_result: LLMAnswerResult | None = None
     # True when the grounded path reached generation (``not not_found`` after packing).
     answer_block_ran: bool = False

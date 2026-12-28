@@ -66,8 +66,10 @@ from app.domains.chat.services.grounded_generation import (
     GroundedAnswerRequest,
     GroundedChunk,
     VerificationControls,
+    answer_sources,
 )
 from app.domains.chat.services.grounded_rules import resolve_grounded_verification_controls
+from app.domains.chat.services.sentence_sources import numbered
 from app.domains.documents.repositories.chunk_reads import ChunkReadRepository
 from app.models.enums import DocumentStatus
 
@@ -156,6 +158,8 @@ class ToolLoopFinalAnswer:
                 request,
                 answer=str(draft.output.get(answer_key(mode), "")),
                 model_citations=_draft_citations(draft),
+                # The tool took the markers out; the verifier and the words remain.
+                sources=answer_sources(chunks) if settings.chat_sentence_sources_enabled else None,
             )
             result.citations = await with_places(
                 session, organization_id=organization_id, citations=result.citations
@@ -318,10 +322,16 @@ def _final(
 ) -> FinalAnswer:
     tokens, cost = _usage(result)
     failure = result.verifier_result.failure if result.verifier_result is not None else None
+    sentence_sources = numbered(
+        result.source_ranges, [citation.chunk_id for citation in result.citations]
+    )
     output: dict[str, Any] = {
         answer_key(mode): result.answer,
         "not_found": result.not_found,
         "citations": [_citation_payload(citation) for citation in result.citations],
+        "sentence_sources": None
+        if sentence_sources is None
+        else [item.model_dump() for item in sentence_sources],
         "confidence": {
             "score": result.confidence.score,
             "category": result.confidence.category,

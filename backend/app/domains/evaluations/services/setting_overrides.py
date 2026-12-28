@@ -42,6 +42,8 @@ OVERRIDABLE_SETTINGS: Final[frozenset[str]] = frozenset(
         "chat_lean_prompt_enabled",
         "chat_answer_max_output_tokens",
         "chat_context_token_counter",
+        # Source markers in the answer prompt.
+        "chat_sentence_sources_enabled",
         # R12-06: repair instead of regeneration.
         "chat_answer_repair_enabled",
         "chat_answer_repair_model_enabled",
