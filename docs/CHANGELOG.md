@@ -8,6 +8,10 @@ All notable changes to Rudix, the product and its documentation, are recorded he
 
 Update the workers before the API, or together with it: an older worker does not know the new email task. Run migration `20261228_0010` first; it only allows new values and is safe with the previous release.
 
+### Upgrade note: mail server certificates
+
+SMTP with `SMTP_USE_TLS=true` now checks the certificate and the host name of the mail server. If its certificate comes from a private authority, set `SMTP_TLS_CA_FILE` to the PEM file of that authority for the workers before the update. `SMTP_HOST` must be a name in the certificate.
+
 ### Upgrade note: file storage
 
 Installations that use the bundled MinIO must act once. Rudix now runs SeaweedFS and does not start while the old MinIO volume holds files that were not copied; nothing is deleted. Copy the files with `docs/runbooks/MINIO_TO_SEAWEEDFS.md` (Rudix is off during the copy). Env files and secrets do not have to change: the `MINIO_*` names are deprecated but still read. Staging and production refuse the secrets `minioadmin` and `storageadmin`. Installations with their own S3 store on Compose set `OBJECT_STORAGE_ENDPOINT`; the Helm chart does not change.
@@ -23,6 +27,7 @@ Installations that use the bundled MinIO must act once. Rudix now runs SeaweedFS
 
 ### Changed
 
+- Rules for team members (`docs/07_API_DESIGN.md`, "Team members"). Only the home organization of an account can deactivate it; other organizations remove the member. Deactivating and setting a password end every session of the account, passwords set by an administrator follow the password policy, and deactivating, removing and setting a password ask for the second factor like a role change. An owner whose account is off does not count as an owner who can act. Inviting a member answers `409 already_member` and changes neither role nor name. Without the role owner or admin, only roles within the own permissions can be given. Admins act on every member except owners, others only on members within their own permissions (`403 member_not_manageable`). A deactivated account cannot open a session, also with Clerk or Supabase. The status filter of the member list counts and pages correctly, and "invited" ends when the invitation is accepted. No migration.
 - SeaweedFS 4.59 (Apache License 2.0, pinned by digest) replaces MinIO as the bundled object storage (`docs/adr/0002-seaweedfs-object-storage.md`). Only signed S3 requests and metrics are reachable, on the internal network; the application, docproc and backup jobs can have their own keys limited to the bucket. The behaviour Rudix uses is tested against a real SeaweedFS in CI. The MinIO web console on port 9001 is gone, and storage alerts are new (`rules/storage.yml`).
 
 ### Added

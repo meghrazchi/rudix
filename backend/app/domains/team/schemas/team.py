@@ -78,7 +78,8 @@ class TeamMemberRemoveResponse(BaseModel):
 
 
 class SetMemberPasswordRequest(BaseModel):
-    password: str = Field(min_length=8, max_length=128)
+    # The length and the other rules come from the password policy (AUTH_PASSWORD_*).
+    password: str = Field(min_length=1, max_length=1024)
 
 
 class SetMemberPasswordResponse(BaseModel):

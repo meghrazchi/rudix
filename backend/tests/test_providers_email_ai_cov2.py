@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import os
 import smtplib
+import ssl
 from types import SimpleNamespace
 from typing import Any, ClassVar
 
@@ -256,7 +257,10 @@ class _SMTP:
     instances: ClassVar[list[_SMTP]] = []
     fail = False
 
-    def __init__(self, host: str, port: int, timeout: float) -> None:
+    def __init__(
+        self, host: str, port: int, timeout: float, context: ssl.SSLContext | None = None
+    ) -> None:
+        self.context = context
         self.calls: list[str] = []
         self.sent: Any = None
         _SMTP.instances.append(self)
@@ -267,7 +271,8 @@ class _SMTP:
     def __exit__(self, *a: object) -> None:
         return None
 
-    def starttls(self) -> None:
+    def starttls(self, *, context: ssl.SSLContext) -> None:
+        self.context = context
         self.calls.append("starttls")
 
     def login(self, u: str, p: str) -> None:
@@ -278,6 +283,45 @@ class _SMTP:
             raise OSError("refused")
         self.calls.append("sendmail")
         self.sent = body
+
+
+def _verifies(context: ssl.SSLContext | None) -> bool:
+    return (
+        context is not None and context.check_hostname and context.verify_mode == ssl.CERT_REQUIRED
+    )
+
+
+@pytest.mark.anyio
+async def test_smtp_trusts_a_private_ca_in_addition(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Any
+) -> None:
+    import certifi
+
+    pem = open(certifi.where()).read()
+    end = "-----END CERTIFICATE-----"
+    ca_file = tmp_path / "ca.pem"
+    ca_file.write_text(pem[pem.index("-----BEGIN CERTIFICATE-----") : pem.index(end)] + end + "\n")
+    loaded: list[str] = []
+    load = ssl.SSLContext.load_verify_locations
+
+    def record(self: ssl.SSLContext, cafile: Any = None, *args: Any, **kwargs: Any) -> None:
+        loaded.append(str(cafile))
+        load(self, cafile, *args, **kwargs)
+
+    monkeypatch.setattr(ssl.SSLContext, "load_verify_locations", record)
+    monkeypatch.setattr(smtplib, "SMTP", _SMTP)
+    monkeypatch.setattr(settings, "email_provider", "smtp")
+    monkeypatch.setattr(settings, "smtp_tls_ca_file", str(ca_file))
+    provider = email_factory.build_email_provider()
+    assert (await provider.send(_msg())).success
+    assert str(ca_file) in loaded
+    assert _verifies(_SMTP.instances[-1].context)
+
+    # Without a readable file nothing is sent.
+    monkeypatch.setattr(settings, "smtp_tls_ca_file", str(tmp_path / "missing.pem"))
+    refused = await email_factory.build_email_provider().send(_msg())
+    assert not refused.success and refused.retryable
+    assert _SMTP.instances[-1].calls == []
 
 
 @pytest.mark.anyio
@@ -292,10 +336,17 @@ async def test_smtp_provider(monkeypatch: pytest.MonkeyPatch) -> None:
     inst = _SMTP.instances[-1]
     assert inst.calls == ["starttls", "login:u", "sendmail"]
     assert "Reply-To: r@example.com" in inst.sent
+    assert _verifies(inst.context)
 
-    ssl = SMTPEmailProvider("h", 465, None, None, True, 5.0)
-    await ssl.send(_msg())
+    implicit_tls = SMTPEmailProvider("h", 465, None, None, True, 5.0)
+    await implicit_tls.send(_msg())
     assert _SMTP.instances[-1].calls == ["sendmail"]
+    assert _verifies(_SMTP.instances[-1].context)
+
+    plain = SMTPEmailProvider("h", 25, None, None, False, 5.0)
+    await plain.send(_msg())
+    assert _SMTP.instances[-1].calls == ["sendmail"]
+    assert _SMTP.instances[-1].context is None
 
     _SMTP.fail = True
     try:

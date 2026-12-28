@@ -6388,6 +6388,10 @@
       "passwordUpdated": "Contraseña actualizada."
     },
     "errors": {
+      "memberNotManageable": "Este miembro tiene más permisos que usted. Consulte a un propietario de la organización.",
+      "roleNotGrantable": "Solo puede asignar un rol cuyos permisos tenga usted mismo.",
+      "alreadyMember": "Esta persona ya es miembro. Para cambiar el rol, use «Cambiar rol» en la lista de miembros.",
+      "foreignDeactivate": "Esta cuenta pertenece a otra organización y solo esa organización puede desactivarla. En su lugar, puede eliminar al miembro de su organización.",
       "forbidden": "La gestión del equipo solo está disponible para propietarios y administradores de la organización.",
       "forbiddenTitle": "Gestión del equipo restringida",
       "accessDenied": "Acceso denegado",

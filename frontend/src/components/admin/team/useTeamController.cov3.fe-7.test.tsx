@@ -12,7 +12,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { AdminTeamPage } from "@/components/admin/AdminTeamPage";
 import { useTeamController } from "@/components/admin/team/useTeamController";
-import { getApiErrorMessage } from "@/lib/api/errors";
+import { getApiErrorMessage, normalizeApiError } from "@/lib/api/errors";
 import { StepUpCancelledError } from "@/lib/auth/step-up";
 import { setAddress } from "@/test/live-navigation";
 import { chooseRowAction, openRowMenu } from "@/test/row-menu";
@@ -33,13 +33,19 @@ const api = vi.hoisted(() => ({
   resetTeamMemberMfa: vi.fn(),
 }));
 
+const actor = vi.hoisted(() => ({ role: "owner" }));
+
 const stepUp = vi.hoisted(() => ({ cancel: false, run: vi.fn() }));
 
 vi.mock("@/lib/use-auth-session", () => ({
   useAuthSession: () => ({
     state: {
       status: "authenticated",
-      session: { role: "owner", userId: "actor-1", organizationId: "org-1" },
+      session: {
+        role: actor.role,
+        userId: "actor-1",
+        organizationId: "org-1",
+      },
     },
   }),
 }));
@@ -185,6 +191,7 @@ describe("team management controller", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     stepUp.cancel = false;
+    actor.role = "owner";
     setAddress("/admin/people/members");
     seed();
   });
@@ -363,6 +370,7 @@ describe("team management controller", () => {
 
       expect(await screen.findByText(message)).toBeInTheDocument();
       expect(api[call]).toHaveBeenCalledWith(id);
+      expect(stepUp.run).toHaveBeenCalledTimes(action === "Revoke" ? 0 : 1);
       expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
     },
   );
@@ -389,6 +397,78 @@ describe("team management controller", () => {
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
     click("Dismiss");
     expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+  });
+
+  it.each([
+    ["Remove", "removeTeamMember"],
+    ["Deactivate", "deactivateTeamMember"],
+  ] as const)(
+    "changes nothing when the step-up for %s is cancelled",
+    async (action, call) => {
+      stepUp.cancel = true;
+      renderPage();
+      click(action, await openConfirm(action));
+      await waitFor(() =>
+        expect(screen.queryByRole("dialog")).not.toBeInTheDocument(),
+      );
+      expect(stepUp.run).toHaveBeenCalled();
+      expect(api[call]).not.toHaveBeenCalled();
+      expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+    },
+  );
+
+  it.each(["active", "disabled"])(
+    "offers an admin nothing for an owner who is %s",
+    async (status) => {
+      actor.role = "admin";
+      seed({
+        members: [
+          member({ role: "owner", status }),
+          member({
+            member_id: "member-2",
+            email: "bill@example.com",
+            role: "billing_admin",
+          }),
+        ],
+      });
+      renderPage();
+      await screen.findByText("alice@example.com");
+      // Only the other member has a menu.
+      await openRowMenu();
+      for (const name of ["Change role", "Set password", "Deactivate"]) {
+        expect(screen.getByRole("button", { name })).toBeInTheDocument();
+      }
+      expect(
+        screen.queryByRole("button", { name: "Activate" }),
+      ).not.toBeInTheDocument();
+    },
+  );
+
+  it.each([
+    ["member_not_manageable", "This member has more permissions than you."],
+    ["role_not_grantable", "You can only give a role whose permissions"],
+  ])("explains the refusal %s", async (code, text) => {
+    api.updateTeamMemberRole.mockRejectedValue(
+      normalizeApiError({ status: 403, payload: { detail: { code } } }),
+    );
+    renderPage();
+    await chooseRole("admin");
+    click("Save");
+    expect(await screen.findByRole("alert")).toHaveTextContent(text);
+  });
+
+  it("points to removal when the account belongs elsewhere", async () => {
+    api.deactivateTeamMember.mockRejectedValue(
+      normalizeApiError({
+        status: 403,
+        payload: { detail: { code: "foreign_identity" } },
+      }),
+    );
+    renderPage();
+    click("Deactivate", await openConfirm("Deactivate"));
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "You can remove the member from your organization instead.",
+    );
   });
 
   it("activates a deactivated member again, after a step-up", async () => {

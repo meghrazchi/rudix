@@ -260,6 +260,10 @@ Current endpoint authorization:
   (dry run without `--confirm`).
 - Reactivate a member: `POST /team/members/{member_id}/reactivate` (`team_reactivate.py`, logic in
   `app/domains/team/services/reactivation.py`).
+- Member accounts: deactivating and setting a password are in
+  `app/domains/team/services/member_account.py`, the roles a person may give in `role_grants.py`
+  (rules: `docs/07_API_DESIGN.md`, "Team members"). `TeamRepository` has the member status in SQL
+  (`member_status()`); `TeamService.resolve_member_status` is the same rule in Python.
 - SAML and SCIM (0.9.0, A3, R09-10): SSO routes in `app/interfaces/http/auth_sso.py`;
   validation in `app/domains/sso/services/saml_signature.py` (XML signature),
   `saml_validation.py` (structure, conditions, audience, recipient), and `saml_state.py`
@@ -294,6 +298,9 @@ Current endpoint authorization:
 ## Emails
 
 Emails go through the queue `celery_queue_email` and are sent only with `EMAIL_ENABLED=true`.
+
+SMTP with TLS (`SMTP_USE_TLS`, default true) checks the certificate and host name of the server.
+`SMTP_TLS_CA_FILE` names a PEM file with a private certificate authority to trust in addition.
 
 Account emails live in `app/domains/email/account/`: `catalog.py` lists them, `locales/*.json`
 holds the words (en, de, es, fr, ar, fa), `queue.py` queues them, `delivery.py` runs in the

@@ -69,6 +69,8 @@ export function MembersSection({ ctl }: { ctl: TeamController }) {
   function rowActions(member: TeamMember): MenuAction[] {
     const isOwnerRow = member.role === "owner";
     const isDisabled = member.status === "disabled";
+    // The server refuses these for everybody but owners.
+    const outOfReach = isOwnerRow && !ctl.isOwner;
     const canResetMfa = ctl.isOwner && member.user_id !== ctl.userId;
     return [
       ...(isOwnerRow
@@ -80,11 +82,15 @@ export function MembersSection({ ctl }: { ctl: TeamController }) {
               onSelect: () => ctl.setRoleMember(member),
             },
           ]),
-      {
-        label: t("password.title"),
-        disabled: isMutating,
-        onSelect: () => ctl.setSetPasswordMember(member),
-      },
+      ...(outOfReach
+        ? []
+        : [
+            {
+              label: t("password.title"),
+              disabled: isMutating,
+              onSelect: () => ctl.setSetPasswordMember(member),
+            },
+          ]),
       ...(canResetMfa
         ? [
             {
@@ -94,7 +100,7 @@ export function MembersSection({ ctl }: { ctl: TeamController }) {
             },
           ]
         : []),
-      ...(isDisabled
+      ...(isDisabled && !outOfReach
         ? [
             {
               label: t("actions.reactivate"),

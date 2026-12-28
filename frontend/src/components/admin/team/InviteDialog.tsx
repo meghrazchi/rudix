@@ -7,12 +7,15 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import { useTranslations } from "next-intl";
 
-import { INVITE_ROLES, roleKey } from "@/components/admin/team/teamShared";
+import {
+  INVITE_ROLES,
+  roleKey,
+  teamErrorText,
+} from "@/components/admin/team/teamShared";
 import { Button } from "@/components/ui/Button";
 import { Field } from "@/components/ui/Field";
 import { Input, Select } from "@/components/ui/Input";
 import { Dialog } from "@/components/ui/Overlay";
-import { getApiErrorMessage } from "@/lib/api/errors";
 import { inviteTeamMember } from "@/lib/api/team";
 
 const inviteSchema = z.object({
@@ -51,7 +54,7 @@ export function InviteDialog({
   const mutation = useMutation({
     mutationFn: inviteTeamMember,
     onSuccess: () => onSuccess(),
-    onError: (err) => setApiError(getApiErrorMessage(err)),
+    onError: (err) => setApiError(teamErrorText(t, err)),
   });
 
   function handleSubmit(values: InviteValues) {

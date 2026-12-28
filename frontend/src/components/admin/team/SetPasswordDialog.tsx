@@ -8,13 +8,20 @@ import { Eye, EyeOff } from "lucide-react";
 import { z } from "zod";
 import { useTranslations } from "next-intl";
 
+import {
+  PASSWORD_MAX_LENGTH,
+  PASSWORD_MIN_LENGTH,
+} from "@/components/account/password-schema";
+import { teamErrorText } from "@/components/admin/team/teamShared";
 import { Button } from "@/components/ui/Button";
 import { Field } from "@/components/ui/Field";
 import { IconButton } from "@/components/ui/IconButton";
 import { Input } from "@/components/ui/Input";
 import { Dialog } from "@/components/ui/Overlay";
-import { getApiErrorMessage } from "@/lib/api/errors";
+import { classifyAccountError } from "@/lib/api/auth-account";
 import { setMemberPassword, type TeamMember } from "@/lib/api/team";
+import { isStepUpCancelledError } from "@/lib/auth/step-up";
+import { useStepUp } from "@/lib/auth/use-step-up";
 
 export type SetPasswordValues = { password: string; confirm: string };
 
@@ -28,19 +35,24 @@ export function SetPasswordDialog({
   onSuccess: () => void;
 }) {
   const t = useTranslations("adminTeam");
+  const violationText = useTranslations("authAccount.violations");
+  const { runWithStepUp } = useStepUp();
   const formId = useId();
   const localizedPasswordSchema = useMemo(
     () =>
       z
         .object({
-          password: z.string().min(8, t("validation.passwordLength")).max(128),
+          password: z
+            .string()
+            .min(PASSWORD_MIN_LENGTH, t("validation.passwordLength"))
+            .max(PASSWORD_MAX_LENGTH, violationText("too_long")),
           confirm: z.string(),
         })
         .refine((value) => value.password === value.confirm, {
           message: t("validation.passwordMismatch"),
           path: ["confirm"],
         }),
-    [t],
+    [t, violationText],
   );
   const form = useForm<SetPasswordValues>({
     resolver: zodResolver(localizedPasswordSchema),
@@ -54,9 +66,17 @@ export function SetPasswordDialog({
 
   const mutation = useMutation({
     mutationFn: (password: string) =>
-      setMemberPassword(member.member_id, password),
+      runWithStepUp(() => setMemberPassword(member.member_id, password)),
     onSuccess: () => onSuccess(),
-    onError: (err) => setApiError(getApiErrorMessage(err)),
+    onError: (err) => {
+      if (isStepUpCancelledError(err)) return;
+      const { violations } = classifyAccountError(err);
+      setApiError(
+        violations.length > 0
+          ? violations.map((code) => violationText(code)).join(" ")
+          : teamErrorText(t, err),
+      );
+    },
   });
 
   function handleSubmit(values: SetPasswordValues) {
