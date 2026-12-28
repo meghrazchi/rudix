@@ -4,6 +4,8 @@ All notable changes to Rudix, the product and its documentation, are recorded he
 
 ## [Unreleased]
 
+## [1.10.0-rc.1] - 2026-12-28
+
 ### Upgrade note: account emails
 
 Update the workers before the API, or together with it: an older worker does not know the new email task. Run migration `20261228_0010` first; it only allows new values and is safe with the previous release.
