@@ -210,6 +210,7 @@ class World:
                 organization_id=org_id,
                 provider_key=service.key,
                 redirect_uri=REDIRECT_URI,
+                requested_scopes=service.requested_scopes,
                 user_id=user_id,
                 connection_id=connection_id,
                 config=dict(service.connect),

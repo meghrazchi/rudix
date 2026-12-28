@@ -70,7 +70,7 @@ their own account under **Profile, Linked accounts**. Details:
 | [Dropbox](./connectors/dropbox.md) | Documents in the chosen folders | OAuth ([app settings](https://www.dropbox.com/developers/apps)) | Yes |
 | [Egnyte](./connectors/egnyte.md) | Documents in the chosen shared folders | OAuth ([app settings](https://developers.egnyte.com/my-apps)) | Yes |
 | [Google Cloud Storage](./connectors/google_cloud_storage.md) | Documents in one bucket or folder | OAuth ([app settings](https://console.cloud.google.com/apis/credentials)) | No, closed |
-| [Google Drive](./connectors/google_drive.md) | Google Docs, Sheets, and Slides, and PDF, Word, and text files | OAuth | No, Rudix decides |
+| [Google Drive](./connectors/google_drive.md) | Google Docs, Sheets, and Slides, and PDF, Word, and text files | OAuth ([app settings](https://console.cloud.google.com/apis/credentials)) | Yes |
 | [Microsoft SharePoint / OneDrive](./connectors/microsoft_sharepoint_onedrive.md) | Word, Excel, PowerPoint, PDF, and text files of the chosen sites and folders | OAuth | No, Rudix decides |
 
 ### Documents and wikis
