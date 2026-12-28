@@ -64,7 +64,7 @@ The stack automatically provisions five dashboards in the `Rudix` folder:
 1. **`01 — Rudix Executive & SLO Overview`**: Availability, Chat p95 latency, indexing success rate, worker failure rate, dependency readiness.
 2. **`02 — Rudix RAG & LLM Performance`**: RAG stage latency waterfall, confidence distribution, grounded vs not-found ratio, token throughput, and estimated USD spend.
 3. **`03 — Rudix Document Ingestion & Celery Workers`**: RabbitMQ queue depth, Celery task throughput & retries, and document ingestion duration.
-4. **`04 — Rudix Data Stores & Infrastructure`**: PostgreSQL active connection pool, Qdrant vectors, Redis memory, and MinIO storage usage.
+4. **`04 — Rudix Data Stores & Infrastructure`**: PostgreSQL active connection pool, Qdrant vectors, Redis memory, and SeaweedFS storage usage.
 5. **`05 — Rudix Security, Governance & Tool Guardrails`**: Rate-limit rejections, auth verification failures, cross-tenant boundary denials, and agent tool execution.
 6. **`07 — Rudix Worker Pools & Queues`** (0.6.0, R06-03..05): queue depth and consumers per queue, queue wait p50/p95, dead-letter queue depth and consumer outcomes, and task time-limit kills. Alert group `rudix-workers` in `prometheus/alerts.yml`.
 7. **`08 — Rudix SLO Targets`** (0.8.0, R08-09): one panel per entry of `slo_targets.yml` (titled with its id): bad-event ratios over 1h, 6h, and 3d from `prometheus/rules/slo-recording.yml`, connections per replica, backup age, beat heartbeat age, and replica lag; text panels for targets measured outside Prometheus. Targets, not measurements.

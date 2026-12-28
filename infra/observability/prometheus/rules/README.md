@@ -19,6 +19,7 @@ One owner per file. A task edits only its own file:
 | `tokens.yml` | Token efficiency | Average model tokens per chat question and an alert on a sudden rise, from `rudix_chat_question_tokens` |
 | `portability.yml` | R17-12 | Failed organization export and import runs from `rudix_portability_jobs_total` |
 | `connectors.yml` | connector sync | Runs without progress (`rudix_connector_sync_stalled_runs`) and runs the engine stopped (`rudix_connector_sync_stopped_total`) |
+| `storage.yml` | object storage | SeaweedFS down, low on disk, read-only, or failing requests, from its own `SeaweedFS_*` metrics |
 | `ingestion.yml` | ingestion throughput | Page worker processes that cannot start or keep ending (`rudix_ingest_page_worker_lost_total`), any page that could not be read (`rudix_ingest_pages_lost_total`), and a sustained embedding rate limit (`rudix_embedding_rate_limited_total`) |
 
 Every file must pass `backend/tests/test_prometheus_rules.py`:

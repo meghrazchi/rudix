@@ -70,7 +70,7 @@
       "collapsed": false,
       "gridPos": { "h": 1, "w": 24, "x": 0, "y": 9 },
       "id": 4,
-      "title": "Redis Cache & MinIO Storage",
+      "title": "Redis Cache & Object Storage",
       "type": "row"
     },
     {
@@ -116,13 +116,29 @@
         {
           "datasource": { "type": "prometheus", "uid": "Prometheus" },
           "editorMode": "code",
-          "expr": "minio_cluster_usage_total_bytes",
-          "legendFormat": "MinIO Cluster Storage",
+          "expr": "sum by (collection) (SeaweedFS_volumeServer_total_disk_size{type=\"normal\"})",
+          "legendFormat": "Bucket {{collection}}",
           "range": true,
           "refId": "A"
+        },
+        {
+          "datasource": { "type": "prometheus", "uid": "Prometheus" },
+          "editorMode": "code",
+          "expr": "sum(SeaweedFS_volumeServer_total_disk_size{type=\"deleted_bytes\"})",
+          "legendFormat": "Deleted, not yet freed",
+          "range": true,
+          "refId": "B"
+        },
+        {
+          "datasource": { "type": "prometheus", "uid": "Prometheus" },
+          "editorMode": "code",
+          "expr": "min(SeaweedFS_volumeServer_resource{type=\"avail\"})",
+          "legendFormat": "Free disk space",
+          "range": true,
+          "refId": "C"
         }
       ],
-      "title": "MinIO Storage Utilization",
+      "title": "Object Storage (SeaweedFS)",
       "type": "timeseries"
     }
   ],
