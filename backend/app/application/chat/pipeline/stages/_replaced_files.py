@@ -37,7 +37,7 @@ from app.domains.chat.services.source_freshness_service import (
     EXCLUDED_BY_DEFAULT,
     DocumentTrustData,
 )
-from app.domains.documents.services.ai_restriction import excluded_from_search
+from app.domains.documents.services.ai_restriction import excluded_from_search, search_exclusions
 from app.models.document import Document
 
 # Ids sent with the search filter; the files of the first search always count.
@@ -120,7 +120,7 @@ async def _search(ctx: ChatContext, replaced: set[str]) -> list[RetrievedChunk]:
     if vector is None:
         # A cached retrieval keeps no vector; the embedding cache has it.
         vector, _tokens = await build_query_embedder(ctx)(ret.retrieval_queries[0])
-    with excluded_from_search(tuple(sorted(replaced))):
+    with excluded_from_search(tuple(sorted({*replaced, *search_exclusions()}))):
         candidates = await ctx.deps.query_retrieval_service.aretrieve_candidates(
             query_vector=vector,
             organization_id=ctx.request.organization_id,

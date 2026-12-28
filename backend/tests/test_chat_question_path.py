@@ -15,6 +15,7 @@ from typing import Any
 from uuid import UUID, uuid4
 
 import pytest
+from sqlalchemy import update
 
 from app.application.chat.pipeline.context import ChatContext
 from app.application.chat.pipeline.deps import default_deps
@@ -23,6 +24,7 @@ from app.clients import qdrant_client as qdrant_module
 from app.core.config import settings
 from app.domains.ai.providers.factory import default_provider_factory
 from app.domains.chat.services.rerank_output_cap import OutputCapMemory
+from app.models.document import Document
 from scripts import question_path_benchmark
 from scripts.graph_relations.world import database
 from scripts.question_path import corpus as corpus_module
@@ -164,6 +166,18 @@ async def test_the_second_search_stays_in_the_chosen_documents(make_world: MakeW
     run = await ask(world, POLICY, document_ids=[str(doc.id) for doc in docs[:-1]])
     assert "policy-55.pdf" not in _files(run)
     assert run.context.retrieval.freshness_all_excluded_fallback
+
+
+async def test_a_restricted_current_file_never_reaches_the_model(make_world: MakeWorld) -> None:
+    docs = _policies(linked=True, current=NEAR)
+    world = await make_world(docs)
+    async with world.factory() as session:
+        await session.execute(
+            update(Document).where(Document.id == docs[-1].id).values(restricted_from_ai=True)
+        )
+        await session.commit()
+    run = await ask(world, POLICY)
+    assert "policy-55.pdf" not in _files(run) and len(_files(run)) == 5
 
 
 async def test_the_second_search_drops_what_the_user_may_not_cite(
