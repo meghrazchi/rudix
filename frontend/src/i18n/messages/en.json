@@ -4923,7 +4923,8 @@
           "write_permission": "Write access",
           "admin_scope": "Admin scope",
           "org_wide_access": "Org-wide access",
-          "broad_read": "Broad read"
+          "broad_read": "Broad read",
+          "readers_not_known": "Readers not fully known"
         },
         "blockedNotice": "Syncing waits until an admin confirms the permissions.",
         "reviewAction": "Review permissions",
@@ -4985,6 +4986,9 @@
         "advanced": "Advanced settings",
         "advancedDescription": "Optional. The defaults suit most teams.",
         "warningsTitle": "Please check before you start",
+        "notes": {
+          "microsoft-sharepoint-onedrive": "Files that are shared only through the site's own groups (Owners, Members, Visitors) stay closed until an administrator allows the delegated SharePoint permission AllSites.Read for the app. If those groups contain Microsoft 365 groups, connect with the box for members of groups too. Or share the library directly with people."
+        },
         "start": "Start syncing",
         "startHint": "By starting you confirm that Rudix may read this content.",
         "save": "Save and sync",
@@ -5112,16 +5116,16 @@
         },
         "microsoft-sharepoint-onedrive": {
           "site_ids": {
-            "label": "SharePoint site IDs",
-            "description": "Use site:SITE_ID values. Leave blank to discover sources first."
+            "label": "Sites, libraries, and OneDrive",
+            "description": "Pick whole sites or single libraries by name."
           },
           "drive_ids": {
-            "label": "Drive IDs",
-            "description": "Use drive:DRIVE_ID values for libraries or OneDrive drives."
+            "label": "Library or drive IDs",
+            "description": "Only for a library that is not in the list: drive:DRIVE_ID. When set, only these are read and the choice from the list does not count."
           },
           "folder_ids": {
             "label": "Folder IDs",
-            "description": "Use folder:DRIVE_ID:FOLDER_ID values to limit sync."
+            "description": "To read only some folders: folder:DRIVE_ID:FOLDER_ID. When set, only these are read and every other choice does not count."
           },
           "allowed_file_types": {
             "label": "Allowed file types",
@@ -5132,8 +5136,12 @@
             "description": "Skip downloaded files larger than this limit."
           },
           "permission_import_behavior": {
-            "label": "Permission import behavior",
-            "description": "Choose whether direct permissions are imported for ACL-aware citations."
+            "label": "Read permissions",
+            "description": "Rudix reads who can open each file. Without it, files stay closed when the connection follows the permissions of the source.",
+            "options": {
+              "direct": "Read who can open each file",
+              "none": "Do not read permissions"
+            }
           }
         },
         "amazon_s3": {
@@ -5378,7 +5386,7 @@
       "microsoftGuide": {
         "title": "Microsoft 365 tenant setup required",
         "subtitle": "One-time prerequisite - create an Azure app registration before connecting",
-        "introduction": "Rudix connects to SharePoint and OneDrive through Microsoft Graph. Configure OAuth, then choose the sites, libraries, drives, folders, file types, and sync frequency to use.",
+        "introduction": "Rudix connects to SharePoint and OneDrive through Microsoft Graph. Set up the app once, sign in, and pick sites and libraries by name.",
         "open": "open the",
         "azurePortal": "Azure portal",
         "step1Title": "Register an app",
@@ -5386,16 +5394,18 @@
         "step2Title": "Add the redirect URI",
         "step2Instruction": "under Authentication, add this exact callback URL:",
         "step3Title": "Grant Microsoft Graph permissions",
-        "step3Instruction": "add the read-only scopes below so Rudix can validate the tenant, discover sources, and read documents.",
+        "step3Instruction": "add the read-only delegated permissions below. GroupMember.ReadBasic.All is optional and needs an administrator (\"Grant admin consent\"); without it, files shared only with a group stay closed. For files shared through a site's own groups (Owners, Members, Visitors), also add the delegated permission AllSites.Read under SharePoint and grant admin consent.",
         "copyCallback": "Copy callback URL",
         "scopeDescription1": "Refresh access without reauthorizing the app",
         "scopeDescription2": "Read OneDrive files and document library content",
         "scopeDescription3": "Discover SharePoint sites and libraries",
-        "scopeDescription4": "Validate the signed-in Microsoft account",
+        "scopeDescription4": "Name the signed-in account and your organization",
+        "scopeDescription5": "Match people by their verified address",
+        "scopeDescription6": "Read who is in a group (administrator consent)",
         "required": "Required",
         "recommended": "Recommended",
-        "step4Title": "Choose source scope in the wizard",
-        "step4Instruction": "select SharePoint sites, libraries, OneDrive drives, and folders, then configure file types and sync frequency.",
+        "step4Title": "Sign in and choose",
+        "step4Instruction": "sign in with an account that owns the sites, so that Rudix sees all their permissions. Then pick sites and libraries from the list.",
         "readOnlyNote": "Rudix requests read-only Graph scopes only. It does not modify or delete Microsoft 365 content."
       },
       "providers": {
@@ -5406,7 +5416,7 @@
           "description": "Connect a Notion workspace and index pages, databases, and searchable metadata."
         },
         "microsoft-sharepoint-onedrive": {
-          "description": "Connect Microsoft 365 sites, libraries, folders, and OneDrive content with provenance and ACL metadata."
+          "description": "Files of the SharePoint sites, libraries, and OneDrive you choose, found by the people who can open them there."
         },
         "amazon_s3": {
           "description": "Read the documents of one Amazon S3 bucket or folder.",
@@ -5476,7 +5486,9 @@
         "unpreparedTitle": "One preparation step is missing",
         "unprepared": "Whoever runs this server has to register Rudix at {provider} once. The steps are below.",
         "googleGroups": "Also read the members of Google groups",
-        "googleGroupsHint": "Without this, files that are shared only with a group stay closed. Sign in with a Google Workspace administrator account that also has editing rights in the drives."
+        "googleGroupsHint": "Without this, files that are shared only with a group stay closed. Sign in with a Google Workspace administrator account that also has editing rights in the drives.",
+        "microsoftGroups": "Also read the members of Microsoft 365 and security groups",
+        "microsoftGroupsHint": "Without this, files that are shared only with a group stay closed. An administrator of Microsoft Entra must have allowed GroupMember.ReadBasic.All for the app first; otherwise the sign-in asks for an administrator."
       },
       "listHint": "Separate several with commas.",
       "appGuide": {

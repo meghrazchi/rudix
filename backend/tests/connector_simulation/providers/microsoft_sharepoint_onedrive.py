@@ -3,7 +3,9 @@
 
 from __future__ import annotations
 
+import re
 from typing import Any
+from urllib.parse import unquote
 
 from tests.connector_simulation.graph import (
     GRAPH,
@@ -13,7 +15,8 @@ from tests.connector_simulation.graph import (
     stable_id,
     throttled,
 )
-from tests.connector_simulation.service import NOT_REPORTED, Arrives, Expect, Service, iso
+from tests.connector_simulation.oauth import CLIENT_ID, CLIENT_SECRET, SignInServer
+from tests.connector_simulation.service import Arrives, Expect, Service, iso
 from tests.connector_simulation.wire import Answer, Call, check, route
 
 _VIEW = "?view=graph-rest-1.0"
@@ -24,7 +27,31 @@ _XLSX = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
 # The formats of ``driveitem-get-content-format`` that are used here.
 _CONVERTIBLE = {_DOCX, _XLSX, "text/markdown"}
 _MEGABYTE = 1024 * 1024
+# The entry as Graph shows it, and who can open the file through it.
+_Grant = tuple[dict[str, Any], tuple[str, ...]]
 _PERSON = {"user": {"displayName": "Olga"}}
+
+
+class Entra(SignInServer):
+    """Gives tokens for the tenant's SharePoint host too, when the app is allowed to ask.
+
+    ``entra/identity-platform/refresh-tokens``: a refresh token is not tied to one resource, and
+    using it does not end it.
+    """
+
+    sharepoint_allowed = True
+
+    def token(self, call: Call) -> Answer:
+        scope = call.form.get("scope", "")
+        if scope != f"https://{self.tag}.sharepoint.com/AllSites.Read":
+            return super().token(call)
+        check(call.form.get("grant_type") == "refresh_token", "only a refresh asks for a host")
+        check(call.form.get("client_id") == CLIENT_ID, "client_id is wrong")
+        check(call.form.get("client_secret") == CLIENT_SECRET, "client_secret is wrong")
+        if not self.sharepoint_allowed or call.form.get("refresh_token") != self.refresh:
+            return self._refused("invalid_grant")
+        body = {"access_token": f"rest-{self.tag}", "token_type": "Bearer", "expires_in": 3599}
+        return Answer(200, json={**body, "scope": scope, "refresh_token": "never-used"})
 
 
 class SharePoint(Service):
@@ -35,11 +62,34 @@ class SharePoint(Service):
         f"{GRAPH_DOCS}/api/driveitem-get-content-format{_VIEW}",
         f"{GRAPH_DOCS}/api/driveitem-list-permissions{_VIEW}",
         f"{GRAPH_DOCS}/api/drive-list{_VIEW}",
+        f"{GRAPH_DOCS}/api/resources/permission{_VIEW}",
+        f"{GRAPH_DOCS}/api/resources/sharepointidentityset{_VIEW}",
+        f"{GRAPH_DOCS}/api/group-list-transitivemembers{_VIEW}",
+        f"{GRAPH_DOCS}/api/user-list{_VIEW}",
+        f"{GRAPH_DOCS}/api/organization-list{_VIEW}",
+        f"{GRAPH_DOCS}/api/site-search{_VIEW}",
         f"{GRAPH_DOCS}/throttling",
+        f"{GRAPH_DOCS}/json-batching",
+        f"{GRAPH_DOCS}/api/resources/drive{_VIEW}",
+        f"{GRAPH_DOCS}/api/resources/sitecollection{_VIEW}",
+        "https://learn.microsoft.com/en-us/entra/identity-platform/refresh-tokens",
+        "https://learn.microsoft.com/en-us/previous-versions/office/developer/"
+        "sharepoint-rest-reference/dn531432(v=office.15)",
     )
     sign_in = microsoft_sign_in(
-        "common", ("offline_access", "Files.Read.All", "Sites.Read.All"), prompt="select_account"
+        "common",
+        (
+            "offline_access",
+            "Files.Read.All",
+            "Sites.Read.All",
+            "User.Read",
+            "User.ReadBasic.All",
+            "GroupMember.ReadBasic.All",
+        ),
+        prompt="select_account",
     )
+    # With the box for groups ticked on the setup page.
+    requested_scopes = list(sign_in.scopes)
     api_hosts = frozenset({"graph.microsoft.com"})
     pages = 5
     main_route = "delta"
@@ -49,12 +99,16 @@ class SharePoint(Service):
         "rename": Arrives.next,
         "move": Arrives.next,
         "delete": Arrives.next,
+        # A group member who left is gone at once. A folder with fewer readers is noticed, and
+        # the full pass after it reads the permissions of its files.
+        "access_lost": Arrives.second,
     }
-    unsupported = {"access_lost": "the connector does not report who may open a file"}
+    narrows = True
 
     def __init__(self, name: str) -> None:
         self.file_hosts = frozenset({f"{name}.sharepoint.com"})
         super().__init__(name)
+        self.auth: Entra = Entra(name, self.sign_in)
 
     def seed(self) -> None:
         ids = [stable_id(self.name, part) for part in ("collection", "web")]
@@ -67,15 +121,131 @@ class SharePoint(Service):
         self.rounds: dict[str, tuple[list[str], int, int]] = {}
         self.links: dict[str, str] = {}
         self.seeded = False
+        self.staff = ["vera", "paul"]
+        # In the site group beside the staff.
+        self.visitors = ["sara"]
+        self.staff_id = stable_id(self.name, "staff")
+        # What an administrator allowed: without it, members of groups are refused.
+        self.groups_allowed = True
+        # Accounts that were deleted. Files still list them, Entra does not know them.
+        self.left: set[str] = set()
+        # Drives the signed-in account may not open any more.
+        self.closed: set[str] = set()
+        # Permissions of the items that do not take those of their folder.
+        self.grants: dict[str, list[_Grant]] = {}
         self.library, self.archive = (f"b!{self.name}-{part}" for part in ("docs", "archive"))
         self.roots = {drive: self._folder(drive, "root") for drive in (self.library, self.archive)}
+        for root in self.roots.values():
+            self.grants[root] = [
+                self.person_grant("olga", "owner"),
+                self.group_grant(),
+                self.site_group_grant(),
+                *self.grants_to_nobody(),
+            ]
         self.folder = self._folder(self.library, self.own("Contracts"))
+        self.grants[self.folder] = [
+            self.person_grant("olga", "owner"),
+            self.link_grant("users", "gustav"),
+        ]
         self.first = self._file(self.library, "Handbook.pdf", "How we work", _PDF)
         self.second = self._file(self.library, "Offer.docx", "Ten chairs", _DOCX, self.folder)
         self._file(self.library, "Notes.txt", "Buy milk", _TEXT)
         self._file(self.library, "Photo.png", "an image", "image/png")
         self._file(self.archive, "Old plan.pdf", "From last year", _PDF)
+        self._share()
         self.seeded = True
+
+    # -- permissions -----------------------------------------------------------------
+
+    def _identity(self, name: str) -> dict[str, Any]:
+        user = {"id": stable_id(self.name, name), "displayName": name.title()}
+        login = f"i:0#.f|membership|{self._sign_in_name(name)}"
+        return {"user": user, "siteUser": {"id": "7", "loginName": login}}
+
+    def _sign_in_name(self, name: str) -> str:
+        if name == "gustav":
+            return f"gustav_home.example.test#EXT#@{self.name}.example.test"
+        return self.person(name)
+
+    def person_grant(self, name: str, role: str = "read", **more: Any) -> _Grant:
+        entry = {"id": f"p-{name}", "roles": [role], "grantedToV2": self._identity(name), **more}
+        return entry, (name,)
+
+    def group_grant(self, suffix: str = "") -> _Grant:
+        login = f"c:0o.c|federateddirectoryclaimprovider|{self.staff_id}{suffix}"
+        entry = {
+            "id": "g-staff",
+            "roles": ["read"],
+            "grantedToV2": {
+                "group": {"id": self.staff_id, "displayName": "Staff"},
+                "siteUser": {"id": "9", "displayName": "Staff", "loginName": login},
+            },
+        }
+        return entry, () if suffix else ("staff",)
+
+    def site_group_grant(self) -> _Grant:
+        site_group = {"siteGroup": {"id": "5", "displayName": "Members"}}
+        return {"id": "5", "roles": ["write"], "grantedToV2": site_group}, ("members",)
+
+    def link_grant(self, scope: str, *names: str) -> _Grant:
+        entry = {
+            "id": f"l-{scope}",
+            "roles": ["read"],
+            "link": {"scope": scope, "type": "view", "webUrl": "https://example.test/s"},
+            "grantedToIdentitiesV2": [self._identity(name) for name in names],
+        }
+        return entry, names if scope == "users" else ()
+
+    def grants_to_nobody(self) -> list[_Grant]:
+        """Shown by Graph, but not proof that a certain person can open the file."""
+        everyone = {"siteUser": {"id": "3", "loginName": "c:0(.s|true"}}
+        return [
+            ({"id": "3", "roles": ["read"], "grantedToV2": everyone}, ()),
+            self.link_grant("organization", "ivan"),
+            self.link_grant("anonymous"),
+            (self.person_grant("ivan", expirationDateTime="2099-01-01T00:00:00Z")[0], ()),
+        ]
+
+    def _granted(self, item_id: str) -> list[_Grant]:
+        """Its own permissions, or those of the folder above."""
+        at: str | None = item_id
+        while at is not None and at not in self.grants:
+            at = self.items[at]["parentReference"].get("id")
+        return self.grants[at] if at else []
+
+    def _readers(self, item_id: str) -> frozenset[str]:
+        """People by address. That of a guest is not proven by this tenant: only the id."""
+        names = {name for _, granted in self._granted(item_id) for name in granted}
+        if "members" in names:
+            allowed = self.auth.sharepoint_allowed if self.seeded else True
+            names = names - {"members"} | (set(self.visitors) | {"staff"} if allowed else set())
+        if "staff" in names:
+            names = names - {"staff"} | set(self.staff if self.groups_allowed else ())
+        return frozenset(
+            stable_id(self.name, name) if name == "gustav" else self.person(name) for name in names
+        )
+
+    def _share(self) -> None:
+        """What Rudix must hold after permissions changed."""
+        for key, want in self.expected.items():
+            readers = self._readers(key.rpartition(":")[2])
+            self.expected[key] = Expect(want.title, readers, content=want.content)
+
+    def access_lost(self) -> None:
+        self.staff.remove("vera")
+        self.grants[self.folder] = [self.person_grant("olga", "owner")]
+        self._share()
+
+    def restricts(self) -> str:
+        return self._key(self.first)
+
+    def restrict(self) -> str:
+        secret = self.own("Now a secret")
+        self.grants[self.first] = [self.person_grant("olga", "owner")]
+        self.bytes[self.first] = f"%PDF-1.7 {secret}".encode()
+        self._change(self.first, size=len(self.bytes[self.first]))
+        self._expect(self.first)
+        return secret
 
     # -- data ------------------------------------------------------------------------
 
@@ -103,7 +273,7 @@ class SharePoint(Service):
         parent = None if name == "root" else self.roots[drive]
         extra = {"root": {}} if name == "root" else {}
         item_id = self._add(drive, name, parent, folder={"childCount": 1}, **extra)
-        self.expected[self._key(item_id)] = Expect(name, NOT_REPORTED)
+        self.expected[self._key(item_id)] = Expect(name, frozenset())
         return item_id
 
     def _file(
@@ -137,7 +307,9 @@ class SharePoint(Service):
         want: bytes | None = content if kind in (_PDF, _TEXT) else None
         if kind in _CONVERTIBLE:
             want = self._converted(item_id)
-        self.expected[self._key(item_id)] = Expect(item["name"], NOT_REPORTED, content=want)
+        self.expected[self._key(item_id)] = Expect(
+            item["name"], self._readers(item_id), content=want
+        )
 
     def _converted(self, item_id: str) -> bytes:
         return b"%PDF-1.7 converted " + self.bytes[item_id]
@@ -172,6 +344,7 @@ class SharePoint(Service):
     def move(self) -> None:
         parent = {**self.items[self.first]["parentReference"], "id": self.folder}
         self._change(self.first, parentReference=parent)
+        self._expect(self.first)
 
     def delete(self) -> None:
         for item_id in (self.first, self.second):
@@ -193,13 +366,16 @@ class SharePoint(Service):
         too_large = self._file(self.library, "Film.pdf", "never read", _PDF, size=300 * _MEGABYTE)
         table = self._file(self.library, "Big.xlsx", "never read", _XLSX, size=3 * _MEGABYTE)
         for item_id in (too_large, table):
-            self.expected[self._key(item_id)] = Expect(self.items[item_id]["name"], NOT_REPORTED)
+            self.expected[self._key(item_id)] = Expect(
+                self.items[item_id]["name"], self._readers(item_id)
+            )
         # Too large for a conversion, but Rudix can read this format itself.
         long = self._file(self.library, "Long.docx", "read as it is", _DOCX, size=3 * _MEGABYTE)
-        self.expected[self._key(long)] = Expect("Long.docx", NOT_REPORTED, content=self.bytes[long])
+        readers = self._readers(long)
+        self.expected[self._key(long)] = Expect("Long.docx", readers, content=self.bytes[long])
         lost = self._file(self.library, "Lost.txt", "cannot be downloaded", _TEXT)
         del self.bytes[lost]
-        self.expected[self._key(lost)] = Expect("Lost.txt", NOT_REPORTED)
+        self.expected[self._key(lost)] = Expect("Lost.txt", readers)
 
     # -- API ---------------------------------------------------------------------------
 
@@ -212,6 +388,8 @@ class SharePoint(Service):
     def _known(self, drive: str, item_id: str) -> dict[str, Any] | None:
         item = self.items.get(item_id)
         same = item is not None and item["parentReference"]["driveId"] == drive
+        if drive in self.closed:
+            return None
         return item if same and "deleted" not in item else None
 
     @route("GET", "/v1.0/sites/{site}/drives", optional=("$select", "$top", "$skipToken"))
@@ -226,6 +404,8 @@ class SharePoint(Service):
     @route("GET", "/v1.0/drives/{drive}/root/delta", optional=("$top", "$select", "token"))
     def _delta(self, call: Call, drive: str) -> Answer:
         check(drive in self.roots, "a drive of somebody else")
+        if drive in self.closed:
+            return graph_error(403, "accessDenied")
         token = call.query.get("token")
         if token in self.rounds:
             rows, mark, size = self.rounds[token]
@@ -267,13 +447,111 @@ class SharePoint(Service):
         found = self._known(drive, item)
         return Answer(200, json=found) if found else graph_error(404, "itemNotFound")
 
+    @route("POST", "/v1.0/$batch")
+    def _batch(self, call: Call) -> Answer:
+        """Only the permissions of files are asked for this way."""
+        requests = call.json["requests"]
+        check(1 <= len(requests) <= 20, "a batch takes at most 20 requests")
+        check(len({row["id"] for row in requests}) == len(requests), "ids must be unique")
+        responses = []
+        for row in requests:
+            match = re.fullmatch(r"/drives/([^/]+)/items/([^/]+)/permissions", row["url"])
+            check(match is not None and row["method"] == "GET", "not a documented request")
+            assert match is not None
+            answer = self._permissions(call, unquote(match[1]), unquote(match[2]))
+            responses.append({"id": row["id"], "status": answer.status_code, "body": answer.json()})
+        return Answer(200, json={"responses": responses[::-1]})
+
+    @route("GET", "/v1.0/drives/{drive}", query=("$select",))
+    def _drive(self, call: Call, drive: str) -> Answer:
+        check("sharepointIds" in call.query["$select"], "sharepointIds must be selected")
+        check(drive in self.roots, "a drive of somebody else")
+        address = f"https://{self.name}.sharepoint.com/sites/office"
+        return Answer(200, json={"id": drive, "sharepointIds": {"siteUrl": address}})
+
+    @route("GET", "/v1.0/sites/root", optional=("$select",))
+    def _root_site(self, call: Call) -> Answer:
+        return Answer(
+            200, json={"siteCollection": {"hostname": f"{self.name}.sharepoint.com", "root": {}}}
+        )
+
+    @route("GET", "/sites/office/_api/web/sitegroups({number})/users", optional=("$select",))
+    def _site_group(self, call: Call, number: str) -> Answer:
+        check(call.host == f"{self.name}.sharepoint.com", "only SharePoint has this address")
+        check(call.headers.get("authorization") == f"Bearer rest-{self.name}", "a wrong token")
+        check(number == "5", "an unknown site group")
+        claim = "c:0o.c|federateddirectoryclaimprovider|"
+        old = {"PrincipalType": 1, "LoginName": f"i:0#.f|membership|{self.person('ivan')}"}
+        rows: list[dict[str, Any]] = [
+            *({**old, "AadObjectId": self._entra_id(name)} for name in self.visitors),
+            {"PrincipalType": 4, "LoginName": f"{claim}{self.staff_id}"},
+            # Nobody: only the owners of a group, everyone, and a name without an account.
+            {"PrincipalType": 4, "LoginName": f"{claim}{stable_id(self.name, 'other')}_o"},
+            {"PrincipalType": 4, "LoginName": "c:0(.s|true"},
+            old,
+        ]
+        return Answer(200, json={"value": rows})
+
+    def _entra_id(self, name: str) -> dict[str, str]:
+        issuer = "urn:federation:microsoftonline"
+        return {"NameId": stable_id(self.name, name), "NameIdIssuer": issuer}
+
     @route("GET", f"{_ITEM}/permissions", optional=("$select",))
     def _permissions(self, call: Call, drive: str, item: str) -> Answer:
         if self._known(drive, item) is None:
             return graph_error(404, "itemNotFound")
-        user = {"user": {"id": stable_id(self.name, "olga"), "displayName": "Olga"}}
-        entry = {"id": "1", "roles": ["owner"], "grantedToV2": user}
-        return Answer(200, json={"value": [entry]})
+        return Answer(200, json={"value": [entry for entry, _ in self._granted(item)]})
+
+    @route("GET", "/v1.0/sites", query=("search",))
+    def _search(self, call: Call) -> Answer:
+        found = [
+            {"id": self.site, "displayName": self.own("Office"), "webUrl": "https://example.test"}
+        ]
+        return Answer(200, json={"value": found})
+
+    @route("GET", "/v1.0/me/drives", optional=("$select", "$top", "$skipToken"))
+    def _my_drives(self, call: Call) -> Answer:
+        drive = {"id": f"b!{self.name}-mine", "name": "OneDrive", "driveType": "business"}
+        return Answer(200, json={"value": [drive]})
+
+    @route("GET", "/v1.0/organization", optional=("$select",))
+    def _organization(self, call: Call) -> Answer:
+        domains = [{"name": f"{self.name}.example.test", "isDefault": True}]
+        tenant = {"id": stable_id(self.name, "tenant"), "verifiedDomains": domains}
+        return Answer(200, json={"value": [tenant]})
+
+    def _user(self, name: str) -> dict[str, Any]:
+        return {
+            "id": stable_id(self.name, name),
+            "mail": self.person(name),
+            "userPrincipalName": self._sign_in_name(name),
+        }
+
+    @route("GET", "/v1.0/users", query=("$filter",), optional=("$select", "$top"))
+    def _users(self, call: Call) -> Answer:
+        match = re.fullmatch(r"id in \(('[^']+'(?:,'[^']+')*)\)", call.query["$filter"])
+        check(match is not None, "an unknown filter")
+        assert match is not None
+        wanted = match[1].replace("'", "").split(",")
+        check(len(wanted) <= 15, "at most 15 values in a filter")
+        people = [self._user(name) for name in ("olga", "vera", "paul", "gustav", "ivan", "sara")]
+        gone = {stable_id(self.name, name) for name in self.left}
+        rows = [row for row in people if row["id"] in wanted and row["id"] not in gone]
+        return Answer(200, json={"value": rows})
+
+    @route(
+        "GET",
+        "/v1.0/groups/{group}/transitiveMembers/microsoft.graph.user",
+        query=("$count",),
+        optional=("$select", "$top"),
+    )
+    def _members(self, call: Call, group: str) -> Answer:
+        check(call.headers.get("consistencylevel") == "eventual", "a cast needs ConsistencyLevel")
+        check(1 <= int(call.query.get("$top", "100")) <= 999, "$top is 1 to 999")
+        if not self.groups_allowed:
+            return graph_error(403, "Authorization_RequestDenied")
+        check(group == self.staff_id, "a group of somebody else")
+        return Answer(200, json={"value": [self._user(name) for name in self.staff]})
 
     @route("GET", f"{_ITEM}/content", optional=("format",))
     def _content(self, call: Call, drive: str, item: str) -> Answer:

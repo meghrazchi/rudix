@@ -84,6 +84,7 @@ class WatchedAdapter(ConnectorProviderAdapter):
         self.adapter = adapter
         self.listing_may_omit = adapter.listing_may_omit  # type: ignore[misc]
         self.download_needs_metadata = adapter.download_needs_metadata  # type: ignore[misc]
+        self.rechecks_access = adapter.rechecks_access  # type: ignore[misc]
         self.pages = 0
         self.downloads: list[str] = []
         self.stop_before_page = 0
@@ -118,6 +119,9 @@ class WatchedAdapter(ConnectorProviderAdapter):
 
     async def fetch_group_members(self, **kwargs: Any) -> Any:
         return await self.adapter.fetch_group_members(**kwargs)
+
+    async def fetch_item_access(self, **kwargs: Any) -> Any:
+        return await self.adapter.fetch_item_access(**kwargs)
 
     async def discover_sources(self, **kwargs: Any) -> Any:
         return await self.adapter.discover_sources(**kwargs)
@@ -495,6 +499,7 @@ async def open_world(
         )
         for key in keys
     ]
+    patch.setattr(settings, "connector_oauth_clients", clients)
     lifecycle = ConnectorOAuthLifecycleService(
         token_client=HttpOAuthTokenClient(client_settings=clients), oauth_client_settings=clients
     )

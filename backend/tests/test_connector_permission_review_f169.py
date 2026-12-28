@@ -173,6 +173,19 @@ class TestAnalyzeScopes:
         )
         assert is_broad is False
 
+    def test_microsoft_names_the_missing_reader_scopes(self) -> None:
+        def missing(*more: str) -> list[str | None]:
+            found, _ = analyze_scopes(
+                ["Sites.Read.All", "Files.Read.All", *more],
+                provider_key="microsoft-sharepoint-onedrive",
+                source_config={"site_ids": ["site:a"]},
+            )
+            return [w.scope for w in found if w.code == "readers_not_known"]
+
+        assert missing() == ["GroupMember.ReadBasic.All", "User.ReadBasic.All"]
+        assert missing("User.ReadBasic.All") == ["GroupMember.ReadBasic.All"]
+        assert missing("User.Read", "User.ReadBasic.All", "GroupMember.ReadBasic.All") == []
+
     def test_scope_warning_to_dict(self) -> None:
         w = ScopeWarning(code="broad_read", message="msg", scope="read:x.all")
         d = w.to_dict()

@@ -43,11 +43,13 @@ def test_a_guide_names_every_scope_the_sign_in_asks_for(name: str) -> None:
     assert all(listed[scope] for scope in oauth.required_scopes)
 
 
-@pytest.mark.parametrize("name", ["CONFLUENCE_SCOPES", "GOOGLE_DRIVE_SCOPES"])
+@pytest.mark.parametrize("name", _GUIDES)
 def test_a_guide_names_no_other_scope(name: str) -> None:
     oauth = default_provider_registry.require(_GUIDES[name]).oauth
     assert oauth is not None
     known = {*oauth.default_scopes, *oauth.required_scopes, *oauth.optional_scopes}
     listed = _guides()[name]
     assert set(listed) <= known
-    assert {scope for scope, needed in listed.items() if needed} == set(oauth.required_scopes)
+    # Needed, but not among the granted scopes that a provider names after the sign-in.
+    needed = {scope for scope, needed in listed.items() if needed} - {"offline_access"}
+    assert needed == set(oauth.required_scopes)

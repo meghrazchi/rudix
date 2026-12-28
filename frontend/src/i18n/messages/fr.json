@@ -5050,7 +5050,8 @@
           "write_permission": "Accès en écriture",
           "admin_scope": "Autorisation d’administration",
           "org_wide_access": "Accès à toute l’organisation",
-          "broad_read": "Lecture étendue"
+          "broad_read": "Lecture étendue",
+          "readers_not_known": "Lecteurs pas entièrement connus"
         },
         "blockedNotice": "La synchronisation attend qu’un administrateur confirme les autorisations.",
         "reviewAction": "Vérifier les autorisations",
@@ -5112,6 +5113,9 @@
         "advanced": "Paramètres avancés",
         "advancedDescription": "Facultatif. Les valeurs par défaut conviennent à la plupart des équipes.",
         "warningsTitle": "À vérifier avant de commencer",
+        "notes": {
+          "microsoft-sharepoint-onedrive": "Les fichiers partagés uniquement via les groupes propres au site (propriétaires, membres, visiteurs) restent fermés tant qu’un administrateur n’a pas accordé à l’application l’autorisation SharePoint déléguée AllSites.Read. Si ces groupes contiennent des groupes Microsoft 365, connectez-vous aussi avec la case des membres de groupes. Ou partagez la bibliothèque directement avec des personnes."
+        },
         "start": "Lancer la synchronisation",
         "startHint": "En lançant la synchronisation, vous confirmez que Rudix peut lire ce contenu.",
         "save": "Enregistrer et synchroniser",
@@ -5239,16 +5243,16 @@
         },
         "microsoft-sharepoint-onedrive": {
           "site_ids": {
-            "label": "ID des sites SharePoint",
-            "description": "Utilisez des valeurs site:SITE_ID. Laissez vide pour découvrir d’abord les sources."
+            "label": "Sites, bibliothèques et OneDrive",
+            "description": "Choisissez des sites entiers ou des bibliothèques par leur nom."
           },
           "drive_ids": {
-            "label": "ID des lecteurs",
-            "description": "Utilisez des valeurs drive:DRIVE_ID pour les bibliothèques ou lecteurs OneDrive."
+            "label": "ID des bibliothèques ou lecteurs",
+            "description": "Seulement pour une bibliothèque absente de la liste : drive:DRIVE_ID. Si ce champ est rempli, seules celles-ci sont lues et le choix de la liste ne compte pas."
           },
           "folder_ids": {
             "label": "ID des dossiers",
-            "description": "Utilisez des valeurs folder:DRIVE_ID:FOLDER_ID pour limiter la synchronisation."
+            "description": "Pour ne lire que certains dossiers : folder:DRIVE_ID:FOLDER_ID. Si ce champ est rempli, seuls ceux-ci sont lus et aucun autre choix ne compte."
           },
           "allowed_file_types": {
             "label": "Types de fichiers autorisés",
@@ -5259,8 +5263,12 @@
             "description": "Les fichiers plus volumineux sont ignorés."
           },
           "permission_import_behavior": {
-            "label": "Importation des autorisations",
-            "description": "Définit si les autorisations directes sont importées pour les citations."
+            "label": "Lire les autorisations",
+            "description": "Rudix lit qui peut ouvrir chaque fichier. Sans cela, les fichiers restent fermés lorsque la connexion suit les autorisations de la source.",
+            "options": {
+              "direct": "Lire qui peut ouvrir chaque fichier",
+              "none": "Ne pas lire les autorisations"
+            }
           }
         },
         "amazon_s3": {
@@ -5505,7 +5513,7 @@
       "microsoftGuide": {
         "title": "Configuration requise du locataire Microsoft 365",
         "subtitle": "Préparation unique : inscrivez une application dans Azure avant la connexion",
-        "introduction": "Rudix se connecte à SharePoint et OneDrive via Microsoft Graph. Configurez OAuth, puis choisissez les sites, bibliothèques, lecteurs, dossiers, types de fichiers et la fréquence de synchronisation.",
+        "introduction": "Rudix se connecte à SharePoint et OneDrive via Microsoft Graph. Configurez l’application une fois, connectez-vous et choisissez les sites et bibliothèques par leur nom.",
         "open": "ouvrez le",
         "azurePortal": "portail Azure",
         "step1Title": "Inscrire une application",
@@ -5513,16 +5521,18 @@
         "step2Title": "Ajouter l’URI de redirection",
         "step2Instruction": "sous Authentication, ajoutez cette URL de rappel exacte :",
         "step3Title": "Accorder les autorisations Microsoft Graph",
-        "step3Instruction": "ajoutez les autorisations de lecture ci-dessous pour que Rudix puisse valider le locataire, découvrir les sources et lire les documents.",
+        "step3Instruction": "ajoutez les autorisations déléguées en lecture ci-dessous. GroupMember.ReadBasic.All est facultatif et demande le consentement d’un administrateur ; sans lui, les fichiers partagés uniquement avec un groupe restent fermés. Pour les fichiers partagés via les groupes propres à un site (propriétaires, membres, visiteurs), ajoutez aussi l’autorisation déléguée AllSites.Read sous SharePoint et accordez le consentement administrateur.",
         "copyCallback": "Copier l’URL de rappel",
         "scopeDescription1": "Renouveler l’accès sans autoriser à nouveau l’application",
         "scopeDescription2": "Lire les fichiers OneDrive et les bibliothèques de documents",
         "scopeDescription3": "Découvrir les sites et bibliothèques SharePoint",
-        "scopeDescription4": "Valider le compte Microsoft connecté",
+        "scopeDescription4": "Identifier le compte connecté et votre organisation",
+        "scopeDescription5": "Reconnaître les personnes par leur adresse vérifiée",
+        "scopeDescription6": "Lire qui fait partie d’un groupe (consentement d’un administrateur)",
         "required": "obligatoire",
         "recommended": "recommandé",
-        "step4Title": "Choisir le périmètre dans l’assistant",
-        "step4Instruction": "choisissez les sites SharePoint, bibliothèques, lecteurs OneDrive et dossiers, puis réglez les types de fichiers et la fréquence.",
+        "step4Title": "Se connecter et choisir",
+        "step4Instruction": "connectez-vous avec un compte propriétaire des sites, afin que Rudix voie toutes leurs autorisations. Choisissez ensuite les sites et bibliothèques dans la liste.",
         "readOnlyNote": "Rudix ne demande que des autorisations Graph en lecture. Il ne modifie ni ne supprime de contenu Microsoft 365."
       },
       "providers": {
@@ -5533,7 +5543,7 @@
           "description": "Connectez un espace de travail Notion et indexez pages, bases de données et métadonnées."
         },
         "microsoft-sharepoint-onedrive": {
-          "description": "Connectez les sites, bibliothèques, dossiers et contenus OneDrive de Microsoft 365 avec leur origine et leurs droits d’accès."
+          "description": "Les fichiers des sites SharePoint, bibliothèques et OneDrive choisis, trouvés par les personnes qui peuvent les y ouvrir."
         },
         "amazon_s3": {
           "description": "Lit les documents d'un bucket ou d'un dossier Amazon S3.",
@@ -5603,7 +5613,9 @@
         "unpreparedTitle": "Il manque une étape de préparation",
         "unprepared": "La personne qui gère ce serveur doit enregistrer Rudix une fois auprès de {provider}. Les étapes sont ci-dessous.",
         "googleGroups": "Lire aussi les membres des groupes Google",
-        "googleGroupsHint": "Sans cela, les fichiers partagés uniquement avec un groupe restent fermés. Connectez-vous avec un compte administrateur Google Workspace qui peut aussi modifier le contenu des Drive."
+        "googleGroupsHint": "Sans cela, les fichiers partagés uniquement avec un groupe restent fermés. Connectez-vous avec un compte administrateur Google Workspace qui peut aussi modifier le contenu des Drive.",
+        "microsoftGroups": "Lire aussi les membres des groupes Microsoft 365 et de sécurité",
+        "microsoftGroupsHint": "Sans cela, les fichiers partagés uniquement avec un groupe restent fermés. Un administrateur Microsoft Entra doit avoir autorisé au préalable GroupMember.ReadBasic.All pour l’application ; sinon la connexion demande un administrateur."
       },
       "listHint": "Séparez plusieurs valeurs par des virgules.",
       "appGuide": {

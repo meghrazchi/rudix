@@ -17,6 +17,9 @@ from app.domains.connectors.providers.dropbox.adapter import DropboxAdapter
 from app.domains.connectors.providers.github.adapter import GitHubAdapter
 from app.domains.connectors.providers.gitlab.adapter import GitLabAdapter
 from app.domains.connectors.providers.jira.adapter import JiraConnectorAdapter
+from app.domains.connectors.providers.microsoft_sharepoint_onedrive.adapter import (
+    MicrosoftSharePointOneDriveConnectorAdapter,
+)
 from app.domains.connectors.providers.microsoft_teams.adapter import MicrosoftTeamsAdapter
 from app.domains.connectors.providers.miro.adapter import MiroConnectorAdapter
 from app.domains.connectors.providers.monday.adapter import MondayConnectorAdapter
@@ -88,6 +91,14 @@ CASES: dict[str, tuple[Any, dict[str, Any], str, dict[str, Any], str, list[dict[
         MicrosoftTeamsAdapter,
         {},
         "https://graph.microsoft.com/v1.0/me?$select=id",
+        {"id": "ann-object-id"},
+        "ann-object-id",
+        [{"id": None}],
+    ),
+    "microsoft-sharepoint-onedrive": (
+        MicrosoftSharePointOneDriveConnectorAdapter,
+        {},
+        "https://graph.microsoft.com/v1.0/me",
         {"id": "ann-object-id"},
         "ann-object-id",
         [{"id": None}],
@@ -274,19 +285,21 @@ async def test_the_salesforce_sign_in_itself_names_the_person() -> None:
         assert await read({"instance_url": here}, account_id=account) is None
 
 
-async def test_teams_names_the_tenant_of_the_connection() -> None:
+@pytest.mark.parametrize("key", ["microsoft-teams", "microsoft-sharepoint-onedrive"])
+async def test_microsoft_names_the_tenant_of_the_connection(key: str) -> None:
+    make = CASES[key][0]
     answer = {"value": [{"id": TENANT, "verifiedDomains": []}]}
-    adapter = MicrosoftTeamsAdapter(transport=_served(answer, []))
+    adapter = make(transport=_served(answer, []))
     values = await adapter.account_link_values(decrypted_credential={"access_token": TOKEN})
     assert values == {"tenant": TENANT}
-    registration = default_provider_registry.require("microsoft-teams")
+    registration = default_provider_registry.require(key)
     assert registration.oauth is not None and registration.account_link is not None
     oauth = registration.account_link.oauth(registration.oauth)
     for endpoint in (oauth.authorization_endpoint, oauth.token_endpoint):
         assert f"/{TENANT}/oauth2/v2.0/" in oauth.resolve_endpoint(endpoint, values)
         with pytest.raises(ValueError):
             oauth.resolve_endpoint(endpoint, {"tenant": "common"})
-    adapter = MicrosoftTeamsAdapter(transport=_served({"value": []}, []))
+    adapter = make(transport=_served({"value": []}, []))
     with pytest.raises(ConnectorProviderUnavailableError):
         await adapter.account_link_values(decrypted_credential={"access_token": TOKEN})
 

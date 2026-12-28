@@ -96,6 +96,16 @@ export const MICROSOFT_SHAREPOINT_ONEDRIVE_SCOPES: OAuthScope[] = [
   {
     scope: "User.Read",
     required: false,
-    description: "Validate the signed-in Microsoft account",
+    description: "Name the signed-in account and your organization",
+  },
+  {
+    scope: "User.ReadBasic.All",
+    required: false,
+    description: "Match people by their verified address",
+  },
+  {
+    scope: "GroupMember.ReadBasic.All",
+    required: false,
+    description: "Read who is in a group (administrator consent)",
   },
 ];

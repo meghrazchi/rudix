@@ -5050,7 +5050,8 @@
           "write_permission": "Acceso de escritura",
           "admin_scope": "Permiso de administrador",
           "org_wide_access": "Acceso a toda la organización",
-          "broad_read": "Lectura amplia"
+          "broad_read": "Lectura amplia",
+          "readers_not_known": "Lectores no conocidos por completo"
         },
         "blockedNotice": "La sincronización espera a que un administrador confirme los permisos.",
         "reviewAction": "Revisar permisos",
@@ -5112,6 +5113,9 @@
         "advanced": "Ajustes avanzados",
         "advancedDescription": "Opcional. Los valores predeterminados sirven para la mayoría de los equipos.",
         "warningsTitle": "Revisa esto antes de empezar",
+        "notes": {
+          "microsoft-sharepoint-onedrive": "Los archivos compartidos solo mediante los grupos propios del sitio (propietarios, miembros, visitantes) quedan cerrados hasta que un administrador permita a la app el permiso delegado AllSites.Read de SharePoint. Si esos grupos contienen grupos de Microsoft 365, conecta también con la casilla de miembros de grupos. O comparte la biblioteca directamente con personas."
+        },
         "start": "Empezar a sincronizar",
         "startHint": "Al empezar confirmas que Rudix puede leer este contenido.",
         "save": "Guardar y sincronizar",
@@ -5239,16 +5243,16 @@
         },
         "microsoft-sharepoint-onedrive": {
           "site_ids": {
-            "label": "ID de sitios de SharePoint",
-            "description": "Use valores site:SITE_ID. Déjelo vacío para descubrir primero las fuentes."
+            "label": "Sitios, bibliotecas y OneDrive",
+            "description": "Elija sitios completos o bibliotecas sueltas por su nombre."
           },
           "drive_ids": {
-            "label": "ID de unidades",
-            "description": "Use valores drive:DRIVE_ID para bibliotecas o unidades de OneDrive."
+            "label": "ID de bibliotecas o unidades",
+            "description": "Solo para una biblioteca que no está en la lista: drive:DRIVE_ID. Si se indica, solo se leen estas y la elección de la lista no cuenta."
           },
           "folder_ids": {
             "label": "ID de carpetas",
-            "description": "Use valores folder:DRIVE_ID:FOLDER_ID para limitar la sincronización."
+            "description": "Para leer solo algunas carpetas: folder:DRIVE_ID:FOLDER_ID. Si se indica, solo se leen estas y ninguna otra elección cuenta."
           },
           "allowed_file_types": {
             "label": "Tipos de archivo permitidos",
@@ -5259,8 +5263,12 @@
             "description": "Se omiten los archivos más grandes."
           },
           "permission_import_behavior": {
-            "label": "Importación de permisos",
-            "description": "Define si se importan los permisos directos para las citas."
+            "label": "Leer permisos",
+            "description": "Rudix lee quién puede abrir cada archivo. Sin esto, los archivos quedan cerrados cuando la conexión sigue los permisos de la fuente.",
+            "options": {
+              "direct": "Leer quién puede abrir cada archivo",
+              "none": "No leer los permisos"
+            }
           }
         },
         "amazon_s3": {
@@ -5505,7 +5513,7 @@
       "microsoftGuide": {
         "title": "Configuración necesaria del inquilino de Microsoft 365",
         "subtitle": "Paso previo único: registre una app en Azure antes de conectar",
-        "introduction": "Rudix se conecta a SharePoint y OneDrive mediante Microsoft Graph. Configure OAuth y elija después los sitios, bibliotecas, unidades, carpetas, tipos de archivo y la frecuencia de sincronización.",
+        "introduction": "Rudix se conecta a SharePoint y OneDrive mediante Microsoft Graph. Configure la app una vez, inicie sesión y elija sitios y bibliotecas por su nombre.",
         "open": "abra el",
         "azurePortal": "portal de Azure",
         "step1Title": "Registrar una app",
@@ -5513,16 +5521,18 @@
         "step2Title": "Añadir la URI de redirección",
         "step2Instruction": "en Authentication, añada esta URL de retorno exacta:",
         "step3Title": "Conceder permisos de Microsoft Graph",
-        "step3Instruction": "añada los permisos de lectura siguientes para que Rudix pueda validar el inquilino, descubrir fuentes y leer documentos.",
+        "step3Instruction": "añada los permisos delegados de lectura siguientes. GroupMember.ReadBasic.All es opcional y necesita el consentimiento de un administrador; sin él, los archivos compartidos solo con un grupo quedan cerrados. Para los archivos compartidos mediante los grupos propios de un sitio (propietarios, miembros, visitantes), añada también el permiso delegado AllSites.Read en SharePoint y conceda el consentimiento de administrador.",
         "copyCallback": "Copiar la URL de retorno",
         "scopeDescription1": "Renovar el acceso sin volver a autorizar la app",
         "scopeDescription2": "Leer archivos de OneDrive y bibliotecas de documentos",
         "scopeDescription3": "Descubrir sitios y bibliotecas de SharePoint",
-        "scopeDescription4": "Validar la cuenta de Microsoft con sesión iniciada",
+        "scopeDescription4": "Identificar la cuenta con sesión iniciada y su organización",
+        "scopeDescription5": "Reconocer a las personas por su dirección verificada",
+        "scopeDescription6": "Leer quién está en un grupo (consentimiento de un administrador)",
         "required": "obligatorio",
         "recommended": "recomendado",
-        "step4Title": "Elegir el alcance en el asistente",
-        "step4Instruction": "elija sitios de SharePoint, bibliotecas, unidades de OneDrive y carpetas, y defina después los tipos de archivo y la frecuencia.",
+        "step4Title": "Iniciar sesión y elegir",
+        "step4Instruction": "inicie sesión con una cuenta propietaria de los sitios, para que Rudix vea todos sus permisos. Después elija sitios y bibliotecas de la lista.",
         "readOnlyNote": "Rudix solo solicita permisos de lectura de Graph. No modifica ni elimina contenido de Microsoft 365."
       },
       "providers": {
@@ -5533,7 +5543,7 @@
           "description": "Conecte un espacio de trabajo de Notion e indexe páginas, bases de datos y metadatos."
         },
         "microsoft-sharepoint-onedrive": {
-          "description": "Conecte sitios, bibliotecas, carpetas y contenido de OneDrive de Microsoft 365 con su origen y permisos."
+          "description": "Archivos de los sitios, bibliotecas y OneDrive de SharePoint que elija, visibles para quienes pueden abrirlos allí."
         },
         "amazon_s3": {
           "description": "Lee los documentos de un bucket o una carpeta de Amazon S3.",
@@ -5603,7 +5613,9 @@
         "unpreparedTitle": "Falta un paso de preparación",
         "unprepared": "Quien administra este servidor debe registrar Rudix una vez en {provider}. Los pasos están abajo.",
         "googleGroups": "Leer también los miembros de los grupos de Google",
-        "googleGroupsHint": "Sin esto, los archivos compartidos solo con un grupo quedan cerrados. Inicia sesión con una cuenta de administrador de Google Workspace que también pueda editar en las unidades."
+        "googleGroupsHint": "Sin esto, los archivos compartidos solo con un grupo quedan cerrados. Inicia sesión con una cuenta de administrador de Google Workspace que también pueda editar en las unidades.",
+        "microsoftGroups": "Leer también los miembros de los grupos de Microsoft 365 y de seguridad",
+        "microsoftGroupsHint": "Sin esto, los archivos compartidos solo con un grupo quedan cerrados. Un administrador de Microsoft Entra debe haber permitido antes GroupMember.ReadBasic.All para la app; si no, el inicio de sesión pide un administrador."
       },
       "listHint": "Separa varios con comas.",
       "appGuide": {

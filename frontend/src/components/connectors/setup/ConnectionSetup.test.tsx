@@ -86,11 +86,11 @@ const SETUP: ConnectorSetup = {
   ],
 };
 
-function show(setup: ConnectorSetup = SETUP) {
+function show(setup: ConnectorSetup = SETUP, providerKey = "demo") {
   return renderWithProviders(
     <ConnectionSetup
       connectionId="c1"
-      providerKey="demo"
+      providerKey={providerKey}
       providerName="Demo"
       setup={setup}
     />,
@@ -171,6 +171,45 @@ describe("ConnectionSetup", () => {
       archived: true,
       tags: ["a", "b"],
     });
+  });
+
+  it("takes IDs typed in under the advanced settings for a choice", async () => {
+    show(
+      {
+        ...SETUP,
+        values: { site_ids: [], drive_ids: ["drive:a"] },
+        fields: [
+          {
+            name: "site_ids",
+            step: "choose",
+            required: false,
+            definition: { type: "array", title: "Sites" },
+          },
+          {
+            name: "drive_ids",
+            step: "advanced",
+            required: false,
+            definition: { type: "array", title: "Drives" },
+          },
+        ],
+      },
+      "microsoft-sharepoint-onedrive",
+    );
+    // The label comes from the translations, not from the schema.
+    expect(
+      screen.getByRole("searchbox", {
+        name: "Search Sites, libraries, and OneDrive",
+      }),
+    ).toBeInTheDocument();
+    expect(start()).toBeEnabled();
+    // Before the first sync: what stays closed, and what to do about it.
+    expect(
+      screen.getByText(/own groups .* stay closed until .* AllSites\.Read/),
+    ).toBeInTheDocument();
+    const user = userEvent.setup();
+    await user.click(screen.getByRole("button", { name: /Advanced/ }));
+    await user.clear(screen.getByLabelText("Library or drive IDs"));
+    expect(start()).toBeDisabled();
   });
 
   it("lets a connection that syncs everything go on without a choice", async () => {

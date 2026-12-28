@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from collections.abc import Collection, Iterable, Mapping, Sequence
-from datetime import datetime
+from datetime import UTC, datetime
 from typing import Any
 from uuid import UUID, uuid4
 
@@ -25,6 +25,7 @@ from app.models.connector_access import (
     ExternalItemReader,
     ExternalPrincipal,
 )
+from app.models.enums import ExternalItemType
 
 _BATCH = 1000
 PrincipalKey = tuple[str, str]
@@ -72,6 +73,19 @@ class ItemAccessRepository:
             select(ExternalItemAccess).where(ExternalItemAccess.external_item_id.in_(item_ids))
         )
         return {row.external_item_id: row for row in rows.scalars()}
+
+    async def written_since(
+        self, session: AsyncSession, *, item_ids: Collection[UUID], since: datetime
+    ) -> set[UUID]:
+        """Items whose access was checked or changed after ``since``. All given rows are locked
+        until the transaction ends, so that two sync jobs do not write at the same time."""
+        rows = await session.execute(
+            select(ExternalItemAccess.external_item_id, ExternalItemAccess.updated_at > since)
+            .where(ExternalItemAccess.external_item_id.in_(item_ids))
+            .order_by(ExternalItemAccess.external_item_id)
+            .with_for_update()
+        )
+        return {item_id for item_id, is_later in rows if is_later}
 
     async def stored_access(
         self, session: AsyncSession, row: ExternalItemAccess | None
@@ -133,7 +147,8 @@ class ItemAccessRepository:
     ) -> dict[PrincipalKey, UUID]:
         """Row ids by key; new ones are added and changed addresses updated.
 
-        A missing address keeps the stored one (some answers leave it out). An address belongs
+        A missing address keeps the stored one (some answers leave it out), unless the source
+        says that it ended (``email_ended``). An address belongs
         to one person per connection: when it moves to somebody else, the previous holder
         loses it, so a reused address does not open the old person's items.
         """
@@ -167,6 +182,18 @@ class ItemAccessRepository:
             for key, principal in sorted(wanted.items())
             if principal.email is not None and stored[key][1] != principal.email
         }
+        ended = [
+            stored[key][0]
+            for key, principal in wanted.items()
+            if principal.email_ended and stored[key][1] is not None
+        ]
+        for ids in _batches(sorted(ended)):
+            await session.execute(
+                update(ExternalPrincipal)
+                .where(ExternalPrincipal.id.in_(ids))
+                .values(email=None)
+                .execution_options(synchronize_session=False)
+            )
         for batch in _batches(sorted(moved)):
             await session.execute(
                 update(ExternalPrincipal)
@@ -241,6 +268,8 @@ class ItemAccessRepository:
                 )
             else:
                 row.mode, row.access_hash = access.mode.value, access.digest()
+                # Not the start of the transaction, which can be minutes ago.
+                row.updated_at = datetime.now(UTC)
             readers.extend(
                 {
                     "id": uuid4(),
@@ -253,6 +282,42 @@ class ItemAccessRepository:
         await _insert_missing(session, ExternalItemAccess, added)
         await _insert_missing(session, ExternalItemReader, readers)
         await session.flush()
+
+    async def longest_unchecked(
+        self,
+        session: AsyncSession,
+        *,
+        organization_id: UUID,
+        connection_id: UUID,
+        checked_before: datetime,
+        limit: int,
+    ) -> list[str]:
+        """Provider ids of live items, those whose readers were checked longest ago first. A
+        folder has no content to find, so it is left out."""
+        rows = await session.execute(
+            select(ExternalItem.provider_item_id)
+            .join(ExternalItemAccess, ExternalItemAccess.external_item_id == ExternalItem.id)
+            .where(
+                ExternalItemAccess.organization_id == organization_id,
+                ExternalItemAccess.connection_id == connection_id,
+                ExternalItemAccess.updated_at < checked_before,
+                ExternalItem.deleted_at.is_(None),
+                ExternalItem.item_type != ExternalItemType.folder.value,
+            )
+            .order_by(ExternalItemAccess.updated_at, ExternalItemAccess.id)
+            .limit(limit)
+        )
+        return list(rows.scalars())
+
+    async def mark_checked(
+        self, session: AsyncSession, *, item_ids: Collection[UUID], now: datetime
+    ) -> None:
+        await session.execute(
+            update(ExternalItemAccess)
+            .where(ExternalItemAccess.external_item_id.in_(item_ids))
+            .values(updated_at=now)
+            .execution_options(synchronize_session=False)
+        )
 
     async def group_ids(
         self,

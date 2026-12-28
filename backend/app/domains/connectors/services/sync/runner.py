@@ -39,6 +39,7 @@ from app.domains.connectors.services.sync.fetcher import RateLimitDeferred, prov
 from app.domains.connectors.services.sync.pages import SyncPager, load_run
 from app.domains.connectors.services.sync.pending import PendingDownloads
 from app.domains.connectors.services.sync.pulse import Pulse
+from app.domains.connectors.services.sync.recheck import AccessRecheck
 from app.domains.connectors.services.sync.releases import SyncReleases
 from app.domains.connectors.services.sync.schedule import full_pass_requested
 from app.domains.connectors.services.sync.scope import SessionFactory, SyncScope, make_scope
@@ -116,6 +117,7 @@ class SyncRunner:
         self.pager = SyncPager(engine)
         self.pending = PendingDownloads(engine, self.pager)
         self.deletions = SyncDeletions(engine, self.pager)
+        self.recheck = AccessRecheck(engine)
         self.releases = SyncReleases(engine)
 
     async def run_sync(
@@ -204,7 +206,10 @@ class SyncRunner:
                     "trigger_type": run.trigger_type,
                 },
             )
-        return await self._resolve(session, run, owner, resumed=not was_queued)
+        started = await self._resolve(session, run, owner, resumed=not was_queued)
+        if isinstance(started, SyncRunResult):
+            await engine.access.expire_without_reading(session, run)
+        return started
 
     async def _resolve(
         self, session: AsyncSession, run: ConnectorSyncRun, owner: str, *, resumed: bool
@@ -318,6 +323,8 @@ class SyncRunner:
             return False
         if not ctx.incremental and not await self.deletions.run(scope, ctx):
             return False
+        # Before the groups: a file can have a new group as its reader.
+        await self.recheck.run(scope, ctx)
         await self.engine.access.refresh_groups(scope, ctx)
         return await self.pending.run(scope, ctx)
 
@@ -336,6 +343,8 @@ class SyncRunner:
             exc = stopped
         code, message = describe(exc)
         details = {"reason": type(exc).__name__} if code == "permission_denied" else None
+        if code != "auth_error":
+            await self.recheck.after_failure(scope, ctx)
         await self.engine.access.after_failure(scope, ctx, signed_in=code != "auth_error")
         return await self._fail(
             scope, ctx, message, code, details=details, mark_connection=code == "auth_error"
