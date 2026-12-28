@@ -3936,7 +3936,8 @@ organization-scoped:
   through the shared lifecycle service and records safe audit metadata.
 - `GET /connectors/{connection_id}/setup` (owner/admin): the settings with their step (`connect`,
   `choose`, `advanced`), JSON schema definition, and current value, what is `missing`, and the
-  permission review's `warnings`. 404 when nobody is signed in.
+  permission review's `warnings`. `source_alternatives` names settings that count as a choice
+  without the list. 404 when nobody is signed in.
 - `PUT /connectors/{connection_id}/setup` (owner/admin) with `{"settings": {...}}`: stores the given
   settings, confirms the permission review, and, once nothing is missing, starts a full sync
   (`sync_run_id`; null when a sync already runs, the next one is then a full pass). 422 for an

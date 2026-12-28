@@ -51,7 +51,7 @@ The last column of the tables says whether the source tells Rudix who may read a
 | No, Rudix decides | The connector does not report readers. Everybody whose role may view documents finds the content; narrow it with collections and access rules |
 | Public | The content is open on the internet, so everybody in the organization finds it |
 
-People are matched by the email address the source reports. For Basecamp, Bitbucket, Box, Dropbox, GitHub, GitLab, Jira, Microsoft Teams, Miro, monday.com, Salesforce, ServiceNow, Slack, and Zendesk, members can also link
+People are matched by the email address the source reports. For Basecamp, Bitbucket, Box, Dropbox, GitHub, GitLab, Jira, Microsoft SharePoint / OneDrive, Microsoft Teams, Miro, monday.com, Salesforce, ServiceNow, Slack, and Zendesk, members can also link
 their own account under **Profile, Linked accounts**. Details:
 [Authorization system](./22_AUTHORIZATION_SYSTEM.md), "Source Access".
 
@@ -71,7 +71,7 @@ their own account under **Profile, Linked accounts**. Details:
 | [Egnyte](./connectors/egnyte.md) | Documents in the chosen shared folders | OAuth ([app settings](https://developers.egnyte.com/my-apps)) | Yes |
 | [Google Cloud Storage](./connectors/google_cloud_storage.md) | Documents in one bucket or folder | OAuth ([app settings](https://console.cloud.google.com/apis/credentials)) | No, closed |
 | [Google Drive](./connectors/google_drive.md) | Google Docs, Sheets, and Slides, and PDF, Word, and text files | OAuth | No, Rudix decides |
-| [Microsoft SharePoint / OneDrive](./connectors/microsoft_sharepoint_onedrive.md) | Word, Excel, PowerPoint, PDF, and text files of the chosen sites and folders | OAuth | No, Rudix decides |
+| [Microsoft SharePoint / OneDrive](./connectors/microsoft_sharepoint_onedrive.md) | Word, Excel, PowerPoint, PDF, and text files of the chosen sites and folders | OAuth ([app settings](https://entra.microsoft.com/#view/Microsoft_AAD_RegisteredApps/ApplicationsListBlade)) | Yes |
 
 ### Documents and wikis
 

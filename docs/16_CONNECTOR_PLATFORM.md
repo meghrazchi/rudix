@@ -273,7 +273,8 @@ An admin signs in, picks what to sync from a list, and saves. Everything else ha
 address, only for providers that need it), `choose` (`source_field`), and `advanced`. Saving with
 `PUT` also confirms the permission review, whose warnings the setup answer contains, and starts a
 full sync once nothing is missing. No sync starts before that. The address cannot be changed after
-signing in: the stored sign-in would go to another host.
+signing in: the stored sign-in would go to another host. `source_alternatives` names settings that
+are a choice too, typed in under the advanced ones; with one of them nothing has to be picked.
 
 ## Separate Customers
 

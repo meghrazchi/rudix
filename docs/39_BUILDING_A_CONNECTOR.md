@@ -22,6 +22,8 @@ A user connects, signs in, picks from a list, and is done. So:
 
 - Set `source_field` to the one setting `discover_sources` offers choices for (channels,
   repositories, folders). Leave it out when the connector can sync everything the sign-in shows.
+- `source_alternatives` names other settings that count as a choice, such as typed-in ids of
+  connections from before the list. Setup is then complete without `source_field`.
 - An address the customer has to type is allowed only when the sign-in needs it
   (`oauth.endpoint_params`).
 - Every other setting needs a `default` and appears under "Advanced".
