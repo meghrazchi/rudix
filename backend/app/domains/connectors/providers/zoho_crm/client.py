@@ -43,6 +43,10 @@ class ZohoRequestError(ConnectorContentError):
         self.code = code
 
 
+class ZohoNotFoundError(ZohoRequestError):
+    """What was asked for does not exist (any more)."""
+
+
 class ZohoTooLargeError(ConnectorContentError):
     """The answer is over the size limit; ask for less at once."""
 
@@ -172,6 +176,8 @@ def _error(status: int, code: str, headers: httpx.Headers) -> Exception:
         return ConnectorPermissionError(
             "Zoho CRM refused access; sign in as an administrator with API access"
         )
-    if status in (400, 404, 410, 422):
+    if status in (404, 410):
+        return ZohoNotFoundError("Zoho CRM does not have what was asked for", code)
+    if status in (400, 422):
         return ZohoRequestError("Zoho CRM refused the request", code)
     return ConnectorProviderUnavailableError(f"Zoho CRM returned {status}")

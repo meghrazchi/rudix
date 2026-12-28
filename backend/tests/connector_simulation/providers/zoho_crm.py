@@ -343,9 +343,11 @@ class ZohoCrm(Service):
         self._row(draft)[2]["Record_Status__s"] = "Draft"
         del self.expected[draft]
         locked = self._deal(self.own("Refused"), "1002")
+        want = self.expected[locked]
         self._note(locked, "never readable")
         self.refused.add(self._row(locked)[1])
-        del self.expected[locked]
+        # Its notes are refused; the record itself is there for its readers.
+        self.expected[locked] = want
         # Without an id nothing can be done with a row.
         now = stamp(self._time())
         self.records["Accounts"]["broken"] = {"id": None, "Modified_Time": now}
@@ -418,6 +420,10 @@ class ZohoCrm(Service):
             check(set(call.query) == {"ids", "fields"}, "ids go alone")
             found = [self._shown(call, row) for row in rows if row["id"] in ids.split(",")]
             return self._rows("data", found, more_records=False)
+        if set(call.query) == {"fields", "per_page"} and call.query["per_page"] == "1":
+            # Sorting is optional: this only asks whether the module can be read.
+            shown = [self._shown(call, row) for row in rows[:1]]
+            return self._rows("data", shown, more_records=len(rows) > 1)
         check(call.query.get("sort_by") == "Modified_Time", "sorted by the last change")
         check(call.query.get("sort_order") == "asc", "ascending")
         rows.sort(key=lambda row: (datetime.fromisoformat(row["Modified_Time"]), str(row["id"])))

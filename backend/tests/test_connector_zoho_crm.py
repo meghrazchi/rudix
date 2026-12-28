@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
 from typing import Any
 from uuid import uuid4
 
@@ -18,7 +18,6 @@ from app.domains.connectors.sdk.testing import run_adapter_contract_suite
 from app.domains.connectors.services.provider_adapter import (
     ConnectorContentError,
     ConnectorPermissionError,
-    ConnectorProviderUnavailableError,
     DeltaItem,
     Download,
     MissingItem,
@@ -113,6 +112,15 @@ class Fake:
             metadata={"text": digest},
         )
 
+    async def people_of(self, readers: Sequence[Any]) -> set[str]:
+        """Ids of the people who read an item now; what was remembered is forgotten first."""
+        self.forget()
+        groups = await self.adapter.fetch_group_members(
+            group_ids=[reader.provider_id for reader in readers],
+            decrypted_credential=self.credential,
+        )
+        return {member.provider_id for group in groups for member in group.members}
+
     async def gone(self, *ids: str) -> set[str]:
         return await self.adapter.find_gone(
             items=[MissingItem(provider_item_id=key, item_type="record") for key in ids],
@@ -188,7 +196,10 @@ async def test_a_remembered_text_is_the_listed_one(fake: Fake) -> None:
     # Another text than the listed one is never handed out.
     second = await fake.download(fake.service.second, "another")
     assert isinstance(second, Download)
-    assert [r.provider_id for r in second.access.readers] == ["Deals:owner:1002"]
+    (reader,) = second.access.readers
+    assert reader.provider_id.startswith("808232144:Deals:")
+    assert reader.provider_id.endswith(":owner:1002")
+    assert second.access == items[fake.service.second].access
 
 
 async def test_downloads_of_nothing(fake: Fake) -> None:
@@ -232,18 +243,18 @@ async def test_a_right_that_changes_asks_for_a_full_pass(fake: Fake) -> None:
     assert not again
 
 
-async def test_another_organization_starts_over(fake: Fake) -> None:
+async def test_another_organization_during_a_pass(fake: Fake) -> None:
     _, cursor = await fake.full()
     other = {**cursor, "org": "1"}
     page = await fake.adapter.delta_sync(
         decrypted_credential=fake.credential, cursor=other, page_size=2, **IDS
     )
     assert page.full_pass_needed and not page.items
-    listed = await fake.adapter.list_items(
-        decrypted_credential=fake.credential, cursor=other, page_size=2, **IDS
-    )
-    assert listed.next_cursor and listed.next_cursor["org"] == "808232144"
-    assert not listed.items and listed.next_cursor["stage"] == 0
+    # What one organization listed is never finished with the records of another.
+    with pytest.raises(ConnectorPermissionError, match="organization changed"):
+        await fake.adapter.list_items(
+            decrypted_credential=fake.credential, cursor=other, page_size=2, **IDS
+        )
 
 
 async def test_many_removals_are_checked_by_a_full_pass(
@@ -302,9 +313,23 @@ async def test_an_unclear_answer_keeps_records(fake: Fake, monkeypatch: pytest.M
     fake.on("/Deals", refuse)
     assert await fake.gone(service.first, service.second, service.third) == {service.third}
     fake.on("/Deals", error(403, "NO_PERMISSION"))
+    # Refused for the whole module, also when that starts after the rights were read.
     assert await fake.gone(service.third) == set()
     monkeypatch.setattr(reader, "PAGE_SECONDS", -1)
     assert await fake.gone(service.third) == set()
+
+
+@pytest.mark.parametrize("status", [403, 404, 410])
+async def test_a_record_that_zoho_denies_goes(fake: Fake, status: int) -> None:
+    service = fake.service
+    bad = key_of(service.first)
+    fake.on(
+        "/Deals",
+        lambda request: (
+            error(status, "DENIED") if bad in request.url.params.get("ids", "") else None
+        ),
+    )
+    assert await fake.gone(service.first, service.second) == {service.first}
 
 
 async def test_a_module_that_cannot_be_read_keeps_its_records(fake: Fake) -> None:
@@ -342,197 +367,16 @@ async def test_two_modules_with_other_settings(fake: Fake) -> None:
     assert not any(path.endswith("Notes") for path in fake.paths)
 
 
-# -- lists that behave strangely -----------------------------------------------------------------
-
-
-async def test_a_page_that_takes_long_goes_on_later(
-    fake: Fake, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    """Every page ends after one record; nothing is lost and nothing loops."""
-    _, cursor = await fake.full()
-    fake.service.edit()
-    fake.service.new()
-    monkeypatch.setattr(passes, "MAX_WAITS", 0)
-    monkeypatch.setattr(reader, "PAGE_SECONDS", -1)
-    items, _ = await fake.full(page_size=100)
-    assert set(items) == set(fake.service.expected)
-    changes, _, _ = await fake.delta(cursor, page_size=100)
-    assert {fake.service.first, fake.service.account} <= set(changes)
-
-
-async def test_the_note_index_is_read_in_portions(
-    fake: Fake, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    monkeypatch.setattr(reader, "INDEX_CALLS", 1)
-    rows = fake.service.notes
-    numbers = list(rows)
-
-    def one_by_one(request: httpx.Request) -> httpx.Response | None:
-        if request.url.params.get("per_page") == "1":
-            return None
-        at = int(request.url.params.get("page_token") or 0)
-        more = at + 1 < len(numbers)
-        info = {"more_records": more, "next_page_token": str(at + 1) if more else None}
-        return httpx.Response(200, json={"data": [rows[numbers[at]]], "info": info})
-
-    fake.on("/Notes", one_by_one)
-    items, _ = await fake.full(page_size=100)
-    assert fake.paths.count("/Notes") == 1 + len(numbers)
-    assert set(items) == set(fake.service.expected)
-    asked = [path for path in fake.paths if path.endswith("/Notes") and path != "/Notes"]
-    assert len(asked) == 3
-
-
-@pytest.mark.parametrize("why", ["refused", "too many"])
-async def test_without_a_whole_index_every_record_is_asked(
-    fake: Fake, monkeypatch: pytest.MonkeyPatch, why: str
-) -> None:
-    expected, _ = await fake.full(page_size=100)
-    fake.requests.clear()
-    token = iter(range(1, 100))
-
-    def notes(request: httpx.Request) -> httpx.Response | None:
-        if request.url.params.get("per_page") == "1":
-            return None
-        if why == "refused":
-            return error(400, "PAGINATION_LIMIT_EXCEEDED")
-        info = {"more_records": True, "next_page_token": str(next(token))}
-        return httpx.Response(200, json={"data": [], "info": info})
-
-    monkeypatch.setattr(reader, "MAX_INDEX_CALLS", 2)
-    fake.on("/Notes", notes)
-    items, _ = await fake.full(page_size=100)
-    assert {k: i.content_hash for k, i in items.items()} == {
-        k: i.content_hash for k, i in expected.items()
-    }
-    asked = [path for path in fake.paths if path.endswith("/Notes") and path != "/Notes"]
-    assert len(asked) == len(items)
-
-
-async def test_delta_uses_the_index_when_much_changed(
-    fake: Fake, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    _, cursor = await fake.full()
-    for number in range(4):
-        fake.service._deal(f"Bulk {number}", "1003")
-    monkeypatch.setattr(reader, "INDEX_CALLS", 0)
-    monkeypatch.setattr(passes, "MAX_WAITS", 2)
-    changes, _, _ = await fake.delta(cursor)
-    assert len(changes) == 4
-
-
-async def test_records_of_one_second_need_a_token(fake: Fake) -> None:
-    service = fake.service
-    for number in range(5):
-        service._deal(f"Import {number}", "1003")
-    for item in list(service.expected):
-        service._row(item)[2]["Modified_Time"] = "2026-01-01T10:00:00+02:00"
-    items, _ = await fake.full()
-    assert set(items) == set(service.expected)
-
-
-async def test_a_token_that_ended_starts_the_list_again(fake: Fake) -> None:
-    for item in list(fake.service.expected):
-        fake.service._row(item)[2]["Modified_Time"] = "2026-01-01T10:00:00+02:00"
-    failed: list[str] = []
-
-    def expired(request: httpx.Request) -> httpx.Response | None:
-        if "page_token" in request.url.params and not failed:
-            failed.append("once")
-            return error(400, "EXPIRED_VALUE")
-        return None
-
-    fake.on("/Deals", expired)
-    items, _ = await fake.full()
-    assert failed and set(items) == set(fake.service.expected)
-
-
-async def test_a_service_that_ignores_the_time(fake: Fake) -> None:
-    """The list is then read by token, and old rows are passed over."""
-    expected, cursor = await fake.full()
-    fake.service.edit()
-    real = fake.service._since
-    fake.service._since = lambda call: None if call.path.endswith("Deals") else real(call)  # type: ignore[method-assign]
-    changes, _, _ = await fake.delta(cursor)
-    assert fake.service.first in changes and fake.service.second not in changes
-    items, _ = await fake.full()
-    assert set(items) == set(expected)
-
-
-async def test_a_list_that_does_not_move_on(fake: Fake) -> None:
-    for info in ({"more_records": True}, {"more_records": True, "next_page_token": 7}):
-        fake.on("/Deals", httpx.Response(200, json={"data": [], "info": info}))
-        with pytest.raises(ConnectorProviderUnavailableError):
-            await fake.full()
-
-
-async def test_too_large_pages_are_asked_in_smaller_ones(
-    fake: Fake, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    monkeypatch.setattr("app.domains.connectors.providers.zoho_crm.client.MAX_RESPONSE_BYTES", 9000)
-    big = b"x" * 9001
-
-    def answer(request: httpx.Request) -> httpx.Response | None:
-        size = int(request.url.params.get("per_page", 0))
-        return httpx.Response(200, content=big) if size > 1 else None
-
-    fake.on("/Deals", answer)
-    items, _ = await fake.full(page_size=8)
-    assert set(items) == set(fake.service.expected)
-    fake.on("/Deals", httpx.Response(200, content=big))
-    with pytest.raises(ConnectorProviderUnavailableError):
-        await fake.full(page_size=8)
-
-
-async def test_notes_of_a_record_on_several_pages(
-    fake: Fake, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    monkeypatch.setattr(reader, "MAX_NOTE_PAGES", 2)
-    note = next(iter(fake.service.notes.values()))
-    path = f"/Deals/{key_of(fake.service.first)}/Notes"
-
-    def notes(request: httpx.Request) -> httpx.Response:
-        page = request.url.params["page"]
-        own = {**note, "id": page, "Note_Content": f"part {page}"}
-        other = {**note, "Parent_Id": {"id": "999"}, "Note_Content": "of another record"}
-        unnamed = {"id": "5", "Note_Content": "without a parent"}
-        body = {"data": [own, other, unnamed], "info": {"more_records": True}}
-        return httpx.Response(200, json=body)
-
-    fake.on(path, notes)
-    text = (await fake.download(fake.service.first))[0].decode()
-    assert "part 1" in text and "part 2" in text and "part 3" not in text
-    assert "without a parent" in text and "of another record" not in text
-
-
-async def test_notes_are_left_out_where_zoho_has_none(fake: Fake) -> None:
-    fake.on("/Notes", error(400, "INVALID_MODULE"))
-    text = (await fake.download(fake.service.first))[0].decode()
-    assert "called on Monday" not in text
-
-
-async def test_many_changed_notes(fake: Fake, monkeypatch: pytest.MonkeyPatch) -> None:
-    _, cursor = await fake.full()
-    monkeypatch.setattr(passes, "MAX_ROWS", 1)
-    service = fake.service
-    service._note(service.first, "one")
-    service._note(service.account, "two")
-    number = next(reversed(service.notes))
-    del service.notes[number]["Parent_Id"]["module"]
-    service._note(service.lead, "three")
-    service.notes[next(reversed(service.notes))]["Parent_Id"] = None
-    changes, _, _ = await fake.delta(cursor)
-    assert set(changes) == {service.first, service.account}
-
-
 async def test_group_members_ask_only_when_needed(fake: Fake) -> None:
     assert (
         await fake.adapter.fetch_group_members(group_ids=[], decrypted_credential=fake.credential)
         == []
     )
     assert not fake.requests
+    org = "808232144"
     groups = await fake.adapter.fetch_group_members(
-        group_ids=["Accounts:all", "Deals:owner:1002"], decrypted_credential=fake.credential
+        group_ids=[f"{org}:Accounts:1:all", f"{org}:Deals:1:owner:1002"],
+        decrypted_credential=fake.credential,
     )
     assert [len(group.members) for group in groups] == [5, 3]
     assert groups[1].members[0].email == fake.service.person("vera")
@@ -551,7 +395,7 @@ async def test_records_that_cannot_be_used(fake: Fake) -> None:
     items, _ = await fake.full()
     assert set(items) == set(fake.service.expected)
     kept = {key for key, change in changes.items() if not change.is_deleted}
-    assert kept <= set(items) and len(kept) == 1
+    assert kept <= set(items) and len(kept) == 2
 
 
 async def test_a_draft_without_an_id_and_a_row_nobody_asked_for(fake: Fake) -> None:

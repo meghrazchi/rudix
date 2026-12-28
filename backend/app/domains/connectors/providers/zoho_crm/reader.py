@@ -31,6 +31,7 @@ from app.domains.connectors.providers.zoho_crm.normalizer import (
     record_text,
     stamp,
 )
+from app.domains.connectors.schemas.access import ItemAccess
 from app.domains.connectors.schemas.connectors import NormalizedExternalItem
 from app.domains.connectors.services.provider_adapter import (
     ConnectorContentError,
@@ -203,15 +204,20 @@ class Reader:
             return []
         found: list[Mapping[str, Any]] = []
         for page in range(1, MAX_NOTE_PAGES + 1):
-            answer = await self.client.get(
-                f"/{module}/{key}/Notes",
-                {"fields": _NOTE_FIELDS, "page": page, "per_page": MAX_ROWS},
-            )
+            try:
+                answer = await self.client.get(
+                    f"/{module}/{key}/Notes",
+                    {"fields": _NOTE_FIELDS, "page": page, "per_page": MAX_ROWS},
+                )
+            except (ConnectorContentError, ConnectorPermissionError):
+                # The record is reported all the same: its fields and its readers are known.
+                break
             found += [
                 note
                 for note in rows_of(answer, "data")
-                # A related list can also hold the notes of linked records.
-                if note_parent(note)[1] in (None, key)
+                # A related list can also hold the notes of linked records, which can have
+                # fewer readers.
+                if note_parent(note)[1] == key
             ]
             if not has_more(answer):
                 break
@@ -228,21 +234,20 @@ class Reader:
             currency=self.facts.currency,
         )
 
+    def access(self, module: str, row: Mapping[str, Any]) -> ItemAccess:
+        return record_access(module, row.get("Owner"), self.facts.people, self.facts.names(module))
+
     async def item(self, module: str, row: Mapping[str, Any]) -> NormalizedExternalItem | None:
-        """None for a record that cannot be read: one of them must not end every run.
-        ``find_gone`` keeps it when it is still there."""
+        """None for a row without a usable id."""
         if record_id(row.get("id")) is None:
             return None
-        try:
-            text = await self.text(module, row)
-        except (ConnectorContentError, ConnectorPermissionError):
-            return None
+        text = await self.text(module, row)
         organization_id, connection_id, source = self._ids
         item = record_item(
             module,
             row,
             text,
-            record_access(module, row.get("Owner"), self.facts.people),
+            self.access(module, row),
             columns=self.facts.columns[module],
             web=f"{self.config.web}/crm/org{self.facts.org}",
             organization_id=UUID(organization_id),
