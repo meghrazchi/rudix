@@ -17,13 +17,23 @@ Read-only sync of Confluence Cloud pages. Provider key: `confluence`.
 ## Setup at Atlassian
 
 1. In the [developer console](https://developer.atlassian.com/console/myapps/), create an OAuth 2.0
-   (3LO) app, add the Confluence API with the scopes in
-   [the registration](../16_CONNECTOR_PLATFORM.md), and set the callback address
+   (3LO) app, add the Confluence API with the scopes below, and set the callback address
    `https://<your-domain>/api/v1/connectors/oauth/callback`.
 2. Put the client id and secret into `CONNECTOR_OAUTH_CLIENTS` for `confluence`, or for `atlassian`
    to share one app with Jira.
 
 When an account can open several sites, the first one is used.
+
+## Scopes
+
+| Scope | Why |
+|---|---|
+| `read:confluence-content.all` | Read pages (required) |
+| `search:confluence` | Find pages and changes |
+| `read:confluence-space.summary`, `read:confluence-content.summary`, `read:confluence-user`, `readonly:content.attachment:confluence` | Asked for as well: spaces, summaries, people, attachments |
+| `offline_access` | Refresh token |
+
+Give the app all of them: the sign-in asks for the whole list.
 
 ## Settings
 
@@ -41,8 +51,10 @@ When an account can open several sites, the first one is used.
 
 ## Access
 
-The connector does not report who may open a page in Confluence. Decide with collections and roles
-who may use the connection.
+The connector does not report who may open a page in Confluence. Everybody in the organization whose
+role may view documents can find the synced pages. Decide with collections and access rules who may
+use them ([Authorization system](../22_AUTHORIZATION_SYSTEM.md)), and sync only spaces that all these
+people may read.
 
 ## Not proven
 

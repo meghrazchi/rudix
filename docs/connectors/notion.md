@@ -29,7 +29,7 @@ Read-only sync of Notion pages. Provider key: `notion`.
 | Setting | Meaning |
 |---|---|
 | `page_ids`, `database_ids` | Only these; empty means everything that is shared with Rudix |
-| `max_page_depth` | Levels of nested blocks, default 5 |
+| `max_page_depth` | Levels of nested blocks, 1 to 10, default 5 |
 | `include_comments`, `include_attachments` | See above |
 
 ## Sync and deletions
@@ -44,8 +44,10 @@ Read-only sync of Notion pages. Provider key: `notion`.
 
 ## Access
 
-The connector does not report who may open a page in Notion. Decide with collections and roles who
-may use the connection.
+The connector does not report who may open a page in Notion. Everybody in the organization whose role
+may view documents can find the synced pages. Decide with collections and access rules who may use
+them ([Authorization system](../22_AUTHORIZATION_SYSTEM.md)), and share with Rudix only pages that all
+these people may read.
 
 ## Not proven
 
