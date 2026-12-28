@@ -123,6 +123,7 @@ async def test_an_older_connection_without_a_choice_reads_everything(world: Worl
     service = Notion("alpha")
     chosen = dict(service.settings)
     tenant = await world.connect(service)
+    await world.make_older(tenant)
     await _choose(world, tenant, [])
     for entry in service.entries.values():
         if entry["id"] not in service.expected:

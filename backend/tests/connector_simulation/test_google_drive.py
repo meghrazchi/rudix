@@ -227,6 +227,7 @@ async def test_an_older_connection_goes_on(world: World) -> None:
 async def test_an_older_connection_without_a_choice_goes_on(world: World) -> None:
     service = GoogleDrive("alpha")
     tenant = await world.connect(service)
+    await world.make_older(tenant)
     async with world.sessions() as session, session.begin():
         await world.setup.change(
             session,
@@ -278,3 +279,18 @@ async def test_a_sign_in_with_another_account_reads_everything_again(world: Worl
     await world.sync_ok(tenant)
     await world.check(tenant)
     assert service.person("vera") not in await _readers(world, tenant, service.first)
+
+
+async def test_a_new_connection_reads_nothing_without_a_choice(world: World) -> None:
+    service = GoogleDrive("alpha")
+    tenant = await world.connect(service, choose=False)
+    async with world.sessions() as session, session.begin():
+        where = {"organization_id": tenant.org_id, "connection_id": tenant.connection_id}
+        assert (await world.setup.setup(session, **where)).missing == ["folder_ids"]
+        missing = await world.setup.change(
+            session, **where, user_id=tenant.user_id, settings={"include_shared_drives": True}
+        )
+    assert missing == ["folder_ids"]
+    result = await world.sync(tenant)
+    assert result.status == "failed"
+    assert not await world.held(tenant)

@@ -312,6 +312,7 @@ async def test_an_older_connection_signs_in_again(world: World) -> None:
 async def test_an_older_connection_without_a_choice_reads_every_space(world: World) -> None:
     service = Confluence("alpha")
     tenant = await world.connect(service)
+    await world.make_older(tenant)
     await _choose(world, tenant, [])
     await world.sync_ok(tenant)
     held = await world.held(tenant)

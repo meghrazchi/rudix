@@ -42,6 +42,7 @@ from app.domains.connectors.services.provider_adapter import (
 )
 from app.domains.connectors.services.provider_registry import default_provider_registry
 from app.domains.connectors.services.setup import ConnectorSetupService
+from app.domains.connectors.services.setup_schema import MUST_CHOOSE
 from app.domains.connectors.services.sync_engine import ConnectorSyncEngine
 from app.domains.documents.services.malware_scan import MalwareScanResult, MalwareScanService
 from app.models.connector import ConnectorConnection, ExternalItem
@@ -163,7 +164,7 @@ class World:
     adapters: dict[str, WatchedAdapter]
     storage: dict[str, bytes] = field(default_factory=dict)
 
-    async def connect(self, service: Service, *, code: str = "") -> Tenant:
+    async def connect(self, service: Service, *, code: str = "", choose: bool = True) -> Tenant:
         """Organization, sign-in in the browser, and the choices of the setup page."""
         self.internet.peers.append(service)
         async with self.sessions() as session, session.begin():
@@ -179,6 +180,8 @@ class World:
             await session.flush()
             session.add(OrganizationMember(organization_id=org.id, user_id=user.id, role="admin"))
         connection_id = await self._sign_in(service, org.id, user.id, code=code)
+        if not choose:
+            return Tenant(service, org.id, user.id, connection_id, self.adapters[service.key])
         async with self.sessions() as session, session.begin():
             await self.setup.change(
                 session,
@@ -262,6 +265,17 @@ class World:
             client.model_copy(update={"token_scopes": scopes if client.provider_key == key else []})
             for client in self.lifecycle.oauth_client_settings
         ]
+
+    async def make_older(self, tenant: Tenant) -> None:
+        """As if it was made before its connector had a list to choose from."""
+        async with self.sessions() as session, session.begin():
+            credential = await self.lifecycle.repository.get_current_credential(
+                session, organization_id=tenant.org_id, connection_id=tenant.connection_id
+            )
+            assert credential is not None
+            marks = dict(credential.metadata_json)
+            assert marks.pop(MUST_CHOOSE) is True
+            credential.metadata_json = marks
 
     async def sign_in_again(self, tenant: Tenant) -> None:
         tenant.service.auth.renew()
