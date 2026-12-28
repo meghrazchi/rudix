@@ -17,7 +17,8 @@ regexTarget = "secret"
 regexes = [
   '''^ci-placeholder-key$''',     # OPENAI_API_KEY in CI workflows
   '''^sk-test$''',                # OPENAI_API_KEY in backend tests
-  '''^minioadmin$''',             # object storage local/CI default credentials
+  '''^storageadmin$''',           # object storage local/CI default credentials
+  '''^minioadmin$''',             # the same up to 1.9 (history)
   '''^ci-local-secret$''',        # APP_AUTH_SECRET in CI workflows
   '''^dev-insecure-change-me$''', # APP_AUTH_SECRET default, refused in production
   '''^e2e-access-token$''',       # frontend/playwright.config.ts

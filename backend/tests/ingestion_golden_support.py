@@ -40,17 +40,17 @@ os.environ.setdefault(
 )
 os.environ.setdefault("QDRANT_URL", "http://localhost:6333")
 os.environ.setdefault("QDRANT_COLLECTION", "documents")
-os.environ.setdefault("MINIO_ENDPOINT", "http://localhost:9000")
-os.environ.setdefault("MINIO_ACCESS_KEY", "minioadmin")
-os.environ.setdefault("MINIO_SECRET_KEY", "minioadmin")
-os.environ.setdefault("MINIO_BUCKET", "documents")
+os.environ.setdefault("OBJECT_STORAGE_ENDPOINT", "http://localhost:9000")
+os.environ.setdefault("OBJECT_STORAGE_ACCESS_KEY", "storageadmin")
+os.environ.setdefault("OBJECT_STORAGE_SECRET_KEY", "storageadmin")
+os.environ.setdefault("OBJECT_STORAGE_BUCKET", "documents")
 os.environ.setdefault("RABBITMQ_URL", "amqp://admin:admin123@localhost:5672//")
 os.environ.setdefault("REDIS_URL", "redis://localhost:6379/0")
 os.environ.setdefault("OPENAI_API_KEY", "sk-test")
 os.environ.setdefault("AUTH_PROVIDER", "app")
 os.environ.setdefault("APP_AUTH_SECRET", "test-secret")
 
-from app.clients import minio_client as minio_module
+from app.clients import object_storage_client as storage_client_module
 from app.core.config import settings
 from app.db import session as db_session_module
 from app.domains.documents.extraction.extraction_service import ResultExtractionStream
@@ -119,7 +119,7 @@ class _Body:
         return None
 
 
-class FakeMinio:
+class FakeObjectStorage:
     def __init__(self, data: bytes) -> None:
         self.data = data
         self.reads = 0
@@ -250,14 +250,14 @@ class FailingEntityExtraction:
 
 @dataclass
 class Fakes:
-    minio: FakeMinio
+    storage: FakeObjectStorage
     embeddings: FakeEmbeddings = field(default_factory=FakeEmbeddings)
     qdrant: FakeQdrant = field(default_factory=FakeQdrant)
     graph: FakeGraphService = field(default_factory=FakeGraphService)
     ocr_calls: list[list[int]] = field(default_factory=list)
 
     def reset_calls(self) -> None:
-        self.minio.reads = 0
+        self.storage.reads = 0
         self.embeddings.batches.clear()
         self.qdrant.upserts.clear()
         self.qdrant.deletes.clear()
@@ -281,7 +281,7 @@ class IngestionEnv:
     created_orgs: list[UUID] = field(default_factory=list)
 
     def set_content(self, data: bytes) -> None:
-        self.fakes.minio.data = data
+        self.fakes.storage.data = data
 
     def seed(
         self,
@@ -339,8 +339,8 @@ def _env(engine: AsyncEngine, monkeypatch: pytest.MonkeyPatch) -> Iterator[Inges
     for module in (document_tasks, status_tracking, db_session_module):
         monkeypatch.setattr(module, "SessionLocal", factory)
     monkeypatch.setattr(notification_helper, "emit_notification", lambda **_: None)
-    fakes = Fakes(minio=FakeMinio(b""))
-    monkeypatch.setattr(minio_module, "minio_client", fakes.minio)
+    fakes = Fakes(storage=FakeObjectStorage(b""))
+    monkeypatch.setattr(storage_client_module, "object_storage_client", fakes.storage)
     monkeypatch.setattr(document_tasks, "_embedding_service", fakes.embeddings)
     monkeypatch.setattr(document_tasks, "_qdrant_service", fakes.qdrant)
     monkeypatch.setattr(document_tasks, "_graph_service", fakes.graph)
@@ -621,7 +621,7 @@ def snapshot(env: IngestionEnv, seeded: Seeded, *, outcome: Any) -> dict[str, An
             "embedding_batches": fakes.embeddings.batches,
             "graph_calls": fakes.graph.calls,
             "ocr_calls": fakes.ocr_calls,
-            "minio_reads": fakes.minio.reads,
+            "storage_reads": fakes.storage.reads,
         }
     )
 

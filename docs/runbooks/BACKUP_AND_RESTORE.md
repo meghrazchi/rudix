@@ -18,7 +18,7 @@
 |---|---|---|---|
 | `postgres` | `pg_dump -Fc` (postgres:16 image) then `scripts/backup_run.py --kind postgres` | `<prefix>/postgres/<run>/postgres.dump.rbk` | `backup_restore.py --kind postgres`, then `pg_restore` |
 | `qdrant` | `scripts/backup_run.py --kind qdrant` (one snapshot per deployment collection) | `<prefix>/qdrant/<run>/<collection>.snapshot.rbk` and `manifest.json.rbk` | `backup_restore.py --kind qdrant`, then snapshot upload |
-| `objects` | `scripts/backup_run.py --kind objects` (incremental mirror of `MINIO_BUCKET`) | `<prefix>/objects/data/<sha256 of key>/<version hash>.rbk` and `<run>/manifest.json.rbk` | `backup_restore.py --kind objects`, then copy back |
+| `objects` | `scripts/backup_run.py --kind objects` (incremental mirror of `OBJECT_STORAGE_BUCKET`) | `<prefix>/objects/data/<sha256 of key>/<version hash>.rbk` and `<run>/manifest.json.rbk` | `backup_restore.py --kind objects`, then copy back |
 | `neo4j` | not built (Community edition has no online dump); an operator backup may write a marker | operator-defined | rebuild the graph from documents |
 
 Qdrant cluster caveat: a collection snapshot is taken by the node that answers
@@ -85,8 +85,8 @@ provider-independent copy.
    access. Delete the working copy.
 4. Configure: `BACKUP_ENABLED=true` (runner only; the chart sets it on the CronJobs),
    `BACKUP_BUCKET`, `BACKUP_PREFIX`, `BACKUP_S3_REGION`, `BACKUP_S3_ENDPOINT` (non-AWS),
-   `BACKUP_S3_SSE` (`AES256` or `aws:kms` with `BACKUP_S3_KMS_KEY_ID`; `none` for a backup bucket on SeaweedFS or a
-   MinIO without a KMS, which refuse the header; staging and production then also need
+   `BACKUP_S3_SSE` (`AES256` or `aws:kms` with `BACKUP_S3_KMS_KEY_ID`; `none` for a backup bucket on SeaweedFS or another
+   store without a KMS, which refuse the header; staging and production then also need
    `BACKUP_S3_SSE_NONE_ALLOWED=true`), and for the PostgreSQL
    dump a libpq `BACKUP_DATABASE_URL` of a read-only or maintenance role.
 5. Schedule: chart `backup.enabled: true` (and `backup.postgres.enabled` if the logical dump is

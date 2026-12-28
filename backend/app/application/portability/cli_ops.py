@@ -64,10 +64,10 @@ def default_env() -> CliEnv:
     from app.application.portability.export_job import run_export_job
     from app.application.portability.import_apply import rollback_import, run_apply_job
     from app.application.portability.import_validate import run_validation_job
-    from app.clients.minio_client import get_minio_client
+    from app.clients.object_storage_client import get_object_storage_client
     from app.db.session import SessionLocal
 
-    storage = get_minio_client()
+    storage = get_object_storage_client()
     if storage is None:
         raise CliError("File storage is not configured.")
     return CliEnv(

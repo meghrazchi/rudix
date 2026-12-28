@@ -43,7 +43,7 @@ class BackupSettings(BaseModel):
     backup_s3_sse: BackupS3Sse = "AES256"
     backup_s3_kms_key_id: str | None = Field(default=None, min_length=1, max_length=2048)
     # ``none`` is refused in staging and production unless this is true (for a provider or
-    # a SeaweedFS or MinIO without a KMS, which reject SSE headers). Client-side encryption still applies.
+    # a store without a KMS, which reject SSE headers). Client-side encryption still applies.
     backup_s3_sse_none_allowed: bool = False
     # File holding the base64 of 32 random bytes (``openssl rand -base64 32``). Required when
     # backups are enabled; mounted from a secret, never logged, never written to a marker.

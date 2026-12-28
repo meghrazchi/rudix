@@ -10456,7 +10456,7 @@
         "redis_cache": "Redis-Cache",
         "rabbitmq": "RabbitMQ",
         "qdrant": "Qdrant",
-        "minio": "SeaweedFS / S3",
+        "object_storage": "SeaweedFS / S3",
         "neo4j": "Neo4j",
         "openai_config": "KI-Modell-Einstellungen"
       },
@@ -10466,7 +10466,7 @@
         "redis_cache": "Gemerkte Antworten und Suchen",
         "rabbitmq": "Warteschlange für Hintergrundarbeit",
         "qdrant": "Suchindex",
-        "minio": "Dateispeicher",
+        "object_storage": "Dateispeicher",
         "neo4j": "Wissensgraph"
       }
     }

@@ -18,10 +18,10 @@ os.environ.setdefault(
 )
 os.environ.setdefault("QDRANT_URL", "http://localhost:6333")
 os.environ.setdefault("QDRANT_COLLECTION", "documents")
-os.environ.setdefault("MINIO_ENDPOINT", "http://localhost:9000")
-os.environ.setdefault("MINIO_ACCESS_KEY", "minioadmin")
-os.environ.setdefault("MINIO_SECRET_KEY", "minioadmin")
-os.environ.setdefault("MINIO_BUCKET", "documents")
+os.environ.setdefault("OBJECT_STORAGE_ENDPOINT", "http://localhost:9000")
+os.environ.setdefault("OBJECT_STORAGE_ACCESS_KEY", "storageadmin")
+os.environ.setdefault("OBJECT_STORAGE_SECRET_KEY", "storageadmin")
+os.environ.setdefault("OBJECT_STORAGE_BUCKET", "documents")
 os.environ.setdefault("RABBITMQ_URL", "amqp://admin:admin123@localhost:5672//")
 os.environ.setdefault("REDIS_URL", "redis://localhost:6379/0")
 os.environ.setdefault("OPENAI_API_KEY", "sk-test")
@@ -31,7 +31,7 @@ os.environ.setdefault("APP_AUTH_SECRET", "test-secret")
 from app.auth.factory import get_auth_provider
 from app.auth.models import AuthenticatedPrincipal
 from app.auth.token_codec import create_app_access_token
-from app.clients import minio_client as minio_module
+from app.clients import object_storage_client as storage_client_module
 from app.clients import redis_client as redis_module
 from app.core.config import (
     AuthProvider,
@@ -61,7 +61,7 @@ def _frozen_fake_redis(monkeypatch: pytest.MonkeyPatch) -> FakeRedis:
     return FakeRedis(clock=clock)
 
 
-class FakeMinio:
+class FakeObjectStorage:
     def put_object(self, **kwargs: object) -> None:
         del kwargs
 
@@ -102,7 +102,7 @@ async def rate_limit_client(
     monkeypatch.setattr(settings, "rate_limit_evaluation_requests", 1)
     monkeypatch.setattr(settings, "rate_limit_admin_requests", 1)
     monkeypatch.setattr(settings, "rate_limit_redis_failure_mode", RateLimitRedisFailureMode.open)
-    monkeypatch.setattr(minio_module, "minio_client", FakeMinio())
+    monkeypatch.setattr(storage_client_module, "object_storage_client", FakeObjectStorage())
     monkeypatch.setattr(documents_api, "malware_scan_service", FakeMalwareScanService())
     # Uploads publish a processing task; keep the broker out of these tests so a local
     # RabbitMQ (up, down, or with other credentials) cannot change the response.

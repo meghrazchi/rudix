@@ -94,11 +94,13 @@ async def test_stage_input_writes_the_pages_and_maps_failures() -> None:
 def test_write_object_bytes(monkeypatch: pytest.MonkeyPatch) -> None:
     calls: list[dict[str, Any]] = []
 
-    class Minio:
+    class ObjectStorage:
         def put_object(self, **kwargs: Any) -> None:
             calls.append(kwargs)
 
-    monkeypatch.setattr(storage.minio_module, "get_minio_client", lambda: Minio())
+    monkeypatch.setattr(
+        storage.storage_client_module, "get_object_storage_client", lambda: ObjectStorage()
+    )
     storage._write_object_bytes(bucket="b", object_key="k", data=b"{}", content_type="x")
     assert calls == [{"Bucket": "b", "Key": "k", "Body": b"{}", "ContentType": "x"}]
 
@@ -106,10 +108,12 @@ def test_write_object_bytes(monkeypatch: pytest.MonkeyPatch) -> None:
         def put_object(self, **_kwargs: Any) -> None:
             raise RuntimeError("endpoint secret-host refused")
 
-    monkeypatch.setattr(storage.minio_module, "get_minio_client", lambda: Broken())
+    monkeypatch.setattr(
+        storage.storage_client_module, "get_object_storage_client", lambda: Broken()
+    )
     with pytest.raises(TransientTaskError, match=r"^Object storage write failed$"):
         storage._write_object_bytes(bucket="b", object_key="k", data=b"", content_type="x")
-    monkeypatch.setattr(storage.minio_module, "get_minio_client", lambda: None)
+    monkeypatch.setattr(storage.storage_client_module, "get_object_storage_client", lambda: None)
     with pytest.raises(TransientTaskError, match="unavailable"):
         storage._write_object_bytes(bucket="b", object_key="k", data=b"", content_type="x")
 

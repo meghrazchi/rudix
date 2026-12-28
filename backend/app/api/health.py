@@ -5,8 +5,8 @@ from urllib.parse import urlsplit
 
 from fastapi import APIRouter, HTTPException, Response, status
 
-from app.clients.minio_client import check_minio_health
 from app.clients.neo4j_client import check_neo4j_health
+from app.clients.object_storage_client import check_object_storage_health
 from app.clients.qdrant_client import check_qdrant_health
 from app.clients.rabbitmq_client import check_rabbitmq_health
 from app.clients.redis_client import check_cache_redis_health, check_redis_health
@@ -99,7 +99,7 @@ async def _readiness_dependencies() -> dict[str, HealthDependency]:
         run_async_check(check_redis_health),
         run_async_check(check_rabbitmq_health),
         run_sync_check(check_qdrant_health),
-        run_sync_check(check_minio_health),
+        run_sync_check(check_object_storage_health),
     ]
     if settings.enterprise_graph_enabled:
         checks.append(run_async_check(check_neo4j_health))
@@ -108,11 +108,15 @@ async def _readiness_dependencies() -> dict[str, HealthDependency]:
         checks.append(run_async_check(check_cache_redis_health))
 
     results = list(await asyncio.gather(*checks))
-    postgres_ok, redis_ok, rabbitmq_ok, qdrant_ok, minio_ok = results[:5]
+    postgres_ok, redis_ok, rabbitmq_ok, qdrant_ok, storage_ok = results[:5]
     optional = results[5:]
     neo4j_ok: bool | None = optional.pop(0) if settings.enterprise_graph_enabled else None
     cache_ok: bool | None = optional.pop(0) if cache_configured else None
 
+    storage_metadata: dict[str, HealthMetadataValue] = {
+        "endpoint": str(settings.object_storage_endpoint),
+        "bucket": settings.object_storage_bucket,
+    }
     dependencies: dict[str, HealthDependency] = {
         "postgres": _build_dependency(
             ok=postgres_ok,
@@ -137,13 +141,12 @@ async def _readiness_dependencies() -> dict[str, HealthDependency]:
                 "collection": settings.qdrant_collection,
             },
         ),
+        "object_storage": _build_dependency(
+            ok=storage_ok, detail="object_storage_unreachable", metadata=storage_metadata
+        ),
+        # Deprecated: the name up to 1.9, the same check again for monitors that read it.
         "minio": _build_dependency(
-            ok=minio_ok,
-            detail="minio_unreachable",
-            metadata={
-                "endpoint": str(settings.minio_endpoint),
-                "bucket": settings.minio_bucket,
-            },
+            ok=storage_ok, detail="minio_unreachable", metadata=storage_metadata
         ),
         "openai_config": _openai_configuration_health(),
     }

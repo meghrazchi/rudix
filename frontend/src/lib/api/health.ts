@@ -17,12 +17,27 @@ export async function getHealth(): Promise<HealthResponse> {
   });
 }
 
+/** The API reports the object storage twice; `minio` is its deprecated name. */
+const DEPRECATED_NAME = "minio";
+
 export async function getReadiness(): Promise<HealthResponse> {
-  return apiRequest<HealthResponse>("/ready", {
-    attachAuth: false,
-    attachOrganizationId: false,
-    retry: { maxRetries: 1 },
-  });
+  const { dependencies, failed_dependencies, ...rest } =
+    await apiRequest<HealthResponse>("/ready", {
+      attachAuth: false,
+      attachOrganizationId: false,
+      retry: { maxRetries: 1 },
+    });
+  return {
+    ...rest,
+    dependencies: Object.fromEntries(
+      Object.entries(dependencies ?? {}).filter(
+        ([name]) => name !== DEPRECATED_NAME,
+      ),
+    ),
+    failed_dependencies: (failed_dependencies ?? []).filter(
+      (name) => name !== DEPRECATED_NAME,
+    ),
+  };
 }
 
 export async function getConfigSnapshot(): Promise<Record<string, unknown>> {

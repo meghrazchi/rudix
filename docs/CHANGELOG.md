@@ -10,7 +10,16 @@ Update the workers before the API, or together with it: an older worker does not
 
 ### Upgrade note: file storage
 
-Installations that use the bundled MinIO must act once. Rudix now runs SeaweedFS and does not start while the old MinIO volume holds files that were not copied; nothing is deleted. Copy the files with `docs/runbooks/MINIO_TO_SEAWEEDFS.md` (Rudix is off during the copy), or stay on MinIO with `OBJECT_STORAGE_ENDPOINT=http://minio:9000` and the Compose profile `minio`. All `MINIO_*` settings keep their names. Staging and production refuse the secret `minioadmin`. Installations with their own S3 store on Compose set `OBJECT_STORAGE_ENDPOINT`; the Helm chart does not change.
+Installations that use the bundled MinIO must act once. Rudix now runs SeaweedFS and does not start while the old MinIO volume holds files that were not copied; nothing is deleted. Copy the files with `docs/runbooks/MINIO_TO_SEAWEEDFS.md` (Rudix is off during the copy). Env files and secrets do not have to change: the `MINIO_*` names are deprecated but still read. Staging and production refuse the secrets `minioadmin` and `storageadmin`. Installations with their own S3 store on Compose set `OBJECT_STORAGE_ENDPOINT`; the Helm chart does not change.
+
+### Removed
+
+- The Compose service `minio`, its profile, and `MINIO_IMAGE` (`docs/adr/0003-remove-minio-neutral-storage-names.md`). Other S3 stores work through `OBJECT_STORAGE_ENDPOINT`. The volume `minio_data` and the copy script stay for installations that still have to copy their files.
+
+### Deprecated
+
+- `MINIO_*` settings: use `OBJECT_STORAGE_*` (table in docs/10, "Names up to 1.9"). The new name wins when both have a value. The GitHub secret is now `PRODUCTION_OBJECT_STORAGE_BACKUP_PATH`.
+- The key `minio` in `GET /ready`: read `object_storage`. Both are reported for now, also in `failed_dependencies` and `rudix_dependency_readiness`. Log events of the storage client start with `object_storage.` instead of `minio.`, and `/configz` names the fields `object_storage_*`.
 
 ### Changed
 

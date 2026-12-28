@@ -124,7 +124,7 @@ async def upload_document_workflow(
     malware_scan_service: MalwareScanService,
     plan_enforcement_service: PlanEnforcementService,
     process_document_task: Any,
-    minio_client: Any,
+    object_storage_client: Any,
     upload_metadata: UploadDocumentMetadata | None = None,
 ) -> UploadDocumentResponse:
     max_size_bytes = settings.max_upload_size_mb * 1024 * 1024
@@ -301,7 +301,7 @@ async def upload_document_workflow(
             detail="A document with the same content already exists in this organization",
         )
 
-    if minio_client is None:
+    if object_storage_client is None:
         raise HTTPException(
             status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
             detail="Object storage is unavailable",
@@ -309,8 +309,8 @@ async def upload_document_workflow(
 
     try:
         await object_storage.put_object(
-            minio_client,
-            Bucket=settings.minio_bucket,
+            object_storage_client,
+            Bucket=settings.object_storage_bucket,
             Key=object_key,
             Body=content,
             ContentType=validated.content_type,
@@ -348,7 +348,7 @@ async def upload_document_workflow(
             uploaded_by_user_id=user_id,
             filename=validated.normalized_filename,
             file_type=validated.extension,
-            storage_bucket=settings.minio_bucket,
+            storage_bucket=settings.object_storage_bucket,
             storage_object_key=object_key,
             checksum=validated.checksum_sha256,
             status=DocumentStatus.uploaded.value,
@@ -423,10 +423,10 @@ async def upload_document_workflow(
         await db_session.refresh(document)
     except Exception as exc:
         await db_session.rollback()
-        if callable(getattr(minio_client, "delete_object", None)):
+        if callable(getattr(object_storage_client, "delete_object", None)):
             try:
                 await object_storage.delete_object(
-                    minio_client, Bucket=settings.minio_bucket, Key=object_key
+                    object_storage_client, Bucket=settings.object_storage_bucket, Key=object_key
                 )
             except Exception:
                 pass

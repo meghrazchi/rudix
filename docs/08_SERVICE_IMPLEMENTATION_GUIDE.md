@@ -74,11 +74,9 @@ DATABASE_URL=postgresql+asyncpg://postgres:postgres@postgres:5432/rag_app
 QDRANT_URL=http://qdrant:6333
 QDRANT_COLLECTION=documents
 
-MINIO_ENDPOINT=http://localhost:9000
-MINIO_ACCESS_KEY=minioadmin
-MINIO_SECRET_KEY=minioadmin
-MINIO_BUCKET=documents
-MINIO_SECURE=false
+OBJECT_STORAGE_ACCESS_KEY=storageadmin
+OBJECT_STORAGE_SECRET_KEY=storageadmin
+OBJECT_STORAGE_BUCKET=documents
 
 RABBITMQ_URL=amqp://<user>:<password>@rabbitmq:5672//
 REDIS_URL=redis://redis:6379/0

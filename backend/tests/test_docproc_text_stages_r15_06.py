@@ -259,7 +259,7 @@ def _docproc(env: IngestionEnv, monkeypatch: pytest.MonkeyPatch, engine: str) ->
     def handle(request: httpx.Request) -> httpx.Response:
         body = json.loads(request.content)
         bodies.append(body)
-        staged = json.loads(env.fakes.minio.written[body["object_key"]])
+        staged = json.loads(env.fakes.storage.written[body["object_key"]])
         pages = [(p["page_number"], p["text"]) for p in staged["pages"]]
         options = body["options"]
         key = options["result_key"]
@@ -396,7 +396,7 @@ def test_docproc_text_results_index_like_the_python_path(
         assert body["object_key"].startswith(f"uploads/{org}/")
         assert "/docproc/base/" in body["object_key"]
     # Only the staged inputs were written; the upload object was never replaced.
-    assert sorted(env.fakes.minio.written) == sorted(b["object_key"] for b in bodies)
+    assert sorted(env.fakes.storage.written) == sorted(b["object_key"] for b in bodies)
 
 
 def test_docproc_dlp_counts_quarantine_like_the_python_scan(
@@ -446,7 +446,7 @@ def test_another_organizations_object_is_never_staged_or_sent(
     env.run_async(point_at_other_org())
     _process(env, seeded, "task-isolation")
     state = env.run_async(_state(env, seeded))
-    assert bodies == [] and env.fakes.minio.written == {}
+    assert bodies == [] and env.fakes.storage.written == {}
     assert state["docproc"] == [
         ("clean", "fallback", "unsupported"),
         ("chunk", "fallback", "unsupported"),

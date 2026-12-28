@@ -33,7 +33,7 @@ def _patch_checks(monkeypatch: pytest.MonkeyPatch, *, down: set[str]) -> list[tu
     monkeypatch.setattr(health, "check_rabbitmq_health", async_check("rabbitmq"))
     monkeypatch.setattr(health, "check_neo4j_health", async_check("neo4j"))
     monkeypatch.setattr(health, "check_qdrant_health", lambda: "qdrant" not in down)
-    monkeypatch.setattr(health, "check_minio_health", lambda: "minio" not in down)
+    monkeypatch.setattr(health, "check_object_storage_health", lambda: "object_storage" not in down)
     monkeypatch.setattr(health, "_openai_configuration_health", lambda: HealthDependency(ok=True))
     recorded: list[tuple[str, bool]] = []
     monkeypatch.setattr(
@@ -55,15 +55,20 @@ def test_scope_ignores_optional_failures_but_reports_them(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     monkeypatch.setattr(settings, "readiness_required_dependencies", ["postgres", "redis"])
-    recorded = _patch_checks(monkeypatch, down={"qdrant", "minio", "rabbitmq"})
+    recorded = _patch_checks(monkeypatch, down={"qdrant", "object_storage", "rabbitmq"})
     response = TestClient(app).get("/api/v1/ready")
     assert response.status_code == 200
     body = response.json()
     assert body["status"] == "degraded"
-    assert sorted(body["failed_dependencies"]) == ["minio", "qdrant", "rabbitmq"]
+    assert sorted(body["failed_dependencies"]) == [
+        "minio",
+        "object_storage",
+        "qdrant",
+        "rabbitmq",
+    ]
     assert body["dependencies"]["qdrant"]["ok"] is False
     assert dict(recorded)["qdrant"] is False and dict(recorded)["postgres"] is True
-    assert {"postgres", "redis", "rabbitmq", "qdrant", "minio", "openai_config"} <= set(
+    assert {"postgres", "redis", "rabbitmq", "qdrant", "object_storage", "openai_config"} <= set(
         dict(recorded)
     )
 
@@ -74,6 +79,19 @@ def test_scope_fails_on_a_required_dependency(monkeypatch: pytest.MonkeyPatch) -
     response = TestClient(app).get("/api/v1/ready")
     assert response.status_code == 503
     assert response.json()["failed_dependencies"] == ["redis"]
+
+
+def test_the_deprecated_storage_name_selects_the_same_dependency(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    parsed = DeploymentSettings(readiness_required_dependencies="minio,object_storage,redis")
+    assert parsed.readiness_required_dependencies == ["object_storage", "redis"]
+    only_old = DeploymentSettings(readiness_required_dependencies="minio")
+    monkeypatch.setattr(
+        settings, "readiness_required_dependencies", only_old.readiness_required_dependencies
+    )
+    _patch_checks(monkeypatch, down={"object_storage"})
+    assert TestClient(app).get("/api/v1/ready").status_code == 503
 
 
 def test_scope_all_ok(monkeypatch: pytest.MonkeyPatch) -> None:

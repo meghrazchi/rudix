@@ -92,7 +92,7 @@ fi
 log "Starting infrastructure: ${INFRA_SERVICES[*]}"
 docker compose ${COMPOSE_ARGS[@]+"${COMPOSE_ARGS[@]}"} up -d --wait "${INFRA_SERVICES[@]}"
 # One-shot bucket setup; runs to completion (idempotent).
-# It stops with instructions when files of an earlier MinIO setup were not copied yet.
+# It stops with instructions when files of an earlier version (MinIO) were not copied yet.
 if ! docker compose run --rm --no-deps -T seaweedfs-init; then
   log "Object storage is not ready; see the message above"
   exit 1

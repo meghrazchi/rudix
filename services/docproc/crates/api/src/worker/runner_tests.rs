@@ -313,7 +313,7 @@ fn the_service_runner_starts_this_binary_as_a_worker() {
     const SECRET: &str = "0123456789abcdef0123456789abcdef";
     let env: std::collections::HashMap<&str, &str> = [
         ("DOCPROC_SHARED_SECRET", SECRET),
-        ("DOCPROC_S3_ENDPOINT", "http://minio:9000"),
+        ("DOCPROC_S3_ENDPOINT", "http://seaweedfs:8333"),
         ("DOCPROC_S3_BUCKET", "documents"),
         ("DOCPROC_S3_ACCESS_KEY", "docproc"),
         ("DOCPROC_S3_SECRET_KEY", "docproc-secret-key"),

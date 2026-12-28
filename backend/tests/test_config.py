@@ -12,10 +12,10 @@ ENV_KEYS = [
     "DATABASE_URL",
     "QDRANT_URL",
     "QDRANT_COLLECTION",
-    "MINIO_ENDPOINT",
-    "MINIO_ACCESS_KEY",
-    "MINIO_SECRET_KEY",
-    "MINIO_BUCKET",
+    "OBJECT_STORAGE_ENDPOINT",
+    "OBJECT_STORAGE_ACCESS_KEY",
+    "OBJECT_STORAGE_SECRET_KEY",
+    "OBJECT_STORAGE_BUCKET",
     "RABBITMQ_URL",
     "REDIS_URL",
     "RATE_LIMIT_ENABLED",
@@ -137,10 +137,10 @@ def valid_settings_kwargs() -> dict:
         "database_url": "postgresql+asyncpg://postgres:postgres@localhost:5432/rag_app",
         "qdrant_url": "http://localhost:6333",
         "qdrant_collection": "documents",
-        "minio_endpoint": "http://localhost:9000",
-        "minio_access_key": "minioadmin",
-        "minio_secret_key": "minioadmin",
-        "minio_bucket": "documents",
+        "object_storage_endpoint": "http://localhost:9000",
+        "object_storage_access_key": "storageadmin",
+        "object_storage_secret_key": "storageadmin",
+        "object_storage_bucket": "documents",
         "rabbitmq_url": "amqp://guest:guest@localhost:5672//",
         "redis_url": "redis://localhost:6379/0",
         "openai_api_key": "sk-test",
@@ -579,7 +579,7 @@ def test_snapshot_redacts_secrets_and_credentials() -> None:
     snapshot = settings.sanitized_snapshot()
 
     assert snapshot["openai_api_key_set"] is True
-    assert snapshot["minio_secret_key_set"] is True
+    assert snapshot["object_storage_secret_key_set"] is True
     assert "secret" not in snapshot["database_url"]
     assert "secret" not in snapshot["rabbitmq_url"]
     assert snapshot["features"]["mcp"] is True

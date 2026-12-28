@@ -290,7 +290,7 @@ dataStores:
     state: persistent-with-replica
     cache: optional-evicting
   objectStorage:
-    # Versioning on the application bucket (MINIO_BUCKET_VERSIONING on Compose) and on the
+    # Versioning on the application bucket (OBJECT_STORAGE_BUCKET_VERSIONING on Compose) and on the
     # backup bucket, with a noncurrent-version expiry.
     versioning: true
 
@@ -732,7 +732,7 @@ docproc:
   s3:
     # Required when enabled, e.g. http://seaweedfs-s3.storage.svc:8333.
     endpoint: ""
-    # Required when enabled: the documents bucket (MINIO_BUCKET).
+    # Required when enabled: the documents bucket (OBJECT_STORAGE_BUCKET).
     bucket: ""
     region: us-east-1
     pathStyle: true

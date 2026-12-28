@@ -16,7 +16,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 os.environ.setdefault("ENVIRONMENT", "test")
 
-from app.clients import minio_client as minio_module
+from app.clients import object_storage_client as storage_client_module
 from app.clients import redis_client as redis_module
 from app.core import metrics
 from app.core.config import Settings, settings
@@ -31,17 +31,23 @@ from app.workers import status_probe_tasks
 from tests.redis_fakes import FakeClock, FakeRedis
 
 NOW = 1_000_000.0
-_REAL_GET_MINIO_CLIENT = minio_module.get_minio_client
+_REAL_GET_STORAGE_CLIENT = storage_client_module.get_object_storage_client
 
 
 @pytest.fixture(autouse=True)
 def _no_object_storage_connect(monkeypatch: pytest.MonkeyPatch) -> None:
-    """The task connects MinIO lazily; tests never reach a real endpoint."""
-    monkeypatch.setattr(minio_module, "get_minio_client", lambda **_: None)
+    """The task connects the storage lazily; tests never reach a real endpoint."""
+    monkeypatch.setattr(storage_client_module, "get_object_storage_client", lambda **_: None)
 
 
 def _ready(**ok: bool) -> dict[str, HealthDependency]:
-    names = {"postgres": True, "minio": True, "rabbitmq": True, "qdrant": True, "redis": True}
+    names = {
+        "postgres": True,
+        "object_storage": True,
+        "rabbitmq": True,
+        "qdrant": True,
+        "redis": True,
+    }
     names.update(ok)
     return {name: HealthDependency(ok=value) for name, value in names.items()}
 
@@ -132,7 +138,7 @@ async def test_database_down_is_an_outage_for_the_api_only(
 async def test_all_documents_dependencies_down_is_an_outage(
     client: AsyncClient, redis: FakeRedis
 ) -> None:
-    await _stored(redis, postgres=False, minio=False, rabbitmq=False, qdrant=False)
+    await _stored(redis, postgres=False, object_storage=False, rabbitmq=False, qdrant=False)
     assert _states(await _status(client))["documents"] == "outage"
 
 
@@ -230,7 +236,7 @@ async def test_run_probe_maps_dependencies_and_sets_gauges(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     monkeypatch.setattr(settings, "metrics_enabled", True)
-    result = await probes.run_probe(_check(_ready(minio=False)))
+    result = await probes.run_probe(_check(_ready(object_storage=False)))
     assert result.dependencies == {
         "database": True,
         "object_storage": False,
@@ -337,18 +343,20 @@ def _patch_network_checks(monkeypatch: pytest.MonkeyPatch) -> None:
 async def test_task_initialises_object_storage_in_a_fresh_worker_process(
     redis: FakeRedis, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """A worker child that never touched MinIO has no client; the probe must not report
+    """A worker child that never touched the storage has no client; the probe must not report
     object storage down (and degrade ``documents``) only because of that."""
     _patch_network_checks(monkeypatch)
-    monkeypatch.setattr(minio_module, "get_minio_client", _REAL_GET_MINIO_CLIENT)
-    monkeypatch.setattr(minio_module, "minio_client", None)
-    monkeypatch.setattr(settings, "minio_bootstrap_bucket", False)
+    monkeypatch.setattr(
+        storage_client_module, "get_object_storage_client", _REAL_GET_STORAGE_CLIENT
+    )
+    monkeypatch.setattr(storage_client_module, "object_storage_client", None)
+    monkeypatch.setattr(settings, "object_storage_bootstrap_bucket", False)
 
     class Bucket:
         def head_bucket(self, **_: Any) -> None:
             return None
 
-    monkeypatch.setattr(minio_module, "create_minio_client", lambda _s: Bucket())
+    monkeypatch.setattr(storage_client_module, "create_object_storage_client", lambda _s: Bucket())
     out = await status_probe_tasks.probe_once()
     assert out["dependencies"]["object_storage"] is True
 

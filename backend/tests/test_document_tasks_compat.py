@@ -185,7 +185,7 @@ def test_rebinding_on_the_facade_reaches_the_stages(
     result = env.run_task(document_tasks.process_document, seeded.document_id, task_id="compat")
 
     assert result["status"] == "indexed"
-    assert env.fakes.minio.reads == 1
+    assert env.fakes.storage.reads == 1
     assert len(env.fakes.embeddings.batches) == 1
     assert len(env.fakes.qdrant.upserts) == 1
     assert env.fakes.qdrant.deletes == [{"index_version": "v1"}]

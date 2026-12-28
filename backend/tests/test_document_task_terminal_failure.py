@@ -20,10 +20,10 @@ os.environ.setdefault(
 )
 os.environ.setdefault("QDRANT_URL", "http://localhost:6333")
 os.environ.setdefault("QDRANT_COLLECTION", "documents")
-os.environ.setdefault("MINIO_ENDPOINT", "http://localhost:9000")
-os.environ.setdefault("MINIO_ACCESS_KEY", "minioadmin")
-os.environ.setdefault("MINIO_SECRET_KEY", "minioadmin")
-os.environ.setdefault("MINIO_BUCKET", "documents")
+os.environ.setdefault("OBJECT_STORAGE_ENDPOINT", "http://localhost:9000")
+os.environ.setdefault("OBJECT_STORAGE_ACCESS_KEY", "storageadmin")
+os.environ.setdefault("OBJECT_STORAGE_SECRET_KEY", "storageadmin")
+os.environ.setdefault("OBJECT_STORAGE_BUCKET", "documents")
 os.environ.setdefault("RABBITMQ_URL", "amqp://admin:admin123@localhost:5672//")
 os.environ.setdefault("REDIS_URL", "redis://localhost:6379/0")
 os.environ.setdefault("OPENAI_API_KEY", "sk-test")
@@ -32,7 +32,7 @@ os.environ.setdefault("APP_AUTH_SECRET", "test-secret")
 
 from vector_fake_support import PointLedgerMixin
 
-from app.clients import minio_client as minio_module
+from app.clients import object_storage_client as storage_client_module
 from app.core.config import settings
 from app.domains.documents.repositories.processing_claims import (
     NON_PROCESSABLE_STATUSES,
@@ -69,7 +69,7 @@ class _Body:
         return None
 
 
-class _FakeMinio:
+class _FakeObjectStorage:
     def get_object(self, **_: Any) -> dict[str, Any]:
         return {"Body": _Body(PII_TEXT.encode())}
 
@@ -297,7 +297,7 @@ async def test_dlp_quarantine_and_reject_survive_terminal_failure(
     expected: DocumentStatus,
 ) -> None:
     document = await make_document(DocumentStatus.processing.value, task_id="task-a")
-    monkeypatch.setattr(minio_module, "minio_client", _FakeMinio())
+    monkeypatch.setattr(storage_client_module, "object_storage_client", _FakeObjectStorage())
     monkeypatch.setattr(document_tasks, "_embedding_service", _FakeEmbeddings())
     monkeypatch.setattr(document_tasks, "_qdrant_service", _FakeQdrant())
     monkeypatch.setattr(settings, "dlp_enabled", True)
@@ -325,7 +325,7 @@ async def test_dlp_warn_respects_persist_document_state(
     persist_document_state: bool,
 ) -> None:
     document = await make_document(DocumentStatus.indexed.value)
-    monkeypatch.setattr(minio_module, "minio_client", _FakeMinio())
+    monkeypatch.setattr(storage_client_module, "object_storage_client", _FakeObjectStorage())
     monkeypatch.setattr(document_tasks, "_embedding_service", _FakeEmbeddings())
     monkeypatch.setattr(document_tasks, "_qdrant_service", _FakeQdrant())
     monkeypatch.setattr(settings, "dlp_enabled", True)

@@ -144,7 +144,7 @@ variable "postgres_backup_path" {
   default     = ""
 }
 
-variable "minio_backup_path" {
+variable "object_storage_backup_path" {
   description = "Deprecated: unused by Terraform; the release workflow checks backups. Still set by release.yml."
   type        = string
   default     = ""

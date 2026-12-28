@@ -300,13 +300,13 @@ async def test_purge_task_runs_with_and_without_storage(
         yield db_session
 
     monkeypatch.setattr(tasks, "maintenance_session", _session)
-    monkeypatch.setattr(tasks, "get_minio_client", lambda: None)
+    monkeypatch.setattr(tasks, "get_object_storage_client", lambda: None)
     assert (await tasks._purge_async())["skipped"] == 1
 
     org = await _org(db_session)
     job = await _job(db_session, org, expires=datetime.now(UTC) - timedelta(hours=1))
     client = FakeClient({st.archive_object_key(org.id, job.id): b"a"})
-    monkeypatch.setattr(tasks, "get_minio_client", lambda: client)
+    monkeypatch.setattr(tasks, "get_object_storage_client", lambda: client)
     assert (await tasks._purge_async())["expired"] == 1
 
 

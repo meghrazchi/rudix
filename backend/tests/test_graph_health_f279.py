@@ -44,10 +44,10 @@ os.environ.setdefault(
 )
 os.environ.setdefault("QDRANT_URL", "http://localhost:6333")
 os.environ.setdefault("QDRANT_COLLECTION", "documents")
-os.environ.setdefault("MINIO_ENDPOINT", "http://localhost:9000")
-os.environ.setdefault("MINIO_ACCESS_KEY", "minioadmin")
-os.environ.setdefault("MINIO_SECRET_KEY", "minioadmin")
-os.environ.setdefault("MINIO_BUCKET", "documents")
+os.environ.setdefault("OBJECT_STORAGE_ENDPOINT", "http://localhost:9000")
+os.environ.setdefault("OBJECT_STORAGE_ACCESS_KEY", "storageadmin")
+os.environ.setdefault("OBJECT_STORAGE_SECRET_KEY", "storageadmin")
+os.environ.setdefault("OBJECT_STORAGE_BUCKET", "documents")
 os.environ.setdefault("RABBITMQ_URL", "amqp://admin:admin123@localhost:5672//")
 os.environ.setdefault("REDIS_URL", "redis://localhost:6379/0")
 os.environ.setdefault("OPENAI_API_KEY", "sk-test")
@@ -360,7 +360,7 @@ def _patch_all_ready_ok(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr("app.api.health.check_redis_health", _ok)
     monkeypatch.setattr("app.api.health.check_rabbitmq_health", _ok)
     monkeypatch.setattr("app.api.health.check_qdrant_health", lambda: True)
-    monkeypatch.setattr("app.api.health.check_minio_health", lambda: True)
+    monkeypatch.setattr("app.api.health.check_object_storage_health", lambda: True)
 
 
 def test_q_graph_health_disabled(monkeypatch: pytest.MonkeyPatch) -> None:

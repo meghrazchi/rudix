@@ -10,7 +10,7 @@ started by ``infra/seaweedfs/start.sh`` exactly as in the compose files. Locally
 works in its own new bucket and removes it. The tests of the limited credentials also need
 ``TEST_OBJECT_STORAGE_BUCKET`` and the ``..._APP_*``, ``..._DOCPROC_*`` and
 ``..._READONLY_*`` pairs. ``TEST_OBJECT_STORAGE_MINIO_URL`` names a MinIO with the same
-administrator for the test of the upgrade (compose profile ``minio``).
+administrator for the test of the upgrade.
 """
 
 from __future__ import annotations
@@ -35,9 +35,9 @@ from pydantic import AnyHttpUrl, SecretStr
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.application.portability import export_job
-from app.clients import minio_client as minio_module
 from app.clients import object_storage
-from app.clients.factory import create_minio_client, create_storage_copy_client
+from app.clients import object_storage_client as storage_client_module
+from app.clients.factory import create_object_storage_client, create_storage_copy_client
 from app.core.config import settings
 from app.domains.portability.services import archive_storage
 from app.models.enums import OrganizationRole
@@ -63,13 +63,15 @@ def _environment(name: str) -> str:
 
 def _client(monkeypatch: pytest.MonkeyPatch, identity: str = "") -> Any:
     """The application's own client factory with its request timeouts."""
-    monkeypatch.setattr(settings, "minio_endpoint", AnyHttpUrl(_environment("URL")))
-    monkeypatch.setattr(settings, "minio_access_key", _environment(f"{identity}ACCESS_KEY"))
+    monkeypatch.setattr(settings, "object_storage_endpoint", AnyHttpUrl(_environment("URL")))
+    monkeypatch.setattr(
+        settings, "object_storage_access_key", _environment(f"{identity}ACCESS_KEY")
+    )
     secret = SecretStr(_environment(f"{identity}SECRET_KEY"))
-    monkeypatch.setattr(settings, "minio_secret_key", secret)
+    monkeypatch.setattr(settings, "object_storage_secret_key", secret)
     # A busy CI machine is not what these tests measure; the defaults are 1 second.
     monkeypatch.setattr(settings, "dependency_read_timeout_seconds", 20.0)
-    return create_minio_client(settings)
+    return create_object_storage_client(settings)
 
 
 def _empty(client: Any, bucket: str) -> None:
@@ -116,8 +118,8 @@ def make_bucket(client: Any) -> Iterator[Any]:
 def bucket(make_bucket: Any, client: Any, monkeypatch: pytest.MonkeyPatch) -> str:
     """A new bucket that the application code of this test uses."""
     name = str(make_bucket())
-    monkeypatch.setattr(settings, "minio_bucket", name)
-    monkeypatch.setattr(minio_module, "minio_client", client)
+    monkeypatch.setattr(settings, "object_storage_bucket", name)
+    monkeypatch.setattr(storage_client_module, "object_storage_client", client)
     return name
 
 
@@ -129,15 +131,15 @@ def _code(call: Any, **kwargs: Any) -> str:
 
 def test_startup_creates_the_bucket_once(client: Any, monkeypatch: pytest.MonkeyPatch) -> None:
     name = f"rudix-test-{uuid4().hex[:12]}"
-    monkeypatch.setattr(settings, "minio_bucket", name)
-    monkeypatch.setattr(settings, "minio_bootstrap_bucket", True)
-    monkeypatch.setattr(minio_module, "minio_client", None)
-    minio_module.init_minio()
+    monkeypatch.setattr(settings, "object_storage_bucket", name)
+    monkeypatch.setattr(settings, "object_storage_bootstrap_bucket", True)
+    monkeypatch.setattr(storage_client_module, "object_storage_client", None)
+    storage_client_module.init_object_storage()
     try:
-        assert minio_module.check_minio_health() is True
-        minio_module.ensure_minio_bucket()  # the bucket exists: nothing to do
+        assert storage_client_module.check_object_storage_health() is True
+        storage_client_module.ensure_object_storage_bucket()  # the bucket exists: nothing to do
     finally:
-        minio_module.close_minio()
+        storage_client_module.close_object_storage()
         client.delete_bucket(Bucket=name)
 
 

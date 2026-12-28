@@ -21,7 +21,7 @@ dev:
 
 # Stop the infrastructure containers started by `make dev` (data is kept).
 dev-down:
-	$(COMPOSE) --profile enterprise-graph --profile minio stop postgres redis rabbitmq qdrant seaweedfs minio clamav matomo-db matomo neo4j
+	$(COMPOSE) --profile enterprise-graph stop postgres redis rabbitmq qdrant seaweedfs clamav matomo-db matomo neo4j
 
 up:
 	$(COMPOSE) up --build
@@ -90,8 +90,8 @@ docproc-run:
 	DOCPROC_METRICS_BIND_ADDR=$${DOCPROC_METRICS_BIND_ADDR:-127.0.0.1:9091} \
 	DOCPROC_S3_ENDPOINT=$${DOCPROC_S3_ENDPOINT:-http://localhost:9000} \
 	DOCPROC_S3_BUCKET=$${DOCPROC_S3_BUCKET:-documents} \
-	DOCPROC_S3_ACCESS_KEY=$${DOCPROC_S3_ACCESS_KEY:-minioadmin} \
-	DOCPROC_S3_SECRET_KEY=$${DOCPROC_S3_SECRET_KEY:-minioadmin} \
+	DOCPROC_S3_ACCESS_KEY=$${DOCPROC_S3_ACCESS_KEY:-storageadmin} \
+	DOCPROC_S3_SECRET_KEY=$${DOCPROC_S3_SECRET_KEY:-storageadmin} \
 	$(DOCPROC_CARGO) run --locked -p docproc-api
 
 up-docproc:

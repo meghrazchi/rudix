@@ -124,7 +124,7 @@ The active `docker-compose.yml` in repository root includes:
 - Persistent volumes:
   - `postgres_data`
   - `qdrant_data`
-  - `seaweedfs_data` (`minio_data` stays declared for installations that come from MinIO)
+  - `seaweedfs_data` (`minio_data` stays declared for the files of installations up to 1.9)
 
 The staging and production files in `deploy/compose/` add on top of this:
 
@@ -473,10 +473,10 @@ APP_AUTH_AUTO_PROVISION_USERS=false
 DATABASE_URL=
 QDRANT_URL=
 QDRANT_API_KEY=
-MINIO_ENDPOINT=
-MINIO_ACCESS_KEY=
-MINIO_SECRET_KEY=
-MINIO_BUCKET=documents
+OBJECT_STORAGE_ENDPOINT=
+OBJECT_STORAGE_ACCESS_KEY=
+OBJECT_STORAGE_SECRET_KEY=
+OBJECT_STORAGE_BUCKET=documents
 RABBITMQ_URL=
 REDIS_URL=
 OPENAI_API_KEY=
@@ -713,7 +713,7 @@ profiles with a comma: `COMPOSE_PROFILES=analytics,pooler`.
   key).
   The container runs read-only, with no capabilities and `no-new-privileges`.
   `check_deploy_env.sh` fails production (warns on staging) when the profile is on and those
-  values are missing, the secret is short, or the access key is `MINIO_ROOT_USER`. OCR
+  values are missing, the secret is short, or the access key is `OBJECT_STORAGE_ROOT_USER`. OCR
   (R15-04) uses the PDFium library and the `eng`, `ara`, `fas`, `deu`, `spa`, `fra`
   traineddata that the image ships; `DOCPROC_OCR_THREADS` (default: the container's CPUs)
   sizes the page pool. PDF extraction (R15-05) uses the same PDFium binding;
@@ -735,7 +735,7 @@ profiles with a comma: `COMPOSE_PROFILES=analytics,pooler`.
   Nothing calls the service until the R15-03 engine switches are set; the local file binds it to
   `127.0.0.1:8091` for host-run workers (`make up-docproc`). See
   [`services/docproc/README.md`](../services/docproc/README.md).
-- Bucket versioning: `MINIO_BUCKET_VERSIONING=true` (default `false`) makes `seaweedfs-init` turn
+- Bucket versioning: `OBJECT_STORAGE_BUCKET_VERSIONING=true` (default `false`) makes `seaweedfs-init` turn
   versioning on. Old versions of overwritten and deleted objects are kept until they are
   removed, so storage grows. See "Object storage" below.
 
@@ -750,7 +750,6 @@ profiles with a comma: `COMPOSE_PROFILES=analytics,pooler`.
 | `beat` | on | on (one) | on (one) |
 | `mcp` | profile `mcp`, port 8010 | profile `mcp` | profile `mcp` |
 | `postgres`, `qdrant`, `seaweedfs`, `seaweedfs-init`, `rabbitmq`, `redis` | on, host ports | on | on |
-| `minio` | profile `minio` | profile `minio` | profile `minio` |
 | `clamav` | on, port 3310 | on | on |
 | `neo4j` | profile `enterprise-graph` | profile `graph` (enabled) | profile `graph` |
 | `matomo-db`, `matomo` | on, Matomo on port 8081 | profile `analytics` | profile `analytics` (enabled) |
@@ -768,22 +767,50 @@ service other than `edge` publishes a port, or `edge` publishes one other than 8
 ## Object storage
 
 The Compose files run SeaweedFS 4.59 (Apache License 2.0) as one container, `seaweedfs`, and a
-setup job, `seaweedfs-init` ([ADR 0002](./adr/0002-seaweedfs-object-storage.md)). Another S3 store:
+setup job, `seaweedfs-init` ([ADR 0002](./adr/0002-seaweedfs-object-storage.md),
+[ADR 0003](./adr/0003-remove-minio-neutral-storage-names.md)). Another S3 store:
 [INSTALL.md](./INSTALL.md#other-s3-storage). Coming from MinIO:
 [runbooks/MINIO_TO_SEAWEEDFS.md](./runbooks/MINIO_TO_SEAWEEDFS.md).
 
 | Setting | Meaning |
 |---|---|
-| `MINIO_ROOT_USER`, `MINIO_ROOT_PASSWORD` | Administrator. Required, 8 characters or more |
-| `MINIO_ACCESS_KEY`, `MINIO_SECRET_KEY` | The application. With values of its own it reaches only `MINIO_BUCKET` |
+| `OBJECT_STORAGE_ROOT_USER`, `OBJECT_STORAGE_ROOT_PASSWORD` | Administrator. Required, 8 characters or more |
+| `OBJECT_STORAGE_ACCESS_KEY`, `OBJECT_STORAGE_SECRET_KEY` | The application. With values of its own it reaches only `OBJECT_STORAGE_BUCKET` |
 | `DOCPROC_S3_ACCESS_KEY`, `DOCPROC_S3_SECRET_KEY` | docproc, limited to the bucket (optional) |
 | `OBJECT_STORAGE_READONLY_ACCESS_KEY`, `..._SECRET_KEY` | Backup jobs, read-only (optional) |
 | `OBJECT_STORAGE_ENDPOINT` | Address of another S3 store; SeaweedFS then stays idle |
 | `SEAWEEDFS_VOLUME_SIZE_MB` (1024) | Size at which SeaweedFS starts a new volume file |
 | `SEAWEEDFS_MIN_FREE_SPACE` (`1GiB`) | Below this much free disk space it refuses uploads |
+| `OBJECT_STORAGE_BOOTSTRAP_BUCKET` (`true`) | The API creates the bucket when it is missing |
 | `SEAWEEDFS_IMAGE` | Another version than the pinned and tested one |
 
-What differs from MinIO:
+### Names up to 1.9
+
+The old names are deprecated and still read. The new one wins when both have a value; an empty
+value does not count. They go away together with the rest of the upgrade help
+([ADR 0003](./adr/0003-remove-minio-neutral-storage-names.md#what-goes-later)).
+
+| New | Up to 1.9 |
+|---|---|
+| `OBJECT_STORAGE_ROOT_USER`, `OBJECT_STORAGE_ROOT_PASSWORD` | `MINIO_ROOT_USER`, `MINIO_ROOT_PASSWORD` |
+| `OBJECT_STORAGE_ACCESS_KEY`, `OBJECT_STORAGE_SECRET_KEY` | `MINIO_ACCESS_KEY`, `MINIO_SECRET_KEY` |
+| `OBJECT_STORAGE_BUCKET`, `OBJECT_STORAGE_BUCKET_VERSIONING` | `MINIO_BUCKET`, `MINIO_BUCKET_VERSIONING` |
+| `OBJECT_STORAGE_BOOTSTRAP_BUCKET` | `MINIO_BOOTSTRAP_BUCKET` |
+| `OBJECT_STORAGE_ENDPOINT` | `MINIO_ENDPOINT`, only outside the Compose files: Helm, programs on the host |
+| GitHub secret `PRODUCTION_OBJECT_STORAGE_BACKUP_PATH` | `PRODUCTION_MINIO_BACKUP_PATH` |
+| `object_storage` in `GET /ready` and `READINESS_REQUIRED_DEPENDENCIES` | `minio` |
+
+- The Compose files set the address themselves and ignore `MINIO_ENDPOINT`, so an env file that still
+  names the old MinIO host reaches SeaweedFS.
+- A variable of the process wins over one in an env file, whichever name it has.
+- Images from before the rename read only the old names. Keep them in the env file until a rollback
+  to such an image is no longer planned.
+- `MINIO_DATA_MIGRATED` keeps its name: it is about the old MinIO files.
+- Gone without a replacement: `MINIO_IMAGE` and the Compose profile `minio`.
+
+### Behaviour
+
+What to know, also when you come from MinIO:
 
 - **No web console and no `mc`.** Port 9001 is gone. Use any S3 client. Keys are changed in the
   env file; recreate the container afterwards.
@@ -833,7 +860,7 @@ off by default (`BACKUP_ENABLED=false`). Runbook: [runbooks/BACKUP_AND_RESTORE.m
 |---|---|---|---|
 | `postgres` | `pg_dump -Fc` in the `postgres:16` image, then `scripts/backup_run.py --kind postgres` encrypts and uploads it | daily | Managed PostgreSQL point-in-time recovery; the dump is the provider-independent copy |
 | `qdrant` | one snapshot per deployment collection (`QDRANT_COLLECTION` and its generations), downloaded, encrypted, uploaded, deleted from the server | daily | Snapshot restore; or rebuild from PostgreSQL chunks ([runbooks/DR_VECTOR_INDEX_LOSS.md](./runbooks/DR_VECTOR_INDEX_LOSS.md)) |
-| `objects` | incremental encrypted mirror of `MINIO_BUCKET` keyed by ETag and size | daily | Provider replication plus bucket versioning when the storage is managed S3 |
+| `objects` | incremental encrypted mirror of `OBJECT_STORAGE_BUCKET` keyed by ETag and size | daily | Provider replication plus bucket versioning when the storage is managed S3 |
 | `neo4j` | not built: Neo4j Community cannot dump online; an operator backup may write its own marker | operator | Rebuild the graph from documents |
 | secrets | the env file or secret manager | on change | The secret manager's own versioning |
 

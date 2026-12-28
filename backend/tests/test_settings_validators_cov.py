@@ -247,9 +247,9 @@ def test_ai_storage_obs_rag_celery_validators() -> None:
         embedding_default_provider="local",
     )
     bad("qdrant_collection must contain", qdrant_collection="a b")
-    bad("must be lowercase", minio_bucket="AbC")
-    bad("invalid separator", minio_bucket="a..b")
-    bad("invalid characters", minio_bucket="a_b")
+    bad("must be lowercase", object_storage_bucket="AbC")
+    bad("invalid separator", object_storage_bucket="a..b")
+    bad("invalid characters", object_storage_bucket="a_b")
     bad("malware_scan_max_bytes", malware_scan_max_bytes=10**12)
     bad("malware_scan_enabled must be true", malware_scan_required=True, malware_scan_enabled=False)
     bad(

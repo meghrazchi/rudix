@@ -22,7 +22,7 @@ check_keys ".env.example" \
   "AUTH_PROVIDER" \
   "APP_AUTH_SECRET" \
   "QDRANT_URL" \
-  "MINIO_ENDPOINT" \
+  "OBJECT_STORAGE_BUCKET" \
   "RABBITMQ_URL" \
   "REDIS_URL" \
   "CONTACT_RECEIVER_EMAIL" \

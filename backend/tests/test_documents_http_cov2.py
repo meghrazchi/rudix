@@ -73,7 +73,9 @@ async def test_download_streams_every_chunk_and_ignores_close_failures(
     async def get_object(*_a: Any, **_k: Any) -> _ChunkedStored:
         return stored
 
-    monkeypatch.setattr(documents_http.minio_module, "get_minio_client", lambda: object())
+    monkeypatch.setattr(
+        documents_http.storage_client_module, "get_object_storage_client", lambda: object()
+    )
     monkeypatch.setattr(object_storage, "get_object", get_object)
     response = await documents_client.get(
         f"/api/v1/documents/{document.id}/download",
@@ -96,7 +98,9 @@ async def test_download_without_object_storage_is_503(
         filename="nostorage.pdf",
         status=DocumentStatus.indexed,
     )
-    monkeypatch.setattr(documents_http.minio_module, "get_minio_client", lambda: None)
+    monkeypatch.setattr(
+        documents_http.storage_client_module, "get_object_storage_client", lambda: None
+    )
     response = await documents_client.get(
         f"/api/v1/documents/{document.id}/download",
         headers=_auth_headers(token=_token(user, org), organization_id=str(org.id)),

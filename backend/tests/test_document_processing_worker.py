@@ -19,10 +19,10 @@ os.environ.setdefault(
 )
 os.environ.setdefault("QDRANT_URL", "http://localhost:6333")
 os.environ.setdefault("QDRANT_COLLECTION", "documents")
-os.environ.setdefault("MINIO_ENDPOINT", "http://localhost:9000")
-os.environ.setdefault("MINIO_ACCESS_KEY", "minioadmin")
-os.environ.setdefault("MINIO_SECRET_KEY", "minioadmin")
-os.environ.setdefault("MINIO_BUCKET", "documents")
+os.environ.setdefault("OBJECT_STORAGE_ENDPOINT", "http://localhost:9000")
+os.environ.setdefault("OBJECT_STORAGE_ACCESS_KEY", "storageadmin")
+os.environ.setdefault("OBJECT_STORAGE_SECRET_KEY", "storageadmin")
+os.environ.setdefault("OBJECT_STORAGE_BUCKET", "documents")
 os.environ.setdefault("RABBITMQ_URL", "amqp://admin:admin123@localhost:5672//")
 os.environ.setdefault("REDIS_URL", "redis://localhost:6379/0")
 os.environ.setdefault("OPENAI_API_KEY", "sk-test")
@@ -31,7 +31,7 @@ os.environ.setdefault("APP_AUTH_SECRET", "test-secret")
 
 from vector_fake_support import PointLedgerMixin
 
-from app.clients import minio_client as minio_module
+from app.clients import object_storage_client as storage_client_module
 from app.core.config import settings
 from app.domains.documents.repositories.documents import DocumentRepository
 from app.models.document import Document
@@ -61,7 +61,7 @@ class _Body:
         self.closed = True
 
 
-class FakeMinioReader:
+class FakeObjectStorageReader:
     def __init__(self, data: bytes) -> None:
         self.data = data
         self.calls: list[dict[str, Any]] = []
@@ -200,7 +200,7 @@ class EmptyChunkingService:
         return []
 
 
-class FakeMinioDeleter:
+class FakeObjectStorageDeleter:
     def __init__(self, keys: list[str]) -> None:
         self._keys = keys
         self.list_calls: list[dict[str, Any]] = []
@@ -267,9 +267,9 @@ async def test_worker_extracts_text_and_persists_document_pages(
         bind=db_session.bind, class_=AsyncSession, expire_on_commit=False
     )
     monkeypatch.setattr(document_tasks, "SessionLocal", session_factory)
-    fake_minio = FakeMinioReader(b"line one\nline two")
+    fake_storage = FakeObjectStorageReader(b"line one\nline two")
     fake_qdrant = FakeQdrantService()
-    monkeypatch.setattr(minio_module, "minio_client", fake_minio)
+    monkeypatch.setattr(storage_client_module, "object_storage_client", fake_storage)
     monkeypatch.setattr(
         document_tasks,
         "_embedding_service",
@@ -289,9 +289,9 @@ async def test_worker_extracts_text_and_persists_document_pages(
     assert embedding_result.batch_count == 1
     assert cleaning_stats.pages_total == 1
     assert cleaning_stats.chars_after == len("line one\nline two")
-    assert len(fake_minio.calls) == 1
-    assert fake_minio.calls[0]["Bucket"] == seeded_txt_document.storage_bucket
-    assert fake_minio.calls[0]["Key"] == seeded_txt_document.storage_object_key
+    assert len(fake_storage.calls) == 1
+    assert fake_storage.calls[0]["Bucket"] == seeded_txt_document.storage_bucket
+    assert fake_storage.calls[0]["Key"] == seeded_txt_document.storage_object_key
 
     repository = DocumentRepository()
     pages = await repository.list_document_pages(db_session, document_id=document_id)
@@ -369,7 +369,9 @@ async def test_worker_fails_on_empty_extraction(
         bind=db_session.bind, class_=AsyncSession, expire_on_commit=False
     )
     monkeypatch.setattr(document_tasks, "SessionLocal", session_factory)
-    monkeypatch.setattr(minio_module, "minio_client", FakeMinioReader(b" \n\t "))
+    monkeypatch.setattr(
+        storage_client_module, "object_storage_client", FakeObjectStorageReader(b" \n\t ")
+    )
     monkeypatch.setattr(
         document_tasks,
         "_embedding_service",
@@ -392,7 +394,9 @@ async def test_worker_replaces_chunks_idempotently_for_same_index_version(
     )
     monkeypatch.setattr(document_tasks, "SessionLocal", session_factory)
     monkeypatch.setattr(
-        minio_module, "minio_client", FakeMinioReader(b"line one\nline two\nline three")
+        storage_client_module,
+        "object_storage_client",
+        FakeObjectStorageReader(b"line one\nline two\nline three"),
     )
     monkeypatch.setattr(
         document_tasks,
@@ -462,7 +466,11 @@ async def test_worker_fails_when_embedding_dimension_is_invalid(
         bind=db_session.bind, class_=AsyncSession, expire_on_commit=False
     )
     monkeypatch.setattr(document_tasks, "SessionLocal", session_factory)
-    monkeypatch.setattr(minio_module, "minio_client", FakeMinioReader(b"line one\nline two"))
+    monkeypatch.setattr(
+        storage_client_module,
+        "object_storage_client",
+        FakeObjectStorageReader(b"line one\nline two"),
+    )
     monkeypatch.setattr(document_tasks, "_qdrant_service", FakeQdrantService())
     monkeypatch.setattr(
         document_tasks,
@@ -484,7 +492,11 @@ async def test_worker_fails_when_qdrant_upsert_fails(
         bind=db_session.bind, class_=AsyncSession, expire_on_commit=False
     )
     monkeypatch.setattr(document_tasks, "SessionLocal", session_factory)
-    monkeypatch.setattr(minio_module, "minio_client", FakeMinioReader(b"line one\nline two"))
+    monkeypatch.setattr(
+        storage_client_module,
+        "object_storage_client",
+        FakeObjectStorageReader(b"line one\nline two"),
+    )
     monkeypatch.setattr(
         document_tasks,
         "_embedding_service",
@@ -506,7 +518,11 @@ async def test_worker_fails_when_chunking_produces_no_chunks(
         bind=db_session.bind, class_=AsyncSession, expire_on_commit=False
     )
     monkeypatch.setattr(document_tasks, "SessionLocal", session_factory)
-    monkeypatch.setattr(minio_module, "minio_client", FakeMinioReader(b"line one\nline two"))
+    monkeypatch.setattr(
+        storage_client_module,
+        "object_storage_client",
+        FakeObjectStorageReader(b"line one\nline two"),
+    )
     monkeypatch.setattr(document_tasks, "_chunking_service", EmptyChunkingService())
     monkeypatch.setattr(
         document_tasks,
@@ -564,7 +580,7 @@ async def test_delete_worker_removes_vectors_storage_and_local_metadata(
     await db_session.commit()
 
     object_prefix = storage_object_key.rsplit(".", maxsplit=1)[0]
-    fake_minio = FakeMinioDeleter(
+    fake_storage = FakeObjectStorageDeleter(
         keys=[
             storage_object_key,
             f"{object_prefix}.meta.json",
@@ -585,7 +601,7 @@ async def test_delete_worker_removes_vectors_storage_and_local_metadata(
                 "document_node_deleted": True,
             }
 
-    monkeypatch.setattr(minio_module, "minio_client", fake_minio)
+    monkeypatch.setattr(storage_client_module, "object_storage_client", fake_storage)
     monkeypatch.setattr(document_tasks, "_qdrant_service", fake_qdrant)
     monkeypatch.setattr(document_tasks, "_graph_service", FakeGraphService())
 
@@ -602,10 +618,10 @@ async def test_delete_worker_removes_vectors_storage_and_local_metadata(
     assert fake_qdrant.delete_calls[0]["document_id"] == document_id
     assert len(fake_graph_calls) == 1
     assert fake_graph_calls[0]["delete_document_node"] is True
-    assert len(fake_minio.list_calls) == 1
-    assert fake_minio.list_calls[0]["Bucket"] == storage_bucket
-    assert fake_minio.list_calls[0]["Prefix"] == object_prefix
-    deleted_keys = [call["Key"] for call in fake_minio.delete_calls]
+    assert len(fake_storage.list_calls) == 1
+    assert fake_storage.list_calls[0]["Bucket"] == storage_bucket
+    assert fake_storage.list_calls[0]["Prefix"] == object_prefix
+    deleted_keys = [call["Key"] for call in fake_storage.delete_calls]
     assert storage_object_key in deleted_keys
     assert f"{object_prefix}.meta.json" in deleted_keys
 

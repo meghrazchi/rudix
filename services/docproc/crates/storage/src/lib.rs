@@ -64,7 +64,7 @@ pub trait ObjectStore: Send + Sync + fmt::Debug {
 pub struct S3Config {
     /// Endpoint URL, for example `http://seaweedfs:8333`.
     pub endpoint: String,
-    /// Region name; SeaweedFS and MinIO accept any (default `us-east-1`).
+    /// Region name; SeaweedFS accepts any (default `us-east-1`).
     pub region: String,
     /// The documents bucket.
     pub bucket: String,
@@ -72,7 +72,7 @@ pub struct S3Config {
     pub access_key: String,
     /// Secret key of those credentials.
     pub secret_key: String,
-    /// Path-style addressing (SeaweedFS, MinIO); virtual-host style when false.
+    /// Path-style addressing (SeaweedFS); virtual-host style when false.
     pub path_style: bool,
     /// Timeout of one storage request.
     pub request_timeout: Duration,
@@ -96,7 +96,7 @@ impl fmt::Debug for S3Config {
 /// accepted credentials. Nothing is ever written there.
 pub const READINESS_PROBE_KEY: &str = "docproc-readiness-probe";
 
-/// S3 store (SeaweedFS, MinIO, AWS).
+/// S3 store (SeaweedFS, AWS, others).
 #[derive(Debug)]
 pub struct S3Store {
     bucket: Box<Bucket>,
