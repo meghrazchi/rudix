@@ -22,7 +22,6 @@ from app.domains.connectors.services.setup_schema import setup_fields
 from tests.connector_contract import setup_problems, shared_state
 from tests.test_connector_intercom_support import (
     CONNECTION,
-    NOW,
     ORG,
     FakeIntercom,
     article,
@@ -32,6 +31,7 @@ from tests.test_connector_intercom_support import (
     error,
     full,
     internal,
+    now,
     talk,
 )
 
@@ -99,7 +99,7 @@ async def test_drafts_and_conversations_stay_out_by_default(fake: FakeIntercom) 
 
 async def test_every_page_is_read_with_one_size(fake: FakeIntercom) -> None:
     fake.articles = [article(number) for number in range(1, 6)]
-    fake.talks = [talk(number, updated_at=NOW - 9000 + number) for number in range(20, 25)]
+    fake.talks = [talk(number, updated_at=now() - 9000 + number) for number in range(20, 25)]
     items, _ = await full(fake, WITH_TALKS, page_size=2)
     assert len([i for i in items if i.startswith("article")]) == 5
     assert len([i for i in items if i.startswith("conversation")]) == 5
@@ -117,11 +117,11 @@ async def test_delta_reports_changes_and_removals(fake: FakeIntercom) -> None:
     fake.articles[0]["body"] = "<p>Changed</p>"
     fake.articles[1]["state"] = "draft"
     fake.published = set()
-    fake.talks[0].update(state="open", updated_at=NOW + 5)
-    fake.talks[1].update(state="closed", updated_at=NOW + 5)
+    fake.talks[0].update(state="open", updated_at=now() + 5)
+    fake.talks[1].update(state="closed", updated_at=now() + 5)
     fake.deleted = [
-        {"id": "30", "deleted_at": NOW + 5},
-        {"id": "31", "deleted_at": NOW - 90_000},
+        {"id": "30", "deleted_at": now() + 5},
+        {"id": "31", "deleted_at": now() - 90_000},
     ]
     changed, gone, after = await delta(fake, WITH_TALKS, repeated)
     assert changed["article:1"].content_hash != before["article:1"].content_hash
@@ -135,7 +135,7 @@ async def test_deleted_conversations_over_several_pages(
 ) -> None:
     monkeypatch.setattr(listing, "DELETED_PER_PAGE", 1)
     _, cursor = await full(fake, WITH_TALKS)
-    fake.deleted = [{"id": str(n), "deleted_at": NOW + 5} for n in (40, 41)]
+    fake.deleted = [{"id": str(n), "deleted_at": now() + 5} for n in (40, 41)]
     fake.deleted += [{"id": str(n), "deleted_at": 5} for n in (42, 43)]
     _, gone, _ = await delta(fake, WITH_TALKS, cursor)
     assert gone == {"conversation:40", "conversation:41"}
@@ -249,7 +249,7 @@ async def test_rejected_search_cursor_starts_the_search_again(fake: FakeIntercom
     only = credential(
         include_articles=False, include_internal_articles=False, include_conversations=True
     )
-    fake.talks = [talk(number, updated_at=NOW - 9000 + number) for number in range(20, 23)]
+    fake.talks = [talk(number, updated_at=now() - 9000 + number) for number in range(20, 23)]
     first = await fake.adapter().list_items(
         **call(decrypted_credential=only, cursor={}, page_size=2)
     )
@@ -272,7 +272,7 @@ async def test_rejected_search_cursor_starts_the_search_again(fake: FakeIntercom
 
 async def test_conversation_that_cannot_be_read_leaves(fake: FakeIntercom) -> None:
     _, cursor = await full(fake, WITH_TALKS)
-    fake.talks[0]["updated_at"] = NOW + 5
+    fake.talks[0]["updated_at"] = now() + 5
     for status in (403, 404):
         fake.answers["/conversations/20"] = [error(status, "token_unauthorized")]
         _, gone, _ = await delta(fake, WITH_TALKS, cursor)
@@ -301,7 +301,7 @@ async def test_one_unreadable_conversation_stays_known(
     assert changed.content_hash != known.content_hash
     assert (changed.title, changed.access) == (known.title, known.access)
     assert second["conversation:20"].content_hash == changed.content_hash
-    fake.talks[0]["updated_at"] = NOW + 5
+    fake.talks[0]["updated_at"] = now() + 5
     items, gone, _ = await delta(fake, WITH_TALKS, cursor)
     assert "conversation:20" not in gone
     assert items["conversation:20"].content_hash == changed.content_hash
@@ -319,7 +319,7 @@ async def test_a_temporary_error_of_one_conversation_stops_the_run(fake: FakeInt
 
 
 async def test_find_gone(fake: FakeIntercom) -> None:
-    fake.talks.append(talk(22, updated_at=NOW - 86_400 * 400))
+    fake.talks.append(talk(22, updated_at=now() - 86_400 * 400))
     ids = [f"article:{n}" for n in (1, 3, 9)] + [f"internal:{n}" for n in (10, 11, 19)]
     ids += [f"conversation:{n}" for n in (20, 21, 22, 29)]
     gone = await _find_gone(fake, WITH_TALKS, *ids)
