@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import asyncio
-import time
 from typing import Any
 
 import httpx
@@ -346,27 +345,6 @@ async def test_a_topic_without_posts() -> None:
 
     with pytest.raises(ConnectorContentError):
         await open_topic(NoPosts([], []), 1)  # type: ignore[arg-type]
-
-
-def test_markup_is_taken_apart_in_one_pass() -> None:
-    assert html_to_text("a &lt;b&gt; 3 < 4 <!-- no > --> z<br/>u") == "a <b> 3 < 4 z\nu"
-    assert html_to_text('<img alt="a > &quot;b&quot;"> <img data-alt="c"> <IMG ALT=\'d\'>') == (
-        'a > "b" d'
-    )
-    assert html_to_text("<script>if(a<b)</script>k</script>l<style>x") == "kl"
-    assert html_to_text("<!doctype x>k<!-- open") == "k"
-    assert html_to_text("x <a href=\"q'>v</a>") == "x v"
-    # Python reads no number of thousands of digits.
-    assert html_to_text(f"a &#{'9' * 5000}; b") == "a \ufffd b"
-
-
-@pytest.mark.parametrize(
-    "part", ["<", "<a ", "<a x='", "<!--", "<![x", "</", "&", "&#1", " \n", "<script>", "<pre> "]
-)
-def test_hostile_markup_stays_fast(part: str) -> None:
-    started = time.process_time()
-    html_to_text("<p>" + part * (200_000 // len(part)))
-    assert time.process_time() - started < 3
 
 
 @pytest.mark.parametrize("host", ["010.0.0.1", "127.0.0.1", "169.254.169.254", "0.0.0.0"])

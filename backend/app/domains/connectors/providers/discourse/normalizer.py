@@ -10,11 +10,11 @@ import re
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from datetime import UTC, datetime
+from html.parser import HTMLParser
 from typing import Any
 from uuid import UUID
 
 from app.domains.connectors.providers.discourse.config import Account
-from app.domains.connectors.providers.discourse.markup import pieces, plain
 from app.domains.connectors.providers.discourse.registration import PROVIDER_KEY
 from app.domains.connectors.schemas.access import ItemAccess
 from app.domains.connectors.schemas.connectors import NormalizedExternalItem
@@ -31,8 +31,6 @@ _BLOCKS = frozenset(
     "section summary table tr ul".split()
 )
 
-_ALT = re.compile(r"""(?:^|\s)alt=(?:"([^"]*)"|'([^']*)')""", re.IGNORECASE)
-
 Row = Mapping[str, Any]
 
 
@@ -45,6 +43,43 @@ class Scope:
     external_source_id: UUID | None = None
 
 
+class _Text(HTMLParser):
+    """Keeps the lines of code blocks, collapses the spaces of everything else."""
+
+    def __init__(self) -> None:
+        super().__init__()
+        self.parts: list[tuple[bool, str]] = []
+        self._hidden = 0
+        self._code = 0
+
+    def _add(self, text: str) -> None:
+        self.parts.append((self._code > 0, text))
+
+    def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
+        if tag in ("script", "style"):
+            self._hidden += 1
+        elif tag in _BLOCKS:
+            self._add("\n")
+        elif tag in ("td", "th"):
+            self._add(" ")
+        elif tag == "img":
+            self._add(str(dict(attrs).get("alt") or ""))
+        if tag == "pre":
+            self._code += 1
+
+    def handle_endtag(self, tag: str) -> None:
+        if tag == "pre":
+            self._code = max(0, self._code - 1)
+        if tag in ("script", "style"):
+            self._hidden = max(0, self._hidden - 1)
+        elif tag in _BLOCKS:
+            self._add("\n")
+
+    def handle_data(self, data: str) -> None:
+        if not self._hidden:
+            self._add(data)
+
+
 def _tidy(text: str) -> str:
     """One space between words and at most one empty line, in linear time."""
     lines: list[str] = []
@@ -55,24 +90,14 @@ def _tidy(text: str) -> str:
     return "\n".join(lines)
 
 
-def _alt(attributes: str) -> str:
-    found = _ALT.search(attributes)
-    return plain(found[1] or found[2] or "") if found else ""
-
-
 def html_to_text(html: str) -> str:
-    """Keeps the lines of code blocks, collapses the spaces of everything else."""
-    runs: list[tuple[bool, list[str]]] = [(False, [])]
-    for kind, value, attributes in pieces(html[:MAX_POST_CHARS]):
-        text = value
-        if kind != "text":
-            text = "\n" if value in _BLOCKS else ""
-            if kind == "open" and value == "img":
-                text = _alt(attributes)
-            elif kind == "open" and value in ("td", "th"):
-                text = " "
-            if value == "pre":
-                runs.append((kind == "open", []))
+    parser = _Text()
+    parser.feed(html[:MAX_POST_CHARS])
+    parser.close()
+    runs: list[tuple[bool, list[str]]] = []
+    for code, text in parser.parts:
+        if not runs or runs[-1][0] != code:
+            runs.append((code, []))
         runs[-1][1].append(text)
     shown = ["".join(texts) if code else _tidy("".join(texts)) for code, texts in runs]
     return "\n".join(part.strip("\n") for part in shown if part.strip()).strip()
