@@ -150,6 +150,94 @@ Reading them:
 | One embedding limit across all workers | Not done: needs shared state in Redis; decide with a measured provider quota. |
 | Reuse of the OCR result on reindex | Not done: needs a stored artifact with its own deletion and retention rules. |
 
+## Second round: full text pages and correct text
+
+The first round kept the output the same. This one changes extracted text where it was wrong,
+and removes the largest cost of text PDFs.
+
+### Accuracy
+
+`backend/scripts/ingest_accuracy_benchmark.py` runs the pipeline's own extraction, cleaning,
+and chunking over generated files and counts facts in the finished chunks: a sentence is
+complete, a table value stands under its header in the row of its label, sentences are in
+order, a passage has its section and page, running lines do not repeat. "Before" is the code
+at `52d131dd` with the same checks. The unseen set was written before the changes and scored
+once, after the last change; nothing was repaired after it.
+
+| Facts right | Tuned, before | Tuned, after | Unseen, before | Unseen, after |
+|---|---|---|---|---|
+| Table cells | 23/39 | 39/39 | 43/54 | 53/54 |
+| Complete text | 18/44 | 44/44 | 22/40 | 37/40 |
+| Reading order | 5/11 | 11/11 | 5/8 | 8/8 |
+| Section | 26/29 | 29/29 | 17/22 | 21/22 |
+| Page | 4/4 | 4/4 | 1/2 | 1/2 |
+| No repeated lines | 2/9 | 8/9 | 3/7 | 6/7 |
+| All | 78/136 | 135/136 | 91/133 | 126/133 |
+
+No unseen document got worse. Of the seven failures left, four are one Arabic file whose
+generated text layer names a wrong character for the letter lam (only OCR could read it),
+and the others are a running header, a dash list, and one cell of a scan.
+
+The parity corpus and the 71 OCR benchmark documents were compared before and after: 13
+differ, each was read and is an improvement (tables in their place, encodings, headers of
+continued tables). The scans are the same except for one repeated table header.
+
+The same author wrote the rules and both sets, and all files are generated. The figures show
+that a layout works, not how often customer files have it.
+
+### Speed
+
+Milliseconds, median of five alternating runs of old and new code, in one process.
+Machine: Apple M4 (10 cores, 16 GB), macOS, Python 3.13.5. It was not quiet (load 23 to 38), so
+processor time is the figure to compare; wall time only shows the direction.
+
+| Work | Processor, before | after | Wall, before | after |
+|---|---|---|---|---|
+| Extraction, full text page | 62.2 | 15.5 | 78.5 | 17.4 |
+| Extraction, full page with a header line | 68.8 | 16.6 | 95.2 | 20.4 |
+| Extraction, page with a table of 25 rows | 46.1 | 41.5 | 83.7 | 48.0 |
+| Full text page to chunks, page workers | not measured | not measured | 38.0 | 13.7 |
+| DOCX with a table of 600 rows, to chunks | 175 | 92 | 246 | 100 |
+| TXT of 1.5 MB, to chunks | 691 | 459 | 1053 | 532 |
+
+The table page is within the noise. Scans were not made faster. The time from upload to
+indexed was not measured again: `ingest_e2e_benchmark.py` needs a PostgreSQL container.
+
+### What changed
+
+- The table finder of PyMuPDF took about 85 percent of a full text page. It runs only on pages
+  that draw lines in both directions, which every ruled table needs.
+- PDF: reading order, form rows, list marks, raised note numbers, merged cells, tables in
+  their place, and right-to-left lines and tables by the place of each letter. Browsers store
+  Arabic with the words in reverse, and the cells of ruled tables had their letters in reverse.
+- DOCX: list numbers, heading styles, merged and empty cells, notes, text boxes, content
+  controls, insertions. TXT: UTF-16, Windows-1252, Windows-1256.
+- Chunking: running lines that differ on left and right pages, printed page numbers with an
+  offset.
+
+### Existing documents
+
+They keep their text and vectors until they are reindexed. A reindex can change chunks, and
+the section numbers of a DOCX, because paragraphs that were lost count now.
+There is no migration and no new setting.
+
+### Rejected or not done in this round
+
+| Candidate | Decision and reason |
+|---|---|
+| Faster OCR | Not done: about 80 percent of a clean page is one call of Tesseract; a lower resolution was rejected before. |
+| A faster reader for ruled tables | Not done: most of the time of a table page is inside PyMuPDF. |
+| Always sorting blocks by place | Rejected: columns and text around figures are usually right in the file. A block only waits for those above it. |
+| Running lines in files of two pages | Not done: a repeated line cannot be told from a heading there. |
+| OCR for text layers with wrong letters | Not done: the letters are valid ones, so finding them needs a language check. |
+| Bullets of nested lists that are drawings | Not done: they are not in the text. |
+
+### Rollback of this round
+
+`PDF_EXTRACTION_ALIGNED_TABLES=false` gives the earlier PDF layout rules, without tables that
+have no ruling lines. The DOCX, TXT, and running line changes have no switch: revert the
+commits. Reindex the documents that were processed in between.
+
 ## Rollback
 
 Set `INGEST_PAGE_WORKERS=1`, `INGEST_FAST_LANE=false`, and `EMBEDDING_MAX_CONCURRENT_BATCHES=1`
