@@ -25,6 +25,7 @@ from app.auth.repository import AuthRepository
 from app.db.session import SessionLocal
 from app.domains.auth.services.mfa_reset import reset_user_mfa
 from app.domains.auth.services.mfa_service import MfaService
+from app.domains.email.account.queue import send_queued_emails
 
 
 def parse_args(argv: Sequence[str] | None = None) -> argparse.Namespace:
@@ -71,6 +72,7 @@ async def run(
             now=datetime.now(UTC),
         )
         await session.commit()
+        await send_queued_emails(session)
     out(
         f"MFA reset for user {user.id}: {outcome.factors_removed} factor(s) removed, "
         f"{outcome.sessions_revoked} session(s) revoked."

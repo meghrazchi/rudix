@@ -8,7 +8,6 @@ links come from the messages the user would receive.
 from __future__ import annotations
 
 from typing import Any
-from urllib.parse import parse_qs, urlparse
 
 import pytest
 from httpx import AsyncClient
@@ -17,17 +16,18 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import settings
 from app.domains.auth.services import account_recovery_service as recovery
+from app.domains.email.services.email_service import EmailOutcome
 from app.interfaces.http import auth_account
 from app.models.enums import OrganizationRole
 from app.models.organization import Organization
 from app.models.organization_member import OrganizationMember
 from app.models.user import User
+from tests.account_email_support import deliver, published  # noqa: F401 - fixture
 from tests.account_recovery_support import (
     NEW_PASSWORD,
     PASSWORD,
     CapturingProvider,
     account_client,  # noqa: F401 - fixture
-    dispatched,  # noqa: F401 - fixture
     email_service,
     login,
     provider,  # noqa: F401 - fixture
@@ -45,7 +45,7 @@ async def test_invited_user_accepts_verifies_signs_in_and_resets(
     account_client: AsyncClient,  # noqa: F811
     db_session: AsyncSession,
     provider: CapturingProvider,  # noqa: F811
-    dispatched: list[dict[str, Any]],  # noqa: F811
+    published: list[dict[str, Any]],  # noqa: F811
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     # Verification is enforced for accounts created from now on.
@@ -91,9 +91,10 @@ async def test_invited_user_accepts_verifies_signs_in_and_resets(
         json={"email": invited_email, "role": "member", "name": "New Person"},
     )
     assert invite.status_code == 201
-    invite_mail = next(call for call in dispatched if call["template_name"] == "invite.html")
-    accept_url = str(invite_mail["template_context"]["accept_url"])
-    invite_token = parse_qs(urlparse(accept_url).query)["token"][0]
+    assert [call["kind"] for call in published] == ["invite"]
+    assert await deliver(db_session, published[0], provider) is EmailOutcome.sent
+    invite_token = provider.last_token()
+    assert invite_token not in str(published)
 
     # 2. Accepting sets the password and proves the mailbox.
     accepted = await account_client.post(
@@ -161,4 +162,9 @@ async def test_invited_user_accepts_verifies_signs_in_and_resets(
 
     user = (await db_session.execute(select(User).where(User.email == invited_email))).scalar_one()
     assert user.email_verified_at is not None
-    assert any(call["template_name"] == "password_changed.html" for call in dispatched)
+    assert [call["kind"] for call in published] == [
+        "invite",
+        "account_welcome",
+        "invitation_accepted",
+        "password_changed",
+    ]

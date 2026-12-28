@@ -13,6 +13,7 @@ from app.core.logging import get_logger
 from app.db.session import get_db_session
 from app.domains.admin.services.audit_service import AuditLogService
 from app.domains.api_keys.services.scope_grants import ensure_creator_may_grant_scopes
+from app.domains.email.account.queue import queue_account_email, send_queued_emails
 from app.domains.service_accounts.repositories.service_accounts import ServiceAccountsRepository
 from app.domains.service_accounts.schemas.service_accounts import (
     CreateServiceAccountRequest,
@@ -405,7 +406,15 @@ async def create_token(
         request_id=request_id,
         metadata={"account_id": account_id, "name": token.name},
     )
+    await queue_account_email(
+        db_session,
+        "service_token_created",
+        organization_id=org_id,
+        user_id=actor_id,
+        key_id=token.id,
+    )
     await db_session.commit()
+    await send_queued_emails(db_session)
 
     logger.info(
         "service_accounts.token.created",

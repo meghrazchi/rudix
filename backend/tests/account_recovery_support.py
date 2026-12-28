@@ -78,16 +78,6 @@ def provider(monkeypatch: pytest.MonkeyPatch) -> CapturingProvider:
     return CapturingProvider()
 
 
-@pytest.fixture
-def dispatched(monkeypatch: pytest.MonkeyPatch) -> list[dict[str, Any]]:
-    """Security emails queued through ``dispatch_email`` (never sent in tests)."""
-    from app.workers import email_tasks
-
-    calls: list[dict[str, Any]] = []
-    monkeypatch.setattr(email_tasks, "dispatch_email", lambda **kwargs: calls.append(kwargs))
-    return calls
-
-
 @pytest_asyncio.fixture
 async def account_client(
     monkeypatch: pytest.MonkeyPatch, db_session: AsyncSession

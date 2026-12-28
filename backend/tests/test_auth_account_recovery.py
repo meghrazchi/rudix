@@ -34,13 +34,13 @@ from app.models.organization_invitation import OrganizationInvitation
 from app.models.usage import AuditLog
 from app.models.user import User
 from app.workers import account_tasks
+from tests.account_email_support import published  # noqa: F401 - fixture
 from tests.account_recovery_support import (
     NEW_PASSWORD,
     PASSWORD,
     CapturingProvider,
     Enqueued,
     account_client,  # noqa: F401 - fixture
-    dispatched,  # noqa: F401 - fixture
     email_service,
     enqueued,  # noqa: F401 - fixture
     login,
@@ -318,7 +318,7 @@ async def test_reset_password_success_revokes_every_session(
     account_client: AsyncClient,  # noqa: F811
     db_session: AsyncSession,
     provider: CapturingProvider,  # noqa: F811
-    dispatched: list[dict[str, Any]],  # noqa: F811
+    published: list[dict[str, Any]],  # noqa: F811
 ) -> None:
     user = await seed_user(db_session)
     first_login = await login(account_client, user.email, PASSWORD)
@@ -353,9 +353,9 @@ async def test_reset_password_success_revokes_every_session(
     assert user.password_state == "active" and user.failed_login_attempts == 0
     actions = [row.action for row in (await db_session.execute(select(AuditLog))).scalars()]
     assert "auth.password.reset.completed" in actions
-    assert [call["template_name"] for call in dispatched] == ["password_changed.html"]
-    assert dispatched[0]["event_type"] == "security_alert"
-    assert raw not in str(dispatched)
+    assert [call["kind"] for call in published] == ["password_changed"]
+    assert published[0]["user_id"] == str(user.id)
+    assert raw not in str(published)
 
     replay = await account_client.post(
         f"{API}/reset-password", json={"token": raw, "new_password": "yet-another-pass-3"}
@@ -367,7 +367,7 @@ async def test_reset_password_success_revokes_every_session(
 async def test_reset_revokes_other_outstanding_reset_tokens(
     account_client: AsyncClient,  # noqa: F811
     db_session: AsyncSession,
-    dispatched: list[dict[str, Any]],  # noqa: F811
+    published: list[dict[str, Any]],  # noqa: F811
 ) -> None:
     user = await seed_user(db_session)
     spare = await one_time_tokens.issue(
@@ -430,7 +430,7 @@ async def test_policy_failure_is_422_and_keeps_the_link_usable(
     account_client: AsyncClient,  # noqa: F811
     db_session: AsyncSession,
     provider: CapturingProvider,  # noqa: F811
-    dispatched: list[dict[str, Any]],  # noqa: F811
+    published: list[dict[str, Any]],  # noqa: F811
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     monkeypatch.setattr(settings, "auth_password_breach_check", "local_list")
@@ -459,7 +459,7 @@ async def test_token_only_changes_its_own_user_across_organisations(
     account_client: AsyncClient,  # noqa: F811
     db_session: AsyncSession,
     provider: CapturingProvider,  # noqa: F811
-    dispatched: list[dict[str, Any]],  # noqa: F811
+    published: list[dict[str, Any]],  # noqa: F811
 ) -> None:
     user_a = await seed_user(db_session)
     user_b = await seed_user(db_session)
@@ -763,7 +763,7 @@ async def test_capture_provider_writes_json_and_is_refused_in_production(
     files = list((tmp_path / "outbox").glob("*.json"))
     assert len(files) == 1
     payload = json.loads(files[0].read_text())
-    assert set(payload) == {"to", "subject", "html", "created_at"}
+    assert set(payload) == {"to", "subject", "html", "text", "created_at"}
     assert payload["to"] == "to@example.com"
 
     for environment in (Environment.production, Environment.staging):
