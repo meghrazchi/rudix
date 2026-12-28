@@ -19,6 +19,7 @@ from app.core.config import settings
 from app.core.logging import get_logger
 from app.db.session import get_db_session
 from app.domains.admin.services.audit_service import AuditLogService
+from app.domains.email.account.queue import queue_account_email, send_queued_emails
 from app.domains.quota.schemas.quota_schemas import QuotaType
 from app.domains.quota.services.plan_enforcement_service import plan_enforcement_service
 from app.domains.team.repositories.invitations import InvitationRepository
@@ -42,7 +43,6 @@ from app.domains.team.services.invitation_service import (
 from app.domains.team.services.team_service import TeamService
 from app.models.auth_session import AuthRefreshSession
 from app.models.enums import OrganizationRole
-from app.models.organization import Organization
 from app.models.organization_member import OrganizationMember
 from app.models.permissions import PermissionType
 from app.models.user import User
@@ -230,10 +230,8 @@ async def list_team_members(
     )
     members = list(members_result.scalars().all())
 
-    if member_status == "invited":
-        members = [m for m in members if team_service.resolve_member_status(m) == "invited"]
-    elif member_status == "active":
-        members = [m for m in members if team_service.resolve_member_status(m) == "active"]
+    if member_status in ("invited", "active", "disabled"):
+        members = [m for m in members if team_service.resolve_member_status(m) == member_status]
 
     total_result = await db_session.execute(count_query)
     total = int(total_result.scalar_one())
@@ -302,6 +300,7 @@ async def invite_team_member(
     invited = False
     resolved_name = payload.name or team_service.display_name_for_email(normalized_email)
     existing_member = None
+    previous_role: str | None = None
     if user is not None:
         existing_member = await team_repository.get_member_for_user(
             db_session,
@@ -348,6 +347,7 @@ async def invite_team_member(
         )
         invited = True
     elif member.role != OrganizationRole.owner.value and member.role != payload.role:
+        previous_role = member.role
         member.role = payload.role
         await db_session.flush()
 
@@ -362,9 +362,9 @@ async def invite_team_member(
             detail="Failed to load invited member",
         )
 
-    # Create invitation record with hashed token
-    invite_token = generate_invite_token()
-    token_hash = hash_invite_token(invite_token)
+    # The worker makes the link when it sends the email and stores the hash of its token. Until
+    # then the row holds the hash of a token that nobody has.
+    token_hash = hash_invite_token(generate_invite_token())
     expires_at = invite_expires_at()
 
     # Revoke any existing pending invitation for this email
@@ -377,7 +377,7 @@ async def invite_team_member(
         existing_inv.status = "revoked"
         await db_session.flush()
 
-    await invitation_repository.create(
+    invitation = await invitation_repository.create(
         db_session,
         organization_id=organization_id,
         email=normalized_email,
@@ -387,11 +387,6 @@ async def invite_team_member(
         invited_by_user_id=actor_user_id,
         member_id=member.id,
     )
-
-    org_name_row = await db_session.execute(
-        select(Organization.name).where(Organization.id == organization_id)
-    )
-    org_name = org_name_row.scalar_one_or_none() or "Rudix"
 
     await audit_log_service.record(
         db_session,
@@ -407,28 +402,25 @@ async def invite_team_member(
             "status_code": status.HTTP_201_CREATED,
         },
     )
-    await db_session.commit()
-
-    from app.workers.email_tasks import dispatch_email
-
-    dispatch_email(
-        organization_id=str(organization_id),
-        user_id=str(user.id),
-        recipient_email=normalized_email,
-        event_type="invite_received",
-        template_name="invite.html",
-        subject=f"You've been invited to join {org_name}",
-        template_context={
-            "org_name": org_name,
-            "inviter_name": None,
-            "role": payload.role,
-            "accept_url": (
-                str(settings.frontend_base_url).rstrip("/") + f"/accept-invite?token={invite_token}"
-            ),
-            "recipient_name": resolved_name,
-            "expiry_hours": 168,
-        },
+    await queue_account_email(
+        db_session,
+        "invite",
+        organization_id=organization_id,
+        user_id=user.id,
+        invitation_id=invitation.id,
     )
+    if previous_role is not None:
+        await queue_account_email(
+            db_session,
+            "role_changed",
+            organization_id=organization_id,
+            user_id=user.id,
+            actor_id=actor_user_id,
+            old_role=previous_role,
+            new_role=payload.role,
+        )
+    await db_session.commit()
+    await send_queued_emails(db_session)
 
     team_logger.info(
         "team.member.invited",
@@ -481,6 +473,7 @@ async def update_team_member_role(
         )
 
     previous_role = member.role
+    previous_custom_role_id = member.custom_role_id
 
     if payload.custom_role_id is not None:
         try:
@@ -535,7 +528,20 @@ async def update_team_member_role(
             "status_code": status.HTTP_200_OK,
         },
     )
+    if (previous_role, previous_custom_role_id) != (member.role, member.custom_role_id):
+        await queue_account_email(
+            db_session,
+            "role_changed",
+            organization_id=organization_id,
+            user_id=member.user_id,
+            actor_id=actor_user_id,
+            old_role=previous_role,
+            old_role_custom_id=previous_custom_role_id,
+            new_role=member.role,
+            new_role_custom_id=member.custom_role_id,
+        )
     await db_session.commit()
+    await send_queued_emails(db_session)
 
     member = await team_repository.get_member(
         db_session,
@@ -587,6 +593,7 @@ async def deactivate_team_member(
             )
 
     user = member.user
+    was_active = user is not None and user.is_active
     if user is not None:
         user.is_active = False
         await db_session.flush()
@@ -621,7 +628,16 @@ async def deactivate_team_member(
         request_id=request_id,
         metadata={"status_code": status.HTTP_200_OK},
     )
+    if was_active:
+        await queue_account_email(
+            db_session,
+            "account_deactivated",
+            organization_id=organization_id,
+            user_id=member.user_id,
+            actor_id=actor_user_id,
+        )
     await db_session.commit()
+    await send_queued_emails(db_session)
 
     member = await team_repository.get_member(
         db_session,
@@ -695,7 +711,15 @@ async def set_member_password(
         request_id=request_id,
         metadata={},
     )
+    await queue_account_email(
+        db_session,
+        "password_set_by_admin",
+        organization_id=organization_id,
+        user_id=user.id,
+        actor_id=actor_user_id,
+    )
     await db_session.commit()
+    await send_queued_emails(db_session)
 
     team_logger.info(
         "team.member.password_set",
@@ -763,6 +787,7 @@ async def remove_team_member(
             now=datetime.now(UTC),
         )
 
+    removed_user_id = member.user_id
     await team_repository.delete_member(db_session, member=member)
     await audit_log_service.record(
         db_session,
@@ -774,7 +799,15 @@ async def remove_team_member(
         request_id=request_id,
         metadata={"status_code": status.HTTP_200_OK},
     )
+    await queue_account_email(
+        db_session,
+        "member_removed",
+        organization_id=organization_id,
+        user_id=removed_user_id,
+        actor_id=actor_user_id,
+    )
     await db_session.commit()
+    await send_queued_emails(db_session)
 
     team_logger.info(
         "team.member.removed",

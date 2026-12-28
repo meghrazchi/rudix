@@ -31,6 +31,11 @@ class EmailBotsSettings(BaseModel):
     email_from_name: str = Field(default="Rudix", min_length=1, max_length=120)
     email_reply_to: str | None = Field(default=None, max_length=255)
     email_max_retries: int = Field(default=3, ge=0, le=10)
+    # Emails about accounts that a SCIM identity provider deactivates, activates, removes, or
+    # renames. Off by default: a directory sync can touch every member at once.
+    email_scim_account_notices: bool = False
+    # At most one "account locked" email per user in a window of this many hours.
+    email_account_locked_cooldown_hours: int = Field(default=24, ge=1, le=168)
     contact_receiver_email: str | None = Field(
         default=None,
         max_length=255,

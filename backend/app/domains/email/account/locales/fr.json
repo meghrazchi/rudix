@@ -1,0 +1,210 @@
+{
+  "greeting": "Bonjour {name},",
+  "greeting_plain": "Bonjour,",
+  "link_help": "Si le bouton ne fonctionne pas, ouvrez ce lien :",
+  "expiry": "Le lien fonctionne une seule fois et reste valable {duration}.",
+  "fallback": {
+    "organization": "votre organisation",
+    "actor": "Un administrateur",
+    "member": "Un nouveau membre"
+  },
+  "duration": {
+    "minutes": { "one": "{n} minute", "other": "{n} minutes" },
+    "hours": { "one": "{n} heure", "other": "{n} heures" },
+    "days": { "one": "{n} jour", "other": "{n} jours" }
+  },
+  "facts": {
+    "organization": "Organisation",
+    "actor": "Modifié par",
+    "member": "Membre",
+    "role": "Rôle",
+    "old_role": "Ancien rôle",
+    "new_role": "Nouveau rôle",
+    "key_name": "Nom",
+    "time": "Heure"
+  },
+  "roles": {
+    "owner": "Propriétaire",
+    "admin": "Administrateur",
+    "member": "Membre",
+    "viewer": "Lecteur",
+    "reviewer": "Réviseur",
+    "developer": "Développeur",
+    "security_admin": "Administrateur de sécurité",
+    "billing_admin": "Administrateur de facturation"
+  },
+  "notes": {
+    "ignore": "Si vous n'attendiez pas cet e-mail, vous pouvez l'ignorer. Rien ne change.",
+    "unexpected": "Si vous ne vous y attendiez pas, contactez un administrateur de votre organisation.",
+    "not_you": "Si ce n'était pas vous, choisissez tout de suite un nouveau mot de passe avec « Mot de passe oublié » sur la page de connexion et prévenez un administrateur de votre organisation.",
+    "locked": "Si ce n'était pas vous, quelqu'un essaie peut-être de deviner votre mot de passe. Choisissez-en un nouveau que vous n'utilisez nulle part ailleurs."
+  },
+  "reasons": {
+    "account": "Vous recevez cet e-mail car il concerne votre compte Rudix. Ce type d'e-mail ne peut pas être désactivé.",
+    "optional": "Vous pouvez désactiver ce type d'e-mail dans Rudix, dans les préférences de vos notifications.",
+    "invitation": "Vous recevez cet e-mail car quelqu'un a invité cette adresse sur Rudix."
+  },
+  "messages": {
+    "invite": {
+      "subject": "Vous êtes invité à rejoindre {organization} sur Rudix",
+      "title": "Rejoindre {organization}",
+      "body": [
+        "{actor} vous invite à rejoindre {organization} sur Rudix.",
+        "Acceptez l'invitation pour obtenir l'accès. Si vous êtes nouveau sur Rudix, vous choisirez un mot de passe à la page suivante."
+      ],
+      "action": "Accepter l'invitation"
+    },
+    "invitation_accepted": {
+      "subject": "{member} a rejoint {organization}",
+      "title": "Votre invitation a été acceptée",
+      "body": ["{member} a accepté votre invitation à rejoindre {organization}."],
+      "action": "Ouvrir les membres"
+    },
+    "account_welcome": {
+      "subject": "Bienvenue dans {organization} sur Rudix",
+      "title": "Bienvenue dans {organization}",
+      "body": [
+        "Votre compte est prêt.",
+        "Posez des questions sur les documents de votre organisation et vérifiez chaque réponse grâce à ses sources."
+      ],
+      "action": "Ouvrir Rudix"
+    },
+    "password_reset": {
+      "subject": "Réinitialisez votre mot de passe Rudix",
+      "title": "Réinitialisez votre mot de passe",
+      "body": [
+        "Nous avons reçu une demande de réinitialisation du mot de passe de votre compte Rudix. Votre mot de passe actuel reste valable jusqu'à ce que vous en choisissiez un nouveau."
+      ],
+      "action": "Choisir un nouveau mot de passe"
+    },
+    "verify_email": {
+      "subject": "Confirmez votre adresse e-mail",
+      "title": "Confirmez votre adresse e-mail",
+      "body": ["Confirmez qu'il s'agit bien de l'adresse e-mail de votre compte Rudix."],
+      "action": "Confirmer l'adresse e-mail"
+    },
+    "password_changed": {
+      "subject": "Votre mot de passe Rudix a été modifié",
+      "title": "Votre mot de passe a été modifié",
+      "body": [
+        "Le mot de passe de votre compte Rudix a été modifié. Vous avez été déconnecté de tous vos appareils.",
+        "Si c'était vous, vous n'avez rien d'autre à faire."
+      ],
+      "action": "Se connecter"
+    },
+    "password_set_by_admin": {
+      "subject": "Un administrateur vous a attribué un nouveau mot de passe",
+      "title": "Vous avez un nouveau mot de passe",
+      "body": [
+        "{actor} a défini un nouveau mot de passe pour votre compte Rudix. Pour votre sécurité, il ne figure pas dans cet e-mail.",
+        "Demandez-le en personne ou par téléphone, puis changez-le dans vos paramètres après la connexion."
+      ],
+      "action": "Se connecter"
+    },
+    "role_changed": {
+      "subject": "Votre rôle dans {organization} a changé",
+      "title": "Votre rôle a changé",
+      "body": [
+        "{actor} a changé votre rôle dans {organization}.",
+        "Ce que vous pouvez voir et faire dans Rudix dépend désormais de votre nouveau rôle. Vous devrez peut-être vous reconnecter."
+      ],
+      "action": "Ouvrir Rudix"
+    },
+    "account_deactivated": {
+      "subject": "Votre compte Rudix a été désactivé",
+      "title": "Votre compte a été désactivé",
+      "body": [
+        "{actor} a désactivé votre compte dans {organization}. Vous ne pouvez plus vous connecter.",
+        "Vos documents et vos discussions sont conservés, et un administrateur peut réactiver le compte."
+      ]
+    },
+    "account_reactivated": {
+      "subject": "Votre compte Rudix est de nouveau actif",
+      "title": "Votre compte est de nouveau actif",
+      "body": [
+        "{actor} a réactivé votre compte dans {organization}. Vous pouvez vous connecter comme avant.",
+        "Les automatisations en pause le restent jusqu'à ce que vous les relanciez."
+      ],
+      "action": "Se connecter"
+    },
+    "member_removed": {
+      "subject": "Vous n'avez plus accès à {organization}",
+      "title": "Votre accès a pris fin",
+      "body": [
+        "{actor} vous a retiré de {organization} sur Rudix. Vous ne pouvez plus ouvrir ses documents ni ses discussions."
+      ]
+    },
+    "account_deleted": {
+      "subject": "Votre compte Rudix a été supprimé",
+      "title": "Votre compte a été supprimé",
+      "body": [
+        "Votre compte Rudix a été supprimé, comme demandé dans vos paramètres. Vous ne pouvez plus vous connecter avec ce compte.",
+        "Ceci est le dernier e-mail concernant ce compte."
+      ]
+    },
+    "account_locked": {
+      "subject": "Votre compte Rudix est verrouillé pour un court moment",
+      "title": "Trop de tentatives de connexion échouées",
+      "body": [
+        "Votre compte est verrouillé pendant {locked_for} après plusieurs tentatives de connexion échouées. Vous pourrez ensuite vous connecter normalement.",
+        "Si vous avez oublié votre mot de passe, vous pouvez en choisir un nouveau maintenant."
+      ],
+      "action": "Choisir un nouveau mot de passe"
+    },
+    "mfa_enabled": {
+      "subject": "La validation en deux étapes a été activée",
+      "title": "La validation en deux étapes est activée",
+      "body": [
+        "Votre compte Rudix demande désormais un code de votre application d'authentification à la connexion.",
+        "Gardez vos codes de récupération en lieu sûr. Vous en aurez besoin si vous perdez votre téléphone."
+      ],
+      "action": "Vérifier la sécurité"
+    },
+    "mfa_disabled": {
+      "subject": "La validation en deux étapes a été désactivée",
+      "title": "La validation en deux étapes est désactivée",
+      "body": ["Votre compte Rudix n'est plus protégé que par votre mot de passe."],
+      "action": "Vérifier la sécurité"
+    },
+    "recovery_codes_regenerated": {
+      "subject": "De nouveaux codes de récupération ont été créés",
+      "title": "Vous avez de nouveaux codes de récupération",
+      "body": ["De nouveaux codes de récupération ont été créés pour votre compte Rudix. Les anciens ne fonctionnent plus."],
+      "action": "Vérifier la sécurité"
+    },
+    "mfa_reset": {
+      "subject": "Votre validation en deux étapes a été réinitialisée",
+      "title": "La validation en deux étapes a été réinitialisée",
+      "body": [
+        "{actor} a réinitialisé la validation en deux étapes de votre compte Rudix. Vous avez été déconnecté de tous vos appareils.",
+        "Connectez-vous avec votre mot de passe et configurez à nouveau la validation en deux étapes."
+      ],
+      "action": "Se connecter"
+    },
+    "email_changed": {
+      "subject": "Cette adresse est désormais celle de votre compte Rudix",
+      "title": "Votre adresse e-mail a été modifiée",
+      "body": ["Votre compte Rudix utilise désormais cette adresse e-mail. Utilisez-la à partir de maintenant pour vous connecter."],
+      "action": "Se connecter"
+    },
+    "email_changed_old": {
+      "subject": "L'adresse e-mail de votre compte Rudix a été modifiée",
+      "title": "Votre adresse e-mail a été modifiée",
+      "body": ["Votre compte Rudix utilise désormais une autre adresse e-mail. Vous ne pouvez plus vous connecter avec celle-ci."]
+    },
+    "api_key_created": {
+      "subject": "Une nouvelle clé API a été créée",
+      "title": "Une nouvelle clé API a été créée",
+      "body": ["Une nouvelle clé API a été créée avec votre compte Rudix. La clé elle-même n'est jamais envoyée par e-mail."],
+      "action": "Vérifier les clés API"
+    },
+    "service_token_created": {
+      "subject": "Un nouveau jeton de compte de service a été créé",
+      "title": "Un nouveau jeton de compte de service a été créé",
+      "body": [
+        "Un nouveau jeton de compte de service a été créé avec votre compte Rudix. Le jeton lui-même n'est jamais envoyé par e-mail."
+      ],
+      "action": "Vérifier les comptes de service"
+    }
+  }
+}

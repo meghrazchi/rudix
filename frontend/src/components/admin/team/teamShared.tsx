@@ -26,4 +26,5 @@ export function roleKey(role: string): string {
 export type ConfirmAction =
   | { kind: "remove"; member: TeamMember }
   | { kind: "deactivate"; member: TeamMember }
+  | { kind: "reactivate"; member: TeamMember }
   | { kind: "revoke"; invitation: OrganizationInvitation };

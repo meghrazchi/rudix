@@ -31,6 +31,7 @@ from app.domains.auth.services.login_policy import (
     update_mfa_policy,
 )
 from app.domains.auth.services.mfa_service import MfaService
+from app.domains.email.account.queue import queue_account_email, send_queued_emails
 from app.models.governance import OrganizationGovernancePolicy
 from app.models.org_sso_config import OrgSSOConfig
 from app.models.usage import AuditLog
@@ -434,8 +435,15 @@ async def change_password(
         revoked_at=datetime.now(UTC),
         reason="password_changed",
     )
+    await queue_account_email(
+        db,
+        "password_changed",
+        organization_id=UUID(principal.organization_id) if principal.organization_id else None,
+        user_id=user_uuid,
+    )
 
     await db.commit()
+    await send_queued_emails(db)
 
     if principal.organization_id:
         await _AUDIT.record(

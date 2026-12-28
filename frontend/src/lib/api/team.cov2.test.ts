@@ -510,6 +510,11 @@ describe("team invitations client", () => {
       "/members/m%2F1/deactivate",
       { method: "POST", retry: false },
     ]);
+    expect(await invitations.reactivateTeamMember("m/1")).toEqual(expected);
+    expect(last()).toEqual([
+      "/members/m%2F1/reactivate",
+      { method: "POST", retry: false },
+    ]);
     const defaults = {
       member_id: "m2",
       user_id: null,

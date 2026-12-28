@@ -3,6 +3,7 @@
 import os
 from datetime import UTC, datetime, timedelta
 from types import SimpleNamespace
+from typing import Any
 from uuid import uuid4
 
 import pytest
@@ -42,6 +43,7 @@ from app.models.enums import OrganizationRole
 from app.models.organization import Organization
 from app.models.organization_member import OrganizationMember
 from app.models.user import User
+from tests.account_email_support import published  # noqa: F401
 
 
 @pytest_asyncio.fixture
@@ -343,12 +345,10 @@ async def test_remove_and_deactivate_owner_rules_with_multiple_owners(
 
 @pytest.mark.asyncio
 async def test_reinviting_existing_member_updates_role_but_never_demotes_owner(
-    client: AsyncClient, db_session: AsyncSession, monkeypatch: pytest.MonkeyPatch
+    client: AsyncClient,
+    db_session: AsyncSession,
+    published: list[dict[str, Any]],  # noqa: F811
 ) -> None:
-    import app.workers.email_tasks as email_tasks
-
-    sent: list[dict[str, object]] = []
-    monkeypatch.setattr(email_tasks, "dispatch_email", lambda **kw: sent.append(kw))
     org = await _org(db_session)
     owner, _ = await _member(db_session, org, OrganizationRole.owner)
     existing, _ = await _member(db_session, org, OrganizationRole.member)
@@ -371,6 +371,10 @@ async def test_reinviting_existing_member_updates_role_but_never_demotes_owner(
     )
     assert demote_owner.status_code == 201
     assert demote_owner.json()["member"]["role"] == "owner"
-    assert len(sent) == 2
-    assert sent[0]["recipient_email"] == existing.email.lower()
-    assert sent[0]["event_type"] == "invite_received"
+    assert [(call["kind"], call["user_id"]) for call in published] == [
+        ("invite", str(existing.id)),
+        ("role_changed", str(existing.id)),
+        ("invite", str(owner.id)),
+    ]
+    assert published[1]["details"]["old_role"] == "member"
+    assert published[1]["details"]["new_role"] == "viewer"

@@ -1,0 +1,210 @@
+{
+  "greeting": "Hola, {name}:",
+  "greeting_plain": "Hola:",
+  "link_help": "Si el botón no funciona, abre este enlace:",
+  "expiry": "El enlace funciona una sola vez y es válido durante {duration}.",
+  "fallback": {
+    "organization": "tu organización",
+    "actor": "Un administrador",
+    "member": "Un nuevo miembro"
+  },
+  "duration": {
+    "minutes": { "one": "{n} minuto", "other": "{n} minutos" },
+    "hours": { "one": "{n} hora", "other": "{n} horas" },
+    "days": { "one": "{n} día", "other": "{n} días" }
+  },
+  "facts": {
+    "organization": "Organización",
+    "actor": "Cambiado por",
+    "member": "Miembro",
+    "role": "Rol",
+    "old_role": "Rol anterior",
+    "new_role": "Rol nuevo",
+    "key_name": "Nombre",
+    "time": "Hora"
+  },
+  "roles": {
+    "owner": "Propietario",
+    "admin": "Administrador",
+    "member": "Miembro",
+    "viewer": "Lector",
+    "reviewer": "Revisor",
+    "developer": "Desarrollador",
+    "security_admin": "Administrador de seguridad",
+    "billing_admin": "Administrador de facturación"
+  },
+  "notes": {
+    "ignore": "Si no esperabas este correo, puedes ignorarlo. No cambia nada.",
+    "unexpected": "Si no esperabas esto, contacta con un administrador de tu organización.",
+    "not_you": "Si no has sido tú, elige enseguida una contraseña nueva con «¿Olvidaste tu contraseña?» en la página de inicio de sesión y avisa a un administrador de tu organización.",
+    "locked": "Si no has sido tú, puede que alguien intente adivinar tu contraseña. Elige una nueva que no uses en ningún otro sitio."
+  },
+  "reasons": {
+    "account": "Recibes este correo porque trata de tu cuenta de Rudix. Estos correos no se pueden desactivar.",
+    "optional": "Puedes desactivar estos correos en Rudix, en las preferencias de tus notificaciones.",
+    "invitation": "Recibes este correo porque alguien invitó esta dirección a Rudix."
+  },
+  "messages": {
+    "invite": {
+      "subject": "Te han invitado a unirte a {organization} en Rudix",
+      "title": "Únete a {organization}",
+      "body": [
+        "{actor} te ha invitado a unirte a {organization} en Rudix.",
+        "Acepta la invitación para tener acceso. Si no tienes cuenta en Rudix, elegirás una contraseña en la página siguiente."
+      ],
+      "action": "Aceptar invitación"
+    },
+    "invitation_accepted": {
+      "subject": "{member} se ha unido a {organization}",
+      "title": "Han aceptado tu invitación",
+      "body": ["{member} ha aceptado tu invitación a {organization}."],
+      "action": "Abrir miembros"
+    },
+    "account_welcome": {
+      "subject": "Te damos la bienvenida a {organization} en Rudix",
+      "title": "Te damos la bienvenida a {organization}",
+      "body": [
+        "Tu cuenta está lista.",
+        "Haz preguntas sobre los documentos de tu organización y comprueba cada respuesta con sus fuentes."
+      ],
+      "action": "Abrir Rudix"
+    },
+    "password_reset": {
+      "subject": "Restablece tu contraseña de Rudix",
+      "title": "Restablece tu contraseña",
+      "body": [
+        "Hemos recibido una solicitud para restablecer la contraseña de tu cuenta de Rudix. Tu contraseña actual sigue siendo válida hasta que elijas una nueva."
+      ],
+      "action": "Elegir una contraseña nueva"
+    },
+    "verify_email": {
+      "subject": "Confirma tu dirección de correo",
+      "title": "Confirma tu dirección de correo",
+      "body": ["Confirma que esta es la dirección de correo de tu cuenta de Rudix."],
+      "action": "Confirmar dirección"
+    },
+    "password_changed": {
+      "subject": "Se ha cambiado tu contraseña de Rudix",
+      "title": "Se ha cambiado tu contraseña",
+      "body": [
+        "Se ha cambiado la contraseña de tu cuenta de Rudix. Se ha cerrado tu sesión en todos los dispositivos.",
+        "Si has sido tú, no tienes que hacer nada más."
+      ],
+      "action": "Iniciar sesión"
+    },
+    "password_set_by_admin": {
+      "subject": "Un administrador te ha asignado una contraseña nueva",
+      "title": "Tienes una contraseña nueva",
+      "body": [
+        "{actor} ha asignado una contraseña nueva a tu cuenta de Rudix. Por tu seguridad, no aparece en este correo.",
+        "Pide la contraseña en persona o por teléfono y cámbiala en tus ajustes después de iniciar sesión."
+      ],
+      "action": "Iniciar sesión"
+    },
+    "role_changed": {
+      "subject": "Tu rol en {organization} ha cambiado",
+      "title": "Tu rol ha cambiado",
+      "body": [
+        "{actor} ha cambiado tu rol en {organization}.",
+        "Lo que puedes ver y hacer en Rudix depende ahora de tu nuevo rol. Es posible que tengas que iniciar sesión de nuevo."
+      ],
+      "action": "Abrir Rudix"
+    },
+    "account_deactivated": {
+      "subject": "Tu cuenta de Rudix se ha desactivado",
+      "title": "Tu cuenta se ha desactivado",
+      "body": [
+        "{actor} ha desactivado tu cuenta en {organization}. Ya no puedes iniciar sesión.",
+        "Tus documentos y chats se conservan, y un administrador puede volver a activar la cuenta."
+      ]
+    },
+    "account_reactivated": {
+      "subject": "Tu cuenta de Rudix vuelve a estar activa",
+      "title": "Tu cuenta vuelve a estar activa",
+      "body": [
+        "{actor} ha vuelto a activar tu cuenta en {organization}. Puedes iniciar sesión como antes.",
+        "Las automatizaciones en pausa siguen en pausa hasta que las inicies de nuevo."
+      ],
+      "action": "Iniciar sesión"
+    },
+    "member_removed": {
+      "subject": "Ya no tienes acceso a {organization}",
+      "title": "Tu acceso ha terminado",
+      "body": [
+        "{actor} te ha eliminado de {organization} en Rudix. Ya no puedes abrir sus documentos ni sus chats."
+      ]
+    },
+    "account_deleted": {
+      "subject": "Tu cuenta de Rudix se ha eliminado",
+      "title": "Tu cuenta se ha eliminado",
+      "body": [
+        "Tu cuenta de Rudix se ha eliminado, como se pidió en tus ajustes. Ya no puedes iniciar sesión con ella.",
+        "Este es el último correo sobre esta cuenta."
+      ]
+    },
+    "account_locked": {
+      "subject": "Tu cuenta de Rudix está bloqueada por poco tiempo",
+      "title": "Demasiados intentos fallidos",
+      "body": [
+        "Tu cuenta está bloqueada durante {locked_for} por varios intentos fallidos de inicio de sesión. Después podrás iniciar sesión como siempre.",
+        "Si has olvidado tu contraseña, puedes elegir una nueva ahora."
+      ],
+      "action": "Elegir una contraseña nueva"
+    },
+    "mfa_enabled": {
+      "subject": "Se ha activado la verificación en dos pasos",
+      "title": "La verificación en dos pasos está activada",
+      "body": [
+        "Tu cuenta de Rudix pide ahora un código de tu aplicación de autenticación al iniciar sesión.",
+        "Guarda tus códigos de recuperación en un lugar seguro. Los necesitarás si pierdes el teléfono."
+      ],
+      "action": "Revisar la seguridad"
+    },
+    "mfa_disabled": {
+      "subject": "Se ha desactivado la verificación en dos pasos",
+      "title": "La verificación en dos pasos está desactivada",
+      "body": ["Tu cuenta de Rudix está protegida ahora solo por tu contraseña."],
+      "action": "Revisar la seguridad"
+    },
+    "recovery_codes_regenerated": {
+      "subject": "Se han creado códigos de recuperación nuevos",
+      "title": "Tienes códigos de recuperación nuevos",
+      "body": ["Se han creado códigos de recuperación nuevos para tu cuenta de Rudix. Los anteriores ya no funcionan."],
+      "action": "Revisar la seguridad"
+    },
+    "mfa_reset": {
+      "subject": "Se ha restablecido tu verificación en dos pasos",
+      "title": "Se ha restablecido la verificación en dos pasos",
+      "body": [
+        "{actor} ha restablecido la verificación en dos pasos de tu cuenta de Rudix. Se ha cerrado tu sesión en todos los dispositivos.",
+        "Inicia sesión con tu contraseña y configura de nuevo la verificación en dos pasos."
+      ],
+      "action": "Iniciar sesión"
+    },
+    "email_changed": {
+      "subject": "Esta es ahora la dirección de tu cuenta de Rudix",
+      "title": "Se ha cambiado tu dirección de correo",
+      "body": ["Tu cuenta de Rudix usa ahora esta dirección de correo. Úsala a partir de ahora para iniciar sesión."],
+      "action": "Iniciar sesión"
+    },
+    "email_changed_old": {
+      "subject": "Se ha cambiado la dirección de correo de tu cuenta de Rudix",
+      "title": "Se ha cambiado tu dirección de correo",
+      "body": ["Tu cuenta de Rudix usa ahora otra dirección de correo. Ya no puedes iniciar sesión con esta."]
+    },
+    "api_key_created": {
+      "subject": "Se ha creado una clave de API nueva",
+      "title": "Se ha creado una clave de API nueva",
+      "body": ["Se ha creado una clave de API nueva con tu cuenta de Rudix. La clave nunca se envía por correo."],
+      "action": "Revisar claves de API"
+    },
+    "service_token_created": {
+      "subject": "Se ha creado un token nuevo de cuenta de servicio",
+      "title": "Se ha creado un token nuevo de cuenta de servicio",
+      "body": [
+        "Se ha creado un token nuevo para una cuenta de servicio con tu cuenta de Rudix. El token nunca se envía por correo."
+      ],
+      "action": "Revisar cuentas de servicio"
+    }
+  }
+}

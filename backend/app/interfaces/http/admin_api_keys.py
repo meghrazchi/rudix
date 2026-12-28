@@ -22,6 +22,7 @@ from app.domains.api_keys.schemas.api_keys import (
 )
 from app.domains.api_keys.services.api_keys_service import ApiKeysService
 from app.domains.api_keys.services.scope_grants import ensure_creator_may_grant_scopes
+from app.domains.email.account.queue import queue_account_email, send_queued_emails
 from app.domains.quota.schemas.quota_schemas import QuotaType
 from app.domains.quota.services.plan_enforcement_service import plan_enforcement_service
 from app.models.permissions import PermissionType
@@ -144,7 +145,15 @@ async def create_api_key(
         quota_type=QuotaType.api_calls,
         amount=1,
     )
+    await queue_account_email(
+        db_session,
+        "api_key_created",
+        organization_id=organization_id,
+        user_id=actor_id,
+        key_id=api_key.id,
+    )
     await db_session.commit()
+    await send_queued_emails(db_session)
 
     logger.info(
         "api_keys.key.created",

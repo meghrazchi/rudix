@@ -11,6 +11,7 @@ from typing import Any
 from uuid import uuid4
 
 import pytest
+from account_email_support import published  # noqa: F401  (pytest fixture re-export)
 from httpx import AsyncClient
 from mfa_support import (
     API,
@@ -36,15 +37,6 @@ from app.models.user import User
 pytestmark = [pytest.mark.asyncio, pytest.mark.both_dialects]
 
 SCRIPT = Path(__file__).resolve().parent.parent / "scripts" / "reset_user_mfa.py"
-
-
-@pytest.fixture
-def dispatched(monkeypatch: pytest.MonkeyPatch) -> list[dict[str, Any]]:
-    from app.workers import email_tasks
-
-    calls: list[dict[str, Any]] = []
-    monkeypatch.setattr(email_tasks, "dispatch_email", lambda **kwargs: calls.append(kwargs))
-    return calls
 
 
 async def _member_id(db_session: AsyncSession, user_id: Any, org_id: Any) -> str:
@@ -96,7 +88,7 @@ async def _factor_rows(db_session: AsyncSession, user_id: Any) -> int:
 async def test_owner_resets_a_members_mfa(
     mfa_client: AsyncClient,  # noqa: F811
     db_session: AsyncSession,
-    dispatched: list[dict[str, Any]],
+    published: list[dict[str, Any]],  # noqa: F811
 ) -> None:
     org = await seed_org(db_session)
     owner = await seed_member(db_session, organization=org, role=OrganizationRole.owner)
@@ -136,8 +128,9 @@ async def test_owner_resets_a_members_mfa(
     assert audit[0].metadata_json["target_user_id"] == str(member_id_value)
     assert audit[0].metadata_json["actor"] == "owner"
     assert audit[0].metadata_json["step_up"] is True
-    assert dispatched and dispatched[-1]["event_type"] == "security_alert"
-    assert dispatched[-1]["template_name"] == "security_alert.html"
+    assert published[-1]["kind"] == "mfa_reset"
+    assert published[-1]["user_id"] == str(member_id_value)
+    assert published[-1]["details"] == {"actor_id": str(owner_id)}
     # The member can sign in with the password alone again (no factor left).
     relogin = await login(mfa_client, member)
     assert relogin.json()["mfa_required"] is False
@@ -161,7 +154,7 @@ async def test_admin_cannot_reset(
 async def test_cross_organisation_member_is_not_found_and_self_is_refused(
     mfa_client: AsyncClient,  # noqa: F811
     db_session: AsyncSession,
-    dispatched: list[dict[str, Any]],
+    published: list[dict[str, Any]],  # noqa: F811
 ) -> None:
     org = await seed_org(db_session)
     other_org = await seed_org(db_session)
@@ -188,7 +181,7 @@ async def test_cross_organisation_member_is_not_found_and_self_is_refused(
         f"{API}/team/members/{own_member}/mfa/reset", headers=bearer(token), json={"reason": "mine"}
     )
     assert self_reset.status_code == 409
-    assert not dispatched
+    assert not published
 
 
 def _load_script() -> ModuleType:
@@ -202,7 +195,7 @@ def _load_script() -> ModuleType:
 async def test_operator_script_resets_a_sole_owner(
     mfa_client: AsyncClient,  # noqa: F811
     db_session: AsyncSession,
-    dispatched: list[dict[str, Any]],
+    published: list[dict[str, Any]],  # noqa: F811
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     script = _load_script()
@@ -237,7 +230,7 @@ async def test_operator_script_resets_a_sole_owner(
     ).scalar_one()
     assert audit.user_id is None
     assert audit.metadata_json["actor"] == "operator-script"
-    assert dispatched
+    assert published[-1]["kind"] == "mfa_reset" and published[-1]["details"] == {}
 
     # A user row without any organisation (not storable on PostgreSQL, where the column is
     # NOT NULL): the script refuses instead of writing an audit row nowhere.

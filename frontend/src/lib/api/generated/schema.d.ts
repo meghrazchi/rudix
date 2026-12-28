@@ -9522,6 +9522,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/team/members/{member_id}/reactivate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Reactivate Team Member
+         * @description Repeating the call for an active member changes nothing and sends no email.
+         */
+        post: operations["reactivate_team_member_api_v1_team_members__member_id__reactivate_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/security/sessions": {
         parameters: {
             query?: never;
@@ -17937,7 +17957,7 @@ export interface components {
          * EmailEventType
          * @enum {string}
          */
-        EmailEventType: "invite_received" | "upload_failed" | "upload_indexed" | "connector_sync_failed" | "billing_warning" | "quota_warning" | "security_alert" | "onboarding_reminder" | "email_verification" | "password_reset" | "automation_result";
+        EmailEventType: "invite_received" | "upload_failed" | "upload_indexed" | "connector_sync_failed" | "billing_warning" | "quota_warning" | "security_alert" | "onboarding_reminder" | "email_verification" | "password_reset" | "automation_result" | "invitation_accepted" | "account_welcome" | "password_changed" | "role_changed" | "account_deactivated" | "account_reactivated" | "member_removed" | "account_deleted" | "account_locked" | "mfa_changed" | "email_changed" | "api_key_created";
         /** EmailPreviewRequest */
         EmailPreviewRequest: {
             /** Template Name */
@@ -17946,11 +17966,21 @@ export interface components {
             context?: {
                 [key: string]: unknown;
             };
+            /**
+             * Language
+             * @default en
+             * @enum {string}
+             */
+            language: "en" | "de" | "es" | "fr" | "ar" | "fa";
         };
         /** EmailPreviewResponse */
         EmailPreviewResponse: {
             /** Html */
             html: string;
+            /** Subject */
+            subject?: string | null;
+            /** Text */
+            text?: string | null;
             /** Template Name */
             template_name: string;
         };
@@ -28320,6 +28350,12 @@ export interface components {
             context?: {
                 [key: string]: unknown;
             };
+            /**
+             * Language
+             * @default en
+             * @enum {string}
+             */
+            language: "en" | "de" | "es" | "fr" | "ar" | "fa";
         };
         /** TestSendResponse */
         TestSendResponse: {
@@ -50988,6 +51024,37 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["TeamMemberMfaResetResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    reactivate_team_member_api_v1_team_members__member_id__reactivate_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                member_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TeamMemberDetailResponse"];
                 };
             };
             /** @description Validation Error */

@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>{{ message.title }}</h1>
+<p>{{ message.greeting }}</p>
+{% for paragraph in message.paragraphs %}
+<p>{{ paragraph }}</p>
+{% endfor %}
+{% if message.facts %}
+<table width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:8px 0 24px; border-top:1px solid #e6e6ec;">
+  {% for label, value in message.facts %}
+  <tr>
+    <th scope="row" align="{{ 'right' if direction == 'rtl' else 'left' }}" valign="top" width="38%" style="padding:10px 0; border-bottom:1px solid #e6e6ec; font-size:14px; line-height:1.5; font-weight:400; color:#55556a;">{{ label }}</th>
+    <td align="{{ 'right' if direction == 'rtl' else 'left' }}" valign="top" style="padding:10px 0; border-bottom:1px solid #e6e6ec; font-size:14px; line-height:1.5; color:#1b1b24; overflow-wrap:anywhere;">{{ value }}</td>
+  </tr>
+  {% endfor %}
+</table>
+{% endif %}
+{% if message.action_url %}
+<a class="btn" href="{{ message.action_url }}">{{ message.action_label }}</a>
+{% endif %}
+{% if message.expiry %}
+<p class="small">{{ message.expiry }}</p>
+{% endif %}
+{% if message.link_help %}
+<p class="small">{{ message.link_help }}<br /><a href="{{ message.action_url }}" dir="ltr" style="word-break:break-all;">{{ message.action_url }}</a></p>
+{% endif %}
+{% if message.note %}
+<p class="small">{{ message.note }}</p>
+{% endif %}
+{% endblock %}
+{% block footer %}{{ message.reason }}{% endblock %}

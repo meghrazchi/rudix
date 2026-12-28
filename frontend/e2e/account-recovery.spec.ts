@@ -25,7 +25,7 @@ test("invited user: accept, verify, sign in, reset, old session rejected", async
   await backend.install(page);
 
   // 1. Accept the invitation and set a password.
-  await page.goto(`/en/accept-invite?token=${INVITE_TOKEN}`);
+  await page.goto(`/en/accept-invite#token=${INVITE_TOKEN}`);
   await page.getByPlaceholder("Min 8 characters").fill(FIRST_PASSWORD);
   await page.getByPlaceholder("Repeat password").fill(FIRST_PASSWORD);
   await page.getByRole("button", { name: "Accept & set password" }).click();

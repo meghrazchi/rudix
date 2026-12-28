@@ -15,7 +15,7 @@ cd backend && .venv/bin/python scripts/export_route_index.py
 
 CI runs it with `--check` (job `OpenAPI contract`, step "Check route index").
 
-684 routes: 21 public, 264 internal, 399 admin.
+685 routes: 21 public, 265 internal, 399 admin.
 
 | Method | Path | Audience | Tag | Deprecated |
 |---|---|---|---|---|
@@ -679,6 +679,7 @@ CI runs it with `--check` (job `OpenAPI contract`, step "Check route index").
 | GET | `/api/v1/team/members/{member_id}` | internal | team |  |
 | POST | `/api/v1/team/members/{member_id}/deactivate` | internal | team |  |
 | POST | `/api/v1/team/members/{member_id}/mfa/reset` | internal | team |  |
+| POST | `/api/v1/team/members/{member_id}/reactivate` | internal | team |  |
 | PATCH | `/api/v1/team/members/{member_id}/role` | internal | team |  |
 | POST | `/api/v1/team/members/{member_id}/set-password` | internal | team |  |
 | POST | `/api/v1/telemetry/web-vitals` | internal | telemetry |  |

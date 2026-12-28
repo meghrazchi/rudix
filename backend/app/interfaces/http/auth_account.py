@@ -8,7 +8,6 @@ Rate-limit keys use the SHA-256 of the address, never the address itself.
 
 from __future__ import annotations
 
-from datetime import UTC, datetime
 from typing import Annotated, Any
 
 from fastapi import APIRouter, Depends, HTTPException, Request, status
@@ -31,6 +30,7 @@ from app.domains.auth.schemas.account import (
 )
 from app.domains.auth.services import account_recovery_service as recovery
 from app.domains.auth.services import password_policy
+from app.domains.email.account.queue import queue_account_email, send_queued_emails
 from app.interfaces.http.auth_common import (
     _enforce_auth_rate_limit,
     _ip_address_from_request,
@@ -136,27 +136,6 @@ async def resend_verification(
     )
 
 
-def _send_password_changed_email(change: recovery.AccountChange) -> None:
-    if change.organization_id is None:
-        return
-    from app.workers.email_tasks import dispatch_email
-
-    base_url = str(settings.frontend_base_url).rstrip("/")
-    dispatch_email(
-        organization_id=str(change.organization_id),
-        user_id=str(change.user_id),
-        recipient_email=change.email,
-        event_type="security_alert",
-        template_name="password_changed.html",
-        subject="Your Rudix password was changed",
-        template_context={
-            "recipient_name": change.display_name,
-            "occurred_at": datetime.now(UTC).strftime("%Y-%m-%d %H:%M"),
-            "action_url": f"{base_url}/login",
-        },
-    )
-
-
 @router.post(
     "/reset-password",
     response_model=ResetPasswordResponse,
@@ -211,8 +190,14 @@ async def reset_password(
             "sessions_revoked": True,
         },
     )
+    await queue_account_email(
+        db_session,
+        "password_changed",
+        organization_id=change.organization_id,
+        user_id=change.user_id,
+    )
     await db_session.commit()
-    _send_password_changed_email(change)
+    await send_queued_emails(db_session)
     return ResetPasswordResponse()
 
 

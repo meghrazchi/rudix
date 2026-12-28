@@ -187,3 +187,5 @@ no_change("20261228_0006", "connector_sync_runs", "columns added, nullable or wi
 no_change("20261228_0006", "connector_sync_jobs", "one nullable column added")
 no_change("20261228_0007", "org_model_provider_change_log", "one nullable column added")
 no_change("20261228_0008", "org_model_provider_change_log", "one index added")
+for _table in ("email_delivery_logs", "user_notification_preferences"):
+    no_change("20261228_0010", _table, "event_type allows more values; user_id may be empty")

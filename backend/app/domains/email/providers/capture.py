@@ -57,6 +57,7 @@ class CaptureEmailProvider(AbstractEmailProvider):
             "to": message.to_address,
             "subject": message.subject,
             "html": message.html_body,
+            "text": message.text_body or "",
             "created_at": datetime.now(UTC).isoformat(),
         }
         try:

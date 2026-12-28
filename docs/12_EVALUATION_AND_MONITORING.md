@@ -2002,6 +2002,16 @@ recorded.
   sign-in; SSO and SCIM users count as verified) in `GET /admin/usage-adoption/funnel` and as
   `account_funnel` in `/charts`. The admin page does not chart it yet.
 
+### Email metrics
+
+`rudix_email_messages_total{event_type,status}` (`app/core/metrics_email.py`). Statuses: `queued`
+(handed to the queue), `queue_failed` (the broker refused it), `sent` and `failed` (the answer of
+the provider to one attempt), `opted_out`, `disabled`, `duplicate` (a repeated task found the
+message sent or in progress), `skipped` (nobody or nothing to tell any more, for example a
+revoked invitation). No user, organisation, or address label. Watch the share of `failed` and,
+over a longer time, `queued` against `sent`. One attempt is one count, so a message that is sent
+at the second attempt counts once as `failed` and once as `sent`. No baseline exists yet.
+
 ### MFA metrics (0.9.0)
 
 `rudix_auth_mfa_events_total{event,result}` (`app/core/metrics_auth.py`). Events:

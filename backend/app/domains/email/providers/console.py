@@ -1,4 +1,4 @@
-"""Console provider — logs email content instead of sending. Safe for development/test."""
+"""Console provider: sends nothing and logs that a message was built, never its content."""
 
 from __future__ import annotations
 
@@ -16,8 +16,7 @@ class ConsoleEmailProvider(AbstractEmailProvider):
     async def send(self, message: EmailMessage) -> SendResult:
         _logger.info(
             "email.console.send",
-            to=message.to_address,
-            subject=message.subject,
-            from_address=message.from_address,
+            html_length=len(message.html_body),
+            text_length=len(message.text_body or ""),
         )
         return SendResult(success=True, provider_message_id=None)

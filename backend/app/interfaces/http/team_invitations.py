@@ -18,6 +18,7 @@ from app.db.session import get_db_session
 from app.db.tenant_context import bind_resolved_tenant
 from app.domains.admin.services.audit_service import AuditLogService
 from app.domains.auth.services import password_policy
+from app.domains.email.account.queue import queue_account_email, send_queued_emails
 from app.domains.team.repositories.invitations import InvitationRepository
 from app.domains.team.repositories.team import TeamRepository
 from app.domains.team.schemas.invitations import (
@@ -189,8 +190,8 @@ async def resend_invitation(
             detail="Please wait before resending this invitation",
         )
 
-    new_token = generate_invite_token()
-    new_token_hash = hash_invite_token(new_token)
+    # Ends the earlier link now; the worker makes the new one when it sends the email.
+    new_token_hash = hash_invite_token(generate_invite_token())
     new_expires_at = invite_expires_at()
 
     await invitation_repository.mark_resent(
@@ -210,38 +211,17 @@ async def resend_invitation(
         request_id=request_id_val,
         metadata={"resend_count": inv.resend_count},
     )
+    invited = await team_repository.get_user_by_email(db_session, email=inv.email)
+    if invited is not None:
+        await queue_account_email(
+            db_session,
+            "invite",
+            organization_id=organization_id,
+            user_id=invited.id,
+            invitation_id=inv.id,
+        )
     await db_session.commit()
-
-    # Re-fetch to get updated state (avoid sending stale inv data)
-    updated_inv = await invitation_repository.get(
-        db_session,
-        invitation_id=parsed_id,
-        organization_id=organization_id,
-    )
-
-    from app.workers.email_tasks import dispatch_email
-
-    org_name = "Rudix"
-    if updated_inv is not None and updated_inv.invited_by is not None:
-        pass
-    dispatch_email(
-        organization_id=str(organization_id),
-        user_id=str(actor_user_id),
-        recipient_email=inv.email,
-        event_type="invite_received",
-        template_name="invite.html",
-        subject="You've been invited to join Rudix",
-        template_context={
-            "org_name": org_name,
-            "inviter_name": None,
-            "role": inv.role,
-            "accept_url": (
-                str(settings.frontend_base_url).rstrip("/") + f"/accept-invite?token={new_token}"
-            ),
-            "recipient_name": inv.email.split("@")[0],
-            "expiry_hours": 168,
-        },
-    )
+    await send_queued_emails(db_session)
 
     inv_logger.info(
         "team.invitation.resent",
@@ -409,7 +389,24 @@ async def accept_invitation(
             "existing_account": existing_account,
         },
     )
+    await queue_account_email(
+        db_session,
+        "account_welcome",
+        organization_id=inv.organization_id,
+        user_id=user.id,
+        role=inv.role,
+    )
+    if inv.invited_by_user_id is not None and inv.invited_by_user_id != user.id:
+        await queue_account_email(
+            db_session,
+            "invitation_accepted",
+            organization_id=inv.organization_id,
+            user_id=inv.invited_by_user_id,
+            member_user_id=user.id,
+            role=inv.role,
+        )
     await db_session.commit()
+    await send_queued_emails(db_session)
 
     inv_logger.info(
         "team.invitation.accepted",

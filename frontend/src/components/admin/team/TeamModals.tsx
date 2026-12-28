@@ -43,11 +43,18 @@ function confirmText(t: TeamController["t"], action: ConfirmAction) {
         // Removal cannot be undone.
         typeToConfirm: action.member.email,
       }
-    : {
-        title: t("confirmDeactivate.title", { name }),
-        description: t("confirmDeactivate.description"),
-        confirmLabel: t("actions.deactivate"),
-      };
+    : action.kind === "reactivate"
+      ? {
+          title: t("confirmReactivate.title", { name }),
+          description: t("confirmReactivate.description"),
+          confirmLabel: t("actions.reactivate"),
+          destructive: false,
+        }
+      : {
+          title: t("confirmDeactivate.title", { name }),
+          description: t("confirmDeactivate.description"),
+          confirmLabel: t("actions.deactivate"),
+        };
 }
 
 export function TeamModals({ ctl }: { ctl: TeamController }) {
@@ -86,6 +93,7 @@ export function TeamModals({ ctl }: { ctl: TeamController }) {
           pending={
             ctl.removeMutation.isPending ||
             ctl.deactivateMutation.isPending ||
+            ctl.reactivateMutation.isPending ||
             ctl.revokeMutation.isPending
           }
         />

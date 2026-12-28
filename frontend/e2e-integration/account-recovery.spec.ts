@@ -83,7 +83,7 @@ test.describe("account recovery (integration)", () => {
 
     const acceptLink = await waitForLink(
       invited,
-      /https?:\/\/[^"\s]+\/accept-invite\?token=[A-Za-z0-9_-]+/,
+      /https?:\/\/[^"\s]+\/accept-invite#token=[A-Za-z0-9_-]+/,
     );
     await page.goto(new URL(acceptLink).pathname + new URL(acceptLink).search);
     await page.getByPlaceholder("Min 8 characters").fill(FIRST_PASSWORD);

@@ -3,14 +3,12 @@ from tests.cov_http3_support import seed_principal, seed_user
 
 from datetime import date
 from typing import Any
-from uuid import uuid4
 
 import pytest
 from fastapi import HTTPException
 from httpx import AsyncClient
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.domains.auth.services.account_recovery_service import AccountChange
 from app.interfaces.http import auth_account, provider_observability
 from app.models.enums import OrganizationRole
 
@@ -67,11 +65,10 @@ def test_slo_suggestions_flag_each_breached_threshold() -> None:
     assert suggestions[4].suggested_threshold == provider_observability._SLO_P95_LATENCY_WARN_MS
 
 
-def test_account_tasks_are_sent_by_name_and_mail_needs_an_organization(
+def test_account_tasks_are_sent_by_name(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     from app.workers import celery_app as celery_module
-    import app.workers.email_tasks as email_tasks
 
     sent: list[tuple[str, dict[str, Any]]] = []
     monkeypatch.setattr(
@@ -81,21 +78,3 @@ def test_account_tasks_are_sent_by_name_and_mail_needs_an_organization(
     )
     auth_account.enqueue_account_task("tasks.demo", {"email": "a@example.com"})
     assert sent == [("tasks.demo", {"email": "a@example.com"})]
-
-    dispatched: list[dict[str, Any]] = []
-    monkeypatch.setattr(email_tasks, "dispatch_email", lambda **kw: dispatched.append(kw))
-    auth_account._send_password_changed_email(
-        AccountChange(
-            user_id=uuid4(), organization_id=None, email="a@example.com", display_name=None
-        )
-    )
-    assert dispatched == []
-    org_id = uuid4()
-    auth_account._send_password_changed_email(
-        AccountChange(
-            user_id=uuid4(), organization_id=org_id, email="a@example.com", display_name="A"
-        )
-    )
-    assert len(dispatched) == 1
-    assert dispatched[0]["organization_id"] == str(org_id)
-    assert dispatched[0]["recipient_email"] == "a@example.com"

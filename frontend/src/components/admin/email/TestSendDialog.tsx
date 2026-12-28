@@ -2,7 +2,7 @@
 
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
 
@@ -11,7 +11,11 @@ import { Button } from "@/components/ui/Button";
 import { Field } from "@/components/ui/Field";
 import { Input, Select } from "@/components/ui/Input";
 import { Dialog } from "@/components/ui/Overlay";
-import { sendTestEmail, type EmailEventType } from "@/lib/api/admin-email";
+import {
+  sendTestEmail,
+  type EmailEventType,
+  type EmailLanguage,
+} from "@/lib/api/admin-email";
 import { apiErrorCode } from "@/lib/api/bots";
 import { getApiErrorMessage } from "@/lib/api/errors";
 import { queryKeys } from "@/lib/api/query";
@@ -24,7 +28,7 @@ const schema = z.object({
 type Values = z.infer<typeof schema>;
 
 const FORM_ID = "email-test";
-// The test message is logged under one event type; invites have a template for every field.
+// The server logs an account email under its own type; this one stands for all others.
 const TEST_EVENT_TYPE: EmailEventType = "invite_received";
 
 /** Sends one message, to check that email arrives. */
@@ -42,6 +46,7 @@ export function TestSendDialog({
 }) {
   const t = useTranslations("adminEmail.testSend");
   const { templateLabel } = useEmailLabels();
+  const language = useLocale() as EmailLanguage;
   const queryClient = useQueryClient();
   const form = useForm<Values>({
     resolver: zodResolver(schema),
@@ -53,7 +58,12 @@ export function TestSendDialog({
   });
   const send = useMutation({
     mutationFn: (values: Values) =>
-      sendTestEmail({ ...values, event_type: TEST_EVENT_TYPE, context: {} }),
+      sendTestEmail({
+        ...values,
+        event_type: TEST_EVENT_TYPE,
+        language,
+        context: {},
+      }),
     onSuccess: () =>
       queryClient.invalidateQueries({ queryKey: queryKeys.adminEmail.all }),
   });

@@ -2,14 +2,18 @@
 
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 
 import { useEmailLabels } from "@/components/admin/email/email-labels";
 import { Field } from "@/components/ui/Field";
 import { Select } from "@/components/ui/Input";
 import { SectionState } from "@/components/ui/SectionState";
-import { previewEmailTemplate } from "@/lib/api/admin-email";
+import {
+  previewEmailTemplate,
+  type EmailLanguage,
+} from "@/lib/api/admin-email";
 import { queryKeys } from "@/lib/api/query";
+import { LANGUAGE_OPTIONS } from "@/lib/schemas/settings";
 
 /**
  * Renders the server-rendered template inside a fully sandboxed iframe (`sandbox=""`, no
@@ -23,13 +27,19 @@ export function TemplatePreview({
   const t = useTranslations("adminEmail.preview");
   const { templateLabel } = useEmailLabels();
   const [selected, setSelected] = useState(templates[0]);
+  const [language, setLanguage] = useState(useLocale() as EmailLanguage);
   const preview = useQuery({
-    queryKey: [...queryKeys.adminEmail.templates, "preview", selected],
-    queryFn: () => previewEmailTemplate(selected),
+    queryKey: [
+      ...queryKeys.adminEmail.templates,
+      "preview",
+      selected,
+      language,
+    ],
+    queryFn: () => previewEmailTemplate(selected, language),
   });
   return (
     <div className="space-y-4">
-      <div className="max-w-xs">
+      <div className="grid max-w-xl gap-4 sm:grid-cols-2">
         <Field label={t("template")}>
           <Select
             value={selected}
@@ -38,6 +48,20 @@ export function TemplatePreview({
             {templates.map((name) => (
               <option key={name} value={name}>
                 {templateLabel(name)}
+              </option>
+            ))}
+          </Select>
+        </Field>
+        <Field label={t("language")}>
+          <Select
+            value={language}
+            onChange={(event) =>
+              setLanguage(event.target.value as EmailLanguage)
+            }
+          >
+            {LANGUAGE_OPTIONS.map((option) => (
+              <option key={option.value} value={option.value}>
+                {option.label}
               </option>
             ))}
           </Select>
