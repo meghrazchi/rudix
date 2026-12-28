@@ -321,7 +321,8 @@ Job `E2E against integration stack` (R03-04). It is a reusable workflow:
   GHCR with `github.token` (`packages: read`) and tests those exact images. `release.yml`
   calls it as job `e2e-integration` (`needs: build-images`) and lists it in
   `deploy-staging.needs`.
-- `workflow_dispatch` (no inputs) builds `docker build --target api` and `--target worker` from
+- `workflow_dispatch` (no inputs) and pull requests into `main` build
+  `docker build --target api` and `--target worker` from
   `backend/` as `rudix-local-*:e2e`, and falls back to an untargeted build if a target is missing.
 
 Steps: write `.env.ci.integration` (the `integration-smoke` keys, with
