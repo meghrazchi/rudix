@@ -59,7 +59,7 @@ second person may open.
 ## Per provider
 
 "Settings" are what `CONNECTOR_LIVE_SETTINGS` needs at least. The scopes of the app are in the page
-of each connector, or in its registration for those without a page.
+of each connector.
 
 ### Amazon S3
 
@@ -110,7 +110,8 @@ Settings: `{"repositories": ["<owner>/<name>"]}`
 ### Google Drive
 
 1. In the Google Cloud project, enable the Drive API, set up the consent screen, add your own
-   address as a test user, and create an OAuth client of the type web application.
+   address as a test user, and create an OAuth client of the type web application, as in
+   [the Google Drive page](./google_drive.md).
 2. For the command line, the [OAuth 2.0 Playground](https://developers.google.com/oauthplayground/)
    gives a token for `https://www.googleapis.com/auth/drive.readonly`.
 
@@ -132,7 +133,7 @@ Settings: `{"hub_id": "<number of the account>"}`
 
 1. Register an app in Microsoft Entra with the callback address and the delegated permissions of
    [the Teams page](./microsoft_teams.md), or `Files.Read.All`, `Sites.Read.All`, and
-   `offline_access` for SharePoint. An administrator of the tenant has to consent.
+   `offline_access` for [SharePoint](./microsoft_sharepoint_onedrive.md). An administrator of the tenant has to consent.
 2. For the command line, [Graph Explorer](https://learn.microsoft.com/en-us/graph/graph-explorer/graph-explorer-features)
    shows a token on its Access token tab, after you consented to the same permissions there.
 

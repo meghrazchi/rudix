@@ -216,3 +216,7 @@ Run `make connector-check`, then `make connector-coverage` to write
 
 Write one page `docs/connectors/<name>.md`: what is synced, setup at the provider, scopes and
 why, access rules, limits, and what the tests cannot prove.
+
+Add the connector to a group in `backend/tests/connector_simulation/catalog.py` with one line on what
+can be searched, then run `make connector-catalog`. It writes [the list of all connectors](./CONNECTORS.md)
+and the table in `README.md`. A test fails when a page or an entry is missing.

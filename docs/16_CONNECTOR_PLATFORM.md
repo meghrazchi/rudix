@@ -2,7 +2,7 @@
 
 ## Objective
 
-The connector platform gives Confluence, Google Drive, and future providers
+The connector platform gives [every connector](./CONNECTORS.md)
 one shared source model, lifecycle, ingestion handoff, and security boundary.
 Provider adapters are responsible for fetching and normalizing external data;
 RAG, document lifecycle, chat, and citation services consume provider-neutral
@@ -40,9 +40,8 @@ Each provider registers:
 - JSON object config schema
 - optional rate-limit and export-format descriptors
 
-The default registry includes Confluence and Google Drive. New providers
-can be registered by constructing a `ProviderRegistration` and calling
-`ProviderRegistry.register()` or `ConnectorPlatformService.register_provider()`.
+[Connectors](./CONNECTORS.md) lists the default registry. A new provider is a package that is found
+by itself, see [Building a connector](./39_BUILDING_A_CONNECTOR.md).
 
 ## Credential Vault and OAuth Lifecycle
 
@@ -74,12 +73,7 @@ identifies the active key for future rotation. `CONNECTOR_OAUTH_CLIENTS` stores
 provider OAuth client metadata as a JSON array; config snapshots expose only
 presence booleans, never client secrets.
 
-Default least-privilege OAuth scope policy:
-
-| Provider | Required scopes | Optional/default refresh scopes |
-| --- | --- | --- |
-| Confluence | `read:confluence-content.all` | `read:confluence-space.summary`, `offline_access` |
-| Google Drive | `https://www.googleapis.com/auth/drive.readonly` | `https://www.googleapis.com/auth/drive.metadata.readonly` |
+The scopes of each provider are in its registration and on its page in `docs/connectors/`.
 
 Requested scopes must include required scopes and must be a subset of the
 provider allowlist. Unsupported broad scopes are rejected before an OAuth state
