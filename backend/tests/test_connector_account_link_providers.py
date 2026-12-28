@@ -74,7 +74,11 @@ CASES: dict[str, tuple[Any, dict[str, Any], str, dict[str, Any], str, list[dict[
     ),
     "confluence": (
         ConfluenceConnectorAdapter,
-        {"cloud_id": SITE["id"], "site_url": SITE["url"], "space_keys": ["DOC"]},
+        {
+            "cloud_id": "another site",
+            "accessible_resources": [{**SITE, "scopes": ["read:confluence-content.all"]}],
+            "space_keys": ["acme.atlassian.net/DOC"],
+        },
         f"https://api.atlassian.com/ex/confluence/{TENANT}/wiki/rest/api/user/current",
         {"accountId": "557058:ann", "accountType": "atlassian"},
         "557058:ann",

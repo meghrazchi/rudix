@@ -46,6 +46,19 @@ from app.models.organization_member import OrganizationMember
 from app.models.usage import AuditLog
 from app.models.user import User
 
+_CONFLUENCE_SCOPES = [
+    "read:confluence-content.all",
+    "search:confluence",
+    "read:space:confluence",
+    "read:space.permission:confluence",
+    "read:content.metadata:confluence",
+    "read:folder:confluence",
+    "read:confluence-groups",
+    "read:user:confluence",
+    "read:confluence-user",
+    "offline_access",
+]
+
 
 class _FakeOAuthTokenClient:
     def __init__(self) -> None:
@@ -181,9 +194,7 @@ async def test_oauth_begin_uses_configured_client_credentials(
     params = parse_qs(parsed.query)
     assert params["client_id"] == ["confluence-client-id"]
     assert params["redirect_uri"] == ["https://app.example.test/api/v1/connectors/oauth/callback"]
-    assert params["scope"] == [
-        "read:confluence-content.all read:confluence-space.summary read:confluence-content.summary read:confluence-user search:confluence readonly:content.attachment:confluence offline_access"
-    ]
+    assert params["scope"] == [" ".join(_CONFLUENCE_SCOPES)]
 
 
 @pytest.mark.asyncio
@@ -512,15 +523,7 @@ async def test_oauth_refresh_uses_requested_scopes_when_token_response_is_incomp
 def test_provider_scope_validation_enforces_least_privilege() -> None:
     registry = build_default_provider_registry()
 
-    assert registry.validate_scopes("confluence", None) == [
-        "read:confluence-content.all",
-        "read:confluence-space.summary",
-        "read:confluence-content.summary",
-        "read:confluence-user",
-        "search:confluence",
-        "readonly:content.attachment:confluence",
-        "offline_access",
-    ]
+    assert registry.validate_scopes("confluence", None) == _CONFLUENCE_SCOPES
     with pytest.raises(ProviderRegistryError, match="not allowed"):
         registry.validate_scopes(
             "google_drive",
