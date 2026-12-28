@@ -20,7 +20,7 @@ from app.domains.documents.services.ocr_service import choose_recognizer, run_oc
 from app.domains.documents.services.text_extraction import iter_text_sections
 from app.domains.documents.services.text_normalization import clean_extracted_sections
 from app.workers.ingestion.page_workers.run import stream_document
-from app.workers.ingestion.pages import carried_blocks, page_record, to_chunk_pages, to_sections
+from app.workers.ingestion.pages import carried_fields, page_record, to_chunk_pages, to_sections
 from app.workers.ingestion.stages.extract import _page_extras
 from app.workers.ingestion.stages.page_sink import PageSink
 from scripts.ocr_benchmark.runner import _Writer
@@ -77,7 +77,7 @@ def ingest(path: Path, file_type: str, language: str | None = None) -> tuple[lis
     now = lap("clean", now)
     pages = to_chunk_pages(
         [
-            page_record(section, **carried_blocks(record))
+            page_record(section, **carried_fields(record))
             for section, record in zip(cleaned, records, strict=True)
         ]
     )

@@ -7,6 +7,7 @@ a share of true statements and a failed one can be named.
 from __future__ import annotations
 
 import itertools
+import re
 from collections.abc import Callable, Iterable, Sequence
 from dataclasses import dataclass
 from pathlib import Path
@@ -33,10 +34,14 @@ def _plain(text: str) -> str:
 class Chunks:
     """The chunks of one document, normalized for comparison."""
 
-    def __init__(self, chunks: Sequence[Any]) -> None:
+    def __init__(self, chunks: Sequence[Any], headings: Sequence[str] = ()) -> None:
         self.chunks = list(chunks)
+        # Those the case names; the one that stands closer to a fragment wins.
+        self.headings = headings
         self.texts = [_plain(chunk.text) for chunk in self.chunks]
         self.all = " ".join(self.texts)
+        # As stored: the comparison forms would turn a raised digit into a normal one.
+        self.stored = " ".join(" ".join(chunk.text for chunk in self.chunks).split())
 
     def holding(self, fragment: str) -> list[int]:
         wanted = _plain(fragment)
@@ -81,18 +86,14 @@ def section(heading: str, *fragments: str) -> list[Check]:
             if path.split(" > ")[-1] == name:
                 return True
             # Short sections share a chunk: the last heading line before the fragment counts.
-            before = chunks.texts[index].partition(wanted)[0]
-            others = [before.rfind(_plain(h)) for h in _HEADINGS if _plain(h) != name]
-            if name in before and before.rfind(name) > max(others, default=-1):
-                return True
+            for found in re.finditer(re.escape(wanted), chunks.texts[index]):
+                before = chunks.texts[index][: found.start()]
+                others = [before.rfind(_plain(h)) for h in chunks.headings if _plain(h) not in name]
+                if name in before and before.rfind(name) > max(others, default=-1):
+                    return True
         return False
 
-    _HEADINGS.add(heading)
     return [("section", f"{heading} / {f}", lambda c, f=f: under(c, f)) for f in fragments]
-
-
-# Headings any case names; a heading that stands closer to a fragment wins.
-_HEADINGS: set[str] = set()
 
 
 def cell(row: str, column: str, value: str) -> list[Check]:
@@ -115,7 +116,7 @@ def cell(row: str, column: str, value: str) -> list[Check]:
 
 def at_most(count: int, fragment: str) -> list[Check]:
     """Running lines and marks do not fill the chunks."""
-    return [("noise", fragment, lambda c: c.all.count(_plain(fragment)) <= count)]
+    return [("noise", fragment, lambda c: c.stored.count(fragment) <= count)]
 
 
 def on_page(number: int, *fragments: str) -> list[Check]:
@@ -140,7 +141,8 @@ class Result:
 
 
 def score(case: Case, chunks: Sequence[Any]) -> Result:
-    seen = Chunks(chunks)
+    headings = [what.partition(" / ")[0] for kind, what, _ in case.checks if kind == "section"]
+    seen = Chunks(chunks, headings)
     failed = [(kind, what) for kind, what, holds in case.checks if not holds(seen)]
     return Result(case.name, len(case.checks) - len(failed), failed)
 
