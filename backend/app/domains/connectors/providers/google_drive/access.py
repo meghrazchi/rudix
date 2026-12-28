@@ -30,6 +30,12 @@ def domain_of(email: str) -> str:
     return email.rpartition("@")[2]
 
 
+def person(email: str) -> AccessPrincipal | None:
+    """Drive and the Directory have other ids for the same person, so the address is the id: a
+    person who is named and also in a group stays one person."""
+    return AccessPrincipal.user(email, email) if len(email) <= _MAX_ID else None
+
+
 def _details(row: Mapping[str, Any]) -> list[Mapping[str, Any]]:
     entries = row.get("permissionDetails")
     entries = entries if isinstance(entries, list) else []
@@ -44,8 +50,7 @@ def _opens_content(row: Mapping[str, Any]) -> bool:
     if row.get("view") or row.get("expirationTime"):
         return False
     if row.get("inheritedPermissionsDisabled") and row["role"] not in _ALWAYS_IN:
-        details = _details(row)
-        return not details or any(entry.get("inherited") is False for entry in details)
+        return any(entry.get("inherited") is False for entry in _details(row))
     return True
 
 
@@ -61,7 +66,7 @@ def _reader(row: Mapping[str, Any], domain: str | None) -> AccessPrincipal | Non
             return None
         if domain and (email is None or domain_of(email) != domain):
             return None
-        return AccessPrincipal.user(number, email)
+        return person(email) if email else AccessPrincipal.user(number, None)
     if kind == "group" and email:
         name = group_id(email, domain)
         return AccessPrincipal.group(name) if len(name) <= _MAX_ID else None

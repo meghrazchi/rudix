@@ -59,7 +59,7 @@ def test_permissions_that_are_not_shown_are_unknown(rows: Any) -> None:
 )
 def test_every_role_that_can_read(role: str) -> None:
     [reader] = item_access([_user(role=role)]).readers
-    assert (reader.provider_id, reader.email) == ("id-ann", "ann@demo.example.test")
+    assert (reader.provider_id, reader.email) == ("ann@demo.example.test", "ann@demo.example.test")
 
 
 @pytest.mark.parametrize(
@@ -83,10 +83,13 @@ def test_every_role_that_can_read(role: str) -> None:
         {"id": "x", "type": "somethingNew", "role": "reader"},
         _user(inheritedPermissionsDisabled=True, permissionDetails=[_detail(inherited=True)]),
         _user(inheritedPermissionsDisabled=True, permissionDetails=[{"role": "reader"}]),
+        # Without the details nothing says that the person was added to the folder itself.
+        _user(inheritedPermissionsDisabled=True),
+        _user(emailAddress=f"{'a' * 180}@{'b' * 100}.example.test"),
     ],
 )
 def test_what_gives_nobody_access(row: Any) -> None:
-    assert _names(item_access([row, _user("owner", "owner")])) == {"id-owner"}
+    assert _names(item_access([row, _user("owner", "owner")])) == {"owner@demo.example.test"}
     assert _names(item_access([row])) == set()
 
 
@@ -103,7 +106,7 @@ def test_what_gives_nobody_access(row: Any) -> None:
     ],
 )
 def test_who_stays_in_a_folder_with_limited_access(row: Any) -> None:
-    assert _names(item_access([row])) == {"id-ann"}
+    assert _names(item_access([row])) == {"ann@demo.example.test"}
 
 
 def test_groups_domains_and_the_open_web() -> None:
@@ -118,7 +121,7 @@ def test_a_drive_for_members_only() -> None:
         _user("bob", permissionDetails=[_detail("member", inherited=True)]),
         _anyone(allowFileDiscovery=True, permissionDetails=[_detail()]),
     ]
-    assert _names(item_access(rows, members_only=True)) == {"id-bob"}
+    assert _names(item_access(rows, members_only=True)) == {"bob@demo.example.test"}
 
 
 def test_a_drive_for_one_domain_only() -> None:
@@ -134,7 +137,7 @@ def test_a_drive_for_one_domain_only() -> None:
         _anyone(allowFileDiscovery=True),
     ]
     assert _names(item_access(rows, domain="demo.example.test")) == {
-        "id-ann",
+        "ann@demo.example.test",
         "demo.example.test|team@other.example.test",
         "domain:demo.example.test",
     }
@@ -181,13 +184,15 @@ async def test_a_file_without_own_permissions_has_those_of_its_folder(
     readers = Readers(DriveClient("tok", timeout=1))
     inherits = [_in_drive(f"f{i}", hasAugmentedPermissions=False) for i in range(3)]
     for file in inherits:
-        assert _names(await readers.of(file)) == {"id-folder"}
+        assert _names(await readers.of(file)) == {"folder@demo.example.test"}
     # The drive and the folder are asked for once.
     assert len(seen) == 2
-    assert _names(await readers.of(_in_drive(hasAugmentedPermissions=True))) == {"id-own"}
-    assert _names(await readers.of(_in_drive())) == {"id-own"}
+    assert _names(await readers.of(_in_drive(hasAugmentedPermissions=True))) == {
+        "own@demo.example.test"
+    }
+    assert _names(await readers.of(_in_drive())) == {"own@demo.example.test"}
     folder = _in_drive(hasAugmentedPermissions=False, mimeType="application/vnd.google-apps.folder")
-    assert _names(await readers.of(folder)) == {"id-own"}
+    assert _names(await readers.of(folder)) == {"own@demo.example.test"}
 
 
 @pytest.mark.asyncio
@@ -214,8 +219,8 @@ async def test_a_drive_for_the_domain_of_the_account(monkeypatch: pytest.MonkeyP
     answers[f"{_FILES}/f/permissions"] = {"permissions": [_user(), eve]}
     _, seen = _serve(monkeypatch, answers)
     readers = Readers(DriveClient("tok", timeout=1), {"d": "domain"})
-    assert _names(await readers.of(_in_drive())) == {"id-ann"}
-    assert _names(await readers.of(_in_drive())) == {"id-ann"}
+    assert _names(await readers.of(_in_drive())) == {"ann@demo.example.test"}
+    assert _names(await readers.of(_in_drive())) == {"ann@demo.example.test"}
     assert len(seen) == 2
     # Without the own address nobody can be told apart.
     for about in ({"user": {"emailAddress": None}}, {}):
@@ -241,7 +246,11 @@ async def test_long_lists_of_permissions(monkeypatch: pytest.MonkeyPatch) -> Non
     _serve(monkeypatch, {**_answers(), f"{_FILES}/f/permissions": rows})
     pages = 3
     access = await Readers(DriveClient("tok", timeout=1)).of(_in_drive())
-    assert _names(access) == {"id-p0", "id-p1", "id-p2"}
+    assert _names(access) == {
+        "p0@demo.example.test",
+        "p1@demo.example.test",
+        "p2@demo.example.test",
+    }
     pages = 100
     access = await Readers(DriveClient("tok", timeout=1)).of(_in_drive())
     assert access.mode == "unknown", "a list that is cut off must not count as whole"
@@ -345,5 +354,5 @@ async def test_readers_are_asked_for_again_with_the_text(monkeypatch: pytest.Mon
         mime_type="text/plain",
         decrypted_credential={"access_token": "tok", "connection": str(uuid4())},
     )
-    assert found is not None and _names(found.access) == {"id-ann"}
+    assert found is not None and _names(found.access) == {"ann@demo.example.test"}
     assert ["alt" in request.url.params for request in seen] == [True, False]

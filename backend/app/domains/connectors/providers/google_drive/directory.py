@@ -13,6 +13,7 @@ from urllib.parse import quote
 from app.domains.connectors.providers.google_drive.access import (
     address,
     domain_of,
+    person,
     split_group_id,
 )
 from app.domains.connectors.providers.google_drive.client import DriveClient, DriveNotFoundError
@@ -78,12 +79,6 @@ async def _rows(
     return None, left
 
 
-def _person(row: dict[str, Any], email: str | None) -> AccessPrincipal | None:
-    # The Directory has other ids than the permissions of Drive; people are matched by address.
-    number = str(row.get("id") or "").strip()
-    return AccessPrincipal.user(f"directory:{number}", email) if number and email else None
-
-
 def _members(rows: list[dict[str, Any]], domain: str | None) -> list[AccessPrincipal]:
     """People with an active account. Members of nested groups are in the list already."""
     people = []
@@ -92,14 +87,14 @@ def _members(rows: list[dict[str, Any]], domain: str | None) -> list[AccessPrinc
         if row.get("type") != "USER" or row.get("status") != "ACTIVE" or email is None:
             continue
         if domain is None or domain_of(email) == domain:
-            people.append(_person(row, email))
-    return [person for person in people if person is not None]
+            people.append(person(email))
+    return [found for found in people if found is not None]
 
 
 def _users(rows: list[dict[str, Any]]) -> list[AccessPrincipal]:
-    people = [
-        _person(row, address(row.get("primaryEmail")))
+    active = [
+        address(row.get("primaryEmail"))
         for row in rows
         if row.get("suspended") is False and row.get("archived") is False
     ]
-    return [person for person in people if person is not None]
+    return [found for email in active if email and (found := person(email)) is not None]

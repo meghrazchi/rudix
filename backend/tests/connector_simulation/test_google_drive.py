@@ -239,3 +239,22 @@ async def test_an_older_connection_without_a_choice_goes_on(world: World) -> Non
     held = set(await world.held(tenant))
     assert {service.first, service.outside} <= held
     assert service.offer not in held, "shared drives were not chosen"
+
+
+async def test_a_person_is_named_and_in_a_group(world: World) -> None:
+    """The two lists of Google have other ids for the same person; both ways in count."""
+    service = _with_directory()
+    [team] = service.groups
+    service.groups[team].append(service._member("paul"))
+    service.update_readers()
+    tenant = await _connect(world, service)
+    assert service.person("paul") in await _readers(world, tenant, service.plan)
+    assert service.person("paul") in await _readers(world, tenant, service.offer)
+
+    # Out of the group again: only the file that names the person stays open.
+    service.groups[team].pop()
+    service.update_readers()
+    await world.sync_ok(tenant)
+    await world.check(tenant)
+    assert service.person("paul") in await _readers(world, tenant, service.plan)
+    assert service.person("paul") not in await _readers(world, tenant, service.offer)
