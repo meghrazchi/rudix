@@ -204,7 +204,7 @@ weekly schedule, and manual dispatch, with no `paths` filter. It downloads the g
 
 The report is written with `--redact` and uploaded as `gitleaks-report`. `.gitleaks.toml`
 extends the default rules and allowlists only exact placeholder values (`ci-placeholder-key`,
-`sk-test`, `minioadmin`, `ci-local-secret`, `dev-insecure-change-me`, and the Playwright e2e
+`sk-test`, `storageadmin`, `minioadmin`, `ci-local-secret`, `dev-insecure-change-me`, and the Playwright e2e
 tokens); it never allowlists paths. Reviewed non-secret findings that are already in pushed
 history are listed by fingerprint (commit, file, rule, line) in `.gitleaksignore`, which gitleaks
 reads from the repository root; see the header of that file. To bump gitleaks, update both env
@@ -624,12 +624,12 @@ QDRANT_COLLECTION=documents
 QDRANT_VECTOR_SIZE=1536
 QDRANT_BOOTSTRAP_COLLECTION=true
 
-MINIO_ROOT_USER=<storage-user>
-MINIO_ROOT_PASSWORD=<storage-password>
-MINIO_ACCESS_KEY=<storage-user>
-MINIO_SECRET_KEY=<storage-password>
-MINIO_BUCKET=documents
-MINIO_BOOTSTRAP_BUCKET=true
+OBJECT_STORAGE_ROOT_USER=<storage-user>
+OBJECT_STORAGE_ROOT_PASSWORD=<storage-password>
+OBJECT_STORAGE_ACCESS_KEY=<storage-user>
+OBJECT_STORAGE_SECRET_KEY=<storage-password>
+OBJECT_STORAGE_BUCKET=documents
+OBJECT_STORAGE_BOOTSTRAP_BUCKET=true
 
 RABBITMQ_DEFAULT_USER=admin
 RABBITMQ_DEFAULT_PASS=<rabbitmq-password>
@@ -650,7 +650,7 @@ REDIS_URL=redis://redis:6379/0
 | `PRODUCTION_ENV_URL`              | `https://getrudix.com`.                                                                           |
 | `FRONTEND_ENV_PRODUCTION`         | Browser-safe frontend-only environment overrides for production.                                  |
 | `PRODUCTION_POSTGRES_BACKUP_PATH` | Absolute path to production PostgreSQL backup artifacts.                                          |
-| `PRODUCTION_MINIO_BACKUP_PATH`    | Absolute path to production object storage backups.                                               |
+| `PRODUCTION_OBJECT_STORAGE_BACKUP_PATH` | Absolute path to production object storage backups (`PRODUCTION_MINIO_BACKUP_PATH`, the name up to 1.9, still counts).                                             |
 | `PRODUCTION_QDRANT_BACKUP_PATH`   | Absolute path to production Qdrant backup artifacts.                                              |
 | `PRODUCTION_BACKUP_CHECK_OK`      | `yes`, once backup jobs are active and at least one backup exists in each configured backup path. |
 

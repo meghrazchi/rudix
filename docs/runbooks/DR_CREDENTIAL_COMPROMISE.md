@@ -47,7 +47,7 @@ as exposed.
    | `APP_AUTH_SECRET` | Signing of every session and access token | Rotate; every user signs in again (with D1's `APP_AUTH_SECRET_PREVIOUS`, verify-only overlap) |
    | Database passwords (`rudix_app`, `rudix_maintenance`, migration owner) | Read and write all tenant data | `ALTER ROLE ... PASSWORD` from the secret store, update the URLs, redeploy |
    | `OPENAI_API_KEY` and other provider keys | Model usage billed to Rudix | Revoke in the provider console, create a new key |
-   | `MINIO_*` / object storage keys | Every uploaded document | Bundled SeaweedFS: change the value in the env file and recreate `seaweedfs` and every client together. Other stores: rotate the access key and check the access logs |
+   | `OBJECT_STORAGE_*` keys (`MINIO_*` up to 1.9) | Every uploaded document | Bundled SeaweedFS: change the value in the env file and recreate `seaweedfs` and every client together. Other stores: rotate the access key and check the access logs |
    | `QDRANT_API_KEY`, `REDIS_PASSWORD`, RabbitMQ users, `NEO4J_PASSWORD` | Vectors and payload snippets, rate-limit and session state, task queues, the graph | Rotate on the store, update URLs, restart clients |
    | `METRICS_BEARER_TOKEN` | Metrics (no tenant data, but operational detail) | Rotate; update the Prometheus token file |
    | Customer API keys (`rudix_...`), service account tokens (`svc_...`) | One organisation's API | Revoke or rotate in the admin UI (customers can do it themselves) |

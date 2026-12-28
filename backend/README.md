@@ -68,7 +68,7 @@ make seed-dev
 - Organization embedding models (1.1.0, R11-08): with organization keys on, an owner can move the organization's index to another embedding provider and model (`GET`/`PUT /admin/vector-index/embedding`). `OPENAI_EMBEDDING_MODELS` (default `text-embedding-3-small:1536,text-embedding-3-large:3072`) and `GEMINI_EMBEDDING_MODELS` list the choices; the re-embed job `vector_index.org_build` runs on `CELERY_QUEUE_DOCUMENTS_REINDEX`, the old index serves queries until it completes, and `vector_index.org_purge` removes the old points after `ORG_EMBEDDING_RETIRE_GRACE_SECONDS` (default `900`). Details: `docs/03_RAG_WORKFLOW.md` "Organization embedding generations".
 - Dependency clients are initialized through centralized factories (`app/clients/factory.py`) for consistent timeout/retry handling.
 - Language-aware RAG is enabled by default (`FEATURE_ENABLE_LANGUAGE_AWARE_RAG=true`) and supports `en`, `de`, `es`, and `fr` for question detection, answer language selection, and document language metadata.
-- Startup bootstraps the object storage bucket and Qdrant collection idempotently when enabled (`MINIO_BOOTSTRAP_BUCKET`, `QDRANT_BOOTSTRAP_COLLECTION`).
+- Startup bootstraps the object storage bucket and Qdrant collection idempotently when enabled (`OBJECT_STORAGE_BOOTSTRAP_BUCKET`, `QDRANT_BOOTSTRAP_COLLECTION`).
 - Qdrant collection bootstrap validates vector schema (`QDRANT_VECTOR_SIZE`, `QDRANT_DISTANCE`) and fails fast on mismatch.
 - Celery uses explicit queues/routes for document processing, deletion, re-indexing, and evaluations.
 - Celery tasks use a shared retry policy (`CELERY_TASK_MAX_RETRIES`, backoff, jitter) and structured failure logging.
@@ -1274,9 +1274,9 @@ curl -sS "http://localhost:8000/api/v1/agent/runs/$AGENT_RUN_ID" \
 
 # Verify uploaded object exists in the object storage
 docker compose exec api python -c "
-from app.clients.minio_client import get_minio_client
+from app.clients.object_storage_client import get_object_storage_client
 from app.core.config import settings
-for item in get_minio_client().list_objects_v2(Bucket=settings.minio_bucket).get('Contents', []):
+for item in get_object_storage_client().list_objects_v2(Bucket=settings.object_storage_bucket).get('Contents', []):
     print(item['Size'], item['Key'])"
 
 # Verify uploaded row lifecycle metadata in PostgreSQL

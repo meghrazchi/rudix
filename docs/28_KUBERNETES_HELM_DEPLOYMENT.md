@@ -196,7 +196,7 @@ renders from it); it records what the operator's external stores must provide (R
 | RabbitMQ | Three nodes; quorum queues only after the cut-over of docs/27 "Dead-letter queue and quorum cut-over" | `CELERY_QUEUE_TYPE=quorum` after the cut-over (default `classic`) |
 | Redis (state) | Persistence (AOF) and a replica, `maxmemory-policy noeviction`: rate limits, tickets, pub/sub, resume buffer, cache version keys | `REDIS_URL` |
 | Redis (cache) | Optional second instance, `allkeys-lru`, no persistence | `REDIS_CACHE_URL` (B1); results: `CELERY_RESULT_BACKEND_URL` |
-| Object storage | S3-compatible with versioning on (AWS S3, a SeaweedFS cluster, MinIO); provider replication to another region preferred. The chart runs no store | `MINIO_*` (the names apply to every S3 store) |
+| Object storage | S3-compatible with versioning on (AWS S3, a SeaweedFS cluster); provider replication to another region preferred. The chart runs no store | `OBJECT_STORAGE_*`; [names up to 1.9](./10_DEPLOYMENT_DOCKER.md#names-up-to-19) (`MINIO_*`) still work |
 
 Losing one node of any store under load must not lose acknowledged work; that is a staging
 exit criterion, not measured here.
@@ -211,7 +211,7 @@ and container security contexts, a `/backup` emptyDir (`workDirSizeLimit`), and
 |---|---|---|
 | `backup-postgres` | `backup.postgres.enabled: false` | initContainer from `backup.postgres.image` (`postgres:16`) runs `pg_dump -Fc` with `BACKUP_DATABASE_URL` (a libpq URL from `secrets.existingSecret`, key `backup.postgres.databaseUrlSecretKey`); the main container encrypts and uploads it. Off by default because managed PITR is the primary recovery path. |
 | `backup-qdrant` | on when `backup.enabled` | Snapshot per deployment collection, download, encrypt, upload, delete the server snapshot. |
-| `backup-objects` | on when `backup.enabled` | Incremental encrypted mirror of `MINIO_BUCKET`. Prefer provider replication plus versioning for managed S3 and turn this off. |
+| `backup-objects` | on when `backup.enabled` | Incremental encrypted mirror of `OBJECT_STORAGE_BUCKET`. Prefer provider replication plus versioning for managed S3 and turn this off. |
 
 - `backup.bucket` and `backup.prefix` become `BACKUP_BUCKET` and `BACKUP_PREFIX` on the
   CronJob pods only. Bucket credentials (`BACKUP_S3_ACCESS_KEY`, `BACKUP_S3_SECRET_KEY`) go in
@@ -327,7 +327,7 @@ the drain is cancelled.
 ### Readiness scope (R08-02, contract 5.2.6)
 
 `GET /api/v1/ready` reports every dependency (`postgres`, `redis`, `redis_cache` when
-`REDIS_CACHE_URL` is set, `rabbitmq`, `qdrant`, `minio` (the object storage), `neo4j` with the enterprise graph,
+`REDIS_CACHE_URL` is set, `rabbitmq`, `qdrant`, `object_storage` (also as `minio`, its deprecated name), `neo4j` with the enterprise graph,
 `openai_config`) in its body and in `rudix_dependency_readiness`.
 `READINESS_REQUIRED_DEPENDENCIES` (comma list; unknown names fail settings validation) picks
 which failures answer `503`; the body still says `degraded` and lists every failure. Unset

@@ -1,6 +1,7 @@
 # ADR 0002: SeaweedFS as the bundled object storage
 
-- `Status`: Accepted
+- `Status`: Accepted; points 5 and 7 and the choice "stay on MinIO" superseded by
+  [ADR 0003](./0003-remove-minio-neutral-storage-names.md)
 - `Date`: 2026-12-28
 - `Decided by`: product owner (replace MinIO with SeaweedFS), implementation team (details)
 - `Runbook`: [../runbooks/MINIO_TO_SEAWEEDFS.md](../runbooks/MINIO_TO_SEAWEEDFS.md)

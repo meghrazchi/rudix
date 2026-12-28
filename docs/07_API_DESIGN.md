@@ -624,8 +624,9 @@ Response:
 
 ### GET `/ready`
 
-Checks PostgreSQL, Redis, RabbitMQ, object storage, Qdrant, and OpenAI configuration. The object storage is reported as
-`minio` whatever S3 store runs; the name is part of the contract.
+Checks PostgreSQL, Redis, RabbitMQ, object storage, Qdrant, and OpenAI configuration. The object
+storage is reported as `object_storage`. The key `minio` is deprecated: it repeats the same result, also in
+`failed_dependencies`, for monitors that read it.
 
 - Returns `200` when all checks pass.
 - Returns `503` when one or more checks fail.
@@ -652,7 +653,7 @@ Response:
       "detail": null,
       "metadata": { "url": "amqp://rabbitmq:5672//" }
     },
-    "minio": {
+    "object_storage": {
       "ok": true,
       "detail": null,
       "metadata": { "endpoint": "http://seaweedfs:8333", "bucket": "documents" }

@@ -61,7 +61,7 @@ unless they are managed services elsewhere.
    `docker compose -f docker-compose.production.yml up -d postgres qdrant seaweedfs seaweedfs-init redis rabbitmq`,
    restore into them, then continue.
 6. Point the environment at the restored stores: update `DATABASE_URL`,
-   `DATABASE_MIGRATION_URL`, `DATABASE_MAINTENANCE_URL`, `QDRANT_URL`, `MINIO_ENDPOINT`,
+   `DATABASE_MIGRATION_URL`, `DATABASE_MAINTENANCE_URL`, `QDRANT_URL`, `OBJECT_STORAGE_ENDPOINT`,
    `RABBITMQ_URL`, `REDIS_URL` in the env file secret or the Kubernetes Secret. Never reuse a
    URL of the lost environment by accident.
 7. Deploy the last released images: run the release workflow's production deploy for the
