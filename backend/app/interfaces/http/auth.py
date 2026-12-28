@@ -405,7 +405,11 @@ async def login(
         await db_session.commit()
         raise _unauthorized("Invalid email or password")
 
-    if not verify_password(payload.password, user.hashed_password, _password_hasher):
+    password_matches = verify_password(payload.password, user.hashed_password, _password_hasher)
+    # A deactivated account is answered and counted like a wrong password; only the audit row
+    # names the reason.
+    if not password_matches or not user.is_active:
+        failure_reason = "user_inactive" if password_matches else "invalid_password"
         _increment_failed_login_attempts(user)
         lock_reason = None
         if user.failed_login_attempts >= 5:
@@ -435,7 +439,7 @@ async def login(
                 "status_code": status.HTTP_401_UNAUTHORIZED,
                 "result": "failure",
                 "severity": "warning",
-                "reason": lock_reason or "invalid_password",
+                "reason": lock_reason or failure_reason,
                 "email": user.email,
             },
         )

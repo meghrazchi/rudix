@@ -154,7 +154,14 @@ def test_team_service_display_names_and_status() -> None:
     assert TeamService.resolve_member_name(named) == "Ada"  # type: ignore[arg-type]
     assert TeamService.resolve_member_name(blank) == "a@e.com"  # type: ignore[arg-type]
 
-    invited = SimpleNamespace(user=SimpleNamespace(external_auth_id="invite::1", is_active=True))
+    invited = SimpleNamespace(
+        user=SimpleNamespace(
+            external_auth_id="invite::1",
+            is_active=True,
+            hashed_password=None,
+            email_verified_at=None,
+        )
+    )
     active = SimpleNamespace(user=SimpleNamespace(external_auth_id="auth0|1", is_active=True))
     disabled = SimpleNamespace(user=SimpleNamespace(external_auth_id="invite::2", is_active=False))
     assert TeamService.resolve_member_status(disabled) == "disabled"  # type: ignore[arg-type]

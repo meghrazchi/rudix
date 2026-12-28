@@ -178,6 +178,18 @@ WebSocket chat (`/chat/ws`):
 - Changes through SCIM send no email unless `EMAIL_SCIM_ACCOUNT_NOTICES=true` (default false).
 - Only the home organisation of an account can activate it again (403 `foreign_identity`,
   audited): `backend/tests/test_team_reactivate.py`.
+- The same holds for switching it off. Deactivating a member and setting a password end every
+  session of the account, a password set by an administrator follows the password policy, and
+  both need a step-up, like removing a member. One owner with an active account always stays. A
+  deactivated account gets no session and is answered like a wrong password. An invitation never
+  changes an existing member or account. Owners and administrators give every role except
+  `owner`, others only roles within their own permissions:
+  `backend/tests/test_member_account_rules.py`.
+- SMTP with `SMTP_USE_TLS=true` checks the certificate and the host name of the mail server. For
+  a private certificate authority set `SMTP_TLS_CA_FILE` to its PEM file (trusted in addition to
+  the public ones); there is no setting that turns the check off.
+- [ ] Mail server with a certificate from a private authority: set `SMTP_TLS_CA_FILE` for the
+  workers before the update, then send a test email (operator).
 - [ ] Decide on `EMAIL_SCIM_ACCOUNT_NOTICES` when a directory manages the accounts (operator).
 
 ### Multi-factor authentication (0.9.0)

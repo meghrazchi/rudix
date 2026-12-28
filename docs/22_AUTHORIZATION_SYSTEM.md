@@ -504,9 +504,14 @@ MFA does not change roles or permissions; it adds two checks before them (0.9.0,
   `POST /team/members/{member_id}/set-password` needs `team_manage` and, in addition, that the
   member's account belongs to the caller's organisation (`users.organization_id`); otherwise it
   answers 403 `foreign_identity` (`app/auth/foreign_identity.py`,
-  `TEAM_RESTRICT_FOREIGN_IDENTITY_PASSWORD_SET`, default true).
+  `TEAM_RESTRICT_FOREIGN_IDENTITY_PASSWORD_SET`, default true). Deactivating and reactivating a
+  member follow the same rule without a setting; another organisation can remove the member.
+- **Roles a person may give.** Owners and administrators give every role except `owner`. Anybody
+  else with `team:manage` gives only roles whose permissions they hold (403 `role_not_grantable`;
+  `app/domains/team/services/role_grants.py`), by invitation or role change.
 - **Step-up.** `require_step_up(action)` (`app/auth/step_up.py`) guards API key and service-account
-  token creation, role changes, custom roles, the role matrix, SSO configuration, the login
+  token creation, role changes, deactivating, reactivating and removing members, passwords set by
+  an administrator, custom roles, the role matrix, SSO configuration, the login
   policy, MFA changes, and the owner MFA reset. It runs next to the existing role or permission
   dependency; a principal that lacks the permission is still refused by that dependency.
 - **Owner reset.** Only owners reset another member's MFA, never their own, and only for members

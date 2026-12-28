@@ -5,20 +5,19 @@ from typing import Annotated
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Request, status
-from sqlalchemy import func, or_, select
+from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
-from sqlalchemy.orm import selectinload
 
 from app.application.automations.owner_changes import pause_all_of
 from app.auth.dependencies import require_permission
-from app.auth.foreign_identity import refuse_foreign_password_set
 from app.auth.models import AuthenticatedPrincipal
-from app.auth.passwords import PasswordHashConfig, build_password_hasher, hash_password
+from app.auth.passwords import PasswordHashConfig, build_password_hasher
 from app.auth.step_up import require_step_up
 from app.core.config import settings
 from app.core.logging import get_logger
 from app.db.session import get_db_session
 from app.domains.admin.services.audit_service import AuditLogService
+from app.domains.auth.schemas.account import PasswordPolicyErrorResponse
 from app.domains.email.account.queue import queue_account_email, send_queued_emails
 from app.domains.quota.schemas.quota_schemas import QuotaType
 from app.domains.quota.services.plan_enforcement_service import plan_enforcement_service
@@ -40,12 +39,18 @@ from app.domains.team.services.invitation_service import (
     hash_invite_token,
     invite_expires_at,
 )
+from app.domains.team.services.member_account import deactivate_member, set_password
+from app.domains.team.services.role_grants import ensure_may_grant
 from app.domains.team.services.team_service import TeamService
 from app.models.auth_session import AuthRefreshSession
 from app.models.enums import OrganizationRole
 from app.models.organization_member import OrganizationMember
 from app.models.permissions import PermissionType
-from app.models.user import User
+
+_ALREADY_MEMBER = (
+    "This person is already a member of your organization. "
+    "To change the role, use the role action in the list of members."
+)
 
 router = APIRouter(prefix="/team", tags=["team"])
 team_repository = TeamRepository()
@@ -140,25 +145,6 @@ def _to_member_detail_response(member: OrganizationMember) -> TeamMemberDetailRe
     )
 
 
-async def _count_owners(session: AsyncSession, *, organization_id: UUID) -> int:
-    result = await session.execute(
-        select(func.count(OrganizationMember.id)).where(
-            OrganizationMember.organization_id == organization_id,
-            OrganizationMember.role == OrganizationRole.owner.value,
-        )
-    )
-    return int(result.scalar_one())
-
-
-async def _count_members(session: AsyncSession, *, organization_id: UUID) -> int:
-    result = await session.execute(
-        select(func.count(OrganizationMember.id)).where(
-            OrganizationMember.organization_id == organization_id
-        )
-    )
-    return int(result.scalar_one())
-
-
 async def _revoke_user_sessions(
     session: AsyncSession,
     *,
@@ -197,44 +183,22 @@ async def list_team_members(
 ) -> TeamMemberListResponse:
     organization_id = _organization_id_from_principal(principal)
 
-    base_query = (
-        select(OrganizationMember)
-        .where(OrganizationMember.organization_id == organization_id)
-        .options(selectinload(OrganizationMember.user))
+    members = await team_repository.list_members(
+        db_session,
+        organization_id=organization_id,
+        limit=limit,
+        offset=offset,
+        search=search,
+        role=role,
+        status=member_status,
     )
-    count_query = select(func.count(OrganizationMember.id)).where(
-        OrganizationMember.organization_id == organization_id
+    total = await team_repository.count_members(
+        db_session,
+        organization_id=organization_id,
+        search=search,
+        role=role,
+        status=member_status,
     )
-
-    if search:
-        term = f"%{search.strip()}%"
-        search_filter = or_(
-            User.email.ilike(term),
-            User.display_name.ilike(term),
-        )
-        base_query = base_query.join(User, OrganizationMember.user_id == User.id).where(
-            search_filter
-        )
-        count_query = count_query.join(User, OrganizationMember.user_id == User.id).where(
-            search_filter
-        )
-
-    if role:
-        base_query = base_query.where(OrganizationMember.role == role)
-        count_query = count_query.where(OrganizationMember.role == role)
-
-    members_result = await db_session.execute(
-        base_query.order_by(OrganizationMember.created_at.asc(), OrganizationMember.id.asc())
-        .offset(offset)
-        .limit(limit)
-    )
-    members = list(members_result.scalars().all())
-
-    if member_status in ("invited", "active", "disabled"):
-        members = [m for m in members if team_service.resolve_member_status(m) == member_status]
-
-    total_result = await db_session.execute(count_query)
-    total = int(total_result.scalar_one())
 
     items = [_to_member_response(member) for member in members]
 
@@ -295,21 +259,32 @@ async def invite_team_member(
     actor_user_id = _user_id_from_principal(principal)
     request_id = _request_id_from_request(request)
     normalized_email = team_service.normalize_email(payload.email)
+    await ensure_may_grant(
+        db_session, principal=principal, organization_id=organization_id, role=payload.role
+    )
 
     user = await team_repository.get_user_by_email(db_session, email=normalized_email)
     invited = False
-    resolved_name = payload.name or team_service.display_name_for_email(normalized_email)
     existing_member = None
-    previous_role: str | None = None
     if user is not None:
         existing_member = await team_repository.get_member_for_user(
             db_session,
             organization_id=organization_id,
             user_id=user.id,
         )
+        if existing_member is not None:
+            # Only an open invitation with the same role can be sent again from here.
+            still_invited = team_service.resolve_member_status(existing_member) == "invited"
+            if not still_invited or existing_member.role != payload.role:
+                raise HTTPException(
+                    status_code=status.HTTP_409_CONFLICT,
+                    detail={"code": "already_member", "message": _ALREADY_MEMBER},
+                )
 
-    if user is None or existing_member is None:
-        current_members = await _count_members(db_session, organization_id=organization_id)
+    if existing_member is None:
+        current_members = await team_repository.count_members(
+            db_session, organization_id=organization_id
+        )
         await plan_enforcement_service.ensure_within_limit(
             db_session,
             organization_id=organization_id,
@@ -327,17 +302,10 @@ async def invite_team_member(
             organization_id=organization_id,
             external_auth_id=team_service.invited_external_auth_id(),
             email=normalized_email,
-            display_name=resolved_name,
+            display_name=payload.name or team_service.display_name_for_email(normalized_email),
         )
-    elif payload.name and user.display_name != payload.name:
-        user.display_name = payload.name
-        await db_session.flush()
 
-    member = await team_repository.get_member_for_user(
-        db_session,
-        organization_id=organization_id,
-        user_id=user.id,
-    )
+    member = existing_member
     if member is None:
         member = await team_repository.create_member(
             db_session,
@@ -346,10 +314,6 @@ async def invite_team_member(
             role=payload.role,
         )
         invited = True
-    elif member.role != OrganizationRole.owner.value and member.role != payload.role:
-        previous_role = member.role
-        member.role = payload.role
-        await db_session.flush()
 
     member = await team_repository.get_member(
         db_session,
@@ -409,16 +373,6 @@ async def invite_team_member(
         user_id=user.id,
         invitation_id=invitation.id,
     )
-    if previous_role is not None:
-        await queue_account_email(
-            db_session,
-            "role_changed",
-            organization_id=organization_id,
-            user_id=user.id,
-            actor_id=actor_user_id,
-            old_role=previous_role,
-            new_role=payload.role,
-        )
     await db_session.commit()
     await send_queued_emails(db_session)
 
@@ -475,16 +429,23 @@ async def update_team_member_role(
     previous_role = member.role
     previous_custom_role_id = member.custom_role_id
 
+    custom_role_uuid: UUID | None = None
     if payload.custom_role_id is not None:
         try:
-            from uuid import UUID as _UUID
-
-            custom_role_uuid = _UUID(payload.custom_role_id)
+            custom_role_uuid = UUID(payload.custom_role_id)
         except ValueError as exc:
             raise HTTPException(
                 status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
                 detail="custom_role_id is not a valid UUID",
             ) from exc
+    await ensure_may_grant(
+        db_session,
+        principal=principal,
+        organization_id=organization_id,
+        role=payload.role,
+        custom_role_id=custom_role_uuid,
+    )
+    if custom_role_uuid is not None:
         member.custom_role_id = custom_role_uuid
         if payload.role:
             member.role = payload.role
@@ -562,7 +523,11 @@ async def update_team_member_role(
     return _to_member_response(member)
 
 
-@router.post("/members/{member_id}/deactivate", response_model=TeamMemberDetailResponse)
+@router.post(
+    "/members/{member_id}/deactivate",
+    response_model=TeamMemberDetailResponse,
+    dependencies=[Depends(require_step_up("team.member.deactivate"))],
+)
 async def deactivate_team_member(
     request: Request,
     member_id: str,
@@ -582,62 +547,25 @@ async def deactivate_team_member(
         member_id=parsed_member_id,
         organization_id=organization_id,
     )
-    if member is None:
+    if member is None or member.user is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Member not found")
-    if member.role == OrganizationRole.owner.value:
-        owner_count = await _count_owners(db_session, organization_id=organization_id)
-        if owner_count <= 1:
-            raise HTTPException(
-                status_code=status.HTTP_409_CONFLICT,
-                detail="Cannot deactivate the last owner",
-            )
-
-    user = member.user
-    was_active = user is not None and user.is_active
-    if user is not None:
-        user.is_active = False
-        await db_session.flush()
-        revoked_count = await _revoke_user_sessions(
-            db_session,
-            user_id=member.user_id,
-            organization_id=organization_id,
-            reason="member_deactivated",
-        )
+    changed = await deactivate_member(
+        db_session,
+        member=member,
+        user=member.user,
+        actor_user_id=actor_user_id,
+        request_id=request_id,
+    )
+    if changed:
+        await db_session.commit()
+        await send_queued_emails(db_session)
         team_logger.info(
-            "team.member.sessions.revoked",
+            "team.member.deactivated",
             organization_id=principal.organization_id,
             user_id=principal.user_id,
-            member_id=str(member.id),
-            revoked_sessions=revoked_count,
-            reason="member_deactivated",
+            status_code=status.HTTP_200_OK,
+            member_id=member_id,
         )
-        await pause_all_of(
-            db_session,
-            organization_id=organization_id,
-            user_id=user.id,
-            now=datetime.now(UTC),
-        )
-
-    await audit_log_service.record(
-        db_session,
-        organization_id=organization_id,
-        user_id=actor_user_id,
-        action="team.member.deactivated",
-        resource_type="organization_member",
-        resource_id=member.id,
-        request_id=request_id,
-        metadata={"status_code": status.HTTP_200_OK},
-    )
-    if was_active:
-        await queue_account_email(
-            db_session,
-            "account_deactivated",
-            organization_id=organization_id,
-            user_id=member.user_id,
-            actor_id=actor_user_id,
-        )
-    await db_session.commit()
-    await send_queued_emails(db_session)
 
     member = await team_repository.get_member(
         db_session,
@@ -647,17 +575,21 @@ async def deactivate_team_member(
     if member is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Member not found")
 
-    team_logger.info(
-        "team.member.deactivated",
-        organization_id=principal.organization_id,
-        user_id=principal.user_id,
-        status_code=status.HTTP_200_OK,
-        member_id=member_id,
-    )
     return _to_member_detail_response(member)
 
 
-@router.post("/members/{member_id}/set-password", response_model=SetMemberPasswordResponse)
+@router.post(
+    "/members/{member_id}/set-password",
+    response_model=SetMemberPasswordResponse,
+    responses={
+        # The description is explicit: the default differs between Python versions.
+        status.HTTP_422_UNPROCESSABLE_ENTITY: {
+            "model": PasswordPolicyErrorResponse,
+            "description": "Unprocessable Content",
+        },
+    },
+    dependencies=[Depends(require_step_up("team.member.set_password"))],
+)
 async def set_member_password(
     request: Request,
     member_id: str,
@@ -684,39 +616,14 @@ async def set_member_password(
     user = member.user
     if user is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="User record not found")
-    # 1.0.0 (B2-13): the password is global; only the identity's home organisation may set it.
-    await refuse_foreign_password_set(
+    await set_password(
         db_session,
+        member=member,
         user=user,
-        organization_id=organization_id,
+        password=payload.password,
+        hasher=_password_hasher,
         actor_user_id=actor_user_id,
-        member_id=member.id,
         request_id=request_id,
-    )
-
-    user.hashed_password = hash_password(payload.password, _password_hasher)
-    user.password_state = "active"
-    user.password_changed_at = datetime.now(UTC)
-    user.failed_login_attempts = 0
-    user.account_locked_at = None
-    user.account_locked_until = None
-
-    await audit_log_service.record(
-        db_session,
-        organization_id=organization_id,
-        user_id=actor_user_id,
-        action="team.member.password_set",
-        resource_type="organization_member",
-        resource_id=member.id,
-        request_id=request_id,
-        metadata={},
-    )
-    await queue_account_email(
-        db_session,
-        "password_set_by_admin",
-        organization_id=organization_id,
-        user_id=user.id,
-        actor_id=actor_user_id,
     )
     await db_session.commit()
     await send_queued_emails(db_session)
@@ -730,7 +637,11 @@ async def set_member_password(
     return SetMemberPasswordResponse(member_id=member_id)
 
 
-@router.delete("/members/{member_id}", response_model=TeamMemberRemoveResponse)
+@router.delete(
+    "/members/{member_id}",
+    response_model=TeamMemberRemoveResponse,
+    dependencies=[Depends(require_step_up("team.member.remove"))],
+)
 async def remove_team_member(
     request: Request,
     member_id: str,
@@ -753,8 +664,9 @@ async def remove_team_member(
     if member is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Member not found")
     if member.role == OrganizationRole.owner.value:
-        owner_count = await _count_owners(db_session, organization_id=organization_id)
-        if owner_count <= 1:
+        if not await team_repository.has_other_active_owner(
+            db_session, organization_id=organization_id, user_id=member.user_id
+        ):
             raise HTTPException(
                 status_code=status.HTTP_409_CONFLICT,
                 detail="Cannot remove the last owner",

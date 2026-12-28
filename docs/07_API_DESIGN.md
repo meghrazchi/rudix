@@ -205,6 +205,9 @@ MFA past its grace period and the user has no factor: the token only opens enrol
 | `POST /auth/mfa/recovery-codes/regenerate` | session, step-up | | `{recovery_codes}` |
 | `DELETE /auth/mfa/totp` | session, step-up | | `{disabled}`; 409 `mfa_required_by_policy` while any of the user's organisations requires MFA |
 | `POST /team/members/{member_id}/mfa/reset` | owner, step-up | `{reason}` | `{member_id, user_id, factors_removed, sessions_revoked}`; 404 outside the organisation, 409 for yourself |
+| `POST /team/members/{member_id}/deactivate` | `team_manage`, step-up | | the member; ends every session of the account; 404 outside the organisation, 403 `foreign_identity`, 409 for the last owner who can act |
+| `POST /team/members/{member_id}/set-password` | `team_manage`, step-up | `{password}` | `{member_id, password_set}`; ends every session of the account; 422 `password_policy_failed` with `violations`, 403 `foreign_identity` |
+| `DELETE /team/members/{member_id}` | `team_manage`, step-up | | `{removed}`; ends the sessions in this organisation; 409 for owners |
 | `POST /team/members/{member_id}/reactivate` | `team_manage`, step-up | | the member (`status`, `is_active`); 404 outside the organisation, 403 `foreign_identity`, 403 `plan_limit_exceeded` |
 | `GET /security/login-policy`, `PATCH` (step-up) | owner/admin | `mfa_required`, `mfa_grace_period_days` (0 to 90) | additive `mfa_grace_period_days`, `mfa_required_since`; turning it on needs your own factor (409 `enrol_before_requiring`) |
 | `GET /security/sessions`, `DELETE /security/sessions/{id}`, `POST /security/sessions/revoke-all` | session | | the caller's real sessions; revoke-all keeps the current one and returns `revoked_count` |
@@ -245,7 +248,7 @@ lives `AUTH_STEP_UP_TTL_SECONDS`, and is bound to the user and the session. Guar
 key create and rotate, service-account token create and rotate, `PATCH /team/members/{id}/role`,
 custom role create/update/delete, role-matrix writes, SSO configuration writes and removal,
 `PATCH /security/login-policy`, MFA disable and recovery-code regeneration, owner MFA reset,
-reactivating a member. With
+deactivating, reactivating or removing a member, and setting a member's password. With
 `AUTH_STEP_UP_MODE=mfa_enrolled` (default) only users with a factor step up; `required` refuses
 users without one (`step_up_requires_mfa`); `off` disables it. Audit rows of guarded actions carry
 `step_up: true`.
@@ -303,6 +306,30 @@ off, writes the audit event `team.member.reactivated`, and emails the member; fo
 member it changes nothing and answers `200`. The seat of a deactivated member was never free, so
 it is refused only when the organisation is over its seat limit. Paused automations stay paused.
 Members of a switched-off account have `status` `disabled` in the member list and its filter.
+
+**Team members.** An account (`is_active`, name, password) counts in every organisation of the
+person; a membership (role) counts in one.
+
+- `POST /team/members/{member_id}/deactivate` switches the account off everywhere, so only the
+  home organisation may do it, without a setting to turn the rule off. Every other organisation
+  answers `403 foreign_identity` and can remove the member instead. It answers `409` when no
+  other owner with an active account is left. For an inactive member it changes nothing and
+  answers `200`, without an audit event or email.
+- `POST /team/members/invite` answers `409 already_member` for a member and changes neither role
+  nor name; `PATCH /team/members/{member_id}/role` changes the role. While a person has not
+  accepted yet, the same call with the same role sends a new invitation (`invited: false`). An
+  existing account keeps its name; `name` is used only for a new account.
+- Invite and role change: owners and administrators give every role except `owner`, which no
+  request accepts. Anybody else with `team:manage` (through a custom role) gives only roles whose
+  permissions they have themselves (`403 role_not_grantable`). A custom role of another
+  organisation answers `404`.
+- `GET /team/members`: `total` and the pages follow the `status` filter (`active`, `invited`,
+  `disabled`). `invited` ends when the invitation is accepted, or when the account gets a password
+  or signs in with SSO.
+- `POST /auth/login` answers for a deactivated account as for a wrong password (`401`, and `423`
+  after five attempts). The audit event `auth.login.failed` has the reason `user_inactive`. SSO
+  (`403 sso_user_inactive`), the second step (`400 invalid_or_expired_token`) and refresh (`401`)
+  do not open a session either.
 
 `GET /admin/sso` and `PUT /admin/sso` add `certificate_status` (`missing`, `configured`,
 `invalid`), `certificate_count`, and `signature_required`. `PUT` refuses an unreadable

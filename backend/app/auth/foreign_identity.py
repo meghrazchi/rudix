@@ -30,6 +30,10 @@ _PASSWORD_MESSAGE = (
     "This member's account belongs to another organization. "
     "Only that organization can set its password."
 )
+_DEACTIVATE_MESSAGE = (
+    "This member's account belongs to another organization. Only that organization can "
+    "deactivate it. You can remove the member from your organization instead."
+)
 _REACTIVATE_MESSAGE = (
     "This member's account belongs to another organization. Only that organization can activate it."
 )
@@ -62,6 +66,30 @@ async def refuse_foreign_password_set(
         metric="set_password",
         action="team.member.password_set.refused",
         message=_PASSWORD_MESSAGE,
+        organization_id=organization_id,
+        actor_user_id=actor_user_id,
+        member_id=member_id,
+        request_id=request_id,
+    )
+
+
+async def refuse_foreign_deactivation(
+    db_session: AsyncSession,
+    *,
+    user: User,
+    organization_id: UUID,
+    actor_user_id: UUID | None,
+    member_id: UUID,
+    request_id: str | None,
+) -> None:
+    """The same rule for switching an account off, because that counts in every organization."""
+    if not is_foreign_identity(user, organization_id):
+        return
+    await _refuse(
+        db_session,
+        metric="deactivate",
+        action="team.member.deactivated.refused",
+        message=_DEACTIVATE_MESSAGE,
         organization_id=organization_id,
         actor_user_id=actor_user_id,
         member_id=member_id,
@@ -137,6 +165,7 @@ async def _refuse(
 __all__ = [
     "FOREIGN_IDENTITY",
     "is_foreign_identity",
+    "refuse_foreign_deactivation",
     "refuse_foreign_password_set",
     "refuse_foreign_reactivation",
 ]

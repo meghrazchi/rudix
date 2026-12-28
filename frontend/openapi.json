@@ -26865,11 +26865,11 @@
             }
           },
           "422": {
-            "description": "Validation Error",
+            "description": "Unprocessable Content",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
+                  "$ref": "#/components/schemas/PasswordPolicyErrorResponse"
                 }
               }
             }
@@ -81751,8 +81751,8 @@
         "properties": {
           "password": {
             "type": "string",
-            "maxLength": 128,
-            "minLength": 8,
+            "maxLength": 1024,
+            "minLength": 1,
             "title": "Password"
           }
         },

@@ -16,7 +16,7 @@ from typing import Annotated
 
 from fastapi import APIRouter, Depends, File, HTTPException, UploadFile, status
 from pydantic import BaseModel
-from sqlalchemy import func, select
+from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.auth.dependencies import get_current_principal
@@ -31,6 +31,7 @@ from app.db.session import get_db_session
 from app.domains.admin.services.audit_service import AuditLogService
 from app.domains.email.account.queue import send_email_to_address
 from app.domains.email.account.texts import language_of_preferences
+from app.domains.team.repositories.team import TeamRepository
 from app.models.organization_member import OrganizationMember
 from app.models.user import User
 
@@ -38,6 +39,7 @@ router = APIRouter(prefix="/me", tags=["profile"])
 
 _AUDIT = AuditLogService()
 _SESSION_REPO = AuthSessionRepository()
+_TEAM = TeamRepository()
 
 # ── Constants ─────────────────────────────────────────────────────────────────
 
@@ -444,29 +446,24 @@ async def delete_personal_account(
     # Prevent deletion when the user is the sole owner of any organization.
     if principal.organization_id:
         org_uuid = uuid.UUID(principal.organization_id)
-        owner_count_row = await db.execute(
-            select(func.count(OrganizationMember.id)).where(
+        is_owner = await db.scalar(
+            select(OrganizationMember.id).where(
                 OrganizationMember.organization_id == org_uuid,
+                OrganizationMember.user_id == user_uuid,
                 OrganizationMember.role == "owner",
             )
         )
-        owner_count: int = owner_count_row.scalar_one() or 0
-        if owner_count <= 1:
-            is_owner_row = await db.execute(
-                select(OrganizationMember).where(
-                    OrganizationMember.organization_id == org_uuid,
-                    OrganizationMember.user_id == user_uuid,
-                    OrganizationMember.role == "owner",
-                )
+        # An owner whose account is switched off cannot take over.
+        if is_owner is not None and not await _TEAM.has_other_active_owner(
+            db, organization_id=org_uuid, user_id=user_uuid
+        ):
+            raise HTTPException(
+                status_code=status.HTTP_409_CONFLICT,
+                detail=(
+                    "You are the sole owner of your organization. "
+                    "Transfer ownership before deleting your account."
+                ),
             )
-            if is_owner_row.scalar_one_or_none() is not None:
-                raise HTTPException(
-                    status_code=status.HTTP_409_CONFLICT,
-                    detail=(
-                        "You are the sole owner of your organization. "
-                        "Transfer ownership before deleting your account."
-                    ),
-                )
 
     # Revoke all sessions first.
     await _SESSION_REPO.mark_user_sessions_revoked(
