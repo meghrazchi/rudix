@@ -264,6 +264,37 @@ class ModelMetadataRecord(BaseModel):
     prompt_format_version: int | None = None
 
 
+# Stable codes; the English texts next to them stay for older clients.
+FreshnessWarningCode = Literal[
+    "all_excluded_fallback",
+    "stale_sources",
+    "unreviewed_sources",
+    "draft_sources",
+    "deprecated_sources",
+    "excluded_sources",
+]
+EvidenceWarningCode = Literal[
+    "table_low_confidence", "extraction_quality_low", "processing_incomplete"
+]
+ConflictSummaryCode = Literal["sources_disagree", "sources_partly_disagree"]
+
+
+class FreshnessWarningItem(BaseModel):
+    code: FreshnessWarningCode
+    count: int = 0
+
+
+class EvidenceWarningItem(BaseModel):
+    code: EvidenceWarningCode
+    count: int = 0
+
+
+def conflict_summary_code(detected: bool, agreement_level: str) -> ConflictSummaryCode | None:
+    if not detected:
+        return None
+    return "sources_partly_disagree" if agreement_level == "partial" else "sources_disagree"
+
+
 class ConflictStatusRecord(BaseModel):
     """Source conflict detection results."""
 
@@ -273,6 +304,7 @@ class ConflictStatusRecord(BaseModel):
     conflicting_document_ids: list[str] = Field(default_factory=list)
     preferred_document_ids: list[str] = Field(default_factory=list)
     conflict_summary: str | None = None
+    conflict_summary_code: ConflictSummaryCode | None = None
 
 
 class PolicyEnforcementRecord(BaseModel):
@@ -291,6 +323,7 @@ class SourceFreshnessRecord(BaseModel):
     warning: bool = False
     warning_reason: str | None = None
     warning_reasons: list[str] = Field(default_factory=list)
+    warning_items: list[FreshnessWarningItem] = Field(default_factory=list)
     stale_count: int = 0
     excluded_count: int = 0
     boosted_count: int = 0
@@ -312,6 +345,7 @@ class EvidenceQualityRecord(BaseModel):
     processing_warning_count: int = 0
     any_incomplete_documents: bool = False
     warning_reasons: list[str] = Field(default_factory=list)
+    warning_items: list[EvidenceWarningItem] = Field(default_factory=list)
 
 
 class CriticWarningRecord(BaseModel):

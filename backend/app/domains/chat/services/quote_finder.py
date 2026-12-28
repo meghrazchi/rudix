@@ -36,7 +36,8 @@ MIN_SHARED_WORDS = 2
 MIN_SHARE = 0.3
 
 
-def _terms(text: str) -> set[str]:
+def word_terms(text: str) -> set[str]:
+    """The words of ``text`` without case, accents, and most endings; numbers whole."""
     terms: set[str] = set()
     for word in _WORD_RE.findall(text):
         folded = "".join(fold_char(char) for char in word)
@@ -78,12 +79,12 @@ def _weight(terms: set[str], frequency: Counter[str], count: int) -> float:
 def best_passage(text: str, claim: str, *, max_chars: int = 400) -> tuple[int, int] | None:
     """Offsets of the sentence (or two adjacent ones) of ``text`` that supports ``claim``."""
     spans = list(sentences(text))
-    terms = [_terms(text[start:end]) for start, end in spans]
+    terms = [word_terms(text[start:end]) for start, end in spans]
     frequency = Counter(term for sentence in terms for term in sentence)
     count = len(spans)
     best: tuple[float, int, set[str]] | None = None
     for claim_start, claim_end in sentences(claim):
-        wanted = _terms(claim[claim_start:claim_end])
+        wanted = word_terms(claim[claim_start:claim_end])
         for index, sentence in enumerate(terms):
             shared = sentence & wanted
             if len(shared) < MIN_SHARED_WORDS:
