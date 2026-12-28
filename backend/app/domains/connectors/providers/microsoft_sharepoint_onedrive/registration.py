@@ -115,8 +115,9 @@ REGISTRATION = ProviderRegistration(
     },
     reports_access=True,
     source_field="site_ids",
-    # Connections from before the list, and choices the list does not offer.
-    source_alternatives=("drive_ids", "folder_ids"),
+    # Connections from before the list have their choice in drive_ids or folder_ids. With no
+    # choice at all the adapter ends the sync with a message.
+    source_optional=True,
     app_console_url=(
         "https://entra.microsoft.com/#view/Microsoft_AAD_RegisteredApps/ApplicationsListBlade"
     ),

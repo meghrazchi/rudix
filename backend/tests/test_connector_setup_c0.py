@@ -39,15 +39,8 @@ from app.domains.connectors.services.provider_adapter import (
     SourcePage,
     SyncAdapterRegistry,
 )
-from app.domains.connectors.services.provider_registry import (
-    ProviderRegistry,
-    default_provider_registry,
-)
-from app.domains.connectors.services.setup_schema import (
-    SettingsError,
-    checked_changes,
-    missing_settings,
-)
+from app.domains.connectors.services.provider_registry import ProviderRegistry
+from app.domains.connectors.services.setup_schema import SettingsError, checked_changes
 from app.interfaces.http import connector_setup, connector_sync, connectors
 from app.models.connector import ConnectorConnection, ConnectorPermissionReview
 from app.models.connector_credential import ConnectorCredential
@@ -179,7 +172,6 @@ async def test_setup_asks_only_for_the_list(
     body = (await cov_client.get(f"{setup.url}/setup", headers=setup.headers)).json()
     assert (body["complete"], body["missing"], body["confirmed"]) == (False, ["rooms"], False)
     assert body["has_source_list"] is True
-    assert body["source_alternatives"] == []
     assert {field["name"]: field["step"] for field in body["fields"]} == {
         "site": "connect",
         "rooms": "choose",
@@ -369,17 +361,3 @@ async def test_other_organizations_and_members_get_nothing(
     assert "rooms" not in await _stored(db_session, setup)
     unknown = f"/api/v1/connectors/{uuid4()}/setup"
     assert (await cov_client.get(unknown, headers=setup.headers)).status_code == 404
-
-
-def test_a_choice_by_id_counts_as_a_choice() -> None:
-    """Connections from before the list keep working without a new setup."""
-    sharepoint = default_provider_registry.require("microsoft-sharepoint-onedrive")
-    assert missing_settings(sharepoint, {}) == ["site_ids"]
-    assert missing_settings(sharepoint, {"drive_ids": []}) == ["site_ids"]
-    for chosen in ({"site_ids": ["site:a"]}, {"drive_ids": ["drive:a"]}, {"folder_ids": ["f"]}):
-        assert missing_settings(sharepoint, chosen) == []
-    assert missing_settings(sharepoint, {}, source_id="drive:a") == []
-    # Without alternatives only the list counts.
-    assert missing_settings(REGISTRATION, {"site": "a"}, source_id="R1") == ["rooms"]
-    with pytest.raises(ValueError, match="source_alternatives"):
-        ProviderRegistration(**{**REGISTRATION.model_dump(), "source_alternatives": ("nothing",)})

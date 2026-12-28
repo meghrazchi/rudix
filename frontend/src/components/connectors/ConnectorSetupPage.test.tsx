@@ -74,6 +74,7 @@ describe("ConnectorSetupPage", () => {
     renderWithProviders(<ConnectorSetupPage providerKey="demo" />);
     const button = await signIn();
     expect(screen.queryByRole("textbox")).not.toBeInTheDocument();
+    expect(screen.queryByRole("checkbox")).not.toBeInTheDocument();
     expect(
       screen.getByRole("button", { name: /Preparation for Demo/ }),
     ).toHaveAttribute("aria-expanded", "false");
@@ -88,6 +89,29 @@ describe("ConnectorSetupPage", () => {
       config: {},
       redirect_uri: "https://api.example.com/connectors/oauth/callback",
     });
+  });
+
+  it("asks Google for the members of groups only on request", async () => {
+    api.getProvider.mockResolvedValue(
+      provider({ key: "google_drive", display_name: "Google Drive" }),
+    );
+    renderWithProviders(<ConnectorSetupPage providerKey="google_drive" />);
+    const groups = await screen.findByRole("checkbox", {
+      name: "Also read the members of Google groups",
+    });
+    expect(groups).not.toBeChecked();
+    expect(groups).toHaveAccessibleDescription(/stay closed/);
+    await userEvent.click(groups);
+    await userEvent.click(
+      screen.getByRole("button", { name: "Sign in to Google Drive" }),
+    );
+    await waitFor(() => expect(assign).toHaveBeenCalled());
+    const scopes = "https://www.googleapis.com/auth";
+    expect(api.connect.mock.calls[0][0].requested_scopes).toEqual([
+      `${scopes}/drive.readonly`,
+      `${scopes}/admin.directory.group.member.readonly`,
+      `${scopes}/admin.directory.user.readonly`,
+    ]);
   });
 
   it("asks for the address only when the sign-in needs it", async () => {

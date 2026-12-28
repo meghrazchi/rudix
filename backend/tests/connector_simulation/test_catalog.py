@@ -72,7 +72,8 @@ def test_a_readme_without_marks_is_an_error() -> None:
     [
         ("github", "Yes"),
         ("amazon_s3", "No, closed"),
-        ("google_drive", "No, Rudix decides"),
+        ("confluence", "No, Rudix decides"),
+        ("google_drive", "Yes"),
         ("web_pages", "Public"),
     ],
 )

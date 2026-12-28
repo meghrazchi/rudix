@@ -98,7 +98,7 @@ async def test_changes_are_read_from_where_the_full_pass_began(
     found = {item.provider_item_id: item.is_deleted for item in delta.items}
     assert found == {"new": False, "bin": True, "gone": True, "twice": True}
     assert not delta.has_more
-    assert delta.next_cursor == {"changes": "9", "scope": "*"}
+    assert delta.next_cursor == {"changes": "9", "drives": {}, "scope": "2:*"}
     assert seen[-1].url.params["pageToken"] == "7"
 
 
@@ -106,7 +106,7 @@ async def test_changes_are_read_from_where_the_full_pass_began(
 async def test_lost_shared_drive_needs_a_full_pass(monkeypatch: pytest.MonkeyPatch) -> None:
     lost = {"changeType": "drive", "driveId": "d", "removed": True}
     adapter, _ = _serve(monkeypatch, {_CHANGES: {"changes": [lost], "newStartPageToken": "9"}})
-    cursor = {"changes": "7", "scope": "*+shared"}
+    cursor = {"changes": "7", "scope": "2:*+shared"}
     page = await adapter.delta_sync(**_call(cursor, include_shared_drives=True))
     assert page.full_pass_needed
 
@@ -135,13 +135,14 @@ async def test_changes_in_a_folder_scope(monkeypatch: pytest.MonkeyPatch) -> Non
         },
     )
     chosen = {"folder_ids": ["root"]}
-    page = await adapter.delta_sync(**_call({"changes": "7", "scope": "root"}, **chosen))
+    page = await adapter.delta_sync(**_call({"changes": "7", "scope": "2:root"}, **chosen))
     kept = [item.provider_item_id for item in page.items if not item.is_deleted]
     assert kept == ["direct", "below", "moved"]
     assert page.has_more
     listed = await adapter.delta_sync(**_call(page.next_cursor or {}, **chosen))
     assert [item.provider_item_id for item in listed.items] == ["inside"]
-    assert seen[-1].url.params["q"] == "'moved' in parents and trashed = false"
+    [asked] = [request.url.params["q"] for request in seen if request.url.path == _FILES]
+    assert asked == "'moved' in parents and trashed = false"
     # The change log itself has another page.
     assert listed.has_more and (listed.next_cursor or {})["changes"] == "8"
 
@@ -203,13 +204,17 @@ async def test_missing_change_position(monkeypatch: pytest.MonkeyPatch) -> None:
     with pytest.raises(ConnectorProviderUnavailableError, match="position"):
         await adapter.list_items(**_call({}))
     with pytest.raises(ConnectorProviderUnavailableError, match="position"):
-        await adapter.delta_sync(**_call({"changes": "7", "scope": "*"}))
+        await adapter.delta_sync(**_call({"changes": "7", "scope": "2:*"}))
 
 
 @pytest.mark.asyncio
 async def test_downloads(monkeypatch: pytest.MonkeyPatch) -> None:
     answer = httpx.Response(200, content=b"12345")
-    answers = {f"{_FILES}/f": answer, f"{_FILES}/f/export": answer}
+
+    def file(request: httpx.Request) -> httpx.Response:
+        return answer if "alt" in request.url.params else httpx.Response(404)
+
+    answers: dict[str, Any] = {f"{_FILES}/f": file, f"{_FILES}/f/export": answer}
     adapter, seen = _serve(monkeypatch, answers)
 
     async def download(kind: str) -> Any:
@@ -219,10 +224,11 @@ async def test_downloads(monkeypatch: pytest.MonkeyPatch) -> None:
 
     script = await download("application/vnd.google-apps.script")
     assert script == (b"12345", "f.json", "application/json")
-    assert seen[-1].url.params["mimeType"] == "application/vnd.google-apps.script+json"
-    assert await download("video/mp4") is None and len(seen) == 1
+    assert script.access.mode == "unknown"
+    assert seen[0].url.params["mimeType"] == "application/vnd.google-apps.script+json"
+    assert await download("video/mp4") is None and len(seen) == 2
     await download("application/pdf")
-    assert seen[-1].url.params["supportsAllDrives"] == "true"
+    assert seen[2].url.params["supportsAllDrives"] == "true"
     monkeypatch.setattr(drive, "MAX_DOWNLOAD_BYTES", 4)
     assert await download("application/pdf") is None
     answers[f"{_FILES}/f"] = httpx.ReadTimeout("slow")

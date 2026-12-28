@@ -5101,6 +5101,7 @@
       "setup": {
         "chooseTitle": "اختر ما تتم مزامنته",
         "chooseDescription": "لقد سجّلت الدخول إلى {provider}. اختر عنصرًا واحدًا على الأقل. يمكنك تغيير ذلك لاحقًا.",
+        "everythingDescription": "تتم مزامنة كل ما يستطيع هذا الحساب فتحه في {provider} لأنه لم يتم اختيار شيء. اختر مساحات تخزين مشتركة أو مجلدات لمزامنتها وحدها.",
         "readyTitle": "جاهز للمزامنة",
         "readyDescription": "لقد سجّلت الدخول إلى {provider}. تتم مزامنة كل ما يستطيع هذا الحساب فتحه.",
         "advanced": "إعدادات متقدمة",
@@ -5207,14 +5208,9 @@
       },
       "fields": {
         "google_drive": {
-          "folder_ids": {
-            "label": "معرّفات المجلدات",
-            "description": "مزامنة هذه المجلدات ومحتواها فقط. المعرّف هو الجزء الأخير من عنوان الويب للمجلد.",
-            "placeholder": "folder-id-1, folder-id-2"
-          },
           "include_shared_drives": {
             "label": "تضمين مساحات التخزين المشتركة",
-            "description": "تضمين المحتوى من مساحات التخزين المشتركة."
+            "description": "فقط ما دام لم يُختر شيء أعلاه: مزامنة كل مساحات التخزين المشتركة التي هذا الحساب عضو فيها أيضًا."
           }
         },
         "notion": {
@@ -5454,7 +5450,11 @@
         "step4Instruction": "ضمن Confluence API ثم Permissions، أضف نطاقات OAuth التالية:",
         "scopeDescription1": "قراءة الصفحات ومنشورات المدونة والمرفقات",
         "scopeDescription2": "عرض المساحات المتاحة",
-        "scopeDescription3": "تجديد الوصول دون تسجيل دخول جديد",
+        "scopeDescription3": "قراءة ملخصات الصفحات ومنشورات المدونة",
+        "scopeDescription4": "قراءة أسماء المؤلفين",
+        "scopeDescription5": "البحث عن الصفحات والتغييرات",
+        "scopeDescription6": "تنزيل المرفقات",
+        "scopeDescription7": "تجديد الوصول دون تسجيل دخول جديد",
         "required": "مطلوب",
         "recommended": "موصى به",
         "step5Title": "إضافة بيانات الاعتماد إلى بيئة النشر",
@@ -5470,7 +5470,7 @@
         "step1Title": "إنشاء مشروع",
         "step1Instruction": "انقر على محدد المشاريع واختر New Project.",
         "step2Title": "تفعيل Google Drive API",
-        "step2Instruction": "انتقل إلى APIs & Services ثم Library، وابحث عن Google Drive API وانقر على Enable.",
+        "step2Instruction": "انتقل إلى APIs & Services ثم Library، وابحث عن Google Drive API وانقر على Enable. وللمجموعات فعّل أيضًا Admin SDK API.",
         "step3Title": "إعداد شاشة موافقة OAuth",
         "step3Instruction": "ضمن APIs & Services ثم OAuth consent screen، اختر Internal أو External وأدخل بيانات التطبيق ثم احفظ.",
         "step4Title": "إنشاء بيانات اعتماد OAuth",
@@ -5478,8 +5478,9 @@
         "copyCallback": "نسخ عنوان الاستدعاء",
         "step5Title": "إضافة نطاقات OAuth المطلوبة",
         "step5Instruction": "في شاشة موافقة OAuth، أضف النطاقات التالية:",
-        "scopeDescription1": "قراءة الملفات والمجلدات والبيانات الوصفية",
-        "scopeDescription2": "قراءة البيانات الوصفية للملفات دون تنزيل المحتوى",
+        "scopeDescription1": "قراءة الملفات والمجلدات ومشاركاتها",
+        "scopeDescription2": "قراءة أعضاء مجموعات Google (اختياري، يتطلب مسؤول Workspace)",
+        "scopeDescription3": "قراءة الأشخاص في نطاقك (اختياري، يتطلب مسؤول Workspace)",
         "required": "مطلوب",
         "recommended": "موصى به",
         "step6Title": "إضافة بيانات الاعتماد إلى بيئة النشر",
@@ -5603,7 +5604,9 @@
         "next": "يقرأ Rudix المحتوى فقط. بعد تسجيل الدخول تختار ما تتم مزامنته.",
         "nameHint": "هذا المصدر متصل بالفعل. يساعد الاسم على التمييز بينهما.",
         "unpreparedTitle": "تنقص خطوة تحضيرية واحدة",
-        "unprepared": "على من يدير هذا الخادم تسجيل Rudix لدى {provider} مرة واحدة. الخطوات أدناه."
+        "unprepared": "على من يدير هذا الخادم تسجيل Rudix لدى {provider} مرة واحدة. الخطوات أدناه.",
+        "googleGroups": "قراءة أعضاء مجموعات Google أيضًا",
+        "googleGroupsHint": "من دون ذلك تبقى الملفات المشتركة مع مجموعة فقط مغلقة. سجّل الدخول بحساب مسؤول في Google Workspace يملك أيضًا حق التعديل في مساحات التخزين."
       },
       "listHint": "افصل بين القيم المتعددة بفواصل.",
       "appGuide": {

@@ -25,6 +25,12 @@ import {
 import { getApiErrorMessage } from "@/lib/api/errors";
 import { queryKeys } from "@/lib/api/query";
 
+// Advanced settings that are a choice too, typed in instead of picked. Without any choice these
+// connectors sync nothing.
+const TYPED_CHOICES: Partial<Record<string, string[]>> = {
+  "microsoft-sharepoint-onedrive": ["drive_ids", "folder_ids"],
+};
+
 /** Pick what to sync and start; everything else has a default. */
 export function ConnectionSetup({
   connectionId,
@@ -55,12 +61,19 @@ export function ConnectionSetup({
   );
   const [values, setValues] = useState<Record<string, SettingValue>>(stored);
   const choiceKey = `${providerKey}.${choice?.name}.label`;
-  // Something typed in under the advanced settings can replace the choice.
-  const isChosen =
-    selected.length > 0 ||
-    setup.source_alternatives.some((name) => String(values[name] ?? "").trim());
+  const typedChoices = TYPED_CHOICES[providerKey];
+  const isTyped = typedChoices?.some((name) =>
+    String(values[name] ?? "").trim(),
+  );
+  const isFirst = !setup.confirmed || !setup.complete;
+  // A connection from before there was a list syncs everything and may go on so.
+  const syncsAll =
+    choice !== undefined &&
+    !typedChoices &&
+    !isFirst &&
+    !(Array.isArray(chosen) && chosen.length > 0);
   const isValid =
-    (!choice || isChosen) &&
+    (!choice || syncsAll || isTyped || selected.length > 0) &&
     advanced.every(
       ({ name, definition, required }) =>
         !validateConfigField(name, definition, values[name], required),
@@ -76,7 +89,9 @@ export function ConnectionSetup({
       );
       return saveConnectorSettings(connectionId, {
         ...buildProviderConfig(schema, changed),
-        ...(choice ? { [choice.name]: selected } : {}),
+        ...(choice && !(syncsAll && selected.length === 0)
+          ? { [choice.name]: selected }
+          : {}),
       });
     },
     onSuccess: () =>
@@ -90,7 +105,6 @@ export function ConnectionSetup({
         ].map((queryKey) => queryClient.invalidateQueries({ queryKey })),
       ),
   });
-  const isFirst = !setup.confirmed || !setup.complete;
 
   return (
     <section
@@ -105,9 +119,14 @@ export function ConnectionSetup({
           {t(choice ? "chooseTitle" : "readyTitle")}
         </h2>
         <p className="text-app-ink-muted mt-1">
-          {t(choice ? "chooseDescription" : "readyDescription", {
-            provider: providerName,
-          })}
+          {t(
+            syncsAll
+              ? "everythingDescription"
+              : choice
+                ? "chooseDescription"
+                : "readyDescription",
+            { provider: providerName },
+          )}
         </p>
       </div>
       {choice ? (

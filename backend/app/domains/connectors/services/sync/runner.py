@@ -102,14 +102,12 @@ async def _record_sync_status(session: AsyncSession, run: ConnectorSyncRun) -> N
     )
 
 
-def _missing_setup(
-    registry: ProviderRegistry, provider_key: str, settings_: dict, source_id: str | None
-) -> list[str]:
+def _missing_setup(registry: ProviderRegistry, provider_key: str, settings_: dict) -> list[str]:
     """What the admin has not chosen yet; only for connectors with a list to choose from."""
     registration = registry.get(provider_key)
     if registration is None or registration.source_field is None:
         return []
-    return missing_settings(registration, settings_, source_id=source_id)
+    return missing_settings(registration, settings_)
 
 
 class SyncRunner:
@@ -249,9 +247,7 @@ class SyncRunner:
         except ConnectorAdapterNotFoundError as exc:
             return await engine._fail_run(session, run, str(exc), error_code="adapter_not_found")
 
-        missing = _missing_setup(
-            engine.provider_registry, connection.provider.key, decrypted, provider_source_id(job)
-        )
+        missing = _missing_setup(engine.provider_registry, connection.provider.key, decrypted)
         if missing:
             return await engine._fail_run(
                 session,

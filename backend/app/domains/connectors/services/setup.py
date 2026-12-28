@@ -45,7 +45,6 @@ class ConnectionSetup:
     values: dict[str, Any]
     missing: list[str]
     has_source_list: bool
-    source_alternatives: tuple[str, ...] = ()
 
 
 class ConnectorSetupService:
@@ -67,9 +66,10 @@ class ConnectorSetupService:
     async def is_complete(
         self, session: AsyncSession, *, organization_id: UUID, connection_id: UUID
     ) -> bool:
-        """False while something only the admin can decide is missing; no sync starts then."""
+        """After a sign-in: False while something only the admin can decide is missing; no sync
+        is planned then."""
         _, registration, credential = await self._load(session, organization_id, connection_id)
-        return not missing_settings(registration, credential.metadata_json)
+        return not missing_settings(registration, credential.metadata_json, is_new=True)
 
     async def setup(
         self, session: AsyncSession, *, organization_id: UUID, connection_id: UUID
@@ -80,7 +80,6 @@ class ConnectorSetupService:
             values=current_settings(registration, credential.metadata_json),
             missing=missing_settings(registration, credential.metadata_json),
             has_source_list=registration.source_field is not None,
-            source_alternatives=registration.source_alternatives,
         )
 
     async def change(

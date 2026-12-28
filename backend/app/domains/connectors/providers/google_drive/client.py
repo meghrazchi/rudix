@@ -1,4 +1,4 @@
-"""HTTP calls to the Google Drive API v3: files, changes, downloads, and error mapping."""
+"""HTTP calls to the Google Drive API v3 and the Directory API, and their error mapping."""
 
 from __future__ import annotations
 
@@ -20,10 +20,15 @@ _ROOT = "https://www.googleapis.com/drive/v3"
 FILES_URL = f"{_ROOT}/files"
 MAX_DOWNLOAD_BYTES = 100 * 1024 * 1024
 _MAX_PAGE_SIZE = 1000
-_FILE = (
-    "id,name,mimeType,parents,modifiedTime,createdTime,"
-    "webViewLink,owners,permissions,size,md5Checksum,trashed,driveId"
+_PERMISSION = (
+    "id,type,role,emailAddress,displayName,domain,allowFileDiscovery,view,deleted,"
+    "expirationTime,inheritedPermissionsDisabled,permissionDetails"
 )
+# What says who may read a file. Google fills ``permissions`` outside of shared drives only.
+_READERS = f"id,mimeType,parents,driveId,hasAugmentedPermissions,permissions({_PERMISSION})"
+_FILE = f"{_READERS},name,modifiedTime,createdTime,webViewLink,owners,size,md5Checksum,trashed"
+_DRIVE = "id,name,restrictions"
+_MAX_PERMISSION_PAGES = 20
 # Drive also tells of a rate limit with 403 and one of these reasons.
 _LIMIT_REASONS = {"rateLimitExceeded", "userRateLimitExceeded", "dailyLimitExceeded"}
 # Other reasons of a 403 are about one file, or about a scope that was not approved.
@@ -38,6 +43,10 @@ _FILE_REASONS = {
 
 class DriveTokenRejectedError(ConnectorContentError):
     """A page token of a file list is too old; the list has to start again."""
+
+
+class DriveNotFoundError(ConnectorContentError):
+    """Deleted, or hidden from the connected account: Google does not say which."""
 
 
 def bearer_headers(access_token: str) -> dict[str, str]:
@@ -71,6 +80,8 @@ def raise_for_status(response: httpx.Response) -> None:
         raise ConnectorContentError("Google Drive does not allow this file to be read.")
     if status == 403:
         raise ConnectorPermissionError("Google Drive returned 403: no access to this file.")
+    if status == 404:
+        raise DriveNotFoundError("Google Drive does not have this file any more (HTTP 404).")
     if status >= 500:
         raise ConnectorProviderUnavailableError(
             f"Google Drive returned {status}: provider unavailable."
@@ -125,29 +136,116 @@ class DriveClient:
             )
         return _entries(data, "files", "id"), _following(data, page_token)
 
-    async def start_of_changes(self) -> str:
-        data = await self._get(f"{_ROOT}/changes/startPageToken", {"supportsAllDrives": "true"})
+    async def find_folders(
+        self, *, query: str, page_token: str | None, size: int
+    ) -> tuple[list[dict[str, Any]], str | None]:
+        """Folders to choose from; it does no harm when some are missing."""
+        params: dict[str, Any] = {
+            "q": query,
+            "fields": "nextPageToken,files(id,name,driveId)",
+            "pageSize": size,
+            "orderBy": "name",
+            "corpora": "allDrives",
+            "includeItemsFromAllDrives": "true",
+            "supportsAllDrives": "true",
+        }
+        if page_token:
+            params["pageToken"] = page_token
+        data = await self._get(FILES_URL, params)
+        return _entries(data, "files", "id"), _following(data, page_token)
+
+    async def list_drives(
+        self, *, query: str = "", page_token: str | None, size: int
+    ) -> tuple[list[dict[str, Any]], str | None]:
+        """One page of the shared drives the account is a member of."""
+        params: dict[str, Any] = {"pageSize": size, "fields": f"nextPageToken,drives({_DRIVE})"}
+        if query:
+            params["q"] = query
+        if page_token:
+            params["pageToken"] = page_token
+        data = await self._get(f"{_ROOT}/drives", params)
+        return _entries(data, "drives", "id"), _following(data, page_token)
+
+    async def drive(self, drive_id: str) -> dict[str, Any] | None:
+        """A shared drive, or None when the account is not a member of it."""
+        drive = await self._if_shown(f"{_ROOT}/drives/{drive_id}", {"fields": _DRIVE})
+        return drive if drive and drive.get("id") else None
+
+    async def readers_of(self, file_id: str) -> dict[str, Any] | None:
+        """What says who may read a file now, or None when it is hidden."""
+        params = {"fields": _READERS, "supportsAllDrives": "true"}
+        return await self._if_shown(f"{FILES_URL}/{file_id}", params)
+
+    async def permissions(self, file_id: str) -> list[dict[str, Any]] | None:
+        """Every permission of a file, folder, or shared drive; None when they are not shown."""
+        rows: list[dict[str, Any]] = []
+        token = None
+        for _ in range(_MAX_PERMISSION_PAGES):
+            params: dict[str, Any] = {
+                "fields": f"nextPageToken,permissions({_PERMISSION})",
+                "pageSize": 100,
+                "supportsAllDrives": "true",
+            }
+            if token:
+                params["pageToken"] = token
+            data = await self._if_shown(f"{FILES_URL}/{file_id}/permissions", params)
+            if data is None:
+                return None
+            rows += _entries(data, "permissions", "type")
+            token = _following(data, token)
+            if token is None:
+                return rows
+        return None
+
+    async def own_address(self) -> object:
+        """The address of the connected account."""
+        data = await self._get(f"{_ROOT}/about", {"fields": "user(emailAddress)"})
+        user = data.get("user")
+        return user.get("emailAddress") if isinstance(user, dict) else None
+
+    async def directory_page(
+        self, url: str, name: str, params: dict[str, Any], page_token: str | None
+    ) -> tuple[list[dict[str, Any]], str | None]:
+        """One page of a list of the Directory API."""
+        data = await self._get(url, {**params, "pageToken": page_token} if page_token else params)
+        return _entries(data, name, "id"), _following(data, page_token)
+
+    async def _if_shown(self, url: str, params: dict[str, Any]) -> dict[str, Any] | None:
+        try:
+            return await self._get(url, params)
+        except (ConnectorContentError, ConnectorPermissionError):
+            return None
+
+    async def start_of_changes(self, drive_id: str = "") -> str:
+        """The end of the change log of the account, or of one shared drive."""
+        params = {"supportsAllDrives": "true"} | ({"driveId": drive_id} if drive_id else {})
+        data = await self._get(f"{_ROOT}/changes/startPageToken", params)
         token = data.get("startPageToken")
         if not token:
             raise ConnectorProviderUnavailableError("Google Drive left out the change position.")
         return str(token)
 
     async def list_changes(
-        self, *, token: str, page_size: int, all_drives: bool
+        self, *, token: str, page_size: int, all_drives: bool, drive_id: str = ""
     ) -> tuple[list[dict[str, Any]], str, bool]:
         """One page of changes, where to go on, and whether it was the last page."""
         params: dict[str, Any] = {
             "pageToken": token,
             "pageSize": min(page_size, _MAX_PAGE_SIZE),
             "includeRemoved": "true",
+            # A file that only moved to another drive then still comes with its new state.
+            "includeCorpusRemovals": "true",
             "supportsAllDrives": "true",
             "fields": (
                 "nextPageToken,newStartPageToken,"
-                f"changes(changeType,removed,fileId,driveId,file({_FILE}))"
+                f"changes(changeType,removed,fileId,driveId,"
+                f"drive({_DRIVE}),file({_FILE}))"
             ),
         }
         if all_drives:
             params["includeItemsFromAllDrives"] = "true"
+        if drive_id:
+            params["driveId"] = drive_id
         data = await self._get(f"{_ROOT}/changes", params)
         following = _following(data, token)
         last = following is None
@@ -157,12 +255,9 @@ class DriveClient:
         return _entries(data, "changes", "changeType"), str(following), last
 
     async def place_of(self, file_id: str) -> dict[str, Any] | None:
-        """Id and parents of a folder, or None when it is hidden."""
-        params = {"fields": "id,parents", "supportsAllDrives": "true"}
-        try:
-            return await self._get(f"{FILES_URL}/{file_id}", params)
-        except (ConnectorContentError, ConnectorPermissionError):
-            return None
+        """Id, parents, and drive of a folder, or None when it is hidden."""
+        params = {"fields": "id,parents,driveId", "supportsAllDrives": "true"}
+        return await self._if_shown(f"{FILES_URL}/{file_id}", params)
 
     async def download(self, path: str, params: dict[str, Any]) -> bytes | None:
         """The bytes of a file, or None when there are too many."""

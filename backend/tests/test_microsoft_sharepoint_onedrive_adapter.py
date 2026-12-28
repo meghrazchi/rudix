@@ -10,7 +10,11 @@ import pytest
 from app.domains.connectors.providers.microsoft_sharepoint_onedrive.adapter import (
     MicrosoftSharePointOneDriveConnectorAdapter,
 )
+from app.domains.connectors.providers.microsoft_sharepoint_onedrive.registration import (
+    REGISTRATION,
+)
 from app.domains.connectors.sdk.testing import run_adapter_contract_suite
+from app.domains.connectors.services.setup_schema import missing_settings
 from app.models.enums import ExternalItemType
 
 
@@ -301,3 +305,12 @@ async def test_contract_suite_passes_for_microsoft_adapter(
             "drive_ids": ["drive:drive-1"],
         },
     )
+
+
+@pytest.mark.parametrize("name", ["site_ids", "drive_ids", "folder_ids"])
+def test_a_connection_from_before_the_list_goes_on_with_its_ids(name: str) -> None:
+    assert missing_settings(REGISTRATION, {name: ["drive:a"]}) == []
+
+
+def test_a_new_connection_has_to_choose() -> None:
+    assert missing_settings(REGISTRATION, {}, is_new=True) == ["site_ids"]

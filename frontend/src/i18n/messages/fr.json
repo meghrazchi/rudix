@@ -5107,6 +5107,7 @@
       "setup": {
         "chooseTitle": "Choisissez ce qui est synchronisé",
         "chooseDescription": "Vous êtes connecté à {provider}. Choisissez au moins un élément. Vous pourrez changer cela plus tard.",
+        "everythingDescription": "{provider} synchronise tout ce que ce compte peut ouvrir, car rien n’a été choisi. Choisissez des Drive partagés ou des dossiers pour ne synchroniser que ceux-ci.",
         "readyTitle": "Prêt à synchroniser",
         "readyDescription": "Vous êtes connecté à {provider}. Tout ce que ce compte peut ouvrir est synchronisé.",
         "advanced": "Paramètres avancés",
@@ -5213,14 +5214,9 @@
       },
       "fields": {
         "google_drive": {
-          "folder_ids": {
-            "label": "ID des dossiers",
-            "description": "Synchronise uniquement ces dossiers et leur contenu. L’identifiant est la dernière partie de l’adresse web du dossier.",
-            "placeholder": "folder-id-1, folder-id-2"
-          },
           "include_shared_drives": {
             "label": "Inclure les Drive partagés",
-            "description": "Inclure le contenu des Drive partagés."
+            "description": "Seulement tant que rien n’est choisi ci-dessus : synchroniser aussi tous les Drive partagés dont ce compte est membre."
           }
         },
         "notion": {
@@ -5460,7 +5456,11 @@
         "step4Instruction": "sous Confluence API → Permissions, ajoutez ces autorisations OAuth :",
         "scopeDescription1": "Lire les pages, articles de blog et pièces jointes",
         "scopeDescription2": "Lister les espaces accessibles",
-        "scopeDescription3": "Renouveler l’accès sans nouvelle connexion",
+        "scopeDescription3": "Lire les résumés des pages et articles de blog",
+        "scopeDescription4": "Lire les noms des auteurs",
+        "scopeDescription5": "Rechercher des pages et des modifications",
+        "scopeDescription6": "Télécharger les pièces jointes",
+        "scopeDescription7": "Renouveler l’accès sans nouvelle connexion",
         "required": "obligatoire",
         "recommended": "recommandé",
         "step5Title": "Ajouter les identifiants à votre déploiement",
@@ -5476,7 +5476,7 @@
         "step1Title": "Créer un projet",
         "step1Instruction": "ouvrez le sélecteur de projet et choisissez New Project.",
         "step2Title": "Activer l’API Google Drive",
-        "step2Instruction": "allez dans APIs & Services → Library, cherchez Google Drive API et cliquez sur Enable.",
+        "step2Instruction": "allez dans APIs & Services → Library, cherchez Google Drive API et cliquez sur Enable. Pour les groupes, activez aussi Admin SDK API.",
         "step3Title": "Configurer l’écran de consentement OAuth",
         "step3Instruction": "sous APIs & Services → OAuth consent screen, choisissez Internal ou External, saisissez les informations de l’application et enregistrez.",
         "step4Title": "Créer les identifiants OAuth",
@@ -5484,8 +5484,9 @@
         "copyCallback": "Copier l’URL de rappel",
         "step5Title": "Ajouter les autorisations OAuth requises",
         "step5Instruction": "sur l’écran de consentement OAuth, ajoutez ces autorisations :",
-        "scopeDescription1": "Lire les fichiers, dossiers et métadonnées",
-        "scopeDescription2": "Lire les métadonnées sans télécharger le contenu",
+        "scopeDescription1": "Lire les fichiers, les dossiers et leurs partages",
+        "scopeDescription2": "Lire les membres des groupes Google (facultatif, nécessite un administrateur Workspace)",
+        "scopeDescription3": "Lire les personnes de votre domaine (facultatif, nécessite un administrateur Workspace)",
         "required": "obligatoire",
         "recommended": "recommandé",
         "step6Title": "Ajouter les identifiants à votre déploiement",
@@ -5609,7 +5610,9 @@
         "next": "Rudix ne fait que lire. Après la connexion, vous choisissez ce qui est synchronisé.",
         "nameHint": "Cette source est déjà connectée. Le nom permet de les distinguer.",
         "unpreparedTitle": "Il manque une étape de préparation",
-        "unprepared": "La personne qui gère ce serveur doit enregistrer Rudix une fois auprès de {provider}. Les étapes sont ci-dessous."
+        "unprepared": "La personne qui gère ce serveur doit enregistrer Rudix une fois auprès de {provider}. Les étapes sont ci-dessous.",
+        "googleGroups": "Lire aussi les membres des groupes Google",
+        "googleGroupsHint": "Sans cela, les fichiers partagés uniquement avec un groupe restent fermés. Connectez-vous avec un compte administrateur Google Workspace qui peut aussi modifier le contenu des Drive."
       },
       "listHint": "Séparez plusieurs valeurs par des virgules.",
       "appGuide": {

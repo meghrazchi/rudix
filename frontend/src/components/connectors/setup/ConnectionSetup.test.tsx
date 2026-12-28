@@ -31,7 +31,6 @@ const SETUP: ConnectorSetup = {
   confirmed: false,
   missing: ["rooms"],
   has_source_list: true,
-  source_alternatives: [],
   warnings: ["Demo can read every room."],
   values: { months: 12, order: "new_first", archived: false, tags: [] },
   fields: [
@@ -178,7 +177,6 @@ describe("ConnectionSetup", () => {
     show(
       {
         ...SETUP,
-        source_alternatives: ["drive_ids"],
         values: { site_ids: [], drive_ids: ["drive:a"] },
         fields: [
           {
@@ -208,6 +206,21 @@ describe("ConnectionSetup", () => {
     await user.click(screen.getByRole("button", { name: /Advanced/ }));
     await user.clear(screen.getByLabelText("Library or drive IDs"));
     expect(start()).toBeDisabled();
+  });
+
+  it("lets a connection that syncs everything go on without a choice", async () => {
+    show({ ...SETUP, complete: true, confirmed: true, missing: [] });
+    expect(
+      screen.getByText(/Demo syncs everything this account can open/),
+    ).toBeInTheDocument();
+    const user = userEvent.setup();
+    const save = screen.getByRole("button", { name: "Save and sync" });
+    await user.click(save);
+    // No choice is sent, so nothing changes.
+    expect(api.save).toHaveBeenLastCalledWith("c1", {});
+    await user.click(await screen.findByRole("checkbox", { name: "General" }));
+    await user.click(save);
+    expect(api.save).toHaveBeenLastCalledWith("c1", { rooms: ["R1"] });
   });
 
   it("offers one button when there is nothing to choose", async () => {

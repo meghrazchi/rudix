@@ -49414,13 +49414,6 @@
             "type": "boolean",
             "title": "Has Source List"
           },
-          "source_alternatives": {
-            "items": {
-              "type": "string"
-            },
-            "type": "array",
-            "title": "Source Alternatives"
-          },
           "fields": {
             "items": {
               "$ref": "#/components/schemas/SetupFieldResponse"
@@ -49451,7 +49444,6 @@
           "complete",
           "missing",
           "has_source_list",
-          "source_alternatives",
           "fields",
           "values",
           "warnings",

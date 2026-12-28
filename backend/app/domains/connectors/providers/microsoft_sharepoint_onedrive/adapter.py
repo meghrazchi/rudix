@@ -40,6 +40,7 @@ from app.domains.connectors.services.provider_adapter import (
     MissingItem,
     SourcePage,
 )
+from app.domains.connectors.services.sync.errors import SyncStoppedError
 
 
 def _token(credential: dict[str, Any]) -> str:
@@ -116,7 +117,7 @@ class MicrosoftSharePointOneDriveConnectorAdapter(GraphGone, GraphPicker, Connec
         access_token = _token(decrypted_credential)
         scope = parse_scope(provider_source_id, decrypted_credential)
         if scope is None:
-            return DeltaPage()
+            raise SyncStoppedError("setup_incomplete", "Choose what to sync first.")
         reading = Reading(
             access_token=access_token,
             organization_id=UUID(organization_id),

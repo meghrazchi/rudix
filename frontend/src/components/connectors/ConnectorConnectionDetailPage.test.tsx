@@ -142,7 +142,6 @@ const SETUP = {
   confirmed: true,
   missing: [],
   has_source_list: false,
-  source_alternatives: [],
   fields: [],
   values: {},
   warnings: [],

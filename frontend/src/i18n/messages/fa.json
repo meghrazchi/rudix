@@ -5105,6 +5105,7 @@
       "setup": {
         "chooseTitle": "انتخاب کنید چه چیزی همگام شود",
         "chooseDescription": "وارد {provider} شده‌اید. دست‌کم یک مورد را انتخاب کنید. بعداً می‌توانید آن را تغییر دهید.",
+        "everythingDescription": "چون چیزی انتخاب نشده است، هر چیزی که این حساب در {provider} می‌تواند باز کند همگام می‌شود. برای همگام‌سازی بخشی از آن، درایوهای مشترک یا پوشه‌ها را انتخاب کنید.",
         "readyTitle": "آمادهٔ همگام‌سازی",
         "readyDescription": "وارد {provider} شده‌اید. هر چیزی که این حساب می‌تواند باز کند همگام می‌شود.",
         "advanced": "تنظیمات پیشرفته",
@@ -5211,14 +5212,9 @@
       },
       "fields": {
         "google_drive": {
-          "folder_ids": {
-            "label": "شناسه پوشه‌ها",
-            "description": "فقط این پوشه‌ها و محتوای آن‌ها همگام می‌شوند. شناسه، بخش پایانی نشانی وب پوشه است.",
-            "placeholder": "folder-id-1, folder-id-2"
-          },
           "include_shared_drives": {
             "label": "افزودن درایوهای مشترک",
-            "description": "محتوای درایوهای مشترک را نیز همگام کنید."
+            "description": "فقط تا وقتی بالا چیزی انتخاب نشده است: همهٔ درایوهای مشترکی که این حساب عضو آن‌هاست نیز همگام می‌شوند."
           }
         },
         "notion": {
@@ -5458,7 +5454,11 @@
         "step4Instruction": "در Confluence API → Permissions این دامنه‌های OAuth را اضافه کنید:",
         "scopeDescription1": "خواندن صفحه‌ها، نوشته‌های وبلاگ و پیوست‌ها",
         "scopeDescription2": "فهرست فضاهای در دسترس",
-        "scopeDescription3": "تازه‌سازی توکن‌های دسترسی بدون احراز هویت دوباره",
+        "scopeDescription3": "خواندن خلاصهٔ صفحه‌ها و نوشته‌های وبلاگ",
+        "scopeDescription4": "خواندن نام نویسندگان",
+        "scopeDescription5": "جستجوی صفحه‌ها و تغییرها",
+        "scopeDescription6": "دریافت پیوست‌ها",
+        "scopeDescription7": "تازه‌سازی توکن‌های دسترسی بدون احراز هویت دوباره",
         "required": "الزامی",
         "recommended": "پیشنهادی",
         "step5Title": "افزودن اعتبارنامه‌ها به استقرار",
@@ -5474,7 +5474,7 @@
         "step1Title": "ساخت پروژه",
         "step1Instruction": "انتخاب‌گر پروژه را باز و New Project را انتخاب کنید.",
         "step2Title": "فعال‌سازی Google Drive API",
-        "step2Instruction": "به APIs & Services → Library بروید، Google Drive API را پیدا و Enable را انتخاب کنید.",
+        "step2Instruction": "به APIs & Services → Library بروید، Google Drive API را پیدا و Enable را انتخاب کنید. برای گروه‌ها Admin SDK API را هم فعال کنید.",
         "step3Title": "پیکربندی صفحه رضایت OAuth",
         "step3Instruction": "در OAuth consent screen حالت Internal یا External را انتخاب، اطلاعات برنامه را وارد و ذخیره کنید.",
         "step4Title": "ساخت اعتبارنامه OAuth",
@@ -5482,8 +5482,9 @@
         "copyCallback": "کپی نشانی بازگشت",
         "step5Title": "افزودن دامنه‌های OAuth",
         "step5Instruction": "در صفحه رضایت OAuth این دامنه‌ها را اضافه کنید:",
-        "scopeDescription1": "خواندن فایل‌ها، پوشه‌ها و فراداده",
-        "scopeDescription2": "خواندن فراداده فایل بدون دریافت محتوا",
+        "scopeDescription1": "خواندن فایل‌ها، پوشه‌ها و اشتراک‌گذاری آن‌ها",
+        "scopeDescription2": "خواندن اعضای گروه‌های Google (اختیاری، به مدیر Workspace نیاز دارد)",
+        "scopeDescription3": "خواندن افراد دامنهٔ شما (اختیاری، به مدیر Workspace نیاز دارد)",
         "required": "الزامی",
         "recommended": "پیشنهادی",
         "step6Title": "افزودن اعتبارنامه‌ها به استقرار",
@@ -5607,7 +5608,9 @@
         "next": "Rudix فقط می‌خواند. پس از ورود انتخاب می‌کنید چه چیزی همگام شود.",
         "nameHint": "این منبع قبلاً متصل شده است. نام، این دو را از هم جدا می‌کند.",
         "unpreparedTitle": "یک مرحلهٔ آماده‌سازی باقی مانده است",
-        "unprepared": "کسی که این سرور را اداره می‌کند باید Rudix را یک بار در {provider} ثبت کند. مراحل در پایین آمده است."
+        "unprepared": "کسی که این سرور را اداره می‌کند باید Rudix را یک بار در {provider} ثبت کند. مراحل در پایین آمده است.",
+        "googleGroups": "خواندن اعضای گروه‌های Google",
+        "googleGroupsHint": "بدون این گزینه، فایل‌هایی که فقط با یک گروه به اشتراک گذاشته شده‌اند بسته می‌مانند. با حساب مدیر Google Workspace وارد شوید که در درایوها حق ویرایش هم دارد."
       },
       "listHint": "چند مورد را با ویرگول جدا کنید.",
       "appGuide": {

@@ -61,8 +61,6 @@ class ConnectorSetupResponse(BaseModel):
     complete: bool
     missing: list[str]
     has_source_list: bool
-    # Settings that are a choice too: with one of them, nothing has to be picked from the list.
-    source_alternatives: list[str]
     fields: list[SetupFieldResponse]
     values: dict[str, Any]
     # What the admin confirms by saving, and whether that has happened.
@@ -134,7 +132,6 @@ async def get_connector_setup(
         complete=not setup.missing,
         missing=setup.missing,
         has_source_list=setup.has_source_list,
-        source_alternatives=list(setup.source_alternatives),
         fields=[
             SetupFieldResponse(
                 name=field.name,

@@ -12,11 +12,13 @@ import { GoogleDriveSetupGuide } from "@/components/connectors/setup/GoogleDrive
 import { MicrosoftSharePointOneDriveSetupGuide } from "@/components/connectors/setup/MicrosoftSetupGuide";
 import { KeySignInForm } from "@/components/connectors/setup/KeySignInForm";
 import { NotionSetupGuide } from "@/components/connectors/setup/NotionSetupGuide";
+import { GOOGLE_DRIVE_SCOPES } from "@/components/connectors/setup/oauthScopes";
 import { SettingField } from "@/components/connectors/setup/SettingField";
 import { useIsConnected } from "@/components/connectors/setup/use-is-connected";
 import { StatusText } from "@/components/documents/StatusText";
 import { PageContainer } from "@/components/templates/PageContainer";
 import { Button } from "@/components/ui/Button";
+import { Checkbox } from "@/components/ui/Checkbox";
 import { Field } from "@/components/ui/Field";
 import { Input } from "@/components/ui/Input";
 import { PageHeader } from "@/components/ui/PageHeader";
@@ -55,6 +57,9 @@ function ConnectForm({ provider }: { provider: ProviderSummary }) {
   const [name, setName] = useState(provider.display_name);
   const [address, setAddress] = useState<Record<string, string>>({});
   const isAnother = useIsConnected(provider.key);
+  // Reading Google groups needs an administrator, so it is asked for only on request.
+  const hasGroupOption = provider.key === "google_drive";
+  const [withGroups, setWithGroups] = useState(false);
   const fields = (provider.connect_fields ?? []).map((field) => {
     const definition = provider.config_schema.properties[field];
     const value = address[field] ?? String(definition.default ?? "");
@@ -86,6 +91,9 @@ function ConnectForm({ provider }: { provider: ProviderSummary }) {
       const { authorization_url: url } = await beginConnectorOAuthConnect({
         ...connection,
         redirect_uri: `${apiUrl}/connectors/oauth/callback`,
+        ...(withGroups
+          ? { requested_scopes: GOOGLE_DRIVE_SCOPES.map(({ scope }) => scope) }
+          : {}),
       });
       window.location.assign(url);
     },
@@ -126,6 +134,14 @@ function ConnectForm({ provider }: { provider: ProviderSummary }) {
           }
         />
       ))}
+      {hasGroupOption ? (
+        <Checkbox
+          label={t("connect.googleGroups")}
+          description={t("connect.googleGroupsHint")}
+          checked={withGroups}
+          onChange={(event) => setWithGroups(event.target.checked)}
+        />
+      ) : null}
       {connect.error ? (
         <p role="alert" className="text-app-danger text-sm">
           {getApiErrorMessage(connect.error)}

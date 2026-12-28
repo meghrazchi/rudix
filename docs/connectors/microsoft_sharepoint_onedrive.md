@@ -34,7 +34,7 @@ Folders are stored as items without text.
 4. Create a client secret and add the client to `CONNECTOR_OAUTH_CLIENTS` with `provider_key`
    `microsoft-sharepoint-onedrive`.
 5. Connect in Rudix and pick sites, single libraries, or OneDrive from the list. The search looks for
-   sites by name. Nothing is synced without a choice.
+   sites by name. Without a choice, a sync ends with "Choose what to sync first" and changes nothing.
 
 **Which account signs in matters.** Microsoft shows all permissions of a file only to its owners;
 anybody else sees [only those that apply to themselves](https://learn.microsoft.com/en-us/graph/api/driveitem-list-permissions?view=graph-rest-1.0).

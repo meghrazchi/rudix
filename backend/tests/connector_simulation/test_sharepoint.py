@@ -19,11 +19,22 @@ from tests.connector_simulation.world import Tenant, World
 pytestmark = pytest.mark.timeout(60)
 
 
-async def _connected(world: World, **settings: Any) -> tuple[SharePoint, Tenant]:
+async def _connected(world: World) -> tuple[SharePoint, Tenant]:
     service = SharePoint("alpha")
-    service.settings = settings or service.settings
     tenant = await world.connect(service)
     return service, tenant
+
+
+async def _change(world: World, tenant: Tenant, **settings: Any) -> None:
+    async with world.sessions() as session, session.begin():
+        missing = await world.setup.change(
+            session,
+            organization_id=tenant.org_id,
+            connection_id=tenant.connection_id,
+            user_id=tenant.user_id,
+            settings=settings,
+        )
+    assert missing == []
 
 
 async def test_new_connections_follow_the_permissions(world: World) -> None:
@@ -96,7 +107,8 @@ async def test_permissions_that_are_refused_close_the_files(world: World) -> Non
 async def test_an_old_connection_gets_readers_and_keeps_its_policy(world: World) -> None:
     """Settings with IDs, a position in the old form, and no readers: nobody sets it up again."""
     chosen = [f"drive:b!alpha-{part}" for part in ("docs", "archive")]
-    service, tenant = await _connected(world, drive_ids=chosen)
+    service, tenant = await _connected(world)
+    await _change(world, tenant, site_ids=[], drive_ids=chosen)
     await world.sync_ok(tenant)
     ours = {"connection_id": tenant.connection_id}
     async with world.sessions() as session, session.begin():
@@ -118,3 +130,13 @@ async def test_an_old_connection_gets_readers_and_keeps_its_policy(world: World)
     assert documents == [], "no file is read again"
     connection = await world.connection(tenant)
     assert connection.source_access_policy == SourceAccessPolicy.record_only.value
+
+
+async def test_a_connection_without_any_choice_says_so_and_keeps_its_files(world: World) -> None:
+    _, tenant = await _connected(world)
+    await world.sync_ok(tenant)
+    before = await world.held(tenant)
+    await _change(world, tenant, site_ids=[])
+    run = await world.sync(tenant, full=True)
+    assert run.status == "failed" and "Choose what to sync first" in str(run.error_message)
+    assert await world.held(tenant) == before

@@ -184,7 +184,7 @@ class TestAnalyzeScopes:
 
         assert missing() == ["GroupMember.ReadBasic.All", "User.ReadBasic.All"]
         assert missing("User.ReadBasic.All") == ["GroupMember.ReadBasic.All"]
-        assert missing("User.ReadBasic.All", "GroupMember.ReadBasic.All") == []
+        assert missing("User.Read", "User.ReadBasic.All", "GroupMember.ReadBasic.All") == []
 
     def test_scope_warning_to_dict(self) -> None:
         w = ScopeWarning(code="broad_read", message="msg", scope="read:x.all")

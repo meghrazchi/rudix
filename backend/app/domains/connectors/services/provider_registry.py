@@ -200,26 +200,39 @@ def _google_drive_provider() -> ProviderRegistration:
                 "folder_ids": {
                     "type": "array",
                     "items": {"type": "string"},
-                    "title": "Folder IDs",
-                    "description": "Only sync these folders. Leave blank to sync every file.",
+                    "title": "Shared drives and folders",
+                    "description": "Sync these shared drives and folders with everything in them.",
                     "default": [],
                 },
                 "include_shared_drives": {
                     "type": "boolean",
                     "title": "Include shared drives",
-                    "description": "Also sync files of the shared drives the account can open.",
+                    "description": (
+                        "Only for connections without a choice of folders: also sync the files "
+                        "of all shared drives the account is a member of."
+                    ),
                     "default": False,
                 },
             },
             "additionalProperties": False,
         },
+        source_field="folder_ids",
+        # Older connections sync everything the account can open and go on without a choice.
+        source_optional=True,
+        reports_access=True,
+        app_console_url="https://console.cloud.google.com/apis/credentials",
         oauth=ProviderOAuthConfig(
             authorization_endpoint="https://accounts.google.com/o/oauth2/v2/auth",
             token_endpoint="https://oauth2.googleapis.com/token",
             revoke_endpoint="https://oauth2.googleapis.com/revoke",
             default_scopes=("https://www.googleapis.com/auth/drive.readonly",),
             required_scopes=("https://www.googleapis.com/auth/drive.readonly",),
-            optional_scopes=("https://www.googleapis.com/auth/drive.metadata.readonly",),
+            optional_scopes=(
+                "https://www.googleapis.com/auth/drive.metadata.readonly",
+                # Members of groups and of a whole domain; only for a Workspace administrator.
+                "https://www.googleapis.com/auth/admin.directory.group.member.readonly",
+                "https://www.googleapis.com/auth/admin.directory.user.readonly",
+            ),
             additional_authorization_params={
                 "access_type": "offline",
                 "prompt": "consent",

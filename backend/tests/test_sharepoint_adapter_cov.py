@@ -17,6 +17,7 @@ from app.domains.connectors.services.provider_adapter import (
     ConnectorProviderUnavailableError,
     ConnectorRateLimitError,
 )
+from app.domains.connectors.services.sync.errors import SyncStoppedError
 
 GRAPH = "https://graph.microsoft.com/v1.0"
 _REAL = httpx.AsyncClient
@@ -191,10 +192,17 @@ async def test_missing_token_and_empty_scope() -> None:
         await adapter.list_items(decrypted_credential={"access_token": " "}, **kw)
     with pytest.raises(ConnectorAuthError):
         await adapter.delta_sync(decrypted_credential={}, **kw)
-    page = await adapter.list_items(decrypted_credential={"access_token": "t"}, **kw)
-    assert page.items == [] and page.has_more is False
-    delta = await adapter.delta_sync(decrypted_credential={"access_token": "t"}, **kw)
-    assert delta.items == [] and delta.next_cursor is None
+    # Nothing chosen: a clear reason, not a sync that finds nothing.
+    for read in (adapter.list_items, adapter.delta_sync):
+        with pytest.raises(SyncStoppedError, match="Choose what to sync first") as stopped:
+            await read(decrypted_credential={"access_token": "t"}, **kw)
+        assert stopped.value.code == "setup_incomplete"
+    assert (
+        await adapter.find_gone(
+            items=[], provider_source_id=None, decrypted_credential={"access_token": "t"}
+        )
+        == set()
+    )
     with pytest.raises(ConnectorAuthError):
         await adapter.download_file_content(
             provider_item_id="item:d:i", mime_type=None, decrypted_credential={}

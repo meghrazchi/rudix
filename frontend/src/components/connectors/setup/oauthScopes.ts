@@ -4,6 +4,7 @@ export type OAuthScope = {
   description: string;
 };
 
+/** All the sign-in asks for: a scope the app does not have can stop it. */
 export const CONFLUENCE_SCOPES: OAuthScope[] = [
   {
     scope: "read:confluence-content.all",
@@ -16,6 +17,26 @@ export const CONFLUENCE_SCOPES: OAuthScope[] = [
     description: "List accessible spaces",
   },
   {
+    scope: "read:confluence-content.summary",
+    required: false,
+    description: "Read summaries of pages and blog posts",
+  },
+  {
+    scope: "read:confluence-user",
+    required: false,
+    description: "Read the names of authors",
+  },
+  {
+    scope: "search:confluence",
+    required: false,
+    description: "Search for pages and changes",
+  },
+  {
+    scope: "readonly:content.attachment:confluence",
+    required: false,
+    description: "Download attachments",
+  },
+  {
     scope: "offline_access",
     required: false,
     description: "Refresh access tokens without re-authentication",
@@ -26,12 +47,18 @@ export const GOOGLE_DRIVE_SCOPES: OAuthScope[] = [
   {
     scope: "https://www.googleapis.com/auth/drive.readonly",
     required: true,
-    description: "Read files, folders, and metadata",
+    description: "Read files, folders, and their sharing",
   },
   {
-    scope: "https://www.googleapis.com/auth/drive.metadata.readonly",
+    scope:
+      "https://www.googleapis.com/auth/admin.directory.group.member.readonly",
     required: false,
-    description: "Read file metadata without downloading content",
+    description: "Read the members of Google groups",
+  },
+  {
+    scope: "https://www.googleapis.com/auth/admin.directory.user.readonly",
+    required: false,
+    description: "Read the people of your domain",
   },
 ];
 
