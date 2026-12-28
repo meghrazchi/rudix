@@ -206,7 +206,10 @@ class SyncRunner:
                     "trigger_type": run.trigger_type,
                 },
             )
-        return await self._resolve(session, run, owner, resumed=not was_queued)
+        started = await self._resolve(session, run, owner, resumed=not was_queued)
+        if isinstance(started, SyncRunResult):
+            await engine.access.expire_without_reading(session, run)
+        return started
 
     async def _resolve(
         self, session: AsyncSession, run: ConnectorSyncRun, owner: str, *, resumed: bool

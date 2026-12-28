@@ -227,6 +227,32 @@ class SyncAccessWriter:
         )
         return groups
 
+    async def expire_without_reading(self, session: AsyncSession, run: ConnectorSyncRun) -> None:
+        """For a run that cannot begin, for example because the sign-in ended: members that
+        nobody could read for too long end here too."""
+        organization_id, connection_id = run.organization_id, run.connection_id
+        group_ids = await self.repository.group_ids(
+            session, organization_id=organization_id, connection_id=connection_id
+        )
+        max_age = timedelta(seconds=settings.connector_group_members_max_age_seconds)
+        expired = 0
+        for start in range(0, len(group_ids), _GROUPS_PER_STATEMENT):
+            expired += await self.repository.expire_group_members(
+                session,
+                organization_id=organization_id,
+                connection_id=connection_id,
+                group_ids=group_ids[start : start + _GROUPS_PER_STATEMENT],
+                read_before=datetime.now(UTC) - max_age,
+            )
+        if expired:
+            _logger.warning(
+                "connector.sync.group_members_expired",
+                sync_run_id=str(run.id),
+                organization_id=str(run.organization_id),
+                connection_id=str(run.connection_id),
+                groups=expired,
+            )
+
     async def _expire_groups(
         self, scope: SyncScope, ctx: RunContext, group_ids: Sequence[str]
     ) -> None:

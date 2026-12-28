@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from datetime import UTC, datetime, timedelta
 from typing import Any
 
 import pytest
@@ -9,7 +10,7 @@ from sqlalchemy import delete, select, update
 
 from app.auth.source_access import SourceAccessPolicy
 from app.models.connector import ConnectorConnection
-from app.models.connector_access import ExternalItemAccess
+from app.models.connector_access import ExternalItemAccess, ExternalPrincipal
 from app.models.connector_sync import ConnectorSyncJob
 from tests.connector_simulation.graph import stable_id
 from tests.connector_simulation.providers.microsoft_sharepoint_onedrive import SharePoint
@@ -111,6 +112,25 @@ async def test_a_lost_right_ends_although_the_sync_fails(world: World) -> None:
     held = await world.held(tenant)
     assert held[service.restricts()].readers == {service.person("olga")}
     assert set(held) == set(service.expected), "nothing is removed"
+
+
+async def test_members_of_groups_end_when_nobody_signs_in_again(world: World) -> None:
+    """Every sync after the first refusal ends at once, and still lets old members go."""
+    service, tenant = await _connected(world)
+    await world.sync_ok(tenant)
+    service.auth.end_access()
+    assert (await world.sync(tenant)).status == "failed"
+    assert (await world.connection(tenant)).status == "error"
+    ours = {"connection_id": tenant.connection_id, "kind": "group"}
+    for days, members in ((6, {"vera", "paul", "sara"}), (8, set[str]())):
+        async with world.sessions() as session, session.begin():
+            read_at = datetime.now(UTC) - timedelta(days=days)
+            await session.execute(
+                update(ExternalPrincipal).filter_by(**ours).values(members_synced_at=read_at)
+            )
+        assert (await world.sync(tenant)).status == "failed"
+        readers = (await world.held(tenant))[service.restricts()].readers
+        assert readers == {service.person(name) for name in {"olga", *members}}
 
 
 async def test_a_library_that_is_closed_leaves(world: World) -> None:
