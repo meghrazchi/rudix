@@ -125,7 +125,7 @@ async def test_oversized_answer(monkeypatch: pytest.MonkeyPatch) -> None:
 @pytest.mark.parametrize(
     ("headers", "low", "high"),
     [
-        ({"X-RateLimit-Reset": str(int(time.time()) + 300)}, 200, 301),
+        ({"X-RateLimit-Reset": "in 300 seconds"}, 200, 301),
         ({"X-RateLimit-Reset": "0"}, 1, 1),
         ({"X-RateLimit-Reset": "99999999999"}, 3600, 3600),
         ({"X-RateLimit-Reset": "soon"}, 10, 10),
@@ -134,6 +134,9 @@ async def test_oversized_answer(monkeypatch: pytest.MonkeyPatch) -> None:
     ],
 )
 async def test_rate_limit_wait(headers: dict[str, str], low: int, high: int) -> None:
+    if headers.get("X-RateLimit-Reset") == "in 300 seconds":
+        # Counted from now and not from when the tests were loaded.
+        headers = {"X-RateLimit-Reset": str(int(time.time()) + 300)}
     with pytest.raises(ConnectorRateLimitError) as caught:
         await _get(error(429, "rate_limit_exceeded", **headers))
     assert low <= caught.value.retry_after_seconds <= high
