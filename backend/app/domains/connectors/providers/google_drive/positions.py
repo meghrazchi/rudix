@@ -3,6 +3,7 @@
 Google keeps a log per shared drive. The log of the account does not tell reliably what happens
 to the files in them, permissions included, so each one is followed on its own. The cursor holds
 ``changes`` (the account) and ``drives``: id -> [position, restrictions of the drive].
+``account`` says whose log it is: after a sign-in with another account the positions do not count.
 """
 
 from __future__ import annotations
@@ -26,10 +27,23 @@ def rules(state: dict[str, Any]) -> dict[str, str]:
     return {drive_id: rule for drive_id, (_, rule) in (state.get("drives") or {}).items()}
 
 
+def kept(state: dict[str, Any]) -> dict[str, Any]:
+    """What the next delta needs."""
+    names = ("changes", "drives", "scope", "account")
+    return {name: state[name] for name in names if name in state}
+
+
+async def is_of_other_account(client: DriveClient, state: dict[str, Any]) -> bool:
+    known = state.get("account")
+    return bool(known) and known != await client.own_account()
+
+
 async def begin(
     client: DriveClient, state: dict[str, Any], roots: list[str] | None, all_drives: bool
 ) -> None:
     """Take every position before the listing, so that nothing in between gets lost."""
+    if account := await client.own_account():
+        state["account"] = account
     state["changes"] = await client.start_of_changes()
     state["drives"] = {}
     if roots:
@@ -45,7 +59,7 @@ async def look_up_drives(client: DriveClient, state: dict[str, Any]) -> None:
     )
     state["drives"] = dict(state["drives"])
     for drive in drives:
-        await _follow(client, state, drive)
+        await _follow(client, state, str(drive["id"]))
     if following:
         state[LOOKING_UP] = following
 
@@ -63,9 +77,7 @@ async def _open_roots(client: DriveClient, state: dict[str, Any], roots: list[st
             # The id of a shared drive is also that of its top folder.
             drive_id = root
         if drive_id and drive_id not in state["drives"]:
-            drive = await client.drive(str(drive_id))
-            if drive is not None:
-                await _follow(client, state, drive)
+            await _follow(client, state, str(drive_id))
     if not found:
         raise ConnectorPermissionError(
             "None of the chosen Google Drive folders can be opened with this account."
@@ -73,11 +85,13 @@ async def _open_roots(client: DriveClient, state: dict[str, Any], roots: list[st
     return found
 
 
-async def _follow(client: DriveClient, state: dict[str, Any], drive: dict[str, Any]) -> None:
-    drive_id = str(drive["id"])
+async def _follow(client: DriveClient, state: dict[str, Any], drive_id: str) -> None:
     try:
         position = await client.start_of_changes(drive_id)
     except (ConnectorPermissionError, ConnectorContentError):
         # Not a member: Google then tells changes in the log of the account.
         return
-    state["drives"][drive_id] = [position, rule_of(drive)]
+    # Read after the position, so that restrictions that change in between are in the log.
+    drive = await client.drive(drive_id)
+    if drive is not None:
+        state["drives"][drive_id] = [position, rule_of(drive)]

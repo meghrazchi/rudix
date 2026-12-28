@@ -14,9 +14,10 @@ Credential dict shape (OAuth2, stored in decrypted_credential):
 provider_source_id: a folder ID for scoped recursive sync, or None for full drive scan.
 
 Cursor shapes:
-  Full scan:         {"changes": str, "drives": {...}, "scope": str, "page_token": str}
+  Full scan:         {"changes": str, "drives": {...}, "scope": str, "account": str,
+                     "page_token": str}
   Folder traversal:  the same with {"folder_queue": [...], "current_folder": str|null}
-  Delta sync:        {"changes": str, "drives": {...}, "scope": str}, see ``positions``. In a
+  Delta sync:        {"changes", "drives", "scope", "account"}, see ``positions``. In a
                      folder scope a changed folder is listed again, so the keys of a traversal
                      and "todo" (logs that are not read to their end) can follow
 """
@@ -194,8 +195,7 @@ class GoogleDriveConnectorAdapter(ConnectorProviderAdapter):
             external_source_id=external_source_id,
         )
         if not more:
-            kept = {"changes": state["changes"], "drives": state.get("drives") or {}}
-            state = {**kept, "scope": state.get("scope"), "done": True}
+            state = {"drives": {}, **positions.kept(state), "done": True}
         return ItemPage(items=items, next_cursor=state, has_more=True)
 
     async def delta_sync(
@@ -218,6 +218,8 @@ class GoogleDriveConnectorAdapter(ConnectorProviderAdapter):
         client = self._client(decrypted_credential)
         page_size = min(page_size, _MAX_PAGE_SIZE)
         state = {name: value for name, value in cursor.items() if name != "done"}
+        if "todo" not in state and await positions.is_of_other_account(client, state):
+            return DeltaPage(full_pass_needed=True)
         logs = ChangeLogs(client, state, root_folders, all_drives)
         if state.get("current_folder") or state.get("folder_queue"):
             listed = await self._next_of_folders(client, state, page_size)
@@ -236,7 +238,7 @@ class GoogleDriveConnectorAdapter(ConnectorProviderAdapter):
         )
         has_more = bool(state["todo"] or state.get("current_folder") or state.get("folder_queue"))
         if not has_more:
-            state = {"changes": state["changes"], "drives": state["drives"], "scope": scope}
+            state = positions.kept(state)
         return DeltaPage(
             items=[
                 *(DeltaItem(provider_item_id=file_id, is_deleted=True) for file_id in gone),

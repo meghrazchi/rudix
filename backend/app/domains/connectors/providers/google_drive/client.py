@@ -203,6 +203,12 @@ class DriveClient:
         user = data.get("user")
         return user.get("emailAddress") if isinstance(user, dict) else None
 
+    async def own_account(self) -> str:
+        """The id of the connected account, or an empty text when Google does not tell it."""
+        data = await self._if_shown(f"{_ROOT}/about", {"fields": "user(permissionId)"})
+        user = (data or {}).get("user")
+        return str(user.get("permissionId") or "") if isinstance(user, dict) else ""
+
     async def directory_page(
         self, url: str, name: str, params: dict[str, Any], page_token: str | None
     ) -> tuple[list[dict[str, Any]], str | None]:

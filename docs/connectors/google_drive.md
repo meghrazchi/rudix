@@ -75,7 +75,7 @@ every level, with the name of their shared drive.
   the account is removed with the next sync.
 - When a folder is changed, moved, or shared anew, its content is listed again in the same sync.
 - A changed selection, a folder in the trash, a chosen place that is gone, a shared drive that is new
-  or gone, and changed restrictions of a shared drive need a full pass, which is the sync after the one
+  or gone, changed restrictions of a shared drive, and a sign-in with another Google account need a full pass, which is the sync after the one
   that notices it. It reads names and sharing again, but no unchanged document.
 - When none of the chosen places can be opened any more, the sync stops with a message and removes
   nothing.
@@ -102,7 +102,8 @@ shared drive count like those of the file itself.
 | The sharing is not shown, or cannot be read | Nobody but owners, admins, and the person who connected the account |
 
 - A person is found by the verified address of the Rudix account. Other addresses of the same person
-  at Google (aliases) are not known, so sharing with an alias gives no access.
+  at Google (aliases) are not known, so sharing with an alias gives no access. The address also
+  joins the lists of Drive and of the groups, which have different ids for the same person.
 - The readers are read again together with a new text, so the text does not go to people who lost
   access in between.
 - **Changed sharing** of a file or folder arrives with the next sync, without reading the document

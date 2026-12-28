@@ -258,3 +258,23 @@ async def test_a_person_is_named_and_in_a_group(world: World) -> None:
     await world.check(tenant)
     assert service.person("paul") in await _readers(world, tenant, service.plan)
     assert service.person("paul") not in await _readers(world, tenant, service.offer)
+
+
+async def test_a_sign_in_with_another_account_reads_everything_again(world: World) -> None:
+    """Positions in the change log belong to one account; another one sees other changes."""
+    service = GoogleDrive("alpha")
+    tenant = await _connect(world, service)
+    service.account = "nils"
+    service.shares[service.first] = [
+        row for row in service.shares[service.first] if row["role"] == "owner"
+    ]
+    service.shares[service.chosen] = [
+        row for row in service.shares[service.chosen] if row["role"] == "owner"
+    ]
+    # The log of the new account never held this change.
+    service.update_readers()
+    await world.sign_in_again(tenant)
+    await world.sync_ok(tenant)
+    await world.sync_ok(tenant)
+    await world.check(tenant)
+    assert service.person("vera") not in await _readers(world, tenant, service.first)

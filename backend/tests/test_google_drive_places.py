@@ -149,7 +149,9 @@ async def test_all_shared_drives_are_looked_up_page_by_page(
         closed = request.url.params.get("driveId") == "closed"
         return httpx.Response(403, json={"error": {}}) if closed else _start(request)
 
-    adapter, _ = _serve(monkeypatch, {_START: start, _DRIVES: drives, _FILES: {"files": []}})
+    single = {f"{_DRIVES}/{name}": _drive(name) for name in ("d1", "d2")}
+    answers = {_START: start, _DRIVES: drives, _FILES: {"files": []}, **single}
+    adapter, _ = _serve(monkeypatch, answers)
     page, cursor = None, {}
     for _ in range(3):
         page = await adapter.list_items(**_call(cursor, include_shared_drives=True))
@@ -366,3 +368,44 @@ def test_only_a_new_connection_has_to_choose() -> None:
     assert missing_settings(registration, {}) == []
     assert missing_settings(registration, {}, is_new=True) == ["folder_ids"]
     assert missing_settings(registration, {"folder_ids": ["a"]}, is_new=True) == []
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("chosen", [{"folder_ids": ["d1"]}, {"include_shared_drives": True}])
+async def test_restrictions_that_change_while_a_pass_begins(
+    monkeypatch: pytest.MonkeyPatch, chosen: dict[str, Any]
+) -> None:
+    """What was changed before the position of the log is not in the log any more."""
+    drive = _drive("d1")
+
+    def start(request: httpx.Request) -> httpx.Response:
+        if "driveId" in request.url.params:
+            drive["restrictions"]["driveMembersOnly"] = True
+        return httpx.Response(200, json={"startPageToken": "1"})
+
+    answers = {
+        _START: start,
+        _DRIVES: lambda _: httpx.Response(200, json={"drives": [drive]}),
+        f"{_DRIVES}/d1": lambda _: httpx.Response(200, json=drive),
+        f"{_FILES}/d1": {"id": "d1"},
+        _FILES: {"files": []},
+    }
+    adapter, _ = _serve(monkeypatch, answers)
+    page = await adapter.list_items(**_call({}, **chosen))
+    assert (page.next_cursor or {})["drives"] == {"d1": ["1", "members"]}
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(("account", "again"), [("77", False), ("78", True), (None, True)])
+async def test_the_log_of_another_account_does_not_count(
+    monkeypatch: pytest.MonkeyPatch, account: str | None, again: bool
+) -> None:
+    answers = {
+        "/drive/v3/about": {"user": {"permissionId": account} if account else None},
+        _CHANGES: {"changes": [], "newStartPageToken": "9"},
+    }
+    adapter, _ = _serve(monkeypatch, answers)
+    cursor = {"changes": "7", "drives": {}, "scope": "2:*", "account": "77"}
+    page = await adapter.delta_sync(**_call(cursor))
+    assert page.full_pass_needed is again
+    assert again or page.next_cursor == {**cursor, "changes": "9"}

@@ -132,7 +132,6 @@ async def test_drive_list_with_exhausted_queue_returns_empty_page(
     assert page.items == [] and page.next_cursor == {
         "changes": "5",
         "drives": {},
-        "scope": None,
         "done": True,
     }
 

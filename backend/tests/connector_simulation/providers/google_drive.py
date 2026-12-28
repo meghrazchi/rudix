@@ -135,6 +135,8 @@ class GoogleDrive(Service):
         # Whether an administrator allowed the Directory API.
         self.directory = False
         self.seeded = False
+        # Who signed in.
+        self.account = "olga"
         self.root = self._add("My Drive", _FOLDER, None)
         self.chosen = self._add("Company", _FOLDER, self.root)
         self.outside = self._add("Private", _FOLDER, self.root)
@@ -565,7 +567,13 @@ class GoogleDrive(Service):
 
     @route("GET", "/drive/v3/about", query=("fields",))
     def _about(self, call: Call) -> Answer:
-        return Answer(200, json={"user": {"emailAddress": self.person("olga")}})
+        fields = _fields(call.query["fields"])
+        check(fields <= {"user", "emailAddress", "permissionId"}, "an unknown field")
+        user = {
+            "emailAddress": self.person(self.account),
+            "permissionId": self._share(self.account)["id"],
+        }
+        return Answer(200, json={"user": {k: v for k, v in user.items() if k in fields}})
 
     @route(
         "GET",
