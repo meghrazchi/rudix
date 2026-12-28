@@ -48,6 +48,8 @@ def keep_globals(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(default_deps, "keyword_retrieval_service", keywords)
     monkeypatch.setattr(default_deps.llm_service, "_provider", default_deps.llm_service._provider)
     monkeypatch.setattr(default_provider_factory, "_chat_providers", {})
+    # A client that another test left behind would be asked instead of the stand-in.
+    monkeypatch.setattr(qdrant_module, "qdrant_client", None)
     monkeypatch.setattr(
         qdrant_module, "get_async_search_client", qdrant_module.get_async_search_client
     )
