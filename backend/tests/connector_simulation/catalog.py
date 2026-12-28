@@ -54,7 +54,7 @@ GROUPS: dict[str, dict[str, str]] = {
         "linear": "Issues, projects, and documents of the chosen teams",
         "monday": "Items with updates, docs, and files of the chosen boards",
         "productboard": "Products, features, objectives, and releases; notes optional",
-        "shortcut": "Stories, epics, iterations, and objectives; Docs optional",
+        "shortcut": "Stories, epics, iterations, and objectives",
         "smartsheet": "Rows, discussions, and attached files of the chosen sheets",
         "trello": "Open cards with comments and files of the chosen boards",
         "wrike": "Tasks, projects, and files of the chosen locations",
@@ -167,8 +167,8 @@ The last column of the tables says whether the source tells Rudix who may read a
 
 | Value | What it means in Rudix |
 | --- | --- |
-| Yes | Only the people who may open the item at the source find it. An item whose readers the source does not tell stays closed |
-| No, closed | The source does not tell. Only owners, admins, and the person who connected it find the content, until an administrator opens the source. What the source shows to everybody can be open, such as public Azure DevOps projects |
+| Yes | Only the people who may open the item at the source find it. An item whose readers the source does not tell stays closed; with some sources, such as Wrike, that is most items at first |
+| No, closed | The source does not tell. Only owners, admins, and the person who connected it find the content, until an administrator opens the source to all members; read its page before that. What the source shows to everybody can be open, such as public Azure DevOps projects |
 | No, Rudix decides | The connector does not report readers. Everybody whose role may view documents finds the content; narrow it with collections and access rules |
 | Public | The content is open on the internet, so everybody in the organization finds it |
 

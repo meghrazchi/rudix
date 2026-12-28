@@ -46,8 +46,8 @@ The last column of the tables says whether the source tells Rudix who may read a
 
 | Value | What it means in Rudix |
 | --- | --- |
-| Yes | Only the people who may open the item at the source find it. An item whose readers the source does not tell stays closed |
-| No, closed | The source does not tell. Only owners, admins, and the person who connected it find the content, until an administrator opens the source. What the source shows to everybody can be open, such as public Azure DevOps projects |
+| Yes | Only the people who may open the item at the source find it. An item whose readers the source does not tell stays closed; with some sources, such as Wrike, that is most items at first |
+| No, closed | The source does not tell. Only owners, admins, and the person who connected it find the content, until an administrator opens the source to all members; read its page before that. What the source shows to everybody can be open, such as public Azure DevOps projects |
 | No, Rudix decides | The connector does not report readers. Everybody whose role may view documents finds the content; narrow it with collections and access rules |
 | Public | The content is open on the internet, so everybody in the organization finds it |
 
@@ -97,7 +97,7 @@ their own account under **Profile, Linked accounts**. Details:
 | [Linear](./connectors/linear.md) | Issues, projects, and documents of the chosen teams | OAuth ([app settings](https://linear.app/settings/api/applications/new)) | Yes |
 | [monday.com](./connectors/monday.md) | Items with updates, docs, and files of the chosen boards | OAuth ([app settings](https://developer.monday.com/apps/docs/the-developer-center)) | Yes |
 | [Productboard](./connectors/productboard.md) | Products, features, objectives, and releases; notes optional | OAuth ([app settings](https://app.productboard.com/oauth2/applications)) | No, closed |
-| [Shortcut](./connectors/shortcut.md) | Stories, epics, iterations, and objectives; Docs optional | Key: Read-only API token ([where to get it](https://app.shortcut.com/settings/account/api-tokens)) | Yes |
+| [Shortcut](./connectors/shortcut.md) | Stories, epics, iterations, and objectives | Key: Read-only API token ([where to get it](https://app.shortcut.com/settings/account/api-tokens)) | Yes |
 | [Smartsheet](./connectors/smartsheet.md) | Rows, discussions, and attached files of the chosen sheets | OAuth ([app settings](https://developers.smartsheet.com/register)) | Yes |
 | [Trello](./connectors/trello.md) | Open cards with comments and files of the chosen boards | Key: API key, Token ([where to get it](https://trello.com/apps/admin)) | Yes |
 | [Wrike](./connectors/wrike.md) | Tasks, projects, and files of the chosen locations | OAuth ([app settings](https://www.wrike.com/appconsole.htm?#/api)) | Yes |
