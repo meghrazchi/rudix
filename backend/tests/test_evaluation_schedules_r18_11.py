@@ -142,7 +142,8 @@ async def _scheduled(
     assert (await _start(world.run_id))["status"] == "completed"
     created = await client.post(BASE, headers=world.owner, json=_payload(world))
     assert created.status_code == 201, created.text
-    later = datetime.now(tz=UTC) + timedelta(days=5)
+    # Noon, so that no poll a minute later meets the next start of the schedule.
+    later = (datetime.now(tz=UTC) + timedelta(days=5)).replace(hour=12, minute=0)
     return world, created.json()["schedule_id"], _Poll(session), later
 
 
