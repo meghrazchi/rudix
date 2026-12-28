@@ -299,12 +299,6 @@ async def test_members_of_groups(monkeypatch: pytest.MonkeyPatch) -> None:
     graph.routes["/organization"] = httpx.Response(403)
     [staff] = await adapter.fetch_group_members(group_ids=[STAFF], decrypted_credential=CRED)
     assert [member.email for member in staff.members] == [None, None]
-    graph.requests.clear()
-    only_site_groups = ["site-group:d1:5"]
-    assert not await adapter.fetch_group_members(
-        group_ids=only_site_groups, decrypted_credential=CRED
-    )
-    assert graph.requests == []
 
 
 async def test_a_personal_account_has_no_tenant(monkeypatch: pytest.MonkeyPatch) -> None:

@@ -73,7 +73,7 @@ _READER_SCOPES: dict[str, dict[str, str]] = {
         "GroupMember.ReadBasic.All": (
             "The members of groups cannot be read, so files shared with a group stay closed to "
             "its members. An administrator of Microsoft Entra has to allow "
-            "GroupMember.ReadBasic.All for the app; then sign in again."
+            "GroupMember.ReadBasic.All for the app; then sign in again with this permission."
         ),
         "User.ReadBasic.All": (
             "The addresses of people cannot be read, so people must link their Microsoft "

@@ -473,7 +473,6 @@ async def test_oauth_callback_uses_requested_scopes_when_token_response_is_incom
         "Sites.Read.All",
         "User.Read",
         "User.ReadBasic.All",
-        "GroupMember.ReadBasic.All",
     ]
 
 
@@ -541,8 +540,10 @@ def test_provider_scope_validation_enforces_least_privilege() -> None:
         "Sites.Read.All",
         "User.Read",
         "User.ReadBasic.All",
-        "GroupMember.ReadBasic.All",
     ]
+    # With the box for groups on the setup page.
+    more = ["Files.Read.All", "Sites.Read.All", "GroupMember.ReadBasic.All"]
+    assert registry.validate_scopes("microsoft-sharepoint-onedrive", more) == more
     assert registry.validate_scopes(
         "microsoft-sharepoint-onedrive",
         ["Files.Read.All", "Sites.Read.All"],

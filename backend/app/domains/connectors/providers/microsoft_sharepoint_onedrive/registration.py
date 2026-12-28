@@ -17,8 +17,10 @@ PROVIDER_KEY = "microsoft-sharepoint-onedrive"
 # Delegated scopes. Without the two that are required there are no files.
 _REQUIRED_SCOPES = ("Files.Read.All", "Sites.Read.All")
 # Who a person is, their address, and who is in a group. Without them a file stays closed for
-# the people concerned. GroupMember.ReadBasic.All needs the consent of an administrator.
-_READER_SCOPES = ("User.Read", "User.ReadBasic.All", "GroupMember.ReadBasic.All")
+# the people concerned.
+_READER_SCOPES = ("User.Read", "User.ReadBasic.All")
+# Needs the consent of an administrator, so the setup page asks before it is requested.
+_GROUP_SCOPES = ("GroupMember.ReadBasic.All",)
 
 REGISTRATION = ProviderRegistration(
     key=PROVIDER_KEY,
@@ -45,8 +47,8 @@ REGISTRATION = ProviderRegistration(
         notes=(
             "Reads files of the chosen SharePoint sites, document libraries, and OneDrive. "
             "Files are found by the people and groups that can open them in Microsoft 365. "
-            "Members of SharePoint site groups and people with an organization-wide link cannot "
-            "be read, so files stay closed to them."
+            "Members of groups are read only when an administrator allows it. A link for the "
+            "whole organization names nobody and opens nothing."
         ),
     ),
     config_schema={
@@ -136,7 +138,7 @@ REGISTRATION = ProviderRegistration(
         default_scopes=("offline_access", *_REQUIRED_SCOPES, *_READER_SCOPES),
         required_scopes=_REQUIRED_SCOPES,
         # Microsoft does not list offline_access among the granted scopes.
-        optional_scopes=("offline_access", *_READER_SCOPES),
+        optional_scopes=("offline_access", *_READER_SCOPES, *_GROUP_SCOPES),
         additional_authorization_params={"prompt": "select_account"},
     ),
 )

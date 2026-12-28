@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import re
 from typing import Any
+from urllib.parse import unquote
 
 from tests.connector_simulation.graph import (
     GRAPH,
@@ -14,6 +15,7 @@ from tests.connector_simulation.graph import (
     stable_id,
     throttled,
 )
+from tests.connector_simulation.oauth import CLIENT_ID, CLIENT_SECRET, SignInServer
 from tests.connector_simulation.service import Arrives, Expect, Service, iso
 from tests.connector_simulation.wire import Answer, Call, check, route
 
@@ -28,6 +30,28 @@ _MEGABYTE = 1024 * 1024
 # The entry as Graph shows it, and who can open the file through it.
 _Grant = tuple[dict[str, Any], tuple[str, ...]]
 _PERSON = {"user": {"displayName": "Olga"}}
+
+
+class Entra(SignInServer):
+    """Gives tokens for the tenant's SharePoint host too, when the app is allowed to ask.
+
+    ``entra/identity-platform/refresh-tokens``: a refresh token is not tied to one resource, and
+    using it does not end it.
+    """
+
+    sharepoint_allowed = True
+
+    def token(self, call: Call) -> Answer:
+        scope = call.form.get("scope", "")
+        if scope != f"https://{self.tag}.sharepoint.com/AllSites.Read":
+            return super().token(call)
+        check(call.form.get("grant_type") == "refresh_token", "only a refresh asks for a host")
+        check(call.form.get("client_id") == CLIENT_ID, "client_id is wrong")
+        check(call.form.get("client_secret") == CLIENT_SECRET, "client_secret is wrong")
+        if not self.sharepoint_allowed or call.form.get("refresh_token") != self.refresh:
+            return self._refused("invalid_grant")
+        body = {"access_token": f"rest-{self.tag}", "token_type": "Bearer", "expires_in": 3599}
+        return Answer(200, json={**body, "scope": scope, "refresh_token": "never-used"})
 
 
 class SharePoint(Service):
@@ -45,6 +69,12 @@ class SharePoint(Service):
         f"{GRAPH_DOCS}/api/organization-list{_VIEW}",
         f"{GRAPH_DOCS}/api/site-search{_VIEW}",
         f"{GRAPH_DOCS}/throttling",
+        f"{GRAPH_DOCS}/json-batching",
+        f"{GRAPH_DOCS}/api/resources/drive{_VIEW}",
+        f"{GRAPH_DOCS}/api/resources/sitecollection{_VIEW}",
+        "https://learn.microsoft.com/en-us/entra/identity-platform/refresh-tokens",
+        "https://learn.microsoft.com/en-us/previous-versions/office/developer/"
+        "sharepoint-rest-reference/dn531432(v=office.15)",
     )
     sign_in = microsoft_sign_in(
         "common",
@@ -58,6 +88,8 @@ class SharePoint(Service):
         ),
         prompt="select_account",
     )
+    # With the box for groups ticked on the setup page.
+    requested_scopes = list(sign_in.scopes)
     api_hosts = frozenset({"graph.microsoft.com"})
     pages = 5
     main_route = "delta"
@@ -76,6 +108,7 @@ class SharePoint(Service):
     def __init__(self, name: str) -> None:
         self.file_hosts = frozenset({f"{name}.sharepoint.com"})
         super().__init__(name)
+        self.auth: Entra = Entra(name, self.sign_in)
 
     def seed(self) -> None:
         ids = [stable_id(self.name, part) for part in ("collection", "web")]
@@ -89,6 +122,8 @@ class SharePoint(Service):
         self.links: dict[str, str] = {}
         self.seeded = False
         self.staff = ["vera", "paul"]
+        # In the site group beside the staff.
+        self.visitors = ["sara"]
         self.staff_id = stable_id(self.name, "staff")
         # What an administrator allowed: without it, members of groups are refused.
         self.groups_allowed = True
@@ -102,6 +137,7 @@ class SharePoint(Service):
             self.grants[root] = [
                 self.person_grant("olga", "owner"),
                 self.group_grant(),
+                self.site_group_grant(),
                 *self.grants_to_nobody(),
             ]
         self.folder = self._folder(self.library, self.own("Contracts"))
@@ -145,6 +181,10 @@ class SharePoint(Service):
         }
         return entry, () if suffix else ("staff",)
 
+    def site_group_grant(self) -> _Grant:
+        site_group = {"siteGroup": {"id": "5", "displayName": "Members"}}
+        return {"id": "5", "roles": ["write"], "grantedToV2": site_group}, ("members",)
+
     def link_grant(self, scope: str, *names: str) -> _Grant:
         entry = {
             "id": f"l-{scope}",
@@ -156,10 +196,8 @@ class SharePoint(Service):
 
     def grants_to_nobody(self) -> list[_Grant]:
         """Shown by Graph, but not proof that a certain person can open the file."""
-        site_group = {"siteGroup": {"id": "5", "displayName": "Members"}}
         everyone = {"siteUser": {"id": "3", "loginName": "c:0(.s|true"}}
         return [
-            ({"id": "5", "roles": ["write"], "grantedToV2": site_group}, ()),
             ({"id": "3", "roles": ["read"], "grantedToV2": everyone}, ()),
             self.link_grant("organization", "ivan"),
             self.link_grant("anonymous"),
@@ -176,6 +214,9 @@ class SharePoint(Service):
     def _readers(self, item_id: str) -> frozenset[str]:
         """People by address. That of a guest is not proven by this tenant: only the id."""
         names = {name for _, granted in self._granted(item_id) for name in granted}
+        if "members" in names:
+            allowed = self.auth.sharepoint_allowed if self.seeded else True
+            names = names - {"members"} | (set(self.visitors) | {"staff"} if allowed else set())
         if "staff" in names:
             names = names - {"staff"} | set(self.staff if self.groups_allowed else ())
         return frozenset(
@@ -404,6 +445,55 @@ class SharePoint(Service):
         found = self._known(drive, item)
         return Answer(200, json=found) if found else graph_error(404, "itemNotFound")
 
+    @route("POST", "/v1.0/$batch")
+    def _batch(self, call: Call) -> Answer:
+        """Only the permissions of files are asked for this way."""
+        requests = call.json["requests"]
+        check(1 <= len(requests) <= 20, "a batch takes at most 20 requests")
+        check(len({row["id"] for row in requests}) == len(requests), "ids must be unique")
+        responses = []
+        for row in requests:
+            match = re.fullmatch(r"/drives/([^/]+)/items/([^/]+)/permissions", row["url"])
+            check(match is not None and row["method"] == "GET", "not a documented request")
+            assert match is not None
+            answer = self._permissions(call, unquote(match[1]), unquote(match[2]))
+            responses.append({"id": row["id"], "status": answer.status_code, "body": answer.json()})
+        return Answer(200, json={"responses": responses[::-1]})
+
+    @route("GET", "/v1.0/drives/{drive}", query=("$select",))
+    def _drive(self, call: Call, drive: str) -> Answer:
+        check("sharepointIds" in call.query["$select"], "sharepointIds must be selected")
+        check(drive in self.roots, "a drive of somebody else")
+        address = f"https://{self.name}.sharepoint.com/sites/office"
+        return Answer(200, json={"id": drive, "sharepointIds": {"siteUrl": address}})
+
+    @route("GET", "/v1.0/sites/root", optional=("$select",))
+    def _root_site(self, call: Call) -> Answer:
+        return Answer(
+            200, json={"siteCollection": {"hostname": f"{self.name}.sharepoint.com", "root": {}}}
+        )
+
+    @route("GET", "/sites/office/_api/web/sitegroups({number})/users", optional=("$select",))
+    def _site_group(self, call: Call, number: str) -> Answer:
+        check(call.host == f"{self.name}.sharepoint.com", "only SharePoint has this address")
+        check(call.headers.get("authorization") == f"Bearer rest-{self.name}", "a wrong token")
+        check(number == "5", "an unknown site group")
+        claim = "c:0o.c|federateddirectoryclaimprovider|"
+        old = {"PrincipalType": 1, "LoginName": f"i:0#.f|membership|{self.person('ivan')}"}
+        rows: list[dict[str, Any]] = [
+            *({**old, "AadObjectId": self._entra_id(name)} for name in self.visitors),
+            {"PrincipalType": 4, "LoginName": f"{claim}{self.staff_id}"},
+            # Nobody: only the owners of a group, everyone, and a name without an account.
+            {"PrincipalType": 4, "LoginName": f"{claim}{stable_id(self.name, 'other')}_o"},
+            {"PrincipalType": 4, "LoginName": "c:0(.s|true"},
+            old,
+        ]
+        return Answer(200, json={"value": rows})
+
+    def _entra_id(self, name: str) -> dict[str, str]:
+        issuer = "urn:federation:microsoftonline"
+        return {"NameId": stable_id(self.name, name), "NameIdIssuer": issuer}
+
     @route("GET", f"{_ITEM}/permissions", optional=("$select",))
     def _permissions(self, call: Call, drive: str, item: str) -> Answer:
         if self._known(drive, item) is None:
@@ -442,7 +532,7 @@ class SharePoint(Service):
         assert match is not None
         wanted = match[1].replace("'", "").split(",")
         check(len(wanted) <= 15, "at most 15 values in a filter")
-        people = [self._user(name) for name in ("olga", "vera", "paul", "gustav", "ivan")]
+        people = [self._user(name) for name in ("olga", "vera", "paul", "gustav", "ivan", "sara")]
         return Answer(200, json={"value": [row for row in people if row["id"] in wanted]})
 
     @route(

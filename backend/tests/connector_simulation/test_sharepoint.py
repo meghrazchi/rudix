@@ -43,19 +43,50 @@ async def test_new_connections_follow_the_permissions(world: World) -> None:
     assert connection.source_access_policy == SourceAccessPolicy.enforced.value
 
 
-async def test_without_the_consent_of_an_administrator_groups_are_closed(world: World) -> None:
+@pytest.mark.parametrize("entra", [True, False])
+@pytest.mark.parametrize("sharepoint", [True, False])
+async def test_without_the_consent_of_an_administrator_groups_are_closed(
+    world: World, entra: bool, sharepoint: bool
+) -> None:
+    """Members of Microsoft 365 groups and of the groups of a site: each has its own consent."""
     service, tenant = await _connected(world)
-    service.groups_allowed = False
+    service.groups_allowed, service.auth.sharepoint_allowed = entra, sharepoint
     service._share()
     await world.sync_ok(tenant)
     await world.check(tenant)
-    first = service.expected[service.restricts()].readers
-    assert first == {service.person("olga")}
+    everyone = {service.person(name) for name in ("olga", "vera", "paul", "sara")}
+    readers = service.expected[service.restricts()].readers
+    want = {service.person("olga")}
+    want |= {service.person(name) for name in ("vera", "paul")} if entra else set()
+    want |= {service.person("sara")} if sharepoint else set()
+    assert readers == want
     # Allowed later: the next sync reads the members, without a full pass.
-    service.groups_allowed = True
+    service.groups_allowed = service.auth.sharepoint_allowed = True
+    service._share()
+    assert service.expected[service.restricts()].readers == everyone
+    await world.sync_ok(tenant)
+    await world.check(tenant)
+
+
+async def test_who_leaves_a_group_of_the_site_is_out_with_the_next_sync(world: World) -> None:
+    service, tenant = await _connected(world)
+    await world.sync_ok(tenant)
+    service.visitors = []
     service._share()
     await world.sync_ok(tenant)
     await world.check(tenant)
+
+
+async def test_a_right_lost_on_one_file_is_gone_with_the_next_sync(world: World) -> None:
+    """Graph does not report the file as changed. No text is read again for it."""
+    service, tenant = await _connected(world)
+    await world.sync_ok(tenant)
+    service.grants[service.first] = [service.person_grant("olga", "owner")]
+    service._share()
+    tenant.adapter.downloads.clear()
+    await world.sync_ok(tenant)
+    await world.check(tenant)
+    assert tenant.adapter.downloads == []
 
 
 async def test_a_library_that_is_closed_leaves(world: World) -> None:

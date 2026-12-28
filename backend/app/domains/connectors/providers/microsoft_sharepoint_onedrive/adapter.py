@@ -25,11 +25,15 @@ from app.domains.connectors.providers.microsoft_sharepoint_onedrive.http import 
     MAX_PAGE_SIZE,
 )
 from app.domains.connectors.providers.microsoft_sharepoint_onedrive.picker import GraphPicker
+from app.domains.connectors.providers.microsoft_sharepoint_onedrive.recheck import GraphRecheck
 from app.domains.connectors.providers.microsoft_sharepoint_onedrive.scope import (
     parse_scope,
     split_composite_id,
 )
-from app.domains.connectors.schemas.access import GroupMembers
+from app.domains.connectors.providers.microsoft_sharepoint_onedrive.site_groups import (
+    GraphSiteGroups,
+)
+from app.domains.connectors.schemas.access import GroupMembers, ItemAccess
 from app.domains.connectors.services.provider_adapter import (
     ConnectorAuthError,
     ConnectorProviderAdapter,
@@ -50,9 +54,13 @@ def _token(credential: dict[str, Any]) -> str:
     return token
 
 
-class MicrosoftSharePointOneDriveConnectorAdapter(GraphGone, GraphPicker, ConnectorProviderAdapter):
+class MicrosoftSharePointOneDriveConnectorAdapter(
+    GraphGone, GraphPicker, GraphRecheck, GraphSiteGroups, ConnectorProviderAdapter
+):
     """Files of chosen SharePoint sites, libraries, and OneDrive, with who can open them."""
 
+    # Graph reports a changed permission of a file only to apps with full control of all sites.
+    rechecks_access = True
     # A library that is closed to this account for a moment is left out of the listing.
     listing_may_omit = True
 
@@ -144,7 +152,18 @@ class MicrosoftSharePointOneDriveConnectorAdapter(GraphGone, GraphPicker, Connec
         self, *, group_ids: Sequence[str], decrypted_credential: dict
     ) -> list[GroupMembers]:
         token = _token(decrypted_credential)
-        return await self._group_members(group_ids, access_token=token)
+        return await self._members_of(
+            group_ids, access_token=token, credential=decrypted_credential
+        )
+
+    async def fetch_item_access(
+        self, *, provider_item_ids: Sequence[str], decrypted_credential: dict
+    ) -> dict[str, ItemAccess]:
+        return await self._access_of(
+            provider_item_ids,
+            access_token=_token(decrypted_credential),
+            credential=decrypted_credential,
+        )
 
     async def account_link_values(self, *, decrypted_credential: dict) -> dict[str, str]:
         """The tenant: only there does a guest have the id that the files list."""

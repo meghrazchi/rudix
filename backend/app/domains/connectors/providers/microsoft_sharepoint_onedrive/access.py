@@ -1,8 +1,8 @@
 """Who can open a file or folder, from the permissions Microsoft Graph lists for it. No I/O.
 
 Only what is proven counts. A person is a reader by Microsoft Entra object id. A group is one
-when its login name says that the whole group is meant. The members of a SharePoint site group
-cannot be read through Graph, so such a group is listed and has nobody in it. A sharing link
+when its login name says that the whole group is meant. A SharePoint site group is listed with
+the library it was found in; ``site_groups`` reads its members. A sharing link
 for the organization or for anyone opens the file only for people who were sent the link: it
 gives access to nobody here. No item is ever public.
 """
@@ -18,7 +18,7 @@ from app.domains.connectors.schemas.access import AccessPrincipal, ItemAccess, I
 
 _READ_ROLES = frozenset({"read", "write", "owner"})
 _NO_END = "0001-01-01"
-# SharePoint's own groups exist only inside a site, and Graph does not list who is in them.
+# SharePoint's own groups have a number that is unique only inside a site.
 SITE_GROUP = "site-group:"
 _MAX_ID_LENGTH = 255
 

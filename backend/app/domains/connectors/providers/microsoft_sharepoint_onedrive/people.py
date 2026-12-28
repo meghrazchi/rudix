@@ -26,12 +26,12 @@ from app.domains.connectors.services.provider_adapter import (
 )
 
 _logger = get_logger("connectors.microsoft_sharepoint_onedrive")
-_ENTRA_ID = re.compile(r"[0-9a-fA-F]{8}(-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12}")
+ENTRA_ID = re.compile(r"[0-9a-fA-F]{8}(-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12}")
 _USER_FIELDS = "id,mail,userPrincipalName"
 _USERS_PER_REQUEST = 15
 _MEMBERS_PER_PAGE = 999
-_REFUSED = (ConnectorPermissionError, ConnectorContentError)
-_READ_ERRORS = (*_REFUSED, ConnectorProviderUnavailableError, ConnectorRateLimitError)
+REFUSED = (ConnectorPermissionError, ConnectorContentError)
+READ_ERRORS = (*REFUSED, ConnectorProviderUnavailableError, ConnectorRateLimitError)
 
 
 def verified_email(user: dict[str, Any], domains: frozenset[str]) -> str | None:
@@ -76,7 +76,7 @@ class GraphPeople(GraphHttp):
                 for access in accesses
                 for reader in access.readers
                 if reader.kind is AccessPrincipalKind.user
-                and _ENTRA_ID.fullmatch(reader.provider_id)
+                and ENTRA_ID.fullmatch(reader.provider_id)
             }
         )
         emails: dict[str, str] = {}
@@ -92,26 +92,28 @@ class GraphPeople(GraphHttp):
                 for row in rows:
                     if email := verified_email(row, domains):
                         emails[str(row.get("id") or "").lower()] = email
-        except _REFUSED:
+        except REFUSED:
             _logger.info("connector.sharepoint.addresses_unreadable")
         return [_addressed(access, emails) for access in accesses]
 
-    async def _group_members(
+    async def _read_groups(
         self, group_ids: Sequence[str], *, access_token: str
-    ) -> list[GroupMembers]:
+    ) -> tuple[list[GroupMembers], set[str]]:
         """Members of Microsoft 365 and security groups, those of nested groups included.
 
         A group that cannot be read is left out, never guessed. A deleted one has no members.
+        The second value names those without an answer this time.
         """
-        groups = [group_id for group_id in group_ids if _ENTRA_ID.fullmatch(group_id)]
+        groups = [group_id for group_id in group_ids if ENTRA_ID.fullmatch(group_id)]
         if not groups:
-            return []
+            return [], set()
         try:
             domains = await self._domains(access_token)
-        except _REFUSED:
+        except REFUSED:
             domains = frozenset()
         found: list[GroupMembers] = []
-        failed = refused = 0
+        failed: set[str] = set()
+        refused = 0
         for group_id in groups:
             try:
                 rows = await self._all_rows(
@@ -125,16 +127,16 @@ class GraphPeople(GraphHttp):
             except ConnectorPermissionError:
                 refused += 1
                 continue
-            except _READ_ERRORS:
-                failed += 1
+            except READ_ERRORS:
+                failed.add(group_id)
                 continue
             found.append(GroupMembers(group_id=group_id, members=_people(rows, domains)))
         if failed or refused:
             # Refused: most often no administrator has allowed GroupMember.ReadBasic.All.
             _logger.warning(
-                "connector.sharepoint.members_unreadable", refused=refused, failed=failed
+                "connector.sharepoint.members_unreadable", refused=refused, failed=len(failed)
             )
-        return found
+        return found, failed
 
 
 def _addressed(access: ItemAccess, emails: dict[str, str]) -> ItemAccess:

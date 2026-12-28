@@ -1,4 +1,4 @@
-"""Calls to Microsoft Graph: retries, limits, error mapping, and only to its own host."""
+"""Calls to Microsoft Graph: retries, limits, error mapping, and only to the given host."""
 
 from __future__ import annotations
 
@@ -90,12 +90,16 @@ class GraphHttp:
         url: str,
         params: dict[str, Any] | None = None,
         headers: dict[str, str] | None = None,
+        base: str = GRAPH_BASE,
+        body: dict[str, Any] | None = None,
     ) -> dict[str, Any]:
         response = await self._request_response(
             access_token=access_token,
             url=url,
             params=params,
             headers=headers,
+            base=base,
+            body=body,
         )
         try:
             data = whole_characters(response.json())
@@ -112,20 +116,23 @@ class GraphHttp:
         url: str,
         params: dict[str, Any] | None = None,
         headers: dict[str, str] | None = None,
+        base: str = GRAPH_BASE,
     ) -> list[dict[str, Any]]:
         """All pages of a list. A list without an end counts as unreadable, never as complete."""
         rows: list[dict[str, Any]] = []
         for _ in range(MAX_LIST_PAGES):
             data = await self._request_json(
-                access_token=access_token, url=url, params=params, headers=headers
+                access_token=access_token, url=url, params=params, headers=headers, base=base
             )
             page = data.get("value")
             if not isinstance(page, list):
                 raise ConnectorContentError("Microsoft Graph returned an invalid list")
             rows += [row for row in page if isinstance(row, dict)]
-            if not data.get("@odata.nextLink"):
+            # SharePoint's own service leaves out the "@".
+            following = data.get("@odata.nextLink") or data.get("odata.nextLink")
+            if not following:
                 return rows
-            url, params = str(data["@odata.nextLink"]), None
+            url, params = str(following), None
         raise ConnectorContentError("Microsoft Graph returned a list without an end")
 
     async def _request_response(
@@ -136,8 +143,11 @@ class GraphHttp:
         params: dict[str, Any] | None = None,
         headers: dict[str, str] | None = None,
         follow_redirects: bool = False,
+        base: str = GRAPH_BASE,
+        body: dict[str, Any] | None = None,
     ) -> httpx.Response:
-        if not url.startswith(f"{GRAPH_BASE}/"):
+        """``base``: the only place the token may go to. ``body``: a POST that changes nothing."""
+        if not url.startswith(f"{base}/"):
             raise ConnectorContentError("Microsoft Graph returned a link to another host")
         attempt = 0
         while True:
@@ -145,12 +155,13 @@ class GraphHttp:
                 async with httpx.AsyncClient(
                     timeout=self._timeout, transport=self._transport
                 ) as client:
-                    response = await client.get(
-                        url,
-                        params=params,
-                        headers={**_bearer_headers(access_token), **(headers or {})},
-                        follow_redirects=follow_redirects,
-                    )
+                    sent = {**_bearer_headers(access_token), **(headers or {})}
+                    if body is not None:
+                        response = await client.post(url, json=body, headers=sent)
+                    else:
+                        response = await client.get(
+                            url, params=params, headers=sent, follow_redirects=follow_redirects
+                        )
                 raise_for_status(response)
                 return response
             except (httpx.TransportError, httpx.HTTPStatusError):
