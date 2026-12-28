@@ -241,6 +241,9 @@ class KeySignInService:
             connection=connection,
             payload=payload,
             metadata={**chosen, "provider_key": registration.key},
+            expires_at=self.setup.adapter_registry.require(registration.key).key_expires_at(
+                payload.model_dump()
+            ),
         )
 
     async def _audit(

@@ -323,6 +323,25 @@ describe("ConnectorConnectionDetailPage", () => {
     });
   });
 
+  it("says so when the provider did not take the sign-in back", async () => {
+    mockConnectorApi.disconnectConnector.mockResolvedValue({
+      remote_revoke_failed: true,
+    });
+    const user = userEvent.setup();
+    renderPage();
+
+    await user.click(
+      await screen.findByRole("button", { name: /more actions/i }),
+    );
+    await user.click(screen.getByRole("button", { name: /disconnect/i }));
+    await user.click(screen.getByRole("button", { name: "Disconnect" }));
+
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "remove Rudix from the connected apps",
+    );
+    expect(window.location.pathname).not.toBe("/admin/sources/connectors");
+  });
+
   it("disconnects the connector without deleting the record", async () => {
     const user = userEvent.setup();
     renderPage();

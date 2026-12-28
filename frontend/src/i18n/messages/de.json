@@ -5070,7 +5070,8 @@
         "disconnectTitle": "{name} trennen?",
         "disconnect": "Die Synchronisierung stoppt und der gespeicherte Zugriff wird widerrufen. Die Quelle bleibt in der Liste.",
         "stopSyncTitle": "Diese Synchronisierung stoppen?",
-        "stopSync": "Bereits Gespeichertes bleibt. Der Zeitplan ändert sich nicht."
+        "stopSync": "Bereits Gespeichertes bleibt. Der Zeitplan ändert sich nicht.",
+        "revokeFailed": "Die Quelle ist von Rudix getrennt, aber der Anbieter hat nicht geantwortet. Bitte entfernen Sie Rudix auch in den Einstellungen des Anbieters aus den verbundenen Apps."
       },
       "setup": {
         "chooseTitle": "Auswählen, was synchronisiert wird",

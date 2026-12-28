@@ -232,6 +232,8 @@ class ConnectorDisconnectResponse(BaseModel):
     status: str
     disabled_sync_jobs: int
     remote_revoked_token_count: int
+    # The provider did not take the sign-in back: an admin should remove it there.
+    remote_revoke_failed: bool = False
 
 
 class ScopeWarningResponse(BaseModel):

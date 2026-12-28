@@ -153,6 +153,10 @@ async def test_token_endpoint_error_mapping(monkeypatch: pytest.MonkeyPatch) -> 
     assert str(exc.value).endswith("(HTTP 500)")
     assert "secret" not in str(exc.value)
 
+    _patch_transport(monkeypatch, lambda r: httpx.Response(409, json={"error": "conflict"}))
+    with pytest.raises(OAuthUnavailableError, match=r"\(HTTP 409\)"):
+        await call()
+
     _patch_transport(monkeypatch, lambda r: httpx.Response(400, json={"error": " invalid_grant "}))
     with pytest.raises(OAuthLifecycleError, match=r"\(HTTP 400: invalid_grant\)"):
         await call()
@@ -220,7 +224,14 @@ async def test_revoke_is_best_effort(monkeypatch: pytest.MonkeyPatch) -> None:
     }
 
     _patch_transport(monkeypatch, lambda r: httpx.Response(503))
-    with pytest.raises(httpx.HTTPStatusError):
+    with pytest.raises(OAuthUnavailableError, match=r"\(HTTP 503\)"):
+        await client.revoke(provider_key="google_drive", token="t", token_type_hint="access_token")
+
+    def no_answer(request: httpx.Request) -> httpx.Response:
+        raise httpx.ConnectError("down")
+
+    _patch_transport(monkeypatch, no_answer)
+    with pytest.raises(OAuthUnavailableError, match="unreachable"):
         await client.revoke(provider_key="google_drive", token="t", token_type_hint="access_token")
 
     seen = _patch_transport(monkeypatch, lambda r: httpx.Response(200))

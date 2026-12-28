@@ -499,7 +499,7 @@ class ConnectorOAuthLifecycleService:
         connection = await self.platform_service.require_connection(
             session, organization_id, connection_id
         )
-        revoked_tokens = 0
+        revoked_tokens, revoke_failed = 0, False
         credential: ConnectorCredential | None = await self.repository.get_current_credential(
             session,
             organization_id=organization_id,
@@ -519,7 +519,7 @@ class ConnectorOAuthLifecycleService:
                 and isinstance(payload, OAuthCredentialPayload)
                 and payload.access_token
             ):
-                revoked_tokens += await self._revoke_remote_tokens(
+                revoked_tokens, revoke_failed = await self._revoke_remote_tokens(
                     provider_key=await self._provider_key(session, connection),
                     payload=payload,
                     config=credential.metadata_json,
@@ -563,6 +563,7 @@ class ConnectorOAuthLifecycleService:
                 "provider_key": await self._provider_key(session, connection),
                 "disabled_sync_jobs": disabled_jobs,
                 "remote_revoked_token_count": revoked_tokens,
+                "remote_revoke_failed": revoke_failed,
             },
         )
         await self._audit(
@@ -581,6 +582,7 @@ class ConnectorOAuthLifecycleService:
             "status": ConnectorConnectionStatus.revoked.value,
             "disabled_sync_jobs": disabled_jobs,
             "remote_revoked_token_count": revoked_tokens,
+            "remote_revoke_failed": revoke_failed,
         }
 
     async def delete_connection(
@@ -935,27 +937,34 @@ class ConnectorOAuthLifecycleService:
         provider_key: str,
         payload: OAuthCredentialPayload,
         config: dict | None = None,
-    ) -> int:
+    ) -> tuple[int, bool]:
+        """How many tokens were given back, and whether one could not be.
+
+        A provider that does not answer never keeps a connection open: Rudix forgets the
+        tokens either way, and the caller tells the admin to remove the access there.
+        """
         if self.token_client is None:
-            return 0
+            return 0, False
         extra = self._endpoint_config(provider_key, config)
-        revoked_tokens = 0
-        if payload.refresh_token:
-            await self.token_client.revoke(
-                provider_key=provider_key,
-                token=payload.refresh_token,
-                token_type_hint="refresh_token",
-                **extra,
-            )
-            revoked_tokens += 1
-        await self.token_client.revoke(
-            provider_key=provider_key,
-            token=payload.access_token,
-            token_type_hint="access_token",
-            **extra,
-        )
-        revoked_tokens += 1
-        return revoked_tokens
+        tokens = [("refresh_token", payload.refresh_token), ("access_token", payload.access_token)]
+        revoked_tokens, failed = 0, False
+        for hint, token in tokens:
+            if not token:
+                continue
+            try:
+                await self.token_client.revoke(
+                    provider_key=provider_key, token=token, token_type_hint=hint, **extra
+                )
+                revoked_tokens += 1
+            except OAuthLifecycleError as exc:
+                failed = True
+                _logger.warning(
+                    "connector.oauth.remote_revoke_failed",
+                    provider_key=provider_key,
+                    token_type=hint,
+                    error=exc.__class__.__name__,
+                )
+        return revoked_tokens, failed
 
     def _exchange_proof(
         self, provider_key: str, state: str, encrypted_proof: str | None

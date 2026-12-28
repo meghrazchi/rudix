@@ -145,6 +145,18 @@ No run stays silent: it goes on, shows what it waits for, or ends with a code.
   `CONNECTOR_SYNC_DELETE_GUARD_MIN_ITEMS` items and `CONNECTOR_SYNC_DELETE_GUARD_PERCENT` of the
   source, nothing is removed (`deletions_held` on the run). A second full pass starts after
   `CONNECTOR_SYNC_DELETE_CONFIRM_SECONDS` and removes only what is missing from both.
+- **People lost access to documents they reach through a group.** The source stopped letting the
+  connection read that group (log event `connector.sync.group_members_expired`). After
+  `CONNECTOR_GROUP_MEMBERS_MAX_AGE_SECONDS` (7 days) without a successful read, a sync empties the
+  group in Rudix, also a sync that fails for another reason. Give the connected account the right to read the group again; the next sync
+  restores the members.
+- **"Connector key ends soon".** A key with an end does not renew itself. Create a new one at the
+  provider and choose Reconnect. The notice comes `CONNECTOR_KEY_EXPIRY_NOTICE_DAYS` (3) before, once
+  per person and key.
+- **Documents of a deleted connection.** They stay stored, but only owners and admins can open them.
+  Delete them on the documents page when they are not needed any more.
+- **`remote_revoke_failed` on a disconnect.** The connection is closed in Rudix and its tokens are
+  forgotten, but the provider did not answer. Remove Rudix from the connected apps there.
 - **A page that is gone from Notion is still in Rudix.** A run confirms at most
   `CONNECTOR_SYNC_MISSING_CHECKS_PER_RUN` missing pages; the log event
   `connector.sync.missing_items_left` counts the others. Start a full sync again or raise the value.

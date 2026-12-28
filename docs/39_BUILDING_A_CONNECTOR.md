@@ -51,6 +51,8 @@ setup page and both routes are built from it. `amazon_s3` is the example.
 - The key is tried with `discover_sources` when there is a `source_field`, otherwise with one
   `list_items` call. Error texts of the adapter are shown to the admin and must not hold the key.
 - Texts in the six languages: `connectors.setup.fields.<key>` and `connectors.setup.providers.<key>`.
+- When the key itself says when it ends (a signed link, for example), return that from
+  `key_expires_at`; owners and admins then get a notice `CONNECTOR_KEY_EXPIRY_NOTICE_DAYS` before.
 - The simulated service gives its key in `key_fields`.
 
 ### Memory

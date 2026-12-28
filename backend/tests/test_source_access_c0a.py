@@ -5,6 +5,8 @@ from tests.cov_http3_support import seed_principal, seed_user
 
 from collections.abc import Iterator
 from dataclasses import dataclass, field
+from datetime import UTC, datetime, timedelta
+from types import SimpleNamespace
 from typing import Any
 from unittest.mock import AsyncMock, patch
 from uuid import UUID, uuid4
@@ -33,14 +35,19 @@ from app.auth.resource_context_builder import (
 )
 from app.auth.source_access import readable_item_ids, source_access_by_document
 from app.core.config import settings
+from app.domains.connectors.repositories.connectors import ConnectorRepository
 from app.domains.connectors.repositories.item_access import ItemAccessRepository
 from app.domains.connectors.schemas.access import AccessPrincipal, GroupMembers, ItemAccess
 from app.domains.connectors.schemas.connectors import NormalizedExternalItem
 from app.domains.connectors.services.provider_adapter import (
+    ConnectorAuthError,
+    ConnectorContentError,
     ConnectorProviderUnavailableError,
     DeltaItem,
     DeltaPage,
 )
+from app.domains.connectors.services.sync.access import SyncAccessWriter
+from app.domains.connectors.services.sync.lease import LeaseLostError
 from app.domains.documents.repositories.document_lookups import DocumentLookupRepository
 from app.models.collection import Collection, CollectionDocument
 from app.models.connector import ConnectorConnection, ExternalItem
@@ -125,12 +132,14 @@ class _OneSession:
         return getattr(self.session, name)
 
 
-async def _sync(session: AsyncSession, tenant: Tenant, adapter: Any) -> Any:
+async def _sync(
+    session: AsyncSession, tenant: Tenant, adapter: Any, status: str = "completed"
+) -> Any:
     run_id = await queue_run(_OneSession(session), tenant, full=True)
     result = await make_engine(adapter, with_bridge=True).run_sync(
         session, sync_run_id=run_id, organization_id=tenant.org_id
     )
-    assert result.status == "completed", result.error_message
+    assert result.status == status, result.error_message
     return result
 
 
@@ -318,6 +327,110 @@ async def test_failed_group_read_keeps_members_and_an_empty_group_removes_them(
     assert await db_session.scalar(select(func.count(ExternalGroupMember.id))) == 0
 
 
+async def test_documents_of_a_deleted_connection_stay_closed(db_session: AsyncSession) -> None:
+    tenant, _ = await _enforced(
+        db_session, 2, access={0: ItemAccess.restricted([ANN]), 1: ItemAccess.public()}
+    )
+    ann = await _member(db_session, tenant, "ann@example.test")
+    assert await _visible(db_session, tenant, ann) == {0, 1}
+    documents = list(await db_session.scalars(select(Document)))
+    await ConnectorRepository().delete_connection(db_session, connection_id=tenant.connection_id)
+    # What the database does with the link (SQLite tests do not enforce it).
+    await db_session.execute(update(Document).values(connector_external_item_id=None))
+    for document in documents:
+        await db_session.refresh(document)
+    access = await source_access_by_document(
+        db_session, organization_id=tenant.org_id, documents=documents
+    )
+    assert set(access) == {str(document.id) for document in documents}
+    assert not any(entry.item_ids or entry.granted for entry in access.values())
+    # An uploaded document is not bound to any source.
+    documents[0].ingestion_source = "upload"
+    access = await source_access_by_document(
+        db_session, organization_id=tenant.org_id, documents=documents[:1]
+    )
+    assert access == {}
+
+
+@pytest.mark.parametrize("failure", ["left out", "error"])
+async def test_members_of_a_group_that_stays_unreadable_expire(
+    db_session: AsyncSession, monkeypatch: pytest.MonkeyPatch, failure: str
+) -> None:
+    other = AccessPrincipal.group("g-other")
+    tenant, adapter = await _enforced(
+        db_session,
+        2,
+        access={0: ItemAccess.restricted([TEAM]), 1: ItemAccess.restricted([other])},
+        groups={"g-team": [ANN], "g-other": [ANN]},
+    )
+    ann = await _member(db_session, tenant, "ann@example.test")
+    if failure == "error":
+        adapter.group_error = ConnectorProviderUnavailableError("down")
+    else:
+        adapter.groups = {"g-other": [ANN]}
+    await _sync(db_session, tenant, adapter)
+    assert await _visible(db_session, tenant, ann) == {0, 1}
+
+    async def age(provider_id: str) -> None:
+        await db_session.execute(
+            update(ExternalPrincipal)
+            .where(ExternalPrincipal.provider_id == provider_id)
+            .values(members_synced_at=datetime.now(UTC) - timedelta(days=8))
+        )
+
+    await age("g-team")
+    await _sync(db_session, tenant, adapter)
+    assert await _visible(db_session, tenant, ann) == {1}
+    # Readable again: the next sync brings the members back.
+    adapter.group_error = None
+    adapter.groups = {"g-team": [ANN], "g-other": [ANN]}
+    await _sync(db_session, tenant, adapter)
+    assert await _visible(db_session, tenant, ann) == {0, 1}
+
+
+@pytest.mark.parametrize("failure", ["content", "groups", "sign-in"])
+async def test_a_run_that_fails_still_checks_the_groups(
+    db_session: AsyncSession, monkeypatch: pytest.MonkeyPatch, failure: str
+) -> None:
+    other = AccessPrincipal.group("g-other")
+    tenant, adapter = await _enforced(
+        db_session,
+        2,
+        access={0: ItemAccess.restricted([TEAM]), 1: ItemAccess.restricted([other])},
+        groups={"g-team": [ANN], "g-other": [ANN]},
+    )
+    ann = await _member(db_session, tenant, "ann@example.test")
+    adapter.groups = {"g-team": [ANN], "g-other": []}
+    error = ConnectorAuthError if failure == "sign-in" else ConnectorContentError
+
+    async def refused(*args: Any, **kwargs: Any) -> Any:
+        raise error("one source is gone")
+
+    monkeypatch.setattr(adapter, "list_items", refused)
+    monkeypatch.setattr(adapter, "delta_sync", refused)
+    if failure == "groups":
+        monkeypatch.setattr(SyncAccessWriter, "refresh_groups", refused)
+    await db_session.execute(
+        update(ExternalPrincipal)
+        .where(ExternalPrincipal.provider_id == "g-team")
+        .values(members_synced_at=datetime.now(UTC) - timedelta(days=8))
+    )
+    await _sync(db_session, tenant, adapter, "failed")
+    # Read again, or, when that is not possible, only the group that was not read for long ends.
+    assert await _visible(db_session, tenant, ann) == ({0} if failure == "content" else {1})
+
+
+async def test_a_failed_run_that_lost_its_lease_leaves_the_groups_alone(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    writer = SyncAccessWriter(SimpleNamespace())  # type: ignore[arg-type]
+    monkeypatch.setattr(writer, "refresh_groups", AsyncMock(side_effect=LeaseLostError("run")))
+    monkeypatch.setattr(writer, "_expire_groups", expire := AsyncMock())
+    with pytest.raises(LeaseLostError):
+        await writer.after_failure(SimpleNamespace(), SimpleNamespace(), signed_in=True)  # type: ignore[arg-type]
+    expire.assert_not_called()
+
+
 @both
 async def test_an_address_belongs_to_one_person(db_session: AsyncSession) -> None:
     tenant, adapter = await _enforced(db_session, 2, access={0: ItemAccess.restricted([ANN])})
@@ -466,6 +579,7 @@ async def test_uploaded_documents_are_not_bound(db_session: AsyncSession) -> Non
     class Upload:
         id: UUID
         connector_external_item_id: UUID | None = None
+        ingestion_source: str = "upload"
 
     bound = await source_access_by_document(
         db_session, organization_id=uuid4(), documents=[Upload(uuid4())]

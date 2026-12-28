@@ -115,8 +115,8 @@ export async function refreshConnectorCredential(
 
 export async function disconnectConnector(
   connectionId: string,
-): Promise<unknown> {
-  return apiRequest<unknown>(`/connectors/${connectionId}/disconnect`, {
+): Promise<{ remote_revoke_failed?: boolean }> {
+  return apiRequest(`/connectors/${connectionId}/disconnect`, {
     method: "POST",
   });
 }
