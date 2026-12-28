@@ -7,7 +7,6 @@ redirects are not followed, so the token cannot leave that host.
 
 from __future__ import annotations
 
-import json
 import re
 from collections.abc import AsyncIterator, Mapping, Sequence
 from contextlib import asynccontextmanager
@@ -16,6 +15,7 @@ from urllib.parse import parse_qs, urlsplit
 
 import httpx
 
+from app.domains.connectors.sdk.json_text import read_json
 from app.domains.connectors.sdk.rate_limits import raise_for_rate_limit
 from app.domains.connectors.services.provider_adapter import (
     ConnectorAuthError,
@@ -98,7 +98,7 @@ class FrontClient:
         except httpx.HTTPError as exc:
             raise ConnectorProviderUnavailableError("The Front request failed.") from exc
         try:
-            data = json.loads(body)
+            data = read_json(body)
         except ValueError as exc:
             raise ConnectorProviderUnavailableError("The Front answer is not JSON.") from exc
         if not isinstance(data, dict):

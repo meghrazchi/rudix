@@ -9,7 +9,6 @@ import re
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from datetime import UTC, datetime
-from html.parser import HTMLParser
 from typing import Any
 from uuid import UUID
 
@@ -18,6 +17,7 @@ from app.domains.connectors.providers.stack_overflow.registration import PROVIDE
 from app.domains.connectors.schemas.access import ItemAccess
 from app.domains.connectors.schemas.connectors import NormalizedExternalItem
 from app.domains.connectors.sdk.content_hash import hash_text
+from app.domains.connectors.sdk.html_text import SafeHTMLParser
 from app.domains.connectors.sdk.transcript import render_document
 from app.models.enums import ExternalItemType, ExternalItemVisibility
 
@@ -54,7 +54,7 @@ class Answer:
     comments: Sequence[Row]
 
 
-class _Text(HTMLParser):
+class _Text(SafeHTMLParser):
     """Keeps the line breaks and spaces of code blocks, collapses the rest."""
 
     def __init__(self) -> None:

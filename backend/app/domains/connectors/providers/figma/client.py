@@ -2,12 +2,12 @@
 
 from __future__ import annotations
 
-import json
 from types import TracebackType
 from typing import Any
 
 import httpx
 
+from app.domains.connectors.sdk.json_text import NestedTooDeeplyError, read_json
 from app.domains.connectors.sdk.rate_limits import parse_retry_after
 from app.domains.connectors.services.provider_adapter import (
     ConnectorAuthError,
@@ -44,8 +44,8 @@ def _rate_limit(headers: httpx.Headers) -> ConnectorRateLimitError:
 
 def decode(content: bytes) -> dict[str, Any]:
     try:
-        data = json.loads(content)
-    except RecursionError as exc:
+        data = read_json(content)
+    except NestedTooDeeplyError as exc:
         raise ConnectorContentError("A Figma file is nested too deeply to be read.") from exc
     except ValueError as exc:
         raise ConnectorProviderUnavailableError("The answer of Figma is not JSON.") from exc

@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import asyncio
-import json
 import math
 from collections.abc import Awaitable, Callable, Mapping
 from decimal import Decimal
@@ -11,6 +10,7 @@ from typing import Any
 
 import httpx
 
+from app.domains.connectors.sdk.json_text import read_json
 from app.domains.connectors.services.provider_adapter import (
     ConnectorAuthError,
     ConnectorContentError,
@@ -125,8 +125,8 @@ async def _read(response: httpx.Response, limit: int) -> bytes:
 def _parsed(content: bytes) -> dict[str, Any] | None:
     try:
         # Amounts keep every digit.
-        payload = json.loads(content, parse_float=Decimal)
-    except (ValueError, RecursionError):
+        payload = read_json(content, parse_float=Decimal)
+    except ValueError:
         return None
     return payload if isinstance(payload, dict) else None
 

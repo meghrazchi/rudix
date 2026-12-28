@@ -6,7 +6,6 @@ The token goes to ``api.app.shortcut.com`` only. Redirects are not followed, and
 
 from __future__ import annotations
 
-import json
 from collections.abc import AsyncIterator, Mapping
 from contextlib import asynccontextmanager
 from typing import Any
@@ -14,6 +13,7 @@ from urllib.parse import parse_qs, urlsplit
 
 import httpx
 
+from app.domains.connectors.sdk.json_text import read_json
 from app.domains.connectors.sdk.rate_limits import parse_retry_after
 from app.domains.connectors.services.provider_adapter import (
     ConnectorAuthError,
@@ -67,8 +67,8 @@ class ShortcutClient:
         except httpx.HTTPError as exc:
             raise ConnectorProviderUnavailableError("Shortcut could not be reached.") from exc
         try:
-            answer = json.loads(body)
-        except (ValueError, RecursionError):
+            answer = read_json(body)
+        except ValueError:
             answer = None
         if not isinstance(answer, dict):
             raise ConnectorProviderUnavailableError("Shortcut sent an unreadable answer.")

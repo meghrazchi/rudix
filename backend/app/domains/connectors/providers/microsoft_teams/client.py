@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import json
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 from typing import Any
@@ -11,6 +10,7 @@ from urllib.parse import quote, unquote, urlsplit
 import httpx
 
 from app.domains.connectors.providers.microsoft_teams.config import ChannelRef
+from app.domains.connectors.sdk.json_text import read_json
 from app.domains.connectors.sdk.rate_limits import raise_for_rate_limit
 from app.domains.connectors.services.provider_adapter import (
     ConnectorAuthError,
@@ -42,7 +42,7 @@ class DeltaTokenLostError(ConnectorContentError):
 
 def _error_code(body: bytes) -> str:
     try:
-        error = json.loads(body).get("error")
+        error = read_json(body).get("error")
         return str(error.get("code") or "").lower()
     except (ValueError, AttributeError):
         return ""
@@ -136,7 +136,7 @@ class GraphSession:
             ) from exc
         _raise_for_status(response, bytes(body))
         try:
-            data = json.loads(body)
+            data = read_json(body)
         except ValueError as exc:
             raise ConnectorProviderUnavailableError("Microsoft Graph sent invalid JSON") from exc
         if not isinstance(data, dict):

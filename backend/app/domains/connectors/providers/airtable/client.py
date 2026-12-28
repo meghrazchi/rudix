@@ -8,7 +8,6 @@ so calls to one base keep a small distance.
 from __future__ import annotations
 
 import asyncio
-import json
 import re
 from collections.abc import AsyncIterator, Mapping
 from contextlib import asynccontextmanager
@@ -17,6 +16,7 @@ from urllib.parse import urlsplit
 
 import httpx
 
+from app.domains.connectors.sdk.json_text import read_json
 from app.domains.connectors.sdk.memory import ScopedMemory
 from app.domains.connectors.sdk.rate_limits import parse_retry_after
 from app.domains.connectors.services.provider_adapter import (
@@ -104,7 +104,7 @@ class AirtableClient:
         except httpx.HTTPError as exc:
             raise ConnectorProviderUnavailableError("Airtable could not be reached.") from exc
         try:
-            answer = json.loads(body)
+            answer = read_json(body)
         except ValueError:
             answer = None
         _check(response, _code(answer))

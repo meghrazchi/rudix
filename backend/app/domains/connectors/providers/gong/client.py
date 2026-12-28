@@ -6,7 +6,6 @@ POST is used only by the two read calls that take their filter as JSON.
 from __future__ import annotations
 
 import asyncio
-import json
 import re
 from collections.abc import Mapping, Sequence
 from types import TracebackType
@@ -15,6 +14,7 @@ from typing import Any
 import httpx
 
 from app.domains.connectors.providers.gong.config import GongSignIn
+from app.domains.connectors.sdk.json_text import read_json
 from app.domains.connectors.sdk.rate_limits import parse_retry_after
 from app.domains.connectors.services.provider_adapter import (
     ConnectorAuthError,
@@ -147,7 +147,7 @@ class GongClient:
             await asyncio.sleep(exc.retry_after_seconds)
             content = await self._send(method, path, params, body)
         try:
-            data = json.loads(content)
+            data = read_json(content)
         except ValueError as exc:
             raise ConnectorProviderUnavailableError("Gong sent an unreadable answer.") from exc
         if not isinstance(data, dict):

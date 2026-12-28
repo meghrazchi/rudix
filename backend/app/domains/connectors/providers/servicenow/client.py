@@ -6,7 +6,6 @@ are never followed, so the token cannot reach another host.
 
 from __future__ import annotations
 
-import json
 from collections.abc import Sequence
 from dataclasses import dataclass
 from types import TracebackType
@@ -22,6 +21,7 @@ from app.domains.connectors.providers.servicenow.query import (
     value_of,
 )
 from app.domains.connectors.providers.servicenow.settings import ServiceNowSettings
+from app.domains.connectors.sdk.json_text import read_json
 from app.domains.connectors.sdk.rate_limits import raise_for_rate_limit
 from app.domains.connectors.services.provider_adapter import (
     ConnectorAuthError,
@@ -177,7 +177,7 @@ def _raise_for_status(response: httpx.Response, table: str) -> None:
 def _rows(body: bytes) -> list[Row]:
     """The records; a page with an error next to its records is not complete."""
     try:
-        data: Any = json.loads(body)
+        data: Any = read_json(body)
     except ValueError as exc:
         raise ConnectorProviderUnavailableError("ServiceNow did not answer with JSON") from exc
     result = data.get("result") if isinstance(data, dict) and not data.get("error") else None

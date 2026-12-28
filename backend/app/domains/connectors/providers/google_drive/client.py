@@ -6,6 +6,7 @@ from typing import Any
 
 import httpx
 
+from app.domains.connectors.sdk.json_text import whole_characters
 from app.domains.connectors.sdk.rate_limits import parse_retry_after, raise_for_rate_limit
 from app.domains.connectors.services.provider_adapter import (
     ConnectorAuthError,
@@ -45,7 +46,7 @@ def bearer_headers(access_token: str) -> dict[str, str]:
 
 def _reasons(response: httpx.Response) -> set[str]:
     try:
-        errors = response.json()["error"]["errors"]
+        errors = whole_characters(response.json())["error"]["errors"]
         return {str(entry.get("reason")) for entry in errors}
     except (ValueError, KeyError, TypeError, AttributeError):
         return set()
@@ -92,7 +93,7 @@ class DriveClient:
             raise DriveTokenRejectedError("Google Drive no longer knows the page token.")
         raise_for_status(response)
         try:
-            data = response.json()
+            data = whole_characters(response.json())
         except ValueError:
             data = None
         if not isinstance(data, dict):

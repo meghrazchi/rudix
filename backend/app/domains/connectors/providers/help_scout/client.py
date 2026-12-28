@@ -8,7 +8,6 @@ is requested, so a key or token cannot leave its host.
 from __future__ import annotations
 
 import base64
-import json
 from collections.abc import AsyncIterator, Mapping
 from contextlib import asynccontextmanager
 from dataclasses import dataclass
@@ -17,6 +16,7 @@ from typing import Any
 import httpx
 
 from app.domains.connectors.providers.help_scout.config import Keys
+from app.domains.connectors.sdk.json_text import read_json
 from app.domains.connectors.sdk.memory import ScopedMemory
 from app.domains.connectors.services.provider_adapter import (
     ConnectorAuthError,
@@ -92,8 +92,8 @@ async def _read(http: httpx.AsyncClient, request: httpx.Request) -> dict[str, An
     except httpx.HTTPError as exc:
         raise ConnectorProviderUnavailableError("The Help Scout request failed.") from exc
     try:
-        data = json.loads(body)
-    except (ValueError, RecursionError) as exc:
+        data = read_json(body)
+    except ValueError as exc:
         raise ConnectorProviderUnavailableError("The Help Scout answer is not JSON.") from exc
     if not isinstance(data, dict):
         raise ConnectorProviderUnavailableError("The Help Scout answer is not a record.")

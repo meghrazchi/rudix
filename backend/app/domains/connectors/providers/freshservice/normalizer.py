@@ -6,7 +6,6 @@ import re
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from datetime import UTC, datetime
-from html.parser import HTMLParser
 from typing import Any
 from uuid import UUID
 
@@ -15,6 +14,7 @@ from app.domains.connectors.providers.freshservice.registration import PROVIDER_
 from app.domains.connectors.schemas.access import ItemAccess, ItemAccessMode
 from app.domains.connectors.schemas.connectors import NormalizedExternalItem
 from app.domains.connectors.sdk.content_hash import hash_text
+from app.domains.connectors.sdk.html_text import SafeHTMLParser
 from app.domains.connectors.sdk.transcript import Entry, render_document
 from app.models.enums import ExternalItemType, ExternalItemVisibility
 
@@ -40,7 +40,7 @@ class Scope:
     external_source_id: UUID | None = None
 
 
-class _Text(HTMLParser):
+class _Text(SafeHTMLParser):
     def __init__(self) -> None:
         super().__init__()
         self.parts: list[str] = []

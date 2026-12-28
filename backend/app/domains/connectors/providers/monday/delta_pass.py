@@ -8,7 +8,6 @@ a scan cannot name everything, the board is listed again, or a full pass is aske
 from __future__ import annotations
 
 import copy
-import json
 import re
 from datetime import datetime, timedelta
 from typing import Any
@@ -44,6 +43,7 @@ from app.domains.connectors.providers.monday.reader import (
 )
 from app.domains.connectors.schemas.connectors import NormalizedExternalItem
 from app.domains.connectors.sdk.deletions import is_too_much_missing
+from app.domains.connectors.sdk.json_text import read_json
 from app.domains.connectors.services.provider_adapter import DeltaItem, DeltaPage
 
 ITEMS_PER_READ = 25
@@ -170,7 +170,7 @@ def _logged(logs: list[dict[str, Any]]) -> _Logged | None:
     for log in logs:
         event = log.get("event")
         try:
-            details = json.loads(str(log.get("data")))
+            details = read_json(str(log.get("data")))
         except ValueError:
             details = None
         ids = _pulses(details if isinstance(details, dict) else {})

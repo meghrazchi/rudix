@@ -5,7 +5,6 @@ The key and token travel in the ``Authorization`` header, never in an address.
 
 from __future__ import annotations
 
-import json
 from collections.abc import AsyncIterator, Mapping
 from contextlib import asynccontextmanager
 from typing import Any
@@ -13,6 +12,7 @@ from urllib.parse import urljoin, urlsplit
 
 import httpx
 
+from app.domains.connectors.sdk.json_text import read_json
 from app.domains.connectors.sdk.rate_limits import parse_retry_after
 from app.domains.connectors.services.provider_adapter import (
     ConnectorAuthError,
@@ -66,7 +66,7 @@ class TrelloClient:
             raise TrelloClosedError
         _check(status, headers, body)
         try:
-            return json.loads(body)
+            return read_json(body)
         except ValueError as exc:
             raise ConnectorProviderUnavailableError("Trello sent an unreadable answer.") from exc
 

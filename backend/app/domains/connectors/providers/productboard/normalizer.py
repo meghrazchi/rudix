@@ -7,7 +7,6 @@ so the access of every item is unknown.
 
 from __future__ import annotations
 
-import html
 import re
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
@@ -19,6 +18,7 @@ from uuid import UUID
 from app.domains.connectors.schemas.access import ItemAccess
 from app.domains.connectors.schemas.connectors import NormalizedExternalItem
 from app.domains.connectors.sdk.content_hash import hash_text
+from app.domains.connectors.sdk.html_text import unescape
 from app.domains.connectors.sdk.transcript import render_document
 from app.models.enums import ExternalItemType
 
@@ -50,7 +50,7 @@ def plain(value: Any) -> str:
         return ""
     text = value[:MAX_TEXT_CHARS].replace("\x00", "")
     text = _TAG.sub("", _BREAK.sub("\n", text))
-    lines = (" ".join(line.split()) for line in html.unescape(text).split("\n"))
+    lines = (" ".join(line.split()) for line in unescape(text).split("\n"))
     return "\n".join(line for line in lines if line)
 
 

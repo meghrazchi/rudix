@@ -7,13 +7,13 @@ a POST, which a read-only token may not call, and its file is read from another 
 from __future__ import annotations
 
 import asyncio
-import json
 from collections.abc import AsyncIterator, Callable, Mapping
 from contextlib import asynccontextmanager
 from typing import Any
 
 import httpx
 
+from app.domains.connectors.sdk.json_text import read_json
 from app.domains.connectors.sdk.memory import ScopedMemory
 from app.domains.connectors.sdk.rate_limits import parse_retry_after
 from app.domains.connectors.services.provider_adapter import (
@@ -83,7 +83,7 @@ class CodaClient:
             raise ConnectorProviderUnavailableError("Coda could not be reached.") from exc
         _check(response)
         try:
-            answer = json.loads(body)
+            answer = read_json(body)
         except ValueError:
             answer = None
         if not isinstance(answer, dict):

@@ -203,7 +203,7 @@ def test_text_of_strange_values() -> None:
     assert rich_text("x &amp; y<!-- hidden <p> --><br/>z<style>p{}</style><!-- open") == "x & y\nz"
     assert rich_text("1 < 2") == "1 < 2"
     # Python refuses to read a number this long.
-    assert rich_text("&#" + "9" * 5000 + "; end").endswith("; end")
+    assert rich_text("&#" + "9" * 5000 + "; end").endswith("\N{REPLACEMENT CHARACTER} end")
     assert time.monotonic() - started < 5
     assert timestamp("nonsense").year == 1970 and timestamp("2026-01-02T03:04:05").tzinfo
     assert title_of("idea", {"id": 5}) == "Idea 5"

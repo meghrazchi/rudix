@@ -315,7 +315,10 @@ async def test_text_that_cannot_be_stored_is_repaired() -> None:
     body = json.dumps({"data": [account.service.tasks["T4"]]})
     account.on(f"{SPACE}/tasks", text=body)
     items, _ = await account.full()
-    assert items["task:T4"].title == "a?b" and items["task:T4"].updated_at.year == 1970
+    assert (
+        items["task:T4"].title == "a\N{REPLACEMENT CHARACTER}b"
+        and items["task:T4"].updated_at.year == 1970
+    )
 
 
 async def test_nothing_readable_ends_the_run() -> None:

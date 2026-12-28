@@ -3,13 +3,13 @@
 from __future__ import annotations
 
 import asyncio
-import json
 import math
 from collections.abc import Awaitable, Callable
 from typing import Any
 
 import httpx
 
+from app.domains.connectors.sdk.json_text import read_json
 from app.domains.connectors.sdk.rate_limits import parse_retry_after
 from app.domains.connectors.services.provider_adapter import (
     ConnectorAuthError,
@@ -100,7 +100,7 @@ class HubSpotClient:
         except httpx.HTTPError as exc:
             raise ConnectorProviderUnavailableError("HubSpot could not be reached") from exc
         try:
-            payload = json.loads(content)
+            payload = read_json(content)
         except ValueError:
             payload = None
         _raise_for_status(response, payload if isinstance(payload, dict) else {})

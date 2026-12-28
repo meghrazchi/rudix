@@ -7,7 +7,6 @@ the token.
 
 from __future__ import annotations
 
-import json
 import re
 from collections.abc import AsyncIterator, Mapping
 from contextlib import asynccontextmanager
@@ -18,6 +17,7 @@ from urllib.parse import urlsplit
 import httpx
 
 from app.domains.connectors.providers.monday.queries import API_VERSION, Query
+from app.domains.connectors.sdk.json_text import read_json
 from app.domains.connectors.sdk.rate_limits import parse_retry_after
 from app.domains.connectors.services.provider_adapter import (
     ConnectorAuthError,
@@ -86,7 +86,7 @@ class MondayClient:
         except httpx.HTTPError as exc:
             raise ConnectorProviderUnavailableError("monday.com could not be reached.") from exc
         try:
-            answer = json.loads(body)
+            answer = read_json(body)
         except ValueError:
             answer = None
         _check(response, answer if isinstance(answer, dict) else {})

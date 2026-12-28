@@ -6,7 +6,6 @@ attachment, which is then fetched without the token.
 
 from __future__ import annotations
 
-import json
 import re
 from dataclasses import dataclass
 from types import TracebackType
@@ -15,6 +14,7 @@ from typing import Any
 import httpx
 
 from app.domains.connectors.providers.wrike.config import checked_host
+from app.domains.connectors.sdk.json_text import read_json
 from app.domains.connectors.sdk.rate_limits import raise_for_rate_limit
 from app.domains.connectors.services.provider_adapter import (
     ConnectorAuthError,
@@ -116,8 +116,8 @@ class WrikeClient:
         )
         _raise_for_status(status, headers)
         try:
-            answer = json.loads(body)
-        except (ValueError, RecursionError):
+            answer = read_json(body)
+        except ValueError:
             raise ConnectorProviderUnavailableError("Wrike sent an unreadable answer") from None
         entries = answer.get("data") if isinstance(answer, dict) else None
         if not isinstance(entries, list) or not all(isinstance(entry, dict) for entry in entries):

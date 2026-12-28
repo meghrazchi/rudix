@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import asyncio
-import json
 import math
 from collections.abc import Awaitable, Callable, Mapping
 from typing import Any
@@ -12,6 +11,7 @@ from urllib.parse import urljoin, urlsplit
 import httpx
 
 from app.core.egress_guard import EgressBlockedError, check_url_syntax
+from app.domains.connectors.sdk.json_text import read_json
 from app.domains.connectors.services.provider_adapter import (
     ConnectorAuthError,
     ConnectorContentError,
@@ -70,7 +70,7 @@ class PipedriveClient:
         """``path`` starts with ``/api/``. The answer of a successful call."""
         content = await self._waiting(f"{self.origin}{path}", params, is_file=False)
         try:
-            payload = json.loads(content)
+            payload = read_json(content)
         except ValueError:
             payload = None
         if not isinstance(payload, dict) or payload.get("success") is not True:

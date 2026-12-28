@@ -7,7 +7,6 @@ client, and every request of that client goes to the checked address. The key is
 
 from __future__ import annotations
 
-import json
 from collections.abc import AsyncIterator, Sequence
 from contextlib import asynccontextmanager
 from typing import Any
@@ -16,6 +15,7 @@ import httpx
 
 from app.core.egress_guard import EgressBlockedError, resolve_checked_target
 from app.domains.connectors.providers.discourse.config import Account
+from app.domains.connectors.sdk.json_text import read_json
 from app.domains.connectors.sdk.rate_limits import parse_retry_after
 from app.domains.connectors.services.provider_adapter import (
     ConnectorAuthError,
@@ -40,7 +40,7 @@ def _wait_seconds(headers: httpx.Headers, body: bytes) -> int:
     if headers.get("retry-after"):
         return parse_retry_after(headers)
     try:
-        seconds = json.loads(body)["extras"]["wait_seconds"]
+        seconds = read_json(body)["extras"]["wait_seconds"]
         return max(1, int(seconds))
     except (ValueError, TypeError, KeyError, OverflowError):
         return 60
@@ -116,8 +116,8 @@ class DiscourseClient:
                 retry_after_seconds=_wait_seconds(response.headers, bytes(body)),
             )
         try:
-            return json.loads(body)
-        except (ValueError, RecursionError) as exc:
+            return read_json(body)
+        except ValueError as exc:
             raise ConnectorProviderUnavailableError("The Discourse answer is not JSON.") from exc
 
     async def require_admin(self) -> None:

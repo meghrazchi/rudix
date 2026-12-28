@@ -278,6 +278,37 @@ async def test_names_and_texts_of_the_world(world: World, key: str) -> None:
     await world.check(tenant)
 
 
+# A character number no program can hold, half of a character pair, and tags that never end.
+HOSTILE = {
+    "number": "before &#" + "9" * 5000 + "; after",
+    "half": "before \ud83d after",
+    "tags": "before " + "<a " * 400 + " after",
+}
+
+
+@pytest.mark.parametrize("kind", HOSTILE)
+@pytest.mark.parametrize("key", ALL)
+async def test_a_hostile_text_stops_nobody(world: World, key: str, kind: str) -> None:
+    """The item itself may be left out; every other one arrives and later syncs go on."""
+    service = SIMULATIONS[key]("alpha")
+    title = f"Odd {HOSTILE[kind]}"[:60]
+    try:
+        odd = service.add_item(title, HOSTILE[kind])
+    except UnicodeEncodeError:  # a file or a page is bytes; only its name can be odd
+        service = SIMULATIONS[key]("alpha")
+        try:
+            odd = service.add_item(title, "plain")
+        except UnicodeEncodeError:
+            return  # its names are part of an address: this service cannot hold one either
+    tenant = await world.connect(service)
+    await world.sync_ok(tenant)
+    service.new()
+    await world.sync_ok(tenant, full=service.arrives["new"] is Arrives.full)
+    held = await world.held(tenant)
+    missing = {item for item, want in service.expected.items() if want.has_document} - set(held)
+    assert missing <= {odd}
+
+
 # -- slow services ----------------------------------------------------------------------------------
 
 

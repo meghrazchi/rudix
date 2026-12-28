@@ -6,7 +6,6 @@ short-lived address, which is called without it.
 
 from __future__ import annotations
 
-import json
 import re
 from collections.abc import AsyncIterator, Mapping
 from contextlib import asynccontextmanager
@@ -16,6 +15,7 @@ from urllib.parse import urljoin, urlsplit
 import httpx
 
 from app.core.config import settings
+from app.domains.connectors.sdk.json_text import read_json
 from app.domains.connectors.sdk.rate_limits import parse_retry_after
 from app.domains.connectors.services.provider_adapter import (
     ConnectorAuthError,
@@ -69,8 +69,8 @@ class BasecampClient:
             raise BasecampRefusedError("The answer of Basecamp is too large.")
         _check(status, headers)
         try:
-            answer = json.loads(body)
-        except (ValueError, RecursionError) as exc:
+            answer = read_json(body)
+        except ValueError as exc:
             raise ConnectorProviderUnavailableError("Basecamp sent an unreadable answer.") from exc
         found = _NEXT.search(headers.get("link", "")[:4000])
         return answer, found.group(1) if found else ""

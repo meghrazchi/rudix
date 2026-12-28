@@ -7,6 +7,7 @@ from typing import Any
 
 import httpx
 
+from app.domains.connectors.sdk.json_text import whole_characters
 from app.domains.connectors.sdk.rate_limits import raise_for_rate_limit
 from app.domains.connectors.services.provider_adapter import (
     ConnectorAuthError,
@@ -89,7 +90,7 @@ class GraphHttp:
             params=params,
         )
         try:
-            data = response.json()
+            data = whole_characters(response.json())
         except ValueError:
             data = None
         if not isinstance(data, dict):

@@ -8,7 +8,6 @@ domain is resolved and checked first, and the connection goes to the checked add
 from __future__ import annotations
 
 import asyncio
-import json
 from collections.abc import AsyncIterator, Mapping
 from contextlib import asynccontextmanager
 from dataclasses import dataclass
@@ -18,6 +17,7 @@ import httpx
 
 from app.core.egress_guard import EgressBlockedError, resolve_checked_target
 from app.domains.connectors.providers.stack_overflow.config import Account
+from app.domains.connectors.sdk.json_text import read_json
 from app.domains.connectors.sdk.rate_limits import parse_retry_after
 from app.domains.connectors.services.provider_adapter import (
     ConnectorAuthError,
@@ -121,7 +121,7 @@ class StackClient:
             full = _number(headers.get("x-burst-throttle-seconds-until-full")) or 1
             await asyncio.sleep(min(float(full), MAX_PAUSE_SECONDS))
         try:
-            return json.loads(body)
+            return read_json(body)
         except ValueError as exc:
             raise ConnectorProviderUnavailableError(
                 "The Stack Overflow answer is not JSON."
