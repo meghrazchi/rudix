@@ -45,6 +45,7 @@ class ConnectionSetup:
     values: dict[str, Any]
     missing: list[str]
     has_source_list: bool
+    source_alternatives: tuple[str, ...] = ()
 
 
 class ConnectorSetupService:
@@ -79,6 +80,7 @@ class ConnectorSetupService:
             values=current_settings(registration, credential.metadata_json),
             missing=missing_settings(registration, credential.metadata_json),
             has_source_list=registration.source_field is not None,
+            source_alternatives=registration.source_alternatives,
         )
 
     async def change(

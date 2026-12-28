@@ -138,14 +138,15 @@ async def test_hidden_permissions_do_not_stop_the_others(monkeypatch: pytest.Mon
     call = _call({}, drive_ids=["drive:d1"], permission_import_behavior="direct")
     page = await MicrosoftSharePointOneDriveConnectorAdapter().list_items(**call)
     hidden, open_one = page.items
-    assert "unreadable" in str(hidden.model_dump())
-    assert "unreadable" not in str(open_one.model_dump())
+    assert "unreadable" in str(hidden.permissions)
+    assert "unreadable" not in str(open_one.permissions)
 
 
 @pytest.mark.asyncio
 async def test_token_goes_to_graph_only(monkeypatch: pytest.MonkeyPatch) -> None:
     graph = _install(monkeypatch, {})
-    cursor = {"next_url": "https://elsewhere.example/v1.0/drives/d1/root/delta?token=x"}
+    place = "https://elsewhere.example/v1.0/drives/d1/root/delta?token=x"
+    cursor = {"version": 2, "drive_queue": ["drive:d1"], "drive_cursor": {"next_url": place}}
     with pytest.raises(ConnectorContentError, match="another host"):
         await MicrosoftSharePointOneDriveConnectorAdapter().list_items(
             **_call(cursor, drive_ids=["drive:d1"])
@@ -197,7 +198,8 @@ async def test_what_is_downloaded(
         return
     title, stored_kind, conversion = want
     assert found == (b"bytes", title, stored_kind)
-    assert graph.requests[-1].url.params.get("format", "") == conversion
+    [content] = [r for r in graph.requests if r.url.path.endswith("/content")]
+    assert content.url.params.get("format", "") == conversion
 
 
 @pytest.mark.asyncio

@@ -60,9 +60,10 @@ def parse_scope(provider_source_id: str | None, credential: dict[str, Any]) -> S
         # Folder IDs in config are expected to be Graph composite ids.
         scopes = tuple(_folder_scope(value) for value in folder_ids)
     elif drive_ids:
-        scopes = tuple(_single_scope(value, "drive") for value in drive_ids)
+        scopes = tuple(_single_scope(value, "drive_ids", ("drive",)) for value in drive_ids)
     elif site_ids:
-        scopes = tuple(_single_scope(value, "site") for value in site_ids)
+        # The list to choose from offers whole sites and single libraries side by side.
+        scopes = tuple(_single_scope(value, "site_ids", ("site", "drive")) for value in site_ids)
     if len(scopes) > 1:
         return Scope(kind="many", targets=scopes)
     return scopes[0] if scopes else None
@@ -75,14 +76,11 @@ def _folder_scope(value: str) -> Scope:
     return Scope(kind="folder", drive_id=parts[0], folder_id=parts[1])
 
 
-def _single_scope(value: str, wanted: str) -> Scope:
+def _single_scope(value: str, setting: str, kinds: tuple[str, ...]) -> Scope:
     kind, parts = split_composite_id(value)
-    if kind != wanted or not parts:
-        raise ValueError(f"{wanted}_ids must use the {wanted}:<{wanted}_id> format")
-    if wanted == "site":
+    if kind not in kinds or not parts:
+        forms = " or ".join(f"{name}:<{name}_id>" for name in kinds)
+        raise ValueError(f"{setting} must use the {forms} format")
+    if kind == "site":
         return Scope(kind="site", site_id=parts[0])
     return Scope(kind="drive", drive_id=parts[0])
-
-
-def source_id(drive_id: str, folder_id: str | None) -> str:
-    return f"folder:{drive_id}:{folder_id}" if folder_id else f"drive:{drive_id}"

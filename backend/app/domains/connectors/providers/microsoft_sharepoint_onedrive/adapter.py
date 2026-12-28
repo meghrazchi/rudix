@@ -2,9 +2,11 @@
 
 from __future__ import annotations
 
+from collections.abc import Sequence
 from typing import Any
 from uuid import UUID
 
+from app.domains.connectors.providers.microsoft_sharepoint_onedrive.drives import Reading
 from app.domains.connectors.providers.microsoft_sharepoint_onedrive.files import (
     DOCX,
     MAX_CONVERSION_BYTES,
@@ -17,26 +19,41 @@ from app.domains.connectors.providers.microsoft_sharepoint_onedrive.files import
     max_file_size_bytes,
     type_allowed,
 )
+from app.domains.connectors.providers.microsoft_sharepoint_onedrive.gone import GraphGone
 from app.domains.connectors.providers.microsoft_sharepoint_onedrive.http import (
     GRAPH_BASE,
     MAX_PAGE_SIZE,
 )
+from app.domains.connectors.providers.microsoft_sharepoint_onedrive.picker import GraphPicker
 from app.domains.connectors.providers.microsoft_sharepoint_onedrive.scope import (
-    Scope,
     parse_scope,
     split_composite_id,
 )
-from app.domains.connectors.providers.microsoft_sharepoint_onedrive.walk import GraphWalk
+from app.domains.connectors.schemas.access import GroupMembers
 from app.domains.connectors.services.provider_adapter import (
     ConnectorAuthError,
     ConnectorProviderAdapter,
+    ConnectorProviderUnavailableError,
     DeltaPage,
+    Download,
     ItemPage,
+    MissingItem,
+    SourcePage,
 )
 
 
-class MicrosoftSharePointOneDriveConnectorAdapter(GraphWalk, ConnectorProviderAdapter):
-    """Microsoft Graph adapter that supports SharePoint sites and OneDrive drives."""
+def _token(credential: dict[str, Any]) -> str:
+    token = str(credential.get("access_token") or "").strip()
+    if not token:
+        raise ConnectorAuthError("Microsoft credential is missing an access token")
+    return token
+
+
+class MicrosoftSharePointOneDriveConnectorAdapter(GraphGone, GraphPicker, ConnectorProviderAdapter):
+    """Files of chosen SharePoint sites, libraries, and OneDrive, with who can open them."""
+
+    # A library that is closed to this account for a moment is left out of the listing.
+    listing_may_omit = True
 
     async def list_items(
         self,
@@ -49,29 +66,18 @@ class MicrosoftSharePointOneDriveConnectorAdapter(GraphWalk, ConnectorProviderAd
         cursor: dict,
         page_size: int,
     ) -> ItemPage:
-        access_token = str(decrypted_credential.get("access_token") or "").strip()
-        if not access_token:
-            raise ConnectorAuthError("Microsoft credential is missing an access token")
-
-        scope = parse_scope(provider_source_id, decrypted_credential)
-        if scope is None:
-            return ItemPage(items=[], next_cursor=None, has_more=False)
-
-        org_uuid = UUID(organization_id)
-        conn_uuid = UUID(connection_id)
-        ext_src_uuid = UUID(external_source_id) if external_source_id else None
-        page = await self._page_for_scope(
-            scope,
-            access_token=access_token,
-            cursor=cursor,
-            page_size=max(1, min(page_size, MAX_PAGE_SIZE)),
-            organization_id=org_uuid,
-            connection_id=conn_uuid,
-            external_source_id=ext_src_uuid,
+        page = await self._page(
+            organization_id=organization_id,
+            connection_id=connection_id,
+            external_source_id=external_source_id,
+            provider_source_id=provider_source_id,
             decrypted_credential=decrypted_credential,
-            include_deletions=False,
+            cursor=cursor,
+            page_size=page_size,
+            delta=False,
         )
-        return page
+        items = [change.item for change in page.items if change.item is not None]
+        return ItemPage(items=items, next_cursor=page.next_cursor, has_more=page.has_more)
 
     async def delta_sync(
         self,
@@ -84,28 +90,90 @@ class MicrosoftSharePointOneDriveConnectorAdapter(GraphWalk, ConnectorProviderAd
         cursor: dict,
         page_size: int,
     ) -> DeltaPage:
-        access_token = str(decrypted_credential.get("access_token") or "").strip()
-        if not access_token:
-            raise ConnectorAuthError("Microsoft credential is missing an access token")
+        return await self._page(
+            organization_id=organization_id,
+            connection_id=connection_id,
+            external_source_id=external_source_id,
+            provider_source_id=provider_source_id,
+            decrypted_credential=decrypted_credential,
+            cursor=cursor,
+            page_size=page_size,
+            delta=True,
+        )
 
+    async def _page(
+        self,
+        *,
+        organization_id: str,
+        connection_id: str,
+        external_source_id: str | None,
+        provider_source_id: str | None,
+        decrypted_credential: dict,
+        cursor: dict,
+        page_size: int,
+        delta: bool,
+    ) -> DeltaPage:
+        access_token = _token(decrypted_credential)
         scope = parse_scope(provider_source_id, decrypted_credential)
         if scope is None:
-            return DeltaPage(items=[], next_cursor=None, has_more=False)
-
-        org_uuid = UUID(organization_id)
-        conn_uuid = UUID(connection_id)
-        ext_src_uuid = UUID(external_source_id) if external_source_id else None
-        page = await self._delta_page_for_scope(
-            scope,
+            return DeltaPage()
+        reading = Reading(
             access_token=access_token,
-            cursor=cursor,
-            page_size=max(1, min(page_size, MAX_PAGE_SIZE)),
-            organization_id=org_uuid,
-            connection_id=conn_uuid,
-            external_source_id=ext_src_uuid,
-            decrypted_credential=decrypted_credential,
+            organization_id=UUID(organization_id),
+            connection_id=UUID(connection_id),
+            external_source_id=UUID(external_source_id) if external_source_id else None,
+            credential=decrypted_credential,
         )
-        return page
+        size = max(1, min(page_size, MAX_PAGE_SIZE))
+        return await self._walk(scope, reading, cursor=cursor or {}, page_size=size, delta=delta)
+
+    async def find_gone(
+        self,
+        *,
+        items: Sequence[MissingItem],
+        provider_source_id: str | None,
+        decrypted_credential: dict,
+    ) -> set[str]:
+        scope = parse_scope(provider_source_id, decrypted_credential)
+        if scope is None:
+            return set()
+        return await self._find_gone(items, scope, _token(decrypted_credential))
+
+    async def fetch_group_members(
+        self, *, group_ids: Sequence[str], decrypted_credential: dict
+    ) -> list[GroupMembers]:
+        token = _token(decrypted_credential)
+        return await self._group_members(group_ids, access_token=token)
+
+    async def account_link_values(self, *, decrypted_credential: dict) -> dict[str, str]:
+        """The tenant: only there does a guest have the id that the files list."""
+        tenant = str((await self._organization(_token(decrypted_credential))).get("id") or "")
+        if not tenant:
+            raise ConnectorProviderUnavailableError("Microsoft Graph did not name the tenant")
+        return {"tenant": tenant}
+
+    async def read_own_account(self, *, decrypted_credential: dict, sign_in: dict) -> str | None:
+        user = await self._request_json(
+            access_token=_token(decrypted_credential),
+            url=f"{GRAPH_BASE}/me",
+            params={"$select": "id"},
+        )
+        return str(user.get("id") or "") or None
+
+    async def discover_sources(
+        self,
+        *,
+        decrypted_credential: dict,
+        query: str | None = None,
+        cursor: str | None = None,
+        page_size: int = 50,
+    ) -> SourcePage:
+        return await self._pick_sources(
+            access_token=_token(decrypted_credential),
+            query=query,
+            cursor=cursor,
+            page_size=page_size,
+        )
 
     async def download_file_content(
         self,
@@ -114,10 +182,7 @@ class MicrosoftSharePointOneDriveConnectorAdapter(GraphWalk, ConnectorProviderAd
         mime_type: str | None,
         decrypted_credential: dict,
     ) -> tuple[bytes, str, str] | None:
-        access_token = str(decrypted_credential.get("access_token") or "").strip()
-        if not access_token:
-            raise ConnectorAuthError("Microsoft credential is missing an access token")
-
+        access_token = _token(decrypted_credential)
         allowed_types = allowed_file_types(decrypted_credential)
         kind, parts = split_composite_id(provider_item_id)
         if kind != "item" or len(parts) < 2:
@@ -178,107 +243,11 @@ class MicrosoftSharePointOneDriveConnectorAdapter(GraphWalk, ConnectorProviderAd
         if as_it_is and export_mime != "application/pdf" and name.lower().endswith(extension):
             extension = ""
         filename = f"{name}{extension}"
-        return content, filename, export_mime
-
-    async def _page_for_scope(
-        self,
-        scope: Scope,
-        *,
-        access_token: str,
-        cursor: dict,
-        page_size: int,
-        organization_id: UUID,
-        connection_id: UUID,
-        external_source_id: UUID | None,
-        decrypted_credential: dict,
-        include_deletions: bool,
-    ) -> ItemPage:
-        if scope.kind in ("site", "many"):
-            return await self._page_for_site(
-                scope,
-                access_token=access_token,
-                cursor=cursor,
-                page_size=page_size,
-                organization_id=organization_id,
-                connection_id=connection_id,
-                external_source_id=external_source_id,
-                decrypted_credential=decrypted_credential,
-                include_deletions=include_deletions,
-            )
-        if scope.kind == "drive":
-            return await self._page_for_drive(
-                drive_id=scope.drive_id or "",
-                access_token=access_token,
-                cursor=cursor,
-                page_size=page_size,
-                organization_id=organization_id,
-                connection_id=connection_id,
-                external_source_id=external_source_id,
-                decrypted_credential=decrypted_credential,
-                include_deletions=include_deletions,
-            )
-        if scope.kind == "folder":
-            return await self._page_for_folder(
-                drive_id=scope.drive_id or "",
-                folder_id=scope.folder_id or "",
-                access_token=access_token,
-                cursor=cursor,
-                page_size=page_size,
-                organization_id=organization_id,
-                connection_id=connection_id,
-                external_source_id=external_source_id,
-                decrypted_credential=decrypted_credential,
-                include_deletions=include_deletions,
-            )
-        raise ValueError(f"unsupported scope kind: {scope.kind}")
-
-    async def _delta_page_for_scope(
-        self,
-        scope: Scope,
-        *,
-        access_token: str,
-        cursor: dict,
-        page_size: int,
-        organization_id: UUID,
-        connection_id: UUID,
-        external_source_id: UUID | None,
-        decrypted_credential: dict,
-    ) -> DeltaPage:
-        if scope.kind in ("site", "many"):
-            return await self._delta_page_for_site(
-                scope,
-                access_token=access_token,
-                cursor=cursor,
-                page_size=page_size,
-                organization_id=organization_id,
-                connection_id=connection_id,
-                external_source_id=external_source_id,
-                decrypted_credential=decrypted_credential,
-            )
-        if scope.kind == "drive":
-            return await self._delta_page_for_drive(
-                drive_id=scope.drive_id or "",
-                access_token=access_token,
-                cursor=cursor,
-                page_size=page_size,
-                organization_id=organization_id,
-                connection_id=connection_id,
-                external_source_id=external_source_id,
-                decrypted_credential=decrypted_credential,
-            )
-        if scope.kind == "folder":
-            return await self._delta_page_for_folder(
-                drive_id=scope.drive_id or "",
-                folder_id=scope.folder_id or "",
-                access_token=access_token,
-                cursor=cursor,
-                page_size=page_size,
-                organization_id=organization_id,
-                connection_id=connection_id,
-                external_source_id=external_source_id,
-                decrypted_credential=decrypted_credential,
-            )
-        raise ValueError(f"unsupported scope kind: {scope.kind}")
+        # Read after the text: a file that was closed in between keeps its new text closed.
+        _, access = await self._read_permissions(
+            access_token, decrypted_credential, drive_id, item_id
+        )
+        return Download(content, filename, export_mime, access)
 
 
 __all__ = ["MicrosoftSharePointOneDriveConnectorAdapter"]

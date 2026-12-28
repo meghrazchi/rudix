@@ -93,12 +93,12 @@ class ConnectionCheckService:
             raise ConnectionNotReadyError("connector connection not found")
         steps: list[CheckStep] = []
         try:
+            source_id = await self._source_id(session, organization_id, connection_id)
             registration, credential = await self._sign_in(
-                session, organization_id, connection_id, lifecycle
+                session, organization_id, connection_id, lifecycle, source_id
             )
             steps.append(CheckStep("sign_in", "ok", "signed_in", "The sign-in works."))
             adapter = self.setup.adapter_registry.require(registration.key)
-            source_id = await self._source_id(session, organization_id, connection_id)
             # The calls below can be slow: give the database connection back first.
             await session.commit()
             items = await _limited(
@@ -128,6 +128,7 @@ class ConnectionCheckService:
         organization_id: UUID,
         connection_id: UUID,
         lifecycle: ConnectorOAuthLifecycleService,
+        source_id: str | None,
     ) -> tuple[ProviderRegistration, dict[str, Any]]:
         try:
             registration, credential = await self.setup.credential_for_call(
@@ -144,7 +145,7 @@ class ConnectionCheckService:
             # Keep what the refresh wrote about the credential.
             await session.commit()
             raise _StepFailed("auth_error", "Sign in to the source again.") from exc
-        if missing_settings(registration, credential):
+        if missing_settings(registration, credential, source_id=source_id):
             raise _StepFailed("setup_incomplete", "Choose what to sync first.")
         return registration, credential
 

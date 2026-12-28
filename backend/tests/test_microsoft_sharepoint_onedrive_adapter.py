@@ -231,6 +231,10 @@ async def test_download_file_content_exports_office_docs_to_pdf(
             b"%PDF-1.7\n% fake pdf",
             url="https://graph.microsoft.com/v1.0/drives/drive-1/items/file-3/content",
         ),
+        _json_response(
+            {"value": []},
+            url="https://graph.microsoft.com/v1.0/drives/drive-1/items/file-3/permissions",
+        ),
     ]
     _patch_graph_client(monkeypatch, responses)
     adapter = MicrosoftSharePointOneDriveConnectorAdapter()

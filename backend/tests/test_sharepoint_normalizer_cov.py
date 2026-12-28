@@ -28,15 +28,15 @@ def _normalize(item: dict, *, site_id: str | None = None, permissions: list | No
     )
 
 
-def test_parse_datetime_variants() -> None:
-    assert mod._parse_datetime("2026-01-02T03:04:05Z") == datetime(2026, 1, 2, 3, 4, 5, tzinfo=UTC)
-    assert mod._parse_datetime("2026-01-02T03:04:05") == datetime(2026, 1, 2, 3, 4, 5, tzinfo=UTC)
-    assert mod._parse_datetime("2026-01-02T05:04:05+02:00") == datetime(
+def testparse_datetime_variants() -> None:
+    assert mod.parse_datetime("2026-01-02T03:04:05Z") == datetime(2026, 1, 2, 3, 4, 5, tzinfo=UTC)
+    assert mod.parse_datetime("2026-01-02T03:04:05") == datetime(2026, 1, 2, 3, 4, 5, tzinfo=UTC)
+    assert mod.parse_datetime("2026-01-02T05:04:05+02:00") == datetime(
         2026, 1, 2, 3, 4, 5, tzinfo=UTC
     )
     now = datetime.now(UTC)
-    assert mod._parse_datetime("nope") >= now
-    assert mod._parse_datetime(None) >= now
+    assert mod.parse_datetime("nope") >= now
+    assert mod.parse_datetime(None) >= now
 
 
 def test_id_and_path_helpers() -> None:

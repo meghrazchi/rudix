@@ -2,334 +2,181 @@
 
 from __future__ import annotations
 
+from dataclasses import dataclass, field
+from datetime import datetime, timedelta
 from typing import Any
 from uuid import UUID
 
+from app.domains.connectors.providers.microsoft_sharepoint_onedrive.access import (
+    digest,
+    item_access,
+)
 from app.domains.connectors.providers.microsoft_sharepoint_onedrive.files import (
     is_deleted,
+    is_folder,
     permission_import_behavior,
 )
-from app.domains.connectors.providers.microsoft_sharepoint_onedrive.http import (
-    GRAPH_BASE,
-    GraphHttp,
-    ResyncRequiredError,
-)
+from app.domains.connectors.providers.microsoft_sharepoint_onedrive.http import GRAPH_BASE
 from app.domains.connectors.providers.microsoft_sharepoint_onedrive.normalizer import (
     normalize_drive_item,
+    parse_datetime,
 )
-from app.domains.connectors.providers.microsoft_sharepoint_onedrive.scope import (
-    source_id,
-)
-from app.domains.connectors.schemas.connectors import NormalizedExternalItem
+from app.domains.connectors.providers.microsoft_sharepoint_onedrive.people import GraphPeople
+from app.domains.connectors.providers.microsoft_sharepoint_onedrive.watch import AccessWatch
+from app.domains.connectors.schemas.access import ItemAccess
 from app.domains.connectors.services.provider_adapter import (
     ConnectorContentError,
     ConnectorPermissionError,
     DeltaItem,
-    DeltaPage,
-    ItemPage,
 )
 
-
-def _next_position(
-    data: dict[str, Any], drive_id: str, folder_id: str | None
-) -> dict[str, Any] | None:
-    """The next page, or at the end the position the next delta starts from (``done``)."""
-    if data.get("@odata.nextLink"):
-        return {"next_url": data["@odata.nextLink"]}
-    if data.get("@odata.deltaLink"):
-        source = source_id(drive_id, folder_id)
-        return {"next_url": data["@odata.deltaLink"], "done": True, "source": source}
-    return None
+# Room for a clock that is not exact. A folder made in this time counts as an old one, which
+# can only lead to one more full pass.
+_CLOCK_MARGIN = timedelta(minutes=5)
+_ITEM_FIELDS = (
+    "id,name,size,webUrl,createdDateTime,lastModifiedDateTime,parentReference,file,folder,"
+    "deleted,eTag,cTag,createdBy,lastModifiedBy,sharepointIds"
+)
+_SNAPSHOT_FIELDS = ("grantedToV2", "grantedToIdentitiesV2", "inheritedFrom", "link")
 
 
-class GraphDrives(GraphHttp):
-    async def _page_for_drive(
+@dataclass(frozen=True)
+class Reading:
+    """What every call of one sync page needs."""
+
+    access_token: str
+    organization_id: UUID
+    connection_id: UUID
+    external_source_id: UUID | None
+    credential: dict[str, Any]
+
+    @property
+    def reads_permissions(self) -> bool:
+        return permission_import_behavior(self.credential) != "none"
+
+
+@dataclass
+class SourcePart:
+    """One page of a library or folder."""
+
+    items: list[DeltaItem] = field(default_factory=list)
+    next_url: str = ""
+    # At the end: where the next delta starts.
+    delta_url: str = ""
+    # A folder that was there before has other readers now.
+    readers_changed: bool = False
+
+
+class GraphDrives(GraphPeople):
+    async def _read_part(
         self,
+        reading: Reading,
         *,
-        drive_id: str,
-        access_token: str,
-        cursor: dict,
-        page_size: int,
-        organization_id: UUID,
-        connection_id: UUID,
-        external_source_id: UUID | None,
-        decrypted_credential: dict,
-        include_deletions: bool,
-        site_id: str | None = None,
-    ) -> ItemPage:
-        return await self._page_for_drive_or_folder(
-            access_token=access_token,
-            drive_id=drive_id,
-            folder_id=None,
-            cursor=cursor,
-            page_size=page_size,
-            organization_id=organization_id,
-            connection_id=connection_id,
-            external_source_id=external_source_id,
-            decrypted_credential=decrypted_credential,
-            include_deletions=include_deletions,
-            site_id=site_id,
-        )
-
-    async def _delta_page_for_drive(
-        self,
-        *,
-        drive_id: str,
-        access_token: str,
-        cursor: dict,
-        page_size: int,
-        organization_id: UUID,
-        connection_id: UUID,
-        external_source_id: UUID | None,
-        decrypted_credential: dict,
-        site_id: str | None = None,
-    ) -> DeltaPage:
-        return await self._delta_page_for_drive_or_folder(
-            access_token=access_token,
-            drive_id=drive_id,
-            folder_id=None,
-            cursor=cursor,
-            page_size=page_size,
-            organization_id=organization_id,
-            connection_id=connection_id,
-            external_source_id=external_source_id,
-            decrypted_credential=decrypted_credential,
-            site_id=site_id,
-        )
-
-    async def _page_for_folder(
-        self,
-        *,
-        drive_id: str,
-        folder_id: str,
-        access_token: str,
-        cursor: dict,
-        page_size: int,
-        organization_id: UUID,
-        connection_id: UUID,
-        external_source_id: UUID | None,
-        decrypted_credential: dict,
-        include_deletions: bool,
-        site_id: str | None = None,
-    ) -> ItemPage:
-        return await self._page_for_drive_or_folder(
-            access_token=access_token,
-            drive_id=drive_id,
-            folder_id=folder_id,
-            cursor=cursor,
-            page_size=page_size,
-            organization_id=organization_id,
-            connection_id=connection_id,
-            external_source_id=external_source_id,
-            decrypted_credential=decrypted_credential,
-            include_deletions=include_deletions,
-            site_id=site_id,
-        )
-
-    async def _delta_page_for_folder(
-        self,
-        *,
-        drive_id: str,
-        folder_id: str,
-        access_token: str,
-        cursor: dict,
-        page_size: int,
-        organization_id: UUID,
-        connection_id: UUID,
-        external_source_id: UUID | None,
-        decrypted_credential: dict,
-        site_id: str | None = None,
-    ) -> DeltaPage:
-        return await self._delta_page_for_drive_or_folder(
-            access_token=access_token,
-            drive_id=drive_id,
-            folder_id=folder_id,
-            cursor=cursor,
-            page_size=page_size,
-            organization_id=organization_id,
-            connection_id=connection_id,
-            external_source_id=external_source_id,
-            decrypted_credential=decrypted_credential,
-            site_id=site_id,
-        )
-
-    async def _page_for_drive_or_folder(
-        self,
-        *,
-        access_token: str,
         drive_id: str,
         folder_id: str | None,
-        cursor: dict,
+        site_id: str | None,
+        url: str,
         page_size: int,
-        organization_id: UUID,
-        connection_id: UUID,
-        external_source_id: UUID | None,
-        decrypted_credential: dict,
-        include_deletions: bool,
-        site_id: str | None = None,
-    ) -> ItemPage:
-        if cursor.get("done"):
-            # The empty last page: the cursor of this request is where the next delta starts.
-            return ItemPage(items=[], next_cursor=None, has_more=False)
-        url = str(cursor.get("next_url") or "").strip()
-        if not url:
-            if folder_id:
-                url = f"{GRAPH_BASE}/drives/{drive_id}/items/{folder_id}/delta"
-            else:
-                url = f"{GRAPH_BASE}/drives/{drive_id}/root/delta"
+        watch: AccessWatch,
+        since: datetime | None,
+    ) -> SourcePart:
+        """``since`` is the time of the last sync; without it, all items are read anew."""
+        place = f"items/{folder_id}" if folder_id else "root"
         data = await self._request_json(
-            access_token=access_token,
-            url=url,
-            params={"$top": page_size} if "delta" in url and "?" not in url else None,
+            access_token=reading.access_token,
+            url=url or f"{GRAPH_BASE}/drives/{drive_id}/{place}/delta",
+            params=None if url else {"$top": page_size},
         )
-        values = data.get("value") or []
-        items: list[NormalizedExternalItem] = []
-        for raw_item in values:
-            if not isinstance(raw_item, dict):
-                continue
-            if is_deleted(raw_item):
-                if include_deletions:
-                    # Deletions are surfaced by delta_sync only.  Full sync ignores them.
-                    continue
-                continue
-            permissions = []
-            if permission_import_behavior(decrypted_credential) != "none":
-                permissions = await self._get_permissions(
-                    access_token=access_token,
-                    drive_id=drive_id,
-                    item_id=str(raw_item.get("id") or "").strip(),
-                )
-            items.append(
-                normalize_drive_item(
-                    raw_item,
-                    organization_id=organization_id,
-                    connection_id=connection_id,
-                    external_source_id=external_source_id,
-                    sync_version=1,
-                    site_id=site_id,
-                    drive_id=drive_id,
-                    permissions=permissions,
-                )
-            )
-
-        next_cursor = _next_position(data, drive_id, folder_id)
-        return ItemPage(items=items, next_cursor=next_cursor, has_more=next_cursor is not None)
-
-    async def _delta_page_for_drive_or_folder(
-        self,
-        *,
-        access_token: str,
-        drive_id: str,
-        folder_id: str | None,
-        cursor: dict,
-        page_size: int,
-        organization_id: UUID,
-        connection_id: UUID,
-        external_source_id: UUID | None,
-        decrypted_credential: dict,
-        site_id: str | None = None,
-    ) -> DeltaPage:
-        source = source_id(drive_id, folder_id)
-        if "links" in cursor or cursor.get("source", source) != source:
-            return DeltaPage(full_pass_needed=True)  # Another choice than in the last sync.
-        url = str(cursor.get("next_url") or "").strip()
-        if not url:
-            if folder_id:
-                url = f"{GRAPH_BASE}/drives/{drive_id}/items/{folder_id}/delta"
-            else:
-                url = f"{GRAPH_BASE}/drives/{drive_id}/root/delta"
-        try:
-            data = await self._request_json(
-                access_token=access_token,
-                url=url,
-                params={"$top": page_size} if "delta" in url and "?" not in url else None,
-            )
-        except ResyncRequiredError:
-            return DeltaPage(full_pass_needed=True)
-
-        delta_items: list[DeltaItem] = []
-        for raw_item in data.get("value") or []:
-            if not isinstance(raw_item, dict):
-                continue
-            item_id = str(raw_item.get("id") or "").strip()
+        part = SourcePart(
+            next_url=str(data.get("@odata.nextLink") or ""),
+            delta_url=str(data.get("@odata.deltaLink") or ""),
+        )
+        # In the order of the answer: when an item comes twice, the last one counts.
+        rows: list[tuple[dict[str, Any], list[dict[str, Any]]]] = []
+        accesses: list[ItemAccess] = []
+        for raw in data.get("value") or []:
+            item_id = str(raw.get("id") or "").strip() if isinstance(raw, dict) else ""
             if not item_id:
                 continue
-            provider_item_id = f"item:{drive_id}:{item_id}"
-            if is_deleted(raw_item):
-                delta_items.append(DeltaItem(provider_item_id=provider_item_id, is_deleted=True))
+            if is_deleted(raw):
+                watch.forget(item_id)
+                rows.append((raw, []))
+                accesses.append(ItemAccess.unknown())
                 continue
-            permissions = []
-            if permission_import_behavior(decrypted_credential) != "none":
-                permissions = await self._get_permissions(
-                    access_token=access_token,
-                    drive_id=drive_id,
-                    item_id=item_id,
-                )
-            normalized = normalize_drive_item(
-                raw_item,
-                organization_id=organization_id,
-                connection_id=connection_id,
-                external_source_id=external_source_id,
+            permissions, access = await self._read_permissions(
+                reading.access_token, reading.credential, drive_id, item_id
+            )
+            if reading.reads_permissions and is_folder(raw):
+                mark = digest(access) or ""
+                is_new = since is not None and _made_after(raw, since)
+                if since is not None and watch.differs(item_id, mark, is_new=is_new):
+                    part.readers_changed = True
+                watch.learn(item_id, mark, is_root="root" in raw or item_id == folder_id)
+            rows.append((raw, permissions))
+            accesses.append(access)
+        addressed = await self._with_addresses(accesses, access_token=reading.access_token)
+        for (raw, permissions), access in zip(rows, addressed, strict=True):
+            if is_deleted(raw):
+                provider_item_id = f"item:{drive_id}:{str(raw['id']).strip()}"
+                part.items.append(DeltaItem(provider_item_id=provider_item_id, is_deleted=True))
+                continue
+            item = normalize_drive_item(
+                raw,
+                organization_id=reading.organization_id,
+                connection_id=reading.connection_id,
+                external_source_id=reading.external_source_id,
                 sync_version=1,
                 site_id=site_id,
                 drive_id=drive_id,
                 permissions=permissions,
+                access=access,
             )
-            delta_items.append(
-                DeltaItem(provider_item_id=provider_item_id, is_deleted=False, item=normalized)
+            part.items.append(DeltaItem(provider_item_id=item.provider_item_id, item=item))
+        return part
+
+    async def _readers_changed(self, reading: Reading, drive_id: str, watch: AccessWatch) -> bool:
+        """Whether the library, or one of the next few folders, has other readers now."""
+        for folder_id in watch.due():
+            _, access = await self._read_permissions(
+                reading.access_token, reading.credential, drive_id, folder_id
             )
+            if watch.differs(folder_id, digest(access) or "", is_new=False):
+                return True
+        return False
 
-        next_cursor = _next_position(data, drive_id, folder_id)
-        has_more = next_cursor is not None and not next_cursor.get("done")
-        return DeltaPage(items=delta_items, next_cursor=next_cursor, has_more=has_more)
-
-    async def _get_item(
-        self,
-        *,
-        access_token: str,
-        drive_id: str,
-        item_id: str,
-    ) -> dict[str, Any]:
+    async def _get_item(self, *, access_token: str, drive_id: str, item_id: str) -> dict[str, Any]:
         return await self._request_json(
             access_token=access_token,
             url=f"{GRAPH_BASE}/drives/{drive_id}/items/{item_id}",
-            params={
-                "$select": (
-                    "id,name,size,webUrl,createdDateTime,lastModifiedDateTime,"
-                    "parentReference,file,folder,deleted,eTag,cTag,createdBy,lastModifiedBy,"
-                    "sharepointIds"
-                )
-            },
+            params={"$select": _ITEM_FIELDS},
         )
 
-    async def _get_permissions(
-        self,
-        *,
-        access_token: str,
-        drive_id: str,
-        item_id: str,
-    ) -> list[dict[str, Any]]:
+    async def _read_permissions(
+        self, access_token: str, credential: dict[str, Any], drive_id: str, item_id: str
+    ) -> tuple[list[dict[str, Any]], ItemAccess]:
+        """A snapshot for display, and the readers."""
+        if permission_import_behavior(credential) == "none":
+            return [], ItemAccess.unknown()
         try:
-            data = await self._request_json(
+            entries = await self._all_rows(
                 access_token=access_token,
                 url=f"{GRAPH_BASE}/drives/{drive_id}/items/{item_id}/permissions",
             )
         except (ConnectorPermissionError, ConnectorContentError):
             # Hidden, or deleted a moment ago. One such file must not stop the others, and an
             # entry keeps it from looking like a file without restrictions.
-            return [{"id": None, "roles": [], "unreadable": True}]
-        permissions = []
-        for entry in data.get("value") or []:
-            if not isinstance(entry, dict):
-                continue
-            permissions.append(
-                {
-                    "id": entry.get("id"),
-                    "roles": entry.get("roles") or [],
-                    "grantedToV2": entry.get("grantedToV2"),
-                    "grantedToIdentitiesV2": entry.get("grantedToIdentitiesV2"),
-                    "inheritedFrom": entry.get("inheritedFrom"),
-                    "link": entry.get("link"),
-                }
-            )
-        return permissions
+            return [{"id": None, "roles": [], "unreadable": True}], ItemAccess.unknown()
+        snapshot = [
+            {
+                "id": entry.get("id"),
+                "roles": entry.get("roles") or [],
+                **{name: entry.get(name) for name in _SNAPSHOT_FIELDS},
+            }
+            for entry in entries
+        ]
+        return snapshot, item_access(entries, drive_id=drive_id)
+
+
+def _made_after(item: dict[str, Any], since: datetime) -> bool:
+    created = item.get("createdDateTime")
+    return bool(created) and parse_datetime(str(created)) > since + _CLOCK_MARGIN

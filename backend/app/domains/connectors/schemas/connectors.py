@@ -214,13 +214,19 @@ class ProviderRegistration(BaseModel):
     # admin picks from that list after signing in; every other setting needs a default, except
     # the ones a sign-in address needs (``oauth.endpoint_params``).
     source_field: str | None = Field(default=None, max_length=64)
+    # Settings that are a choice too, typed in instead of picked. With one of them given, setup
+    # does not ask for ``source_field``.
+    source_alternatives: tuple[str, ...] = ()
     # Where an operator registers Rudix as an app at the provider; shown in the setup guide.
     app_console_url: str | None = Field(default=None, pattern=r"^https://[^\s]+$", max_length=512)
 
     @model_validator(mode="after")
     def validate_source_field(self) -> ProviderRegistration:
-        if self.source_field and self.source_field not in self.config_schema.get("properties", {}):
+        properties = self.config_schema.get("properties", {})
+        if self.source_field and self.source_field not in properties:
             raise ValueError("source_field must be a property of config_schema")
+        if set(self.source_alternatives) - set(properties):
+            raise ValueError("source_alternatives must be properties of config_schema")
         return self
 
     @model_validator(mode="after")

@@ -1,0 +1,120 @@
+"""SharePoint: closed libraries, a missing consent, and connections from before readers were read."""
+
+from __future__ import annotations
+
+from typing import Any
+
+import pytest
+from sqlalchemy import delete, select, update
+
+from app.auth.source_access import SourceAccessPolicy
+from app.models.connector import ConnectorConnection
+from app.models.connector_access import ExternalItemAccess
+from app.models.connector_sync import ConnectorSyncJob
+from tests.connector_simulation.providers.microsoft_sharepoint_onedrive import SharePoint
+from tests.connector_simulation.service import UNKNOWN
+from tests.connector_simulation.wire import Answer, Fault, fault_reply
+from tests.connector_simulation.world import Tenant, World
+
+pytestmark = pytest.mark.timeout(60)
+
+
+async def _connected(world: World, **settings: Any) -> tuple[SharePoint, Tenant]:
+    service = SharePoint("alpha")
+    service.settings = settings or service.settings
+    tenant = await world.connect(service)
+    return service, tenant
+
+
+async def test_new_connections_follow_the_permissions(world: World) -> None:
+    _, tenant = await _connected(world)
+    connection = await world.connection(tenant)
+    assert connection.source_access_policy == SourceAccessPolicy.enforced.value
+
+
+async def test_without_the_consent_of_an_administrator_groups_are_closed(world: World) -> None:
+    service, tenant = await _connected(world)
+    service.groups_allowed = False
+    service._share()
+    await world.sync_ok(tenant)
+    await world.check(tenant)
+    first = service.expected[service.restricts()].readers
+    assert first == {service.person("olga")}
+    # Allowed later: the next sync reads the members, without a full pass.
+    service.groups_allowed = True
+    service._share()
+    await world.sync_ok(tenant)
+    await world.check(tenant)
+
+
+async def test_a_library_that_is_closed_leaves(world: World) -> None:
+    service, tenant = await _connected(world)
+    await world.sync_ok(tenant)
+    before = dict(service.expected)
+    service.closed.add(service.archive)
+    lost = [key for key in service.expected if f":{service.archive}:" in key]
+    assert len(lost) == 2
+    for key in lost:
+        del service.expected[key]
+    await world.sync_ok(tenant)
+    await world.sync_ok(tenant)
+    await world.check(tenant)
+    service.closed.clear()
+    service.expected.update(before)
+    await world.sync_ok(tenant)
+    await world.check(tenant)
+
+
+@pytest.mark.parametrize("kind", ["503", "timeout"])
+async def test_trouble_with_permissions_opens_nothing(world: World, kind: str) -> None:
+    """The run fails or waits; what is stored keeps its readers."""
+    _, tenant = await _connected(world)
+    await world.sync_ok(tenant)
+    before = await world.held(tenant)
+    trouble = Fault(fault_reply(kind), lambda call: call.path.endswith("/permissions"), times=1000)
+    world.internet.faults = [trouble]
+    assert (await world.sync(tenant, full=True)).status != "completed"
+    assert trouble.hits and await world.held(tenant) == before
+    world.internet.faults = []
+    await world.recover(tenant)
+    await world.check(tenant)
+
+
+async def test_permissions_that_are_refused_close_the_files(world: World) -> None:
+    _, tenant = await _connected(world)
+    await world.sync_ok(tenant)
+    refused = Fault(
+        lambda call, clock: Answer(403, json={"error": {"code": "accessDenied"}}),
+        lambda call: call.path.endswith("/permissions"),
+        times=1000,
+    )
+    world.internet.faults = [refused]
+    await world.sync_ok(tenant, full=True)
+    assert {item.readers for item in (await world.held(tenant)).values()} == {UNKNOWN}
+
+
+async def test_an_old_connection_gets_readers_and_keeps_its_policy(world: World) -> None:
+    """Settings with IDs, a position in the old form, and no readers: nobody sets it up again."""
+    chosen = [f"drive:b!alpha-{part}" for part in ("docs", "archive")]
+    service, tenant = await _connected(world, drive_ids=chosen)
+    await world.sync_ok(tenant)
+    ours = {"connection_id": tenant.connection_id}
+    async with world.sessions() as session, session.begin():
+        await session.execute(
+            update(ConnectorConnection)
+            .where(ConnectorConnection.id == tenant.connection_id)
+            .values(source_access_policy=SourceAccessPolicy.record_only.value)
+        )
+        await session.execute(delete(ExternalItemAccess).filter_by(**ours))
+        for job in await session.scalars(select(ConnectorSyncJob).filter_by(**ours)):
+            assert job.cursor_json["links"]
+            old = ("drive_queue", "drive_index", "drive_cursor", "links", "done")
+            job.cursor_json = {name: job.cursor_json[name] for name in old}
+    tenant.adapter.downloads.clear()
+    await world.sync_ok(tenant)
+    await world.sync_ok(tenant)
+    await world.check(tenant)
+    documents = [item for item in tenant.adapter.downloads if service.expected[item].has_document]
+    assert documents == [], "no file is read again"
+    connection = await world.connection(tenant)
+    assert connection.source_access_policy == SourceAccessPolicy.record_only.value
