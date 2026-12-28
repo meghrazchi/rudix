@@ -39,6 +39,7 @@ from app.domains.connectors.services.sync.fetcher import RateLimitDeferred, prov
 from app.domains.connectors.services.sync.pages import SyncPager, load_run
 from app.domains.connectors.services.sync.pending import PendingDownloads
 from app.domains.connectors.services.sync.pulse import Pulse
+from app.domains.connectors.services.sync.recheck import AccessRecheck
 from app.domains.connectors.services.sync.releases import SyncReleases
 from app.domains.connectors.services.sync.schedule import full_pass_requested
 from app.domains.connectors.services.sync.scope import SessionFactory, SyncScope, make_scope
@@ -116,6 +117,7 @@ class SyncRunner:
         self.pager = SyncPager(engine)
         self.pending = PendingDownloads(engine, self.pager)
         self.deletions = SyncDeletions(engine, self.pager)
+        self.recheck = AccessRecheck(engine)
         self.releases = SyncReleases(engine)
 
     async def run_sync(
@@ -318,6 +320,8 @@ class SyncRunner:
             return False
         if not ctx.incremental and not await self.deletions.run(scope, ctx):
             return False
+        # Before the groups: a file can have a new group as its reader.
+        await self.recheck.run(scope, ctx)
         await self.engine.access.refresh_groups(scope, ctx)
         return await self.pending.run(scope, ctx)
 

@@ -25,6 +25,7 @@ from app.models.connector_access import (
     ExternalItemReader,
     ExternalPrincipal,
 )
+from app.models.enums import ExternalItemType
 
 _BATCH = 1000
 PrincipalKey = tuple[str, str]
@@ -253,6 +254,42 @@ class ItemAccessRepository:
         await _insert_missing(session, ExternalItemAccess, added)
         await _insert_missing(session, ExternalItemReader, readers)
         await session.flush()
+
+    async def longest_unchecked(
+        self,
+        session: AsyncSession,
+        *,
+        organization_id: UUID,
+        connection_id: UUID,
+        checked_before: datetime,
+        limit: int,
+    ) -> list[str]:
+        """Provider ids of live items, those whose readers were checked longest ago first. A
+        folder has no content to find, so it is left out."""
+        rows = await session.execute(
+            select(ExternalItem.provider_item_id)
+            .join(ExternalItemAccess, ExternalItemAccess.external_item_id == ExternalItem.id)
+            .where(
+                ExternalItemAccess.organization_id == organization_id,
+                ExternalItemAccess.connection_id == connection_id,
+                ExternalItemAccess.updated_at < checked_before,
+                ExternalItem.deleted_at.is_(None),
+                ExternalItem.item_type != ExternalItemType.folder.value,
+            )
+            .order_by(ExternalItemAccess.updated_at, ExternalItemAccess.id)
+            .limit(limit)
+        )
+        return list(rows.scalars())
+
+    async def mark_checked(
+        self, session: AsyncSession, *, item_ids: Collection[UUID], now: datetime
+    ) -> None:
+        await session.execute(
+            update(ExternalItemAccess)
+            .where(ExternalItemAccess.external_item_id.in_(item_ids))
+            .values(updated_at=now)
+            .execution_options(synchronize_session=False)
+        )
 
     async def group_ids(
         self,

@@ -14,6 +14,7 @@ from __future__ import annotations
 
 from collections.abc import Mapping, Sequence
 from datetime import UTC, datetime, timedelta
+from functools import partial
 from typing import TYPE_CHECKING, Any
 from uuid import UUID
 
@@ -41,6 +42,17 @@ _GROUPS_FROM = "groups_from"
 _GROUPS_UNREAD = "groups_unread"
 
 
+async def beat(scope: SyncScope, ctx: RunContext) -> None:
+    """Show that the run is alive while it waits for the source."""
+    async with scope.transaction() as session:
+        await lease.owned_update(
+            session,
+            run_id=ctx.run_id,
+            owner=ctx.owner,
+            values={"heartbeat_at": datetime.now(UTC)},
+        )
+
+
 class SyncAccessWriter:
     def __init__(self, engine: ConnectorSyncEngine) -> None:
         self.engine = engine
@@ -56,6 +68,33 @@ class SyncAccessWriter:
         """Store the access of a page's items; returns how many changed. ``narrowed``: readers
         found with the text of an item, when they were fewer."""
         reported = {item.provider_item_id: item.access or ItemAccess.unknown() for item in items}
+        return await self._store(session, run, reported, narrowed)
+
+    async def record_checked(
+        self,
+        session: AsyncSession,
+        run: ConnectorSyncRun,
+        *,
+        asked: Sequence[str],
+        found: Mapping[str, ItemAccess],
+        narrowed: Mapping[str, ItemAccess],
+        now: datetime,
+    ) -> None:
+        """Store the readers of items that were asked about again. Items without an answer keep
+        theirs and also wait for their next turn, so that they do not hold up the others."""
+        wanted = {item_id: found[item_id] for item_id in asked if item_id in found}
+        await self._store(session, run, wanted, narrowed)
+        scope = {"organization_id": run.organization_id, "connection_id": run.connection_id}
+        ids = await self.repository.item_ids(session, **scope, provider_item_ids=asked)
+        await self.repository.mark_checked(session, item_ids=ids.values(), now=now)
+
+    async def _store(
+        self,
+        session: AsyncSession,
+        run: ConnectorSyncRun,
+        reported: dict[str, ItemAccess],
+        narrowed: Mapping[str, ItemAccess],
+    ) -> int:
         for provider_item_id in reported.keys() & narrowed.keys():
             access = reported[provider_item_id].narrowed_by(narrowed[provider_item_id])
             reported[provider_item_id] = access
@@ -168,16 +207,9 @@ class SyncAccessWriter:
                 settings.connector_sync_call_timeout_seconds,
             )
 
-        async def beat() -> None:
-            async with scope.transaction() as session:
-                await lease.owned_update(
-                    session,
-                    run_id=ctx.run_id,
-                    owner=ctx.owner,
-                    values={"heartbeat_at": datetime.now(UTC)},
-                )
-
-        groups: list[GroupMembers] = await self.engine.fetcher.with_backoff(ctx, call, beat)
+        groups: list[GroupMembers] = await self.engine.fetcher.with_backoff(
+            ctx, call, partial(beat, scope, ctx)
+        )
         return groups
 
     async def _expire_groups(
