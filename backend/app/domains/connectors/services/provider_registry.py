@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from app.domains.connectors.provider_discovery import discover_provider_modules
+from app.domains.connectors.schemas.account_link import ProviderAccountLink
 from app.domains.connectors.schemas.connectors import (
     ProviderCapabilities,
     ProviderExportFormat,
@@ -107,6 +108,11 @@ def _confluence_provider() -> ProviderRegistration:
                 ProviderExportFormat(format="atlas_doc", mime_type="application/json"),
             ),
             max_page_size=100,
+            notes=(
+                "Reads the pages of the spaces you choose, each only for the people who can open "
+                "it in Confluence. Sign in with an account that can open these spaces and their "
+                "restricted pages: what it cannot open is not synced."
+            ),
         ),
         config_schema={
             "type": "object",
@@ -114,8 +120,8 @@ def _confluence_provider() -> ProviderRegistration:
                 "space_keys": {
                     "type": "array",
                     "items": {"type": "string"},
-                    "title": "Space keys",
-                    "description": "Confluence space keys to sync. Leave blank to sync all accessible spaces.",
+                    "title": "Spaces",
+                    "description": "Sync the pages of these spaces. All must be on the same site.",
                     "default": [],
                 },
                 "cql_filter": {
@@ -135,6 +141,16 @@ def _confluence_provider() -> ProviderRegistration:
             },
             "additionalProperties": False,
         },
+        source_field="space_keys",
+        # Older connections sync every space the account can open and go on without a choice.
+        source_optional=True,
+        reports_access=True,
+        app_console_url="https://developer.atlassian.com/console/myapps/",
+        account_link=ProviderAccountLink(
+            scopes=("read:confluence-user",),
+            # Atlassian keeps one permission per account and app; the newest scopes replace it.
+            shares_grant=True,
+        ),
         oauth=ProviderOAuthConfig(
             authorization_endpoint="https://auth.atlassian.com/authorize",
             token_endpoint="https://auth.atlassian.com/oauth/token",
@@ -145,23 +161,35 @@ def _confluence_provider() -> ProviderRegistration:
             refresh_sends_scope=False,
             default_scopes=(
                 "read:confluence-content.all",
-                "read:confluence-space.summary",
-                "read:confluence-content.summary",
-                "read:confluence-user",
                 "search:confluence",
-                "readonly:content.attachment:confluence",
+                # Names of spaces, and who may view them.
+                "read:space:confluence",
+                "read:space.permission:confluence",
+                # What is above a page, and restrictions of folders.
+                "read:content.metadata:confluence",
+                "read:folder:confluence",
+                # Members of groups, and which accounts are active.
+                "read:confluence-groups",
+                "read:user:confluence",
+                "read:confluence-user",
                 "offline_access",
             ),
             required_scopes=("read:confluence-content.all",),
             optional_scopes=(
+                "search:confluence",
+                "read:space:confluence",
+                "read:space.permission:confluence",
+                "read:content.metadata:confluence",
+                "read:folder:confluence",
+                "read:confluence-groups",
+                "read:user:confluence",
+                "read:confluence-user",
+                # Not used; older sign-ins asked for the first three.
                 "read:confluence-space.summary",
                 "read:confluence-content.summary",
-                "read:confluence-user",
+                "readonly:content.attachment:confluence",
                 "read:confluence-props",
                 "read:confluence-content.permission",
-                "read:confluence-groups",
-                "search:confluence",
-                "readonly:content.attachment:confluence",
                 "offline_access",
             ),
             additional_authorization_params={"audience": "api.atlassian.com", "prompt": "consent"},

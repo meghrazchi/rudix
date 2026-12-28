@@ -12,6 +12,7 @@ import pytest
 from app.domains.connectors.providers.basecamp.adapter import BasecampAdapter
 from app.domains.connectors.providers.bitbucket.adapter import BitbucketAdapter
 from app.domains.connectors.providers.box.adapter import BoxConnectorAdapter
+from app.domains.connectors.providers.confluence.adapter import ConfluenceConnectorAdapter
 from app.domains.connectors.providers.dropbox.adapter import DropboxAdapter
 from app.domains.connectors.providers.github.adapter import GitHubAdapter
 from app.domains.connectors.providers.gitlab.adapter import GitLabAdapter
@@ -70,6 +71,14 @@ CASES: dict[str, tuple[Any, dict[str, Any], str, dict[str, Any], str, list[dict[
         {"accountId": "557058:ann", "accountType": "atlassian", "active": True},
         "557058:ann",
         [{"accountType": "app"}, {"accountType": "customer"}, {"active": False}, {"accountId": 5}],
+    ),
+    "confluence": (
+        ConfluenceConnectorAdapter,
+        {"cloud_id": SITE["id"], "site_url": SITE["url"], "space_keys": ["DOC"]},
+        f"https://api.atlassian.com/ex/confluence/{TENANT}/wiki/rest/api/user/current",
+        {"accountId": "557058:ann", "accountType": "atlassian"},
+        "557058:ann",
+        [{"accountType": "app"}, {"accountType": None}, {"accountId": 5}, {"accountId": ""}],
     ),
     "microsoft-teams": (
         MicrosoftTeamsAdapter,

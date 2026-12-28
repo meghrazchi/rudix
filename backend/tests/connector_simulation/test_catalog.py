@@ -72,7 +72,7 @@ def test_a_readme_without_marks_is_an_error() -> None:
     [
         ("github", "Yes"),
         ("amazon_s3", "No, closed"),
-        ("confluence", "No, Rudix decides"),
+        ("confluence", "Yes"),
         ("google_drive", "Yes"),
         ("web_pages", "Public"),
     ],
