@@ -40,19 +40,24 @@ not used: Contentful's OAuth gives Management API access, which also reads draft
 The Delivery API does not say which people may read an entry. Published content is often on a
 public website, but the key does not prove it (the same content may feed an intranet or an app
 behind a sign-in). So everything is `unknown`, which is closed. An administrator can turn on **All
-members may read this content**; then every item is readable by all members. The change applies
-with the next sync.
+members may read this content**; then every item is readable by all members of the Rudix
+organization, also the titles of linked entries whose type was not chosen. The change applies with
+the next sync.
 
 ## How changes are found
 
 - A full sync lists each content type with cursor pagination.
 - Each later run first reads removed and unpublished entries and assets from the Sync API,
   subscribed to deletions only (`initial=true&type=Deletion`). Twenty or more at once are not
-  applied directly: a full pass runs, guarded by the engine.
+  applied directly: a full pass runs, guarded by the engine. The reference says that this list holds
+  content of all environments, so each removal is checked in the chosen environment first. What is
+  still published there stays, and a full pass follows.
 - Then it compares the number and newest `sys.updatedAt` of entries and assets and the content
   model. Only if something differs, it lists everything again; unchanged documents are not
   embedded again.
-- If the environment offers no Sync API position, any change is followed by a full pass.
+- A full pass also follows when more is gone than the list says (for example after an environment
+  alias names another environment), when an asset changed to a file that is not taken, and after any
+  change if the environment offers no Sync API position.
 
 The Sync API is not used for changed content: it returns all languages at once, cannot combine a
 content type filter with deletions, and does not return an entry when an entry linked into it
@@ -65,6 +70,7 @@ changes.
   with `.eu.` for EU connections. Embargoed assets (`*.secure.ctfassets.net`) are left out.
 - Rate limit: 55 uncached requests per second by default; on HTTP 429 the connector waits the
   seconds in `X-Contentful-RateLimit-Reset`.
+- Entries are asked for without their linked entries (`include=0`); those are read by id, once.
 - One answer is at most 7 MB; larger pages are asked again with fewer entries.
 
 ## What the tests cannot prove
@@ -81,6 +87,10 @@ These could not be checked in an official page and need one run against a real s
 - The exact answer for a too large response (`Response size too big`, taken from community
   reports).
 - The file hosts of EU spaces other than `images.eu.ctfassets.net`.
+- Whether the list of removals of an environment holds only that environment, and whether a removal
+  names its id in the row or in `sys`. Both shapes are read.
+- Whether an alias can be recognised when the new environment has more entries than the old one.
+  Entries that only the old one had then stay until the next regular full pass.
 - Cursor pagination together with `order=sys.createdAt`, and the direct link to the API key page.
 - Contentful's developer terms on storing, indexing, or AI use of content by a third party could
   not be retrieved. Check them before offering the connector to customers.

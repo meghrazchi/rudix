@@ -116,8 +116,10 @@ class GitBook(Service):
         self.tree: dict[str, list[dict[str, Any]]] = {}
         self.bodies: dict[str, str] = {}
         self.broken: set[str] = set()
+        # What an administrator of the organization gets to see of a site.
+        manages = {"admin": True, "viewAdaptiveSchema": True}
         self.sites = [
-            {"id": "site-web", "visibility": "public", "published": True},
+            {"id": "site-web", "visibility": "public", "published": True, "permissions": manages},
             {"id": "site-link", "visibility": "share-link", "published": True},
         ]
         # The help space is on the public site too, in a section only some visitors see.

@@ -84,7 +84,9 @@ def _item(
         provider_key=PROVIDER_KEY,
         updated_at=_updated(resource),
         sync_version=1,
-        visibility=ExternalItemVisibility.org_wide,
+        visibility=ExternalItemVisibility.org_wide
+        if settings.open_to_all
+        else ExternalItemVisibility.restricted,
         access=item_access(settings.open_to_all),
         **fields,
     )

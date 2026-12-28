@@ -40,7 +40,8 @@ Rows = list[dict[str, Any]]
 class Audience:
     """What decides the readers of every space; read once for a run."""
 
-    members: Members
+    # None when GitBook does not give them: then the readers of a space are not known either.
+    members: Members | None
     public: frozenset[str]
 
 
@@ -122,12 +123,6 @@ async def catalog(client: GitBookClient, settings: Settings) -> Catalog:
     if settings.collections:
         rows = await list_collections(client, organization)
         parents = {key: valid_id(row.get("parent")) for key, row in rows.items()}
-    # A list without any space tells nothing: nothing may be removed because of it. When other
-    # spaces are listed, a chosen one that is missing is asked for by id.
-    if not spaces and not settings.collections & parents.keys():
-        raise ConnectorPermissionError(
-            "None of the chosen GitBook spaces or collections can be read. Nothing was removed."
-        )
     selected = frozenset(
         key for key, row in spaces.items() if is_chosen(key, row, settings, parents)
     )
@@ -156,16 +151,22 @@ async def _public_spaces(client: GitBookClient, organization: str) -> frozenset[
 
 
 async def audience(client: GitBookClient, organization: str) -> Audience:
-    members = active_members(await client.rows(f"/orgs/{organization}/members"))
+    members: Members | None
+    try:
+        members = active_members(await client.rows(f"/orgs/{organization}/members"))
+    except UNREADABLE:
+        members = None
     return Audience(members, await _public_spaces(client, organization))
 
 
 async def space_access(client: GitBookClient, space_id: str, who: Audience) -> SpaceAccess:
-    try:
-        rows = await client.rows(f"/spaces/{space_id}/permissions/aggregate")
-        readers = space_readers(rows, who.members)
-    except UNREADABLE:
-        readers = ItemAccess.unknown()
+    readers = ItemAccess.unknown()
+    if who.members is not None:
+        try:
+            rows = await client.rows(f"/spaces/{space_id}/permissions/aggregate")
+            readers = space_readers(rows, who.members)
+        except UNREADABLE:
+            pass
     pages = ItemAccess.public() if space_id in who.public else readers
     return SpaceAccess(pages=pages, conditional=readers)
 
@@ -182,17 +183,15 @@ async def probe_space(
     client: GitBookClient, settings: Settings, known: Catalog, space_id: str
 ) -> tuple[str, dict[str, Any] | None]:
     """For a space that is not among the chosen ones of the list: ``unchosen``, ``lost``
-    (GitBook says it is gone or closed to this token), ``live`` (chosen and readable after all),
-    or ``unclear``. A temporary error is raised.
+    (GitBook does not list it and refuses it by id), or ``live`` (chosen and readable after
+    all). A temporary error is raised.
     """
     if space_id in known.spaces:
         return "unchosen", None
     try:
         space = await client.record(f"/spaces/{space_id}")
-    except LOST:
-        return "lost", None
     except UNREADABLE:
-        return "unclear", None
+        return "lost", None
     if space.get("deletedAt") or space.get("organization") != known.organization:
         return "lost", None
     if not is_chosen(space_id, space, settings, known.parents):

@@ -247,9 +247,85 @@ async def test_a_count_is_needed() -> None:
         await space.full()
 
 
+async def test_a_removal_elsewhere_removes_nothing_here() -> None:
+    """The list of removals covers all environments of a space."""
+    space = Space()
+    _, cursor = await space.full()
+    space.service.removed += [("DeletedEntry", space.service.first), ("DeletedEntry", "gone")]
+    changed, page = await space.delta(cursor)
+    assert [item.provider_item_id for item in changed] == ["entry:gone"]
+    assert page.full_pass_needed
+
+
+async def test_an_unclear_check_of_removals_removes_nothing() -> None:
+    space = Space()
+    _, cursor = await space.full()
+    space.service.removed.append(("DeletedEntry", "x"))
+    space.change = lambda r: httpx.Response(400, json={}) if "sys.id[in]" in r.url.params else None
+    changed, page = await space.delta(cursor)
+    assert not changed and page.full_pass_needed
+
+
+@pytest.mark.parametrize(
+    ("row", "gone"),
+    [({"type": "DeletedEntry", "id": "a", "revision": "1"}, ["entry:a"]), ({"kind": "?"}, [])],
+)
+async def test_the_shape_of_a_removal(row: dict, gone: list[str]) -> None:
+    space = Space()
+    _, cursor = await space.full()
+    answer = {"items": [row], "nextSyncUrl": "?sync_token=third"}
+    space.change = lambda r: httpx.Response(200, json=answer) if path(r) == "sync" else None
+    changed, page = await space.delta(cursor)
+    assert [item.provider_item_id for item in changed] == gone
+    assert page.full_pass_needed is not bool(gone)
+
+
+@pytest.mark.parametrize("status", [403, 404])
+async def test_a_refused_list_of_removals_is_not_the_end(status: int) -> None:
+    space = Space()
+    _, cursor = await space.full()
+    space.change = lambda r: httpx.Response(status) if path(r) == "sync" else None
+    _, page = await space.delta(cursor)
+    assert page.full_pass_needed
+
+
+async def test_content_that_left_without_a_word_needs_a_full_pass() -> None:
+    space = Space()
+    _, cursor = await space.full()
+    space.service.delete()
+    space.service.removed.clear()
+    _, page = await space.delta(cursor)
+    assert page.full_pass_needed
+    _, page = await space.delta({**cursor, "stamp": "odd"})
+    assert page.full_pass_needed
+
+
+async def test_a_file_that_is_no_longer_taken_leaves() -> None:
+    space = Space()
+    _, cursor = await space.full()
+    space.service._asset("plan", "plan.png", b"an image now", expected=False)
+    changed, page = await space.delta(cursor)
+    assert "asset:plan" not in [item.provider_item_id for item in changed]
+    assert page.full_pass_needed
+    # An image that was there before is no reason for one.
+    space.service.edit()
+    _, page = await space.delta(page.next_cursor or {})
+    assert not page.full_pass_needed
+
+
+async def test_an_unknown_language_is_said_plainly() -> None:
+    space = Space()
+    with pytest.raises(ConnectorPermissionError, match="language"):
+        await space.full(locale="fr-FR")
+    with pytest.raises(ConnectorPermissionError, match="language"):
+        await space.delta({}, locale="fr-FR")
+    items, _ = await space.full(locale="de-DE")
+    assert items
+
+
 def listing(answer: Any) -> Change:
     def change(request: httpx.Request) -> httpx.Response | None:
-        if path(request) == "entries" and "cursor" in request.url.params:
+        if path(request) == "entries" and {"cursor", "pageNext"} & set(request.url.params):
             return answer(request)
         return None
 

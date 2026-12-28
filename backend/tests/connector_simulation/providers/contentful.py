@@ -273,10 +273,13 @@ class Contentful(Service):
         return Answer(200, json={"total": len(_TYPES), "items": rows})
 
     _QUERY = ("cursor", "pageNext", "limit", "order", "content_type", "locale", "sys.id[in]")
+    _ENTRIES = (*_QUERY, "include")
 
-    @route("GET", f"{_ENV}/entries", optional=_QUERY)
+    @route("GET", f"{_ENV}/entries", optional=_ENTRIES)
     def _entries(self, call: Call, space: str, environment: str) -> Answer:
         self._here(space, environment)
+        # Without it every answer would also carry the linked entries.
+        check("pageNext" in call.query or call.query.get("include") == "0", "links come along")
         return self._collection("entries", self.entries, call)
 
     @route("GET", f"{_ENV}/assets", optional=_QUERY)
@@ -290,7 +293,7 @@ class Contentful(Service):
         limit = int(query.get("limit", "100"))
         check(0 < limit <= 1000, "limit is between 1 and 1000")
         check(query.get("locale", "*") in ("*", "en-US", "de-DE"), "an unknown locale")
-        if query.get("cursor") == "true":
+        if query.get("cursor") == "true" or "pageNext" in query:
             return self._page(path, rows, query, limit)
         if wanted := query.get("sys.id[in]"):
             found = [rows[key] for key in wanted.split(",") if key in rows]
@@ -303,7 +306,7 @@ class Contentful(Service):
     def _page(self, path: str, rows: dict[str, Any], query: dict[str, str], limit: int) -> Answer:
         token = query.get("pageNext")
         if token:
-            locked = set(query) - {"cursor", "pageNext", "limit"}
+            locked = set(query) - {"pageNext", "limit"}
             check(not locked, f"{locked} cannot change between pages")
             check(token in self.queries, "a cursor nobody handed out")
             listing, first = self.queries[token]
@@ -319,9 +322,7 @@ class Contentful(Service):
         pages = {}
         if following:
             self.queries[following] = (listing, first)
-            pages["next"] = (
-                f"/spaces/{self.space}/environments/master/{path}?cursor=true&pageNext={following}"
-            )
+            pages["next"] = f"/spaces/{self.space}/environments/master/{path}?pageNext={following}"
         return Answer(200, json={"limit": limit, "items": shown, "pages": pages})
 
     @route("GET", f"{_ENV}/sync", optional=("initial", "type", "sync_token"))

@@ -29,7 +29,12 @@ from tests.test_connector_gitbook_support import (
     space,
 )
 
-SITE = {"id": "w", "published": True, "visibility": "public"}
+SITE = {
+    "id": "w",
+    "published": True,
+    "visibility": "public",
+    "permissions": {"admin": True},
+}
 
 
 def opened(fake: Fake, **site: Any) -> Fake:
@@ -81,11 +86,15 @@ async def test_a_public_site_opens_its_space_but_not_conditional_pages() -> None
         {"adaptiveContent": {"enabled": True}},
         {"adaptiveContent": {}},
         {"adaptiveContent": "on"},
+        # GitBook leaves the setting out for an account that does not manage the site.
+        {"permissions": {"admin": False, "viewAdaptiveSchema": False}},
+        {"permissions": None},
     ],
 )
 def test_only_a_published_public_site_is_open(site: dict[str, Any]) -> None:
     assert not is_public_site({**SITE, **site})
-    assert is_public_site({**SITE, "adaptiveContent": {"enabled": False}})
+    assert is_public_site({**SITE, "adaptiveContent": {"enabled": False}, "permissions": None})
+    assert is_public_site({**SITE, "permissions": {"viewAdaptiveSchema": True}})
 
 
 @pytest.mark.parametrize(
@@ -115,6 +124,9 @@ GROUP = {"object": "site-section-group", "draft": False, "children": [SECTION]}
         {**GROUP, "condition": "x"},
         {**GROUP, "draft": True},
         {**GROUP, "children": None},
+        # The group above, and its condition, is not in the answer.
+        {**SECTION, "sectionGroup": "grp"},
+        {**GROUP, "sectionGroup": "grp"},
         {**GROUP, "children": [{**SECTION, "condition": "x"}]},
         {**GROUP, "children": [{**GROUP, "condition": "x"}]},
         "nonsense",
@@ -131,6 +143,10 @@ def test_a_section_with_a_condition_or_unread_opens_nothing(node: Any) -> None:
         {"type": "sections", "structure": [SECTION]},
         {"type": "sections", "structure": [{**SECTION, "condition": ""}]},
         {"type": "sections", "structure": [GROUP]},
+        {
+            "type": "sections",
+            "structure": [{**GROUP, "children": [{**SECTION, "sectionGroup": "grp"}]}],
+        },
         {"type": "sections", "structure": [{**GROUP, "children": [GROUP]}]},
         {"type": "siteSpaces", "structure": [ENTRY]},
     ],
@@ -176,6 +192,18 @@ async def test_unreadable_permissions_are_unknown() -> None:
     assert items["s1:p1"].access.mode is ItemAccessMode.unknown
 
 
+@pytest.mark.parametrize("status", [403, 404])
+async def test_members_that_are_refused_close_the_pages_and_do_not_stop_the_run(
+    status: int,
+) -> None:
+    fake = Fake()
+    _, cursor = await full(fake)
+    fake.fail["/orgs/o1/members"] = status
+    items, gone, _ = await delta(fake, cursor)
+    assert not gone and len(items) == 2
+    assert {item.access.mode for item in items.values()} == {ItemAccessMode.unknown}
+
+
 async def test_a_removed_reader_arrives_with_the_next_delta() -> None:
     fake = Fake()
     fake.roles["s1"] = [role("ann"), role("bob")]
@@ -202,7 +230,7 @@ async def test_a_removed_reader_arrives_with_the_next_delta() -> None:
 )
 async def test_errors(status: int, error: type[Exception]) -> None:
     fake = Fake()
-    fake.fail["/orgs/o1/members"] = status
+    fake.fail["/orgs/o1/spaces"] = status
     with pytest.raises(error):
         await full(fake)
 
@@ -322,6 +350,8 @@ def test_pure_text_and_address_rules() -> None:
     assert app_url({"urls": {"app": "http://app.gitbook.com/x"}}) is None
     assert app_url({"urls": {"app": "https://[bad"}}) is None
     assert page_text({"title": "T", "markdown": None}, "") == "T\n"
+    broken = page_text({"title": "a\ud83d", "markdown": "b\x00c\ud83d"}, "")
+    assert broken.encode("utf-8") == b"a?\n\nbc?\n"
     assert space("s1")["title"] == "Space s1"
 
 

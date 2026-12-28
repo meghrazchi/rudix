@@ -33,7 +33,7 @@ REGISTRATION = ProviderRegistration(
         max_page_size=100,
         notes=(
             "Reads the stories, epics, iterations, and objectives of one workspace. Every active "
-            "person of the workspace can read them. Attached files are not read."
+            "person of the workspace can read them. Docs and attached files are not read."
         ),
     ),
     config_schema={
@@ -49,15 +49,6 @@ REGISTRATION = ProviderRegistration(
                 "type": "boolean",
                 "default": True,
                 "title": "Include archived items",
-            },
-            "include_documents": {
-                "type": "boolean",
-                "default": False,
-                "title": "Include Docs",
-                "description": (
-                    "Shortcut does not say who may read a Doc, so nobody can find them in "
-                    "Rudix yet."
-                ),
             },
         },
         "additionalProperties": False,

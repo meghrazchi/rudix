@@ -54,6 +54,7 @@ from app.domains.connectors.services.provider_adapter import (
     ConnectorProviderUnavailableError,
     ConnectorRateLimitError,
 )
+from app.models.enums import ExternalItemVisibility
 from tests.connector_contract import setup_problems, shared_state
 
 ACCOUNT = Account("space1", "master", "us", "placeholder-key")
@@ -130,6 +131,7 @@ async def test_every_refusal_has_its_error(answer: Any, error: Any) -> None:
         ({"X-Contentful-RateLimit-Reset": "41"}, 41),
         ({"Retry-After": "7"}, 7),
         ({}, 2),
+        ({"X-Contentful-RateLimit-Reset": "0"}, 1),
     ],
 )
 async def test_limits_say_how_long_to_wait(headers: dict[str, str], wait: int) -> None:
@@ -364,6 +366,15 @@ def test_values_of_every_kind() -> None:
     assert "nothing" not in written and "deep" not in written
 
 
+def test_half_emoji_and_links_to_other_spaces() -> None:
+    other = {"sys": {"type": "ResourceLink", "linkType": "Contentful:Entry", "urn": "crn:x"}}
+    one = entry("p", title="Half \ud83d", body="zero\x00 \ud83d", more=other)
+    written = Writer(SOURCE, Linked()).document(one)
+    assert written.encode() and "Half ?" in written and "zero ?" in written
+    assert "crn" not in written
+    assert title_of(one, SOURCE) == "Half ?"
+
+
 def test_a_value_too_deep_for_json_is_left_out() -> None:
     endless: dict[str, Any] = {}
     value = endless
@@ -423,6 +434,7 @@ def test_items() -> None:
     closed = parse_settings({})
     made = entry_item(entry("p", title="T" * 2000), SOURCE, Linked(), scope, ACCOUNT, closed)
     assert made.access == ItemAccess.unknown()
+    assert made.visibility is ExternalItemVisibility.restricted
     assert len(made.title) == 1024
     assert made.source_url == (
         "https://app.contentful.com/spaces/space1/environments/master/entries/p"

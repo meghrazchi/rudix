@@ -6,7 +6,7 @@ import re
 
 from app.domains.connectors.providers.contentful.client import ContentfulClient
 from app.domains.connectors.providers.contentful.config import ID_PATTERN, Settings
-from app.domains.connectors.providers.contentful.links import by_ids, locale_query, read_linked
+from app.domains.connectors.providers.contentful.links import by_ids, read_linked, read_query
 from app.domains.connectors.providers.contentful.normalizer import (
     ASSET_PREFIX,
     ENTRY_PREFIX,
@@ -27,7 +27,7 @@ async def read_content(
     if key == item_id or not re.fullmatch(ID_PATTERN, key):
         raise ConnectorContentError("This is not an item of Contentful.")
     path = "assets" if is_asset else "entries"
-    query = locale_query(settings.locale, asset=is_asset)
+    query = read_query(settings.locale, asset=is_asset)
     found = (await by_ids(client, path, [key], query)).get(key)
     if found is None:
         raise ConnectorContentError(_GONE)
