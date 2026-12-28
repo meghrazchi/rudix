@@ -1,4 +1,4 @@
-"""Qdrant, MinIO, upload security (malware, DLP, duplicates), and OCR settings."""
+"""Qdrant, object storage (S3), upload security (malware, DLP, duplicates), and OCR settings."""
 
 from __future__ import annotations
 

@@ -141,6 +141,7 @@ Content from [connectors](#connectors) goes through the same pipeline.
 - Upload with malware scan, OCR, and table and chart text extraction
 - [Read-only connectors](#connectors) with scheduled syncs that follow changes and deletions
 - Collections, metadata, and document versions
+- Files in your own object storage: SeaweedFS is included, AWS S3 and other S3 stores work too
 
 **Run it safely**
 
@@ -237,7 +238,7 @@ The page `/rag-pipeline` shows what happened to one document, question, or quali
 
 - PostgreSQL
 - Qdrant
-- MinIO
+- SeaweedFS
 - RabbitMQ
 - Redis
 - Docker Compose, or Kubernetes with Helm
@@ -300,7 +301,7 @@ Or:
 make up
 ```
 
-This starts the API, worker, PostgreSQL, Qdrant, MinIO, RabbitMQ, Redis, the malware scanner ClamAV, and the Matomo analytics stack.
+This starts the API, worker, PostgreSQL, Qdrant, SeaweedFS, RabbitMQ, Redis, the malware scanner ClamAV, and the Matomo analytics stack.
 
 ### 4. Run Database Migrations
 
@@ -405,7 +406,7 @@ make lint         # Run lint and type checks
 | Swagger UI                    | `http://localhost:8000/docs`          |
 | ReDoc                         | `http://localhost:8000/redoc`         |
 | OpenAPI Schema                | `http://localhost:8000/openapi.json`  |
-| MinIO Console                 | `http://localhost:9001`               |
+| Object storage (S3)           | `http://localhost:9000`               |
 | RabbitMQ UI                   | `http://localhost:15672`              |
 | Qdrant                        | `http://localhost:6333`               |
 | PostgreSQL                    | `localhost:5432`                      |

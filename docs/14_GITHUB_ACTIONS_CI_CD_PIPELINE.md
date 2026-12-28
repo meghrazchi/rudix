@@ -624,10 +624,10 @@ QDRANT_COLLECTION=documents
 QDRANT_VECTOR_SIZE=1536
 QDRANT_BOOTSTRAP_COLLECTION=true
 
-MINIO_ROOT_USER=<minio-user>
-MINIO_ROOT_PASSWORD=<minio-password>
-MINIO_ACCESS_KEY=<minio-user>
-MINIO_SECRET_KEY=<minio-password>
+MINIO_ROOT_USER=<storage-user>
+MINIO_ROOT_PASSWORD=<storage-password>
+MINIO_ACCESS_KEY=<storage-user>
+MINIO_SECRET_KEY=<storage-password>
 MINIO_BUCKET=documents
 MINIO_BOOTSTRAP_BUCKET=true
 
@@ -650,7 +650,7 @@ REDIS_URL=redis://redis:6379/0
 | `PRODUCTION_ENV_URL`              | `https://getrudix.com`.                                                                           |
 | `FRONTEND_ENV_PRODUCTION`         | Browser-safe frontend-only environment overrides for production.                                  |
 | `PRODUCTION_POSTGRES_BACKUP_PATH` | Absolute path to production PostgreSQL backup artifacts.                                          |
-| `PRODUCTION_MINIO_BACKUP_PATH`    | Absolute path to production MinIO backup artifacts.                                               |
+| `PRODUCTION_MINIO_BACKUP_PATH`    | Absolute path to production object storage backups.                                               |
 | `PRODUCTION_QDRANT_BACKUP_PATH`   | Absolute path to production Qdrant backup artifacts.                                              |
 | `PRODUCTION_BACKUP_CHECK_OK`      | `yes`, once backup jobs are active and at least one backup exists in each configured backup path. |
 

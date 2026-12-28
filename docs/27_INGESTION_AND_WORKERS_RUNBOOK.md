@@ -277,7 +277,7 @@ times this setting; there is no limit across processes and no per-organization s
 | `RudixEmbeddingRateLimited` | Provider quota below what the workers ask for: lower `EMBEDDING_MAX_CONCURRENT_BATCHES` or the ingest replicas, or raise the quota. |
 
 Measure with a throwaway PostgreSQL (the database name must contain `bench` or `test`); no
-provider, Qdrant, MinIO, or broker is contacted:
+provider, Qdrant, object storage, or broker is contacted:
 
     python scripts/ingest_e2e_benchmark.py --label before \
       --database-url postgresql+asyncpg://...@127.0.0.1:5432/rudix_bench

@@ -37,6 +37,8 @@ failed run, copies under a rotated key). With credentials that may not delete, t
 skipped and logged (`backup.objects.prune_failed`); the bucket's lifecycle rules then decide
 when those copies go.
 
+A copy of the live `seaweedfs_data` directory is not a consistent backup; use the `objects` kind.
+
 Every artifact is encrypted client-side (`RUDIXBK1`: AES-256-GCM, 4 MiB chunks, each bound
 to the header, its index, and the final flag). Restore detects tampering, reordering,
 truncation, and the wrong key, and writes nothing on failure.
@@ -83,7 +85,9 @@ provider-independent copy.
    access. Delete the working copy.
 4. Configure: `BACKUP_ENABLED=true` (runner only; the chart sets it on the CronJobs),
    `BACKUP_BUCKET`, `BACKUP_PREFIX`, `BACKUP_S3_REGION`, `BACKUP_S3_ENDPOINT` (non-AWS),
-   `BACKUP_S3_SSE` (`AES256` or `aws:kms` with `BACKUP_S3_KMS_KEY_ID`), and for the PostgreSQL
+   `BACKUP_S3_SSE` (`AES256` or `aws:kms` with `BACKUP_S3_KMS_KEY_ID`; `none` for a backup bucket on SeaweedFS or a
+   MinIO without a KMS, which refuse the header; staging and production then also need
+   `BACKUP_S3_SSE_NONE_ALLOWED=true`), and for the PostgreSQL
    dump a libpq `BACKUP_DATABASE_URL` of a read-only or maintenance role.
 5. Schedule: chart `backup.enabled: true` (and `backup.postgres.enabled` if the logical dump is
    wanted besides PITR), or copy `deploy/scripts/run_compose_backup.sh` to the application
@@ -103,7 +107,7 @@ provider-independent copy.
    `kubectl logs job/<name>`, or `journalctl -u rudix-backup.service`. The runner prints one
    line on failure with the error class (`backup <kind> failed: <Type>: <safe message>`).
 3. Common causes: expired or rotated bucket credentials (`ClientError`), a missing or wrong
-   key file (`BackupKeyError`), a full work volume, an unreachable Qdrant or MinIO, `pg_dump`
+   key file (`BackupKeyError`), a full work volume, an unreachable Qdrant or object storage, `pg_dump`
    version mismatch (must be 16 for a 16 server), or the timer not installed.
 4. Fix the cause and rerun one kind: `kubectl create job --from=cronjob/rudix-backup-<kind>
    rudix-backup-<kind>-manual`, or `./run_compose_backup.sh production <kind>`.

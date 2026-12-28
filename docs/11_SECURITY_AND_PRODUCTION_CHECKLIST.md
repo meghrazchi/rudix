@@ -775,7 +775,7 @@ Implement:
 
 Upload malware scan policy:
 
-- Scan the exact upload bytes after file validation and before MinIO persistence.
+- Scan the exact upload bytes after file validation and before the file is stored.
 - `MALWARE_SCAN_REQUIRED=true` must fail closed on scanner unavailability.
 - In non-production only, temporary scanner-unavailable bypass may be enabled with `MALWARE_SCAN_BYPASS_ON_UNAVAILABLE=true`.
 - Never return raw scanner daemon output, internal endpoints, stack traces, or file content to the API caller.
@@ -807,8 +807,23 @@ text/plain
 application/vnd.openxmlformats-officedocument.wordprocessingml.document
 ```
 
-## MinIO security
+## Object storage security
 
+The bundled store is SeaweedFS ([ADR 0002](./adr/0002-seaweedfs-object-storage.md)); the rules apply
+to every S3 store.
+
+- Every S3 request needs a signature. The bundled store does not start without credentials, nor
+  with the development secret in staging or production, and `seaweedfs-init` fails when an
+  unsigned request is answered.
+- Only S3 (8333) and metrics (9327) are reachable, on the internal Docker network. Master, volume
+  server, and filer have no login and listen on the container's loopback; never publish or rebind
+  them. The metrics port also serves Go profiling pages: keep it internal.
+- Give the application (`MINIO_ACCESS_KEY`), docproc (`DOCPROC_S3_ACCESS_KEY`), and backup jobs
+  (`OBJECT_STORAGE_READONLY_ACCESS_KEY`) their own keys; each reaches only `MINIO_BUCKET`, the last
+  one read-only.
+- The bundled store does not encrypt files on disk. Use an encrypted disk for its volume.
+- The bytes of a deleted file stay on the disk until SeaweedFS compacts the volume
+  ([docs/10](./10_DEPLOYMENT_DOCKER.md#object-storage)). Take this into account in deletion promises.
 - Use private buckets.
 - Do not expose public object URLs.
 - Use signed URLs for temporary access.
@@ -1078,7 +1093,7 @@ Never commit:
 
 - OpenAI API key.
 - Database URL.
-- MinIO secret.
+- Object storage secrets.
 - Auth provider secret.
 - Sentry DSN if private.
 
@@ -1162,7 +1177,7 @@ where it is checked, deploy, then remove the old one (R08-11).
 - **OTLP exporter headers** (`OTEL_EXPORTER_OTLP_HEADERS`, only when tracing is on; see
   "Tracing" below): add the new credential at the collector or vendor, deploy the new header,
   then revoke the old one.
-- **Redis, RabbitMQ, PostgreSQL, MinIO/S3 credentials.** Create a second user or key with the
+- **Redis, RabbitMQ, PostgreSQL, S3 credentials.** Create a second user or key with the
   same grants, switch the URLs or keys in the Secret, roll every API, worker, beat, and MCP pod
   (or Compose service), confirm no connection uses the old user (server-side client lists),
   then drop it. For PostgreSQL keep the role names of `docs/10` (`rudix_app`, migrations
@@ -1714,7 +1729,7 @@ When deleting a document:
    (R06-12), also delete the document's points from the evaluation collection, filtered
    by `organization_id` and `document_id`; it holds re-ingested copies of the document
    text and is scoped like production data. A missing evaluation collection is skipped.
-3. Delete MinIO object prefix.
+3. Delete the object storage prefix.
 4. Delete or soft-delete pages/chunks, and delete the document's ingestion stage rows
    (`document_processing_stages`) and stage artifacts (`document_stage_artifacts`) in the
    same metadata transaction (R06-01). Artifacts hold copies of extracted and cleaned page
@@ -1906,7 +1921,9 @@ parts, external entities that must not resolve, entity expansion that must be re
 - [x] File size limit. Evidence: `MAX_UPLOAD_SIZE_MB`, `413`; `tests/test_upload_validation.py`, `tests/test_documents_upload_api.py`.
 - [x] MIME type validation. Evidence: `upload_validation.py` (MIME per extension and magic bytes); `tests/test_upload_validation.py`.
 - [x] Extension validation. Evidence: `tests/test_upload_validation.py`; DOCX expansion limits since 1.0.0 in `tests/test_security_review_c1_uploads.py`.
-- [ ] Private MinIO bucket. (deferred: operator, 1.0.0)
+- [x] Private bucket on the bundled store: unsigned requests are refused and limited keys stay in their bucket. Evidence: `backend/tests/test_object_storage_live.py` (real SeaweedFS, CI job `object-storage`), `backend/tests/test_seaweedfs_deployment.py`.
+- [ ] Private bucket on another S3 store. (deferred: operator, 1.0.0)
+- [ ] After a move from MinIO: the copy was checked, a backup of the new store exists, and the old volume was deleted ([runbook](./runbooks/MINIO_TO_SEAWEEDFS.md)). (deferred: operator)
 - [x] Signed URLs only. Evidence: document downloads are proxied by the API (`GET /documents/{id}/download`, policy-checked); only avatars use presigned URLs (C1-14).
 - [x] Document status lifecycle. Evidence: `tests/test_document_lifecycle_f212.py`, `tests/test_deletion_lifecycle_f143.py`.
 - [x] Failed processing recovery. Evidence: `tests/test_document_reaper.py`, failed-job retry (F156).
@@ -2006,7 +2023,7 @@ parts, external entities that must not resolve, entity expansion that must be re
 - [x] docproc security review (1.5.0, `R15-07`): tokens are single use (a replayed token is `401 token_replayed`; the bounded nonce cache answers `429` when full instead of forgetting a live nonce), non-PDF bytes never reach PDFium, text jobs are bounded by the job memory budget, the release-wide egress policy leaves docproc out and its own allows DNS and object storage only, and every parser entry point has a fuzz target run for 60 seconds on each pull request and 30 minutes nightly. Threat model, decisions, and accepted risk: "docproc threat model" above. Evidence: `services/docproc/crates/api/tests/security.rs`, `services/docproc/crates/api/tests/security_logs.rs`, `services/docproc/crates/fuzzing/tests/smoke.rs`, `services/docproc/crates/fuzzing/tests/pdfium_seeds.rs`, `backend/tests/test_docx_mutation_r15_07.py`, `backend/tests/test_helm_chart_docproc.py`, `backend/tests/test_docproc_ci_workflows.py`.
 - [x] docproc PDFium isolation (`DOCPROC_ISOLATE_PDFIUM`, default `true`): the PDFium part of every OCR and extraction job runs in a per-job worker process (`rudix-docproc worker`) started with a cleared environment (no `DOCPROC_SHARED_SECRET*`, no storage credentials), fed through length-capped typed frames, killed when the request stops waiting, and reaped before its job slot is freed. A crash or invalid answer fails only that job (`pdf_malformed`, logged as `worker_failed` with the exit status only); a worker that cannot start or set itself up answers the retryable `internal`; bytes without a PDF header never start a worker and answer exactly as with isolation off; the answer frame is capped at the smaller of 256 MiB and `DOCPROC_MAX_JOB_MEMORY_BYTES`. `rudix_docproc_worker_exits_total{outcome}` counts `ok`, `killed`, `memory_limit`, `crashed`, `setup_failed`, `spawn_failed`. Evidence: `services/docproc/crates/api/src/worker/` (`protocol_tests.rs`, `runner_tests.rs`, `env.rs`), `services/docproc/crates/api/tests/worker.rs`, `backend/tests/test_docproc_ci_workflows.py` (pdf fuzzing in fork mode, timeout inputs not uploaded).
 - [ ] Before enabling docproc in production: the `Docproc fuzz` workflow has run nightly with no open crash, and every crashing input it uploaded was triaged as a security report. (deferred: operator, 1.5.0)
-- [ ] When the `docproc` profile or `docproc.enabled` is on: the service uses its own MinIO user limited to the documents bucket (never the root user), `DOCPROC_SHARED_SECRET` is a fresh random value stored only in the env file or Secret, and `check_deploy_env.sh` passes. (deferred: operator, 1.5.0)
+- [ ] When the `docproc` profile or `docproc.enabled` is on: the service uses its own storage key limited to the documents bucket (never the administrator's), `DOCPROC_SHARED_SECRET` is a fresh random value stored only in the env file or Secret, and `check_deploy_env.sh` passes. (deferred: operator, 1.5.0)
 
 ### Observability
 
@@ -2036,7 +2053,7 @@ parts, external entities that must not resolve, entity expansion that must be re
 ### Deployment
 
 - [ ] `REDIS_PASSWORD` is set (URL-safe) in the staging/production env file; Redis runs with `--requirepass` and its healthcheck fails on `NOAUTH` (deferred: operator, 1.0.0 tag).
-- [x] `QDRANT_IMAGE`, `MINIO_IMAGE`, and `RABBITMQ_IMAGE` are pinned to exact tags or digests; `deploy/scripts/check_deploy_env.sh` blocks unpinned production images unless `DEPLOY_ALLOW_UNPINNED_IMAGES=true`. Proven by `backend/tests/test_deploy_rollout_files.py::test_deploy_env_check_pins_edge_and_pooler_images`.
+- [x] `QDRANT_IMAGE` and `RABBITMQ_IMAGE` (and `MINIO_IMAGE` with the `minio` profile) are pinned to exact tags or digests; SeaweedFS is pinned by digest in the Compose files; `deploy/scripts/check_deploy_env.sh` blocks unpinned production images unless `DEPLOY_ALLOW_UNPINNED_IMAGES=true`. Proven by `backend/tests/test_deploy_rollout_files.py::test_deploy_env_check_pins_edge_and_pooler_images`.
 - [x] The `clamav` service runs without host ports and `MALWARE_SCAN_CLAMAV_HOST` points to it; the backend rejects loopback ClamAV hosts in staging/production while scanning is enabled. Proven by `backend/tests/test_config.py::test_deployed_env_rejects_loopback_clamav_host` (the backend side); the host-port rule: `backend/tests/test_compose_parity.py::test_only_edge_publishes_ports_80_and_443`.
 - [ ] Redis and RabbitMQ use persistent volumes; RabbitMQ has a fixed `hostname` (deferred: operator, 1.0.0 tag).
 - [ ] Each production backup path holds a file newer than `DEPLOY_BACKUP_MAX_AGE_HOURS` (default 26) before deploy (deferred: operator, 1.0.0 tag).

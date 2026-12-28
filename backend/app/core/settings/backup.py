@@ -28,7 +28,7 @@ class BackupSettings(BaseModel):
     # Master switch of the runner and the restore tool. False: both refuse to run.
     backup_enabled: bool = False
     # S3-compatible endpoint of the backup bucket. None uses the AWS default endpoint for
-    # the region; a set endpoint (MinIO, another provider) switches to path-style addressing.
+    # the region; a set endpoint (SeaweedFS, another provider) switches to path-style addressing.
     backup_s3_endpoint: AnyHttpUrl | None = None
     backup_s3_region: str | None = Field(default=None, min_length=1, max_length=64)
     # Credentials of the backup bucket only (write and read, no delete when the provider
@@ -43,7 +43,7 @@ class BackupSettings(BaseModel):
     backup_s3_sse: BackupS3Sse = "AES256"
     backup_s3_kms_key_id: str | None = Field(default=None, min_length=1, max_length=2048)
     # ``none`` is refused in staging and production unless this is true (for a provider or
-    # a MinIO without a KMS that rejects SSE headers). Client-side encryption still applies.
+    # a SeaweedFS or MinIO without a KMS, which reject SSE headers). Client-side encryption still applies.
     backup_s3_sse_none_allowed: bool = False
     # File holding the base64 of 32 random bytes (``openssl rand -base64 32``). Required when
     # backups are enabled; mounted from a secret, never logged, never written to a marker.

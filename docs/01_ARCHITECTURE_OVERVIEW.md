@@ -7,7 +7,7 @@ Build a production-ready AI Document Q&A Assistant where users can upload docume
 ## Core capabilities
 
 - Upload PDF, TXT, and DOCX files.
-- Store original files in MinIO.
+- Store original files in S3 object storage (SeaweedFS by default).
 - Extract text page-by-page or section-by-section.
 - Clean and normalize extracted text.
 - Chunk text using recursive chunking first, semantic chunking later.
@@ -36,14 +36,14 @@ flowchart TD
     FE --> API[FastAPI Backend]
 
     API --> PG[(PostgreSQL)]
-    API --> MINIO[(MinIO Object Storage)]
+    API --> S3[(Object storage, S3)]
     API --> QDRANT[(Qdrant Vector DB)]
     API --> REDIS[(Redis Cache)]
     API --> MQ[(RabbitMQ Broker)]
 
     MQ --> CELERY[Celery Workers]
 
-    CELERY --> MINIO
+    CELERY --> S3
     CELERY --> PG
     CELERY --> QDRANT
     CELERY --> OPENAI[OpenAI Embeddings / LLM]
@@ -89,7 +89,7 @@ Design constraints:
 | Next.js frontend | User interface, document upload, chat, citations, pipeline explorer |
 | FastAPI backend | REST API, auth verification, orchestration, query pipeline |
 | PostgreSQL | Source of truth for users, documents, chunks, messages, citations, evaluations |
-| MinIO | Stores uploaded files and extracted text artifacts |
+| Object storage (SeaweedFS or any S3 store) | Stores uploaded files and extracted text artifacts |
 | Qdrant | Stores vector embeddings and chunk payloads |
 | Neo4j | Stores derived canonical entities, aliases, evidence-backed relations, and GraphRAG traversal data |
 | RabbitMQ | Reliable task queue broker |
@@ -114,7 +114,7 @@ behavior.
 Workers can send OCR, PDF extraction, chunking, and cleaning to the internal Rust service
 `docproc`, one stage at a time (`INGEST_OCR_ENGINE`, `INGEST_PDF_ENGINE`,
 `INGEST_CHUNK_ENGINE`, `INGEST_CLEAN_ENGINE`: `python` default, `shadow`, `rust`). The service
-reads the document from MinIO with scoped credentials, authenticates every request with a
+reads the document from object storage with scoped credentials, authenticates every request with a
 short-lived single-use token scoped to one organization and document, and falls back to the
 Python path on any failure. See [37_DOCPROC_SERVICE.md](./37_DOCPROC_SERVICE.md).
 
@@ -132,7 +132,7 @@ Query     = question → retrieve → rerank → generate → cite
 ## Production design principles
 
 1. **Do not process large documents inside request-response calls.** Use Celery workers.
-2. **PostgreSQL is the source of truth.** Qdrant and MinIO are external storage systems referenced by database records.
+2. **PostgreSQL is the source of truth.** Qdrant and object storage are external storage systems referenced by database records.
 3. **Every vector must include metadata filters.** At minimum: `organization_id`, `user_id`, `document_id`, `chunk_id`, `page_number`.
 4. **Every answer must be source-grounded.** If no strong context exists, the system should refuse or say the answer was not found.
 5. **Every job must be idempotent.** Background jobs may retry. They must not duplicate chunks or vectors.
@@ -145,7 +145,7 @@ Query     = question → retrieve → rerank → generate → cite
 
 ```mermaid
 flowchart LR
-    A[Uploaded File] --> B[MinIO Object]
+    A[Uploaded File] --> B[Stored object]
     B --> C[Document Row in PostgreSQL]
     C --> D[Celery Processing Job]
     D --> E[Extracted Pages]

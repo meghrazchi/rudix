@@ -14,7 +14,7 @@ Tests run as in CI whatever a developer's ``.env`` holds:
   ``env_ignore_empty``, so an empty value falls back to ``.env``.
 * :class:`NetworkGuard` makes ``socket.connect`` fail for any IPv4 or IPv6 address that is
   not loopback and not the host of ``TEST_DATABASE_URL``, ``TEST_MIGRATIONS_DATABASE_URL``,
-  or ``TEST_REDIS_URL``. Unix sockets and name resolution are untouched.
+  ``TEST_REDIS_URL``, or ``TEST_OBJECT_STORAGE_URL``. Unix sockets and name resolution are untouched.
 
 Tests that need other values keep using ``monkeypatch`` on ``settings``. Running the suite
 against live providers on purpose is not supported.
@@ -109,7 +109,12 @@ EXTERNAL_AUTH_ENVIRONMENT: tuple[str, ...] = (
     "SUPABASE_JWT_AUDIENCE",
 )
 
-ALLOWED_HOST_VARIABLES = ("TEST_DATABASE_URL", "TEST_MIGRATIONS_DATABASE_URL", "TEST_REDIS_URL")
+ALLOWED_HOST_VARIABLES = (
+    "TEST_DATABASE_URL",
+    "TEST_MIGRATIONS_DATABASE_URL",
+    "TEST_REDIS_URL",
+    "TEST_OBJECT_STORAGE_URL",
+)
 GUARD_MESSAGE = "tests must not open network connections to {host}:{port}; use the fakes"
 
 
