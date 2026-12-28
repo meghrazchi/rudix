@@ -27,7 +27,6 @@ vi.mock("@/lib/use-chat-websocket", () => ({
       ...ws.state,
       error: null,
       isPending: true,
-      timelineSteps: [],
       sendQuery: ws.sendQuery,
       cancel: vi.fn(),
       reset: vi.fn(),
@@ -52,7 +51,10 @@ describe("useChatStream (WebSocket) defaults", () => {
 
     ws.state = { ...ws.state, phase: "generating", reconnecting: true };
     view.rerender();
-    expect(view.result.current.phaseLabel).toBe("Reconnecting...");
+    expect(view.result.current.phaseLabel).toBe(
+      "The connection was lost. Connecting again...",
+    );
+    expect(view.result.current.isFinishing).toBe(true);
 
     ws.state = { ...ws.state, reconnecting: false, partialAnswer: "Half" };
     view.rerender();

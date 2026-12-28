@@ -273,9 +273,11 @@ describe("ChatPage (MSW)", () => {
     );
 
     await openAdditionalSettings();
-    const topKInput = screen.getByRole("slider", { name: /Top-k/i });
+    const topKInput = screen.getByRole("slider", { name: /Passages to read/i });
     fireEvent.change(topKInput, { target: { value: "8" } });
-    await userEvent.click(screen.getByRole("checkbox", { name: /Rerank/i }));
+    await userEvent.click(
+      screen.getByRole("checkbox", { name: /Careful selection/i }),
+    );
 
     const textarea = screen.getByPlaceholderText(
       "Ask about your documents and sources",
@@ -314,7 +316,7 @@ describe("ChatPage (MSW)", () => {
     );
 
     expect(
-      await screen.findByText("Unable to complete the query."),
+      await screen.findByText("Your question could not be answered."),
     ).toBeInTheDocument();
     expect(screen.getByDisplayValue("Keep this draft")).toBeInTheDocument();
   });

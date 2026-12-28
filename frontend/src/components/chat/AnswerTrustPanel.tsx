@@ -26,6 +26,7 @@ import { ResultCacheSection } from "@/components/chat/trust-panel/ResultCacheSec
 import { RetrievalMethodSection } from "@/components/chat/trust-panel/RetrievalMethodSection";
 import { SourceSelectionSection } from "@/components/chat/trust-panel/SourceSelectionSection";
 import { ToolOrchestrationSection } from "@/components/chat/trust-panel/ToolOrchestrationSection";
+import { TrustOverview } from "@/components/chat/trust-panel/TrustOverview";
 import { TrustPanelHeader } from "@/components/chat/trust-panel/TrustPanelHeader";
 import { TrustWarningsSection } from "@/components/chat/trust-panel/TrustWarningsSection";
 import { VerificationSection } from "@/components/chat/trust-panel/VerificationSection";
@@ -34,7 +35,7 @@ import { buildRetrievalSummary } from "@/components/chat/trust-panel/trust-forma
 import type { TrustPanelCitation } from "@/components/chat/trust-panel/trust-types";
 import { buildTrustWarnings } from "@/components/chat/trust-panel/trust-warnings";
 
-// Minimum props the trust panel needs — a deliberate subset of ChatTurn["response"].
+// Minimum props the trust panel needs: a deliberate subset of ChatTurn["response"].
 export type TrustPanelProps = {
   messageId: string;
   confidenceScore: number;
@@ -213,98 +214,114 @@ export function AnswerTrustPanel({
         onReportIssue={onReportIssue}
       />
 
-      {/* Warnings */}
-      <TrustWarningsSection warnings={warnings} messageId={messageId} />
+      {canShowExpertDiagnostics ? (
+        <>
+          {/* Warnings */}
+          <TrustWarningsSection warnings={warnings} messageId={messageId} />
 
-      <SourceSelectionSection
-        retrievalSummary={retrievalSummary}
-        retrievalDiagnostics={retrievalDiagnostics}
-      />
+          <SourceSelectionSection
+            retrievalSummary={retrievalSummary}
+            retrievalDiagnostics={retrievalDiagnostics}
+          />
 
-      {/* Confidence */}
-      <ConfidenceSection
-        confidenceScore={confidenceScore}
-        confidenceCategory={confidenceCategory}
-        confidenceExplanation={confidenceExplanation}
-        trustMetadata={trustMetadata}
-      />
+          {/* Confidence */}
+          <ConfidenceSection
+            confidenceScore={confidenceScore}
+            confidenceCategory={confidenceCategory}
+            confidenceExplanation={confidenceExplanation}
+            trustMetadata={trustMetadata}
+          />
 
-      {/* Source Conflict */}
-      <ConflictSection conflictRecord={conflictRecord} />
+          {/* Source Conflict */}
+          <ConflictSection conflictRecord={conflictRecord} />
 
-      {/* Claim support */}
-      <ClaimSupportSection
-        groundedVerification={groundedVerification}
-        trustCitations={trustCitations}
-        onOpenCitation={onOpenCitation}
-      />
+          {/* Claim support */}
+          <ClaimSupportSection
+            groundedVerification={groundedVerification}
+            trustCitations={trustCitations}
+            onOpenCitation={onOpenCitation}
+          />
 
-      {/* Citations */}
-      <CitationsSection
-        trustCitations={trustCitations}
-        messageId={messageId}
-        onOpenCitation={onOpenCitation}
-      />
+          {/* Citations */}
+          <CitationsSection
+            trustCitations={trustCitations}
+            messageId={messageId}
+            onOpenCitation={onOpenCitation}
+          />
 
-      {/* Related sources (R14-09) */}
-      <RelatedSourcesSection
-        relatedSources={trustMetadata?.related_sources ?? null}
-      />
+          {/* Related sources (R14-09) */}
+          <RelatedSourcesSection
+            relatedSources={trustMetadata?.related_sources ?? null}
+          />
 
-      {/* Retrieval Diagnostics */}
-      {canShowExpertDiagnostics && retrievalDiagnostics ? (
-        <RetrievalDiagnosticsSection
-          retrievalDiagnostics={retrievalDiagnostics}
-          debug={debug}
+          {/* Retrieval Diagnostics */}
+          {retrievalDiagnostics ? (
+            <RetrievalDiagnosticsSection
+              retrievalDiagnostics={retrievalDiagnostics}
+              debug={debug}
+            />
+          ) : null}
+
+          {queryInterpretation ? (
+            <QueryInterpretationSection
+              queryInterpretation={queryInterpretation}
+            />
+          ) : null}
+
+          {/* Model & Prompt */}
+          {debug && showModelSection ? <ModelSection debug={debug} /> : null}
+
+          {/* Knowledge Graph */}
+          {graphUsed || (graphEnabled && debug?.graph_context_unavailable) ? (
+            <GraphRagSection debug={debug} />
+          ) : null}
+
+          {/* Grounded Verification */}
+          {verificationApplied ? <VerificationSection debug={debug} /> : null}
+
+          {/* Policy */}
+          {policyApplied ? (
+            <PolicySection
+              policyOutcome={policyOutcome}
+              policyViolatedRules={policyViolatedRules}
+              policyWarningFlags={policyWarningFlags}
+            />
+          ) : null}
+
+          {/* Planner / Critic / Refiner (F339) */}
+          <PlannerCriticSection
+            plannerCritic={trustMetadata?.planner_critic ?? null}
+          />
+
+          {/* Result caches (R12-08) */}
+          <ResultCacheSection
+            resultCache={trustMetadata?.result_cache ?? null}
+          />
+
+          {/* Adaptive pipeline depth (R12-07) */}
+          <PipelineDepthSection
+            pipelineDepth={trustMetadata?.pipeline_depth ?? null}
+          />
+
+          {/* Dynamic retrieval method (F341) */}
+          <RetrievalMethodSection
+            retrievalMethod={trustMetadata?.retrieval_method ?? null}
+          />
+
+          {/* Adaptive tool orchestration (F342) */}
+          <ToolOrchestrationSection
+            toolOrchestration={trustMetadata?.tool_orchestration ?? null}
+          />
+        </>
+      ) : (
+        <TrustOverview
+          category={confidenceCategory}
+          notices={policyDisclaimer ? [policyDisclaimer] : []}
+          trustMetadata={trustMetadata}
+          citations={trustCitations}
+          onOpenCitation={onOpenCitation}
         />
-      ) : null}
-
-      {showInterpretationDetails && queryInterpretation ? (
-        <QueryInterpretationSection queryInterpretation={queryInterpretation} />
-      ) : null}
-
-      {/* Model & Prompt */}
-      {debug && showModelSection ? <ModelSection debug={debug} /> : null}
-
-      {/* Knowledge Graph */}
-      {graphUsed || (graphEnabled && debug?.graph_context_unavailable) ? (
-        <GraphRagSection debug={debug} />
-      ) : null}
-
-      {/* Grounded Verification */}
-      {verificationApplied ? <VerificationSection debug={debug} /> : null}
-
-      {/* Policy */}
-      {policyApplied ? (
-        <PolicySection
-          policyOutcome={policyOutcome}
-          policyViolatedRules={policyViolatedRules}
-          policyWarningFlags={policyWarningFlags}
-        />
-      ) : null}
-
-      {/* Planner / Critic / Refiner (F339) */}
-      <PlannerCriticSection
-        plannerCritic={trustMetadata?.planner_critic ?? null}
-      />
-
-      {/* Result caches (R12-08) */}
-      <ResultCacheSection resultCache={trustMetadata?.result_cache ?? null} />
-
-      {/* Adaptive pipeline depth (R12-07) */}
-      <PipelineDepthSection
-        pipelineDepth={trustMetadata?.pipeline_depth ?? null}
-      />
-
-      {/* Dynamic retrieval method (F341) */}
-      <RetrievalMethodSection
-        retrievalMethod={trustMetadata?.retrieval_method ?? null}
-      />
-
-      {/* Adaptive tool orchestration (F342) */}
-      <ToolOrchestrationSection
-        toolOrchestration={trustMetadata?.tool_orchestration ?? null}
-      />
+      )}
     </div>
   );
 }

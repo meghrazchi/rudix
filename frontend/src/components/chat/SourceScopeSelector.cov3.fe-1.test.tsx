@@ -235,7 +235,7 @@ describe("SourceScopeSelector documents", () => {
     });
     open();
 
-    expect(screen.getByText("2 chunks")).toBeInTheDocument();
+    expect(screen.getByText("2 parts")).toBeInTheDocument();
     expect(screen.getByText("Chosen")).toBeInTheDocument();
     expect(apply()).toBeEnabled();
     fireEvent.click(screen.getByRole("button", { name: /beta\.pdf/ }));

@@ -5,7 +5,7 @@ import { AgentRunTimeline } from "@/components/chat/AgentRunTimeline";
 import { RetrievalDebug } from "@/components/chat/RetrievalDebug";
 import { agreementLevelLabel } from "@/components/chat/ConflictIndicators";
 import { buildChatPipelineHref } from "@/components/chat/chat-session-utils";
-import { formatScore, getFileTypeLabel } from "@/components/chat/chat-format";
+import { getFileTypeLabel } from "@/components/chat/chat-format";
 import type { ChatTurn } from "@/components/chat/chat-types";
 import type { AgentRunTimelineController } from "@/components/chat/hooks/useAgentRunTimeline";
 import type { CitationPanelController } from "@/components/chat/hooks/useCitationPanel";
@@ -50,11 +50,6 @@ function SourceList({
                     {citation.source_section}
                   </span>
                 ) : null}
-                <span>
-                  {tc("citationScoreLower", {
-                    score: formatScore(citation.score),
-                  })}
-                </span>
               </span>
             </button>
           </li>

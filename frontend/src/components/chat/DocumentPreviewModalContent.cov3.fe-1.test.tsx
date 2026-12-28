@@ -98,7 +98,7 @@ function renderDrawer(citations: Citation[], initialIndex?: number) {
 }
 
 function field(label: string): string | null | undefined {
-  return screen.getByText(label, { selector: "p" }).nextElementSibling
+  return screen.queryByText(label, { selector: "dt" })?.nextElementSibling
     ?.textContent;
 }
 
@@ -133,7 +133,7 @@ describe("CitationPreviewDrawer metadata fallbacks", () => {
     expect(screen.getByText(icon)).toBeInTheDocument();
   });
 
-  it("falls back to citation values and dashes when the document is sparse", async () => {
+  it("falls back to citation values and leaves out the rest when the document is sparse", async () => {
     mockedGetDocument.mockResolvedValue(
       bareDoc({
         filename: "From-Document.txt",
@@ -150,21 +150,20 @@ describe("CitationPreviewDrawer metadata fallbacks", () => {
       }),
     ]);
 
-    expect(await screen.findByText("quarantined")).toBeInTheDocument();
-    expect(field("Document title")).toBe("From-Document.txt");
-    expect(field("Owner")).toBe("-");
+    expect(await screen.findByText("About this file")).toBeInTheDocument();
+    expect(
+      screen.getByRole("heading", { name: "From-Document.txt" }),
+    ).toBeInTheDocument();
+    expect(field("Owner")).toBeUndefined();
     expect(field("Version")).toBe("cit-v7");
     expect(field("Last updated")).toBe(
       new Date("2026-02-01T00:00:00Z").toLocaleString(),
     );
-    expect(field("Last indexed")).toBe("-");
     expect(field("Last synced")).toBe(
       new Date("2026-02-02T00:00:00Z").toLocaleString(),
     );
-    expect(field("Connector")).toBe("Uploaded file");
-    expect(field("Trust")).toBe("-");
-    expect(screen.getByTitle("KEY-42")).toBeInTheDocument();
-    expect(screen.getByText(/^Indexed: /)).toBeInTheDocument();
+    expect(screen.queryByText("quarantined")).toBeNull();
+    expect(screen.queryByText("KEY-42")).toBeNull();
   });
 
   it("uses the owner id and the document updated_at as last resorts", async () => {
@@ -180,38 +179,29 @@ describe("CitationPreviewDrawer metadata fallbacks", () => {
     expect(field("Last updated")).toBe(
       new Date("2026-03-01T00:00:00Z").toLocaleString(),
     );
-    expect(field("Version")).toBe("-");
+    expect(field("Version")).toBeUndefined();
   });
 
-  it("returns the raw value when a date cannot be formatted", () => {
-    pendingDocument();
+  it("returns the raw value when a date cannot be formatted", async () => {
+    mockedGetDocument.mockResolvedValue(bareDoc());
     vi.spyOn(Date.prototype, "toLocaleString").mockImplementation(() => {
       throw new RangeError("bad locale");
     });
     renderDrawer([cite({ doc_last_updated_at: "raw-date" })]);
 
-    expect(field("Last updated")).toBe("raw-date");
-  });
-
-  it.each([
-    [{ rerank_score: Number.NaN }, "Rerank: -"],
-    [{ similarity_score: 0.5 }, "Similarity: 0.500"],
-    [{ score: 0.9 }, "Score: 0.900"],
-  ])("shows the best available score for %o", (overrides, expected) => {
-    pendingDocument();
-    renderDrawer([cite(overrides)]);
-
-    expect(screen.getByText(expected)).toBeInTheDocument();
+    await waitFor(() => expect(field("Last updated")).toBe("raw-date"));
   });
 
   it("renders an unavailable preview when there are no citations", () => {
     renderDrawer([]);
 
     expect(
-      screen.getByRole("dialog", { name: "Citation preview: Document" }),
+      screen.getByRole("dialog", { name: "Source: Document" }),
     ).toBeInTheDocument();
-    expect(screen.getByText("Citation unavailable")).toBeInTheDocument();
-    expect(screen.getByText("Document link unavailable.")).toBeInTheDocument();
+    expect(screen.getByText("This source cannot be shown")).toBeInTheDocument();
+    expect(
+      screen.getByText("The file cannot be opened from here."),
+    ).toBeInTheDocument();
     expect(
       screen.getByRole("button", { name: /copy source link/i }),
     ).toBeDisabled();
@@ -248,7 +238,7 @@ describe("CitationPreviewDrawer metadata fallbacks", () => {
     );
     renderDrawer(many, 20);
 
-    expect(screen.getByText("Citation 13 of 13")).toBeInTheDocument();
+    expect(screen.getByText("Source 13 of 13")).toBeInTheDocument();
   });
 
   it("moves with Home, End and the arrow keys and stops at the edges", () => {
@@ -262,15 +252,15 @@ describe("CitationPreviewDrawer metadata fallbacks", () => {
     const press = (key: string) => fireEvent.keyDown(dialog, { key });
 
     press("ArrowLeft");
-    expect(screen.getByText("Citation 1 of 3")).toBeInTheDocument();
+    expect(screen.getByText("Source 1 of 3")).toBeInTheDocument();
     press("End");
-    expect(screen.getByText("Citation 3 of 3")).toBeInTheDocument();
+    expect(screen.getByText("Source 3 of 3")).toBeInTheDocument();
     press("ArrowRight");
-    expect(screen.getByText("Citation 3 of 3")).toBeInTheDocument();
+    expect(screen.getByText("Source 3 of 3")).toBeInTheDocument();
     press("ArrowLeft");
-    expect(screen.getByText("Citation 2 of 3")).toBeInTheDocument();
+    expect(screen.getByText("Source 2 of 3")).toBeInTheDocument();
     press("Home");
-    expect(screen.getByText("Citation 1 of 3")).toBeInTheDocument();
+    expect(screen.getByText("Source 1 of 3")).toBeInTheDocument();
   });
 
   it("does not report the same citation as opened twice", () => {
@@ -288,13 +278,31 @@ describe("CitationPreviewDrawer metadata fallbacks", () => {
 
 describe("CitationPreviewDrawer error states", () => {
   it.each([
-    [403, undefined, "Access restricted", "permission_denied", "forbidden"],
-    [404, undefined, "Document unavailable", "source_missing", "missing"],
-    [410, "citation_deleted", "Citation deleted", "source_missing", "deleted"],
+    [
+      403,
+      undefined,
+      "You do not have access to this file",
+      "permission_denied",
+      "forbidden",
+    ],
+    [
+      404,
+      undefined,
+      "This file is no longer available",
+      "source_missing",
+      "missing",
+    ],
+    [
+      410,
+      "citation_deleted",
+      "This file was deleted",
+      "source_missing",
+      "deleted",
+    ],
     [
       500,
       undefined,
-      "Failed to load citation metadata.",
+      "The source could not be loaded.",
       "load_failed",
       "500:unknown_error",
     ],
@@ -310,7 +318,7 @@ describe("CitationPreviewDrawer error states", () => {
       const view = renderDrawer([citation]);
 
       expect(await screen.findByText(title)).toBeInTheDocument();
-      expect(screen.queryByText("Cited excerpt")).not.toBeInTheDocument();
+      expect(screen.queryByText("The cited sentence")).not.toBeInTheDocument();
       view.rerender(
         <CitationPreviewDrawer
           citations={[{ ...citation }]}
@@ -328,14 +336,14 @@ describe("CitationPreviewDrawer error states", () => {
   );
 
   it.each([
-    ["citation_stale", "Citation re-indexed"],
-    ["citation_not_indexed", "Citation not indexed yet"],
+    ["citation_stale", "This file has changed"],
+    ["citation_not_indexed", "This file is still being read"],
   ])("retries from the %s fallback", async (code, title) => {
     mockedGetDocument.mockRejectedValue(apiError(409, code));
     renderDrawer([cite({ text_snippet: "" })]);
 
     expect(await screen.findByText(title)).toBeInTheDocument();
-    expect(screen.queryByText("Cited excerpt")).not.toBeInTheDocument();
+    expect(screen.queryByText("The cited sentence")).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Try again" }));
 
     await waitFor(() => expect(mockedGetDocument).toHaveBeenCalledTimes(2));
@@ -346,7 +354,7 @@ describe("CitationPreviewDrawer error states", () => {
     renderDrawer([cite()]);
 
     expect(
-      await screen.findByText("Failed to load citation metadata."),
+      await screen.findByText("The source could not be loaded."),
     ).toBeInTheDocument();
     expect(
       eventCalls("feature.chat.citation_preview_load_failed")[0][1],
@@ -355,7 +363,7 @@ describe("CitationPreviewDrawer error states", () => {
 
     await waitFor(() =>
       expect(
-        screen.queryByText("Failed to load citation metadata."),
+        screen.queryByText("The source could not be loaded."),
       ).not.toBeInTheDocument(),
     );
   });
@@ -368,20 +376,18 @@ describe("CitationPreviewDrawer content and actions", () => {
     ]);
 
     expect(
-      await screen.findByText(
-        "Exact page rendering is not available for this source.",
-      ),
+      await screen.findByText("The place in the file cannot be shown."),
     ).toBeInTheDocument();
   });
 
   it.each([
-    [{ table_col_count: 3 }, "Table extraction (? rows × 3 columns)"],
-    [{ table_row_count: 4 }, "Table extraction (4 rows × ? columns)"],
-    [{ table_headers: ["Name", "Owner"] }, "Headers: Name, Owner"],
+    [{ table_col_count: 3 }, "Table (? rows × 3 columns)"],
+    [{ table_row_count: 4 }, "Table (4 rows × ? columns)"],
+    [{ table_headers: ["Name", "Owner"] }, "Columns: Name, Owner"],
   ])("describes table evidence for %o", async (overrides, expected) => {
     renderDrawer([cite({ is_table_chunk: true, ...overrides })]);
 
-    const title = await screen.findByText("Table evidence");
+    const title = await screen.findByText("From a table");
     expect(title.parentElement).toHaveTextContent(expected);
   });
 
@@ -447,7 +453,7 @@ describe("CitationPreviewDrawer content and actions", () => {
       }),
     ]);
 
-    const link = await screen.findByRole("link", { name: /open source for/i });
+    const link = await screen.findByRole("link", { name: /open original of/i });
     expect(link).toHaveAttribute("href", "https://source.example.test/a");
     link.addEventListener("click", (event) => event.preventDefault());
     fireEvent.click(link);
@@ -461,11 +467,9 @@ describe("CitationPreviewDrawer content and actions", () => {
     mockedGetDocument.mockResolvedValue(bareDoc({ source_provider: "upload" }));
     renderDrawer([cite()]);
 
-    await waitFor(() => expect(field("Connector")).toBe("upload"));
+    expect(await screen.findByText("upload")).toBeInTheDocument();
     expect(
-      screen.queryByText(
-        "Connector source link is not available for your access level.",
-      ),
+      screen.queryByText("You do not have access to the original."),
     ).not.toBeInTheDocument();
   });
 });

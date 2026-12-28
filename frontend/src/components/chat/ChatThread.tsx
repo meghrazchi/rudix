@@ -21,6 +21,19 @@ import { getApiErrorMessage } from "@/lib/api/errors";
 
 const COLUMN = "mx-auto w-full max-w-[720px]";
 
+/** The number or source row the reader used to open a source. */
+function openedLink(messageId: string, citationNumber: number): Element | null {
+  const turn = Array.from(
+    document.querySelectorAll<HTMLElement>("[data-chat-turn]"),
+  ).find((element) => element.dataset.chatTurn === messageId);
+  const link = `[data-citation-number="${citationNumber}"]`;
+  return (
+    turn?.querySelector(`${link}:hover, ${link}:focus`) ??
+    turn?.querySelector(link) ??
+    null
+  );
+}
+
 /**
  * The message list. Completed turns are memoised and, above
  * NEXT_PUBLIC_CHAT_VIRTUALIZE_MIN_TURNS, virtualised; the streaming turn is
@@ -35,6 +48,7 @@ export function ChatThread({
   overlays,
   submit,
   selectedCollectionIds,
+  onEditQuestion,
   virtualizeMinTurns = CHAT_VIRTUALIZE_MIN_TURNS,
 }: {
   session: Pick<
@@ -44,6 +58,7 @@ export function ChatThread({
     | "thread"
     | "pendingQuestion"
     | "sessionMessagesQuery"
+    | "selectedResponseMessageId"
     | "setSelectedResponseMessageId"
     | "hasOlderMessages"
     | "isLoadingOlder"
@@ -52,7 +67,10 @@ export function ChatThread({
   >;
   panel: Pick<
     CitationPanelController,
-    "setIsKnowledgeHubOpen" | "setPreviewCitationSet"
+    | "isKnowledgeHubOpen"
+    | "previewCitationSet"
+    | "setIsKnowledgeHubOpen"
+    | "setPreviewCitationSet"
   >;
   feedback: Pick<
     ChatFeedbackController,
@@ -72,9 +90,11 @@ export function ChatThread({
   >;
   submit: Pick<
     ChatSubmitController,
-    "stream" | "regenerateDisabled" | "submitQuestionText"
+    "stream" | "regenerateDisabled" | "submitQuestionText" | "lastAsked"
   >;
   selectedCollectionIds: string[];
+  /** Puts a question back into the composer, to change its words. */
+  onEditQuestion: (question: string) => void;
   /** Threads with more turns than this are virtualised. */
   virtualizeMinTurns?: number;
 }) {
@@ -103,16 +123,6 @@ export function ChatThread({
   }, []);
   const virtualize = thread.length > virtualizeMinTurns;
 
-  const handlers = useChatTurnHandlers({
-    session,
-    panel,
-    feedback,
-    overlays,
-    regenerate: (question) => {
-      void submitQuestionText(question, false);
-    },
-  });
-
   const scroll = useThreadScroll({
     containerRef,
     activeSessionId,
@@ -121,7 +131,22 @@ export function ChatThread({
     pendingQuestion,
     canLoadOlder: hasOlderMessages && !isLoadingOlder,
     loadOlder: loadOlderMessages,
+    isPanelOpen: panel.isKnowledgeHubOpen || panel.previewCitationSet !== null,
   });
+
+  const handlers = useChatTurnHandlers({
+    session,
+    panel,
+    feedback,
+    overlays,
+    regenerate: (question) => {
+      void submitQuestionText(question, false);
+    },
+    editQuestion: onEditQuestion,
+    beforePreview: (messageId, citationNumber) =>
+      scroll.holdInPlace(openedLink(messageId, citationNumber)),
+  });
+
   const { followIfAtBottom } = scroll;
   const onContentGrow = useCallback(
     () => followIfAtBottom(),
@@ -129,6 +154,9 @@ export function ChatThread({
   );
 
   const collectionId = selectedCollectionIds[0] ?? null;
+  const openNumber = panel.previewCitationSet
+    ? panel.previewCitationSet.initialIndex + 1
+    : null;
   const renderTurn = (
     index: number,
     measureRef?: (el: Element | null) => void,
@@ -145,6 +173,9 @@ export function ChatThread({
         measureRef={measureRef}
         collectionId={collectionId}
         handlers={handlers}
+        openCitationNumber={
+          messageId === session.selectedResponseMessageId ? openNumber : null
+        }
         isLatestTurn={isLatestTurn}
         regenerateDisabled={isLatestTurn && regenerateDisabled}
         isTrustPanelOpen={overlays.openTrustPanelMessageId === messageId}
@@ -154,6 +185,12 @@ export function ChatThread({
       />
     );
   };
+
+  const latestTurn = thread.at(-1);
+  const isAnswered =
+    !pendingQuestion &&
+    latestTurn !== undefined &&
+    latestTurn.question === submit.lastAsked;
 
   const isNewChat = isNewChatView(session);
   const historyExpected =
@@ -171,6 +208,12 @@ export function ChatThread({
           : "rudix-chat-scrollbar min-h-0 flex-1 overflow-y-auto px-4 pt-4 pb-8 lg:px-6"
       }
     >
+      {/* Focus stays in the composer, so the end of the wait is announced. */}
+      <p role="status" className="sr-only">
+        {isAnswered
+          ? tc("answerReady", { count: latestTurn.response.citations.length })
+          : null}
+      </p>
       {isNewChat ? (
         <h2 className="text-app-ink text-center text-2xl font-semibold text-balance sm:text-[28px]">
           {tc("noMessages")}

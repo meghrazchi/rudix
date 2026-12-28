@@ -133,55 +133,15 @@ describe("useChatWebSocket event handling", () => {
     expect(result.current.partialAnswer).toBe("ok");
   });
 
-  it("builds a sorted, updatable activity timeline", async () => {
+  it("ignores the pipeline steps, which only the server needs", async () => {
     const { result } = await startedRun();
-    const stepEvent = (payload: Record<string, unknown> | null) =>
-      emit(last(), { event: "activity.step.update", payload });
-    stepEvent({
-      step_key: "b",
-      sequence: 2,
-      label: "Second",
-      state: "running",
+    const before = result.current.phase;
+    emit(last(), {
+      event: "activity.step.update",
+      payload: { step_key: "a", sequence: 1, label: "First", state: "running" },
     });
-    stepEvent({
-      step_key: "a",
-      sequence: 1,
-      label: "First",
-      state: "completed",
-      detail: "d",
-      duration_ms: 12,
-    });
-    stepEvent(null);
-    expect(result.current.timelineSteps).toEqual([
-      {
-        stepKey: "a",
-        sequence: 1,
-        label: "First",
-        state: "completed",
-        detail: "d",
-        durationMs: 12,
-      },
-      {
-        stepKey: "b",
-        sequence: 2,
-        label: "Second",
-        state: "running",
-        detail: null,
-        durationMs: null,
-      },
-    ]);
-    stepEvent({
-      step_key: "b",
-      sequence: 2,
-      label: "Second",
-      state: "completed",
-      duration_ms: 7,
-    });
-    expect(result.current.timelineSteps[1]).toMatchObject({
-      state: "completed",
-      durationMs: 7,
-    });
-    expect(result.current.timelineSteps).toHaveLength(2);
+    expect(result.current.phase).toBe(before);
+    expect(result.current.partialAnswer).toBe("");
   });
 
   it("completes without a response payload and ignores a duplicate terminal frame", async () => {
@@ -305,7 +265,6 @@ describe("useChatWebSocket commands and lifecycle", () => {
     expect(result.current.phase).toBe("idle");
     expect(result.current.error).toBeNull();
     expect(result.current.finalResponse).toBeNull();
-    expect(result.current.timelineSteps).toEqual([]);
     expect(result.current.partialAnswer).toBe("");
   });
 

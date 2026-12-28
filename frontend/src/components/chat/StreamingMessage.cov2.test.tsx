@@ -1,68 +1,78 @@
-import { render, screen } from "@testing-library/react";
-import { describe, expect, it, vi } from "vitest";
+import { act, render, screen } from "@testing-library/react";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 vi.hoisted(() => {
   process.env.NEXT_PUBLIC_CHAT_WEBSOCKET_ENABLED = "true";
-  process.env.NEXT_PUBLIC_CHAT_STREAMING_ENABLED = "true";
 });
 
-import { ActivityTimeline } from "@/components/chat/ActivityTimeline";
 import { StreamingMessage } from "@/components/chat/StreamingMessage";
 import { createStreamingTextStore } from "@/lib/chat/streaming-text-store";
-import type { ActivityTimelineStep } from "@/lib/chat-websocket";
 
-function step(
-  over: Partial<ActivityTimelineStep> & { stepKey: string },
-): ActivityTimelineStep {
-  return {
-    sequence: 1,
-    state: "success",
-    label: over.stepKey,
-    detail: null,
-    durationMs: null,
-    ...over,
-  };
+const syncScheduler = {
+  schedule: (callback: () => void) => callback(),
+  cancel: () => undefined,
+};
+
+type Stream = Parameters<typeof StreamingMessage>[0]["stream"];
+
+function renderMessage(stream: Partial<Stream> = {}) {
+  render(
+    <ul>
+      <StreamingMessage
+        pendingQuestion="What changed?"
+        stream={{
+          textStore: createStreamingTextStore(),
+          phaseLabel: null,
+          isFinishing: false,
+          ...stream,
+        }}
+      />
+    </ul>,
+  );
 }
 
-describe("StreamingMessage with websocket and streaming flags", () => {
-  it("renders the activity timeline and the streaming placeholder before tokens", () => {
-    render(
-      <ul>
-        <StreamingMessage
-          pendingQuestion="What changed?"
-          stream={{
-            textStore: createStreamingTextStore(),
-            timelineSteps: [step({ stepKey: "searching", label: "Searching" })],
-            phaseLabel: "",
-          }}
-        />
-      </ul>,
-    );
-    expect(screen.getByText("What changed?")).toBeInTheDocument();
-    expect(screen.getByRole("status", { name: /./ })).toBeInTheDocument();
-    expect(screen.getByText("Searching")).toBeInTheDocument();
-    expect(screen.getByText("Streaming response...")).toBeInTheDocument();
-  });
-});
+afterEach(() => vi.useRealTimers());
 
-describe("ActivityTimeline step states", () => {
-  it("styles pending steps muted and running steps as active", () => {
-    render(
-      <ActivityTimeline
-        steps={[
-          step({ stepKey: "a", label: "Queued", state: "pending" }),
-          step({ stepKey: "b", label: "Working", state: "running" }),
-        ]}
-      />,
+describe("StreamingMessage", () => {
+  it("says what happens in one line before the first words", () => {
+    renderMessage({ phaseLabel: "Searching your files..." });
+    expect(screen.getByText("What changed?")).toBeInTheDocument();
+    expect(screen.getAllByRole("status")[0]).toHaveTextContent(
+      "Searching your files...",
     );
-    expect(screen.getByText("Queued")).toHaveClass("text-app-ink-subtle");
-    expect(screen.getByText("Working")).toHaveClass("text-app-ink");
-    expect(screen.getByText("radio_button_unchecked")).not.toHaveAttribute(
-      "style",
+  });
+
+  it("tells after a while that it still works, and can be stopped", () => {
+    vi.useFakeTimers();
+    renderMessage();
+    expect(
+      screen.getByText("Looking for the answer in your files..."),
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/longer than usual/)).toBeNull();
+    act(() => vi.advanceTimersByTime(15_000));
+    expect(screen.getByText(/longer than usual/)).toBeInTheDocument();
+  });
+
+  it("shows below the text what is still left to do", () => {
+    const textStore = createStreamingTextStore(syncScheduler);
+    act(() => textStore.replace("The answer.", { final: true }));
+    renderMessage({
+      textStore,
+      phaseLabel: "Checking the sources...",
+      isFinishing: true,
+    });
+    expect(screen.getByTestId("streaming-answer")).toHaveTextContent(
+      "The answer.",
     );
-    expect(screen.getByText("pending")).toHaveAttribute(
-      "style",
-      expect.stringContaining("FILL"),
+    expect(screen.getByRole("status")).toHaveTextContent(
+      "Checking the sources...",
     );
+  });
+
+  it("shows no status line while words arrive", () => {
+    const textStore = createStreamingTextStore(syncScheduler);
+    act(() => textStore.replace("The answer.", { final: true }));
+    renderMessage({ textStore, phaseLabel: "Writing the answer..." });
+    expect(screen.queryByRole("status")).toBeNull();
   });
 });

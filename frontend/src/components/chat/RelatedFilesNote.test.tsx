@@ -1,7 +1,10 @@
 import { screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 
-import { RelatedFilesNote } from "@/components/chat/RelatedFilesNote";
+import {
+  NewerVersionNote,
+  RelatedFilesNote,
+} from "@/components/chat/RelatedFilesNote";
 import type { RelatedSourcesRecord } from "@/lib/api/trust_metadata";
 import { renderWithProviders } from "@/test/render";
 
@@ -47,41 +50,45 @@ describe("RelatedFilesNote", () => {
   });
 
   it("names the newer version, used or not", () => {
-    renderWithProviders(
-      <RelatedFilesNote
-        related={record({
-          outdated: [
-            {
-              document_id: "old 1",
-              filename: "Rules v1.pdf",
-              current_document_id: "new 1",
-              current_filename: "Rules v2.pdf",
-              removed: true,
-            },
-            {
-              document_id: "old-2",
-              filename: "Plan v1.pdf",
-              current_document_id: "new-2",
-              current_filename: "Plan v2.pdf",
-              removed: false,
-            },
-          ],
-          sources: [source("new 1", { successor: true })],
-        })}
+    const { container } = renderWithProviders(
+      <NewerVersionNote
+        outdated={[
+          {
+            document_id: "old 1",
+            filename: "Rules v1.pdf",
+            current_document_id: "new 1",
+            current_filename: "Rules v2.pdf",
+            removed: true,
+          },
+          {
+            document_id: "old-2",
+            filename: "Plan v1.pdf",
+            current_document_id: "new-2",
+            current_filename: "Plan v2.pdf",
+            removed: false,
+          },
+        ]}
       />,
     );
-    const note = screen.getByTestId("related-files-note");
-    expect(note).toHaveTextContent(
+    expect(container).toHaveTextContent(
       "The answer uses Rules v2.pdf, the newer version of Rules v1.pdf.",
     );
-    expect(note).toHaveTextContent(
+    expect(container).toHaveTextContent(
       "A newer version of Plan v1.pdf exists: Plan v2.pdf.",
     );
-    expect(note).not.toHaveTextContent("Related files used");
     expect(screen.getByRole("link", { name: "Rules v2.pdf" })).toHaveAttribute(
       "href",
       "/documents/new%201",
     );
+  });
+
+  it("leaves out a newer version, which has its own notice", () => {
+    const { container } = renderWithProviders(
+      <RelatedFilesNote
+        related={record({ sources: [source("new", { successor: true })] })}
+      />,
+    );
+    expect(container).toBeEmptyDOMElement();
   });
 
   it("lists at most three files that joined the context, with the reason", () => {
@@ -98,7 +105,7 @@ describe("RelatedFilesNote", () => {
       />,
     );
     const note = screen.getByTestId("related-files-note");
-    expect(note).toHaveTextContent("Related files used:");
+    expect(note).toHaveTextContent("Also used:");
     for (const text of [
       "log.pdf (Attachments and parts)",
       "b.pdf (Amended by)",

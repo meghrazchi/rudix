@@ -20,15 +20,9 @@ const ws = vi.hoisted(() => ({
     finalResponse: null,
     error: null,
     isPending: false,
-    timelineSteps: [],
   } as Pick<
     UseChatWebSocketResult,
-    | "phase"
-    | "partialAnswer"
-    | "finalResponse"
-    | "error"
-    | "isPending"
-    | "timelineSteps"
+    "phase" | "partialAnswer" | "finalResponse" | "error" | "isPending"
   >,
   sendQuery: vi.fn(),
   cancel: vi.fn(),
@@ -68,7 +62,6 @@ describe("useChatStream (WebSocket transport)", () => {
       finalResponse: null,
       error: null,
       isPending: false,
-      timelineSteps: [],
     };
   });
 
@@ -96,7 +89,7 @@ describe("useChatStream (WebSocket transport)", () => {
     ws.state = { ...ws.state, phase: "generating", isPending: true };
     rerender();
     expect(result.current.isPending).toBe(true);
-    expect(result.current.phaseLabel).toBe("Generating answer...");
+    expect(result.current.phaseLabel).toBe("Writing the answer...");
 
     ws.state = {
       ...ws.state,
@@ -163,19 +156,20 @@ describe("useChatStream (WebSocket transport)", () => {
     expect(result.current.phaseLabel).toBeNull();
 
     const cases: Array<[UseChatWebSocketResult["phase"], string]> = [
-      ["retrieving", "Retrieving sources..."],
-      ["reranking", "Ranking sources..."],
-      ["validating_citations", "Validating citations..."],
+      ["retrieving", "Searching your files..."],
+      ["reranking", "Choosing the best passages..."],
+      ["validating_citations", "Checking the sources..."],
     ];
     for (const [phase, label] of cases) {
       ws.state = { ...ws.state, phase, isPending: true };
       rerender();
       expect(result.current.phaseLabel).toBe(label);
+      expect(result.current.isFinishing).toBe(phase === "validating_citations");
     }
 
     ws.state = { ...ws.state, phase: "idle", isPending: true };
     rerender();
-    expect(result.current.phaseLabel).toBe("Connecting...");
+    expect(result.current.phaseLabel).toBe("Reading your question...");
 
     result.current.cancel();
     expect(ws.cancel).toHaveBeenCalledTimes(1);

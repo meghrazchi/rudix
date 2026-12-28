@@ -1,7 +1,10 @@
 import { screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { CitedPassage } from "@/components/citations/CitedPassage";
+import {
+  CitedPassage,
+  preloadCitedPassage,
+} from "@/components/citations/CitedPassage";
 import {
   getDocumentPassage,
   type DocumentPassageResponse,
@@ -124,6 +127,34 @@ describe("CitedPassage", () => {
     expect(screen.getByRole("status")).toBeInTheDocument();
   });
 
+  it("shows the stored quote at once, where it will stay", async () => {
+    preloadCitedPassage();
+    passageOf.mockReturnValue(new Promise(() => {}));
+    const { rerender, container } = renderWithProviders(
+      <CitedPassage
+        documentId="d"
+        chunkId="c"
+        start={120}
+        end={130}
+        snippet="The stored quote."
+        page={4}
+      />,
+    );
+    expect(
+      await screen.findByText("The stored quote.", { selector: "mark" }),
+    ).toBeInTheDocument();
+    expect(screen.getByText("Page 4")).toBeInTheDocument();
+    // Lines that hold the place of the text before and after the quote.
+    expect(container.querySelectorAll("blockquote > span")).toHaveLength(5);
+
+    rerender(
+      <CitedPassage documentId="d" chunkId="c2" snippet="The stored quote." />,
+    );
+    // Without a known place nothing looks marked.
+    expect(await screen.findByText("The stored quote.")).toBeInTheDocument();
+    expect(document.querySelector("mark")).toBeNull();
+  });
+
   it("shows the text when the page cannot be drawn", async () => {
     show(passage({ page_count: null, pages: [page({ image: null })] }));
     expect(
@@ -161,7 +192,7 @@ describe("CitedPassage", () => {
   it("falls back to the stored quote when the source cannot be opened", async () => {
     show(new Error("gone"), "The stored quote.");
     expect(await screen.findByText("The stored quote.")).toBeInTheDocument();
-    expect(screen.getByText(/could not be opened/)).toBeInTheDocument();
+    expect(await screen.findByText(/could not be opened/)).toBeInTheDocument();
   });
 
   it("explains a failure without a stored quote", async () => {

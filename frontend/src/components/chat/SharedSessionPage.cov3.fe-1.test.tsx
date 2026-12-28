@@ -203,7 +203,7 @@ describe("SharedSessionPage content", () => {
     expect(screen.getByText("PNG")).toHaveClass("text-app-ink");
     expect(screen.getByText("PDF")).toHaveClass("text-app-accent");
     expect(screen.getByText("JIRA")).toBeInTheDocument();
-    expect(screen.getByText("Stale")).toBeInTheDocument();
+    expect(screen.getByText("May be out of date")).toBeInTheDocument();
     expect(screen.getByText("Revoked")).toBeInTheDocument();
     expect(screen.getByText("Deleted")).toBeInTheDocument();
     expect(screen.queryByText("Trusted")).not.toBeInTheDocument();

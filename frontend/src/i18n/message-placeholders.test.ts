@@ -20,7 +20,6 @@ const COVERED: string[][] = [
   ["chat", "trustPanel"],
   ["chat", "feedback"],
   ["chat", "share"],
-  ["chat", "activity"],
   ["states"],
   ["evaluations"],
 ];

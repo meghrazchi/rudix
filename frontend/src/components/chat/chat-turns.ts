@@ -186,6 +186,10 @@ export function toTurnResponseFromHistoryMessage(
         )
     : [];
 
+  // A stored answer keeps what was found out about it, so that it reads the
+  // same when the chat is opened again.
+  const trust = message.trust_metadata ?? null;
+
   return {
     message_id: message.message_id,
     answer: message.content,
@@ -195,9 +199,9 @@ export function toTurnResponseFromHistoryMessage(
         : 0,
     confidence_category: message.confidence_category ?? "low",
     confidence_explanation: null,
-    not_found: false,
-    citation_validation_failed: false,
-    verification_failed: false,
+    not_found: trust?.not_found ?? false,
+    citation_validation_failed: trust?.citation_validation_failed ?? false,
+    verification_failed: trust?.verification_failed ?? false,
     agreement_level: agreementLevel,
     conflict_detected: conflictDetected,
     conflict_summary: conflictSummary,
@@ -213,11 +217,7 @@ export function toTurnResponseFromHistoryMessage(
     policy_disclaimer: null,
     debug: null,
     citations: message.citations ?? [],
-    trust_metadata:
-      (messageRecord.trust_metadata as
-        | import("@/lib/api/trust_metadata").AnswerTrustMetadataResponse
-        | null
-        | undefined) ?? null,
+    trust_metadata: trust,
     created_at: message.created_at,
     agent_run_id: null,
     agent_run_status: null,

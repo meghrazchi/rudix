@@ -77,14 +77,14 @@ describe("KnowledgeHub states", () => {
   it("explains not-found answers", () => {
     renderHub(turnWith({ not_found: true, citations: [] }));
     expect(
-      screen.getByText(/did not find grounded evidence/i),
+      screen.getByText(/your files do not contain an answer/i),
     ).toBeInTheDocument();
   });
 
   it("explains an answer that has no citations", () => {
     renderHub(turnWith({ citations: [] }));
     expect(
-      screen.getByText("No citations for this response."),
+      screen.getByText("This answer names no sources."),
     ).toBeInTheDocument();
   });
 });

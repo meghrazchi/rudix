@@ -108,9 +108,9 @@ describe("ChatComposer scope label", () => {
       doc: unknown,
     ) => string;
     expect(subtitle({ chunk_count: 4, updated_at: "2026-05-01" })).toBe(
-      `4 chunks • updated ${new Date("2026-05-01").toLocaleString()}`,
+      `4 parts • updated ${new Date("2026-05-01").toLocaleString()}`,
     );
-    expect(subtitle({ chunk_count: 4, updated_at: null })).toBe("4 chunks");
+    expect(subtitle({ chunk_count: 4, updated_at: null })).toBe("4 parts");
   });
 });
 
@@ -192,8 +192,7 @@ describe("ChatComposer behaviour", () => {
     );
     fireEvent.click(screen.getByRole("button", { name: "Advanced settings" }));
     expect(
-      screen.getAllByText("Agentic Mode is disabled for this deployment.")
-        .length,
+      screen.getAllByText("Not available here.").length,
     ).toBeGreaterThanOrEqual(1);
     expect(screen.getByRole("textbox")).toBeDisabled();
   });

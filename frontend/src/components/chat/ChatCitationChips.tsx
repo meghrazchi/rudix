@@ -1,3 +1,5 @@
+import { useState } from "react";
+
 import { useTranslations } from "next-intl";
 
 import {
@@ -6,24 +8,31 @@ import {
   citationFreshnessLabel,
   citationProviderLabel,
 } from "@/components/chat/chat-citations";
-import { getFileTypeLabel } from "@/components/chat/chat-format";
 import type { ChatTurn } from "@/components/chat/chat-types";
 import type { ChatTurnHandlers } from "@/components/chat/hooks/useChatTurnHandlers";
 import type { ChatCitationResponse } from "@/lib/api/chat";
 
+/** Sources shown before "Show all"; more would push the next question away. */
+const SHOWN_SOURCES = 4;
+const NUMBER_CLASS =
+  "bg-app-accent-soft text-app-accent inline-flex h-5 min-w-5 items-center justify-center rounded px-1 text-[11px] leading-none font-medium tabular-nums transition-colors";
+
 /**
- * Inline chip for a citation marker in a rich answer (R05-12): the citation
- * number, named for screen readers by its source; opens the same preview as
- * the source list below the answer.
+ * Number of a source behind the sentence it supports (R05-12), named for
+ * screen readers by its file; opens the same passage as the list below the
+ * answer. `useCitationLinks` marks the number and its source together.
  */
 export function CitationMarkerChip({
   number,
   title,
+  quote,
   onOpen,
 }: {
   /** One-based citation number, as written in the answer. */
   number: number;
   title: string;
+  /** The cited sentence, shown when the pointer rests on the number. */
+  quote?: string | null;
   onOpen?: () => void;
 }) {
   const tc = useTranslations("chat.page");
@@ -32,11 +41,12 @@ export function CitationMarkerChip({
     <button
       type="button"
       data-citation-chip={number}
+      data-citation-number={number}
       onClick={onOpen}
       disabled={!onOpen}
       aria-label={label}
-      title={label}
-      className="app-focus bg-app-accent-soft text-app-accent enabled:hover:bg-app-accent enabled:hover:text-app-on-accent mx-0.5 inline-flex h-5 min-w-5 cursor-pointer items-center justify-center rounded px-1 align-baseline text-[11px] leading-none font-medium transition-colors disabled:cursor-default"
+      title={quote ? `${title}\n${quote}` : label}
+      className={`app-focus enabled:hover:bg-app-accent enabled:hover:text-app-on-accent data-linked:bg-app-accent data-linked:text-app-on-accent data-open:bg-app-accent data-open:text-app-on-accent relative mx-0.5 cursor-pointer align-baseline after:absolute after:-inset-1 disabled:cursor-default ${NUMBER_CLASS}`}
     >
       {number}
     </button>
@@ -81,7 +91,7 @@ function SourceProblem({ citation }: { citation: ChatCitationResponse }) {
   );
 }
 
-/** Numbered sources under an answer; a row opens the cited passage. */
+/** The files an answer rests on: name, place, and the sentence itself. */
 export function ChatCitationChips({
   turn,
   handlers,
@@ -90,8 +100,12 @@ export function ChatCitationChips({
   handlers: Pick<ChatTurnHandlers, "previewCitations">;
 }) {
   const tc = useTranslations("chat.page");
+  const [showAll, setShowAll] = useState(false);
   const { citations } = turn.response;
   if (citations.length === 0) return null;
+  // Hiding a single source would save nothing.
+  const collapsed = !showAll && citations.length > SHOWN_SOURCES + 1;
+  const shown = collapsed ? citations.slice(0, SHOWN_SOURCES) : citations;
 
   return (
     <section className="mt-5" aria-label={tc("sourcesMetric")}>
@@ -102,52 +116,72 @@ export function ChatCitationChips({
         </span>
       </h3>
       <ol className="-mx-2 mt-1">
-        {citations.map((citation, index) => {
+        {shown.map((citation, index) => {
           const title = citationDisplayTitle(citation, tc("documentFallback"));
+          const provider = citationProviderLabel(citation);
+          const place = citation.page_number
+            ? tc("citationPositionPage", { page: citation.page_number })
+            : citation.source_section;
           return (
             <li
               key={`inline:${citation.document_id}:${citation.chunk_id}:${index}`}
             >
               <button
                 type="button"
+                data-citation-number={index + 1}
                 onClick={() => openCitationPreview(turn, handlers, index)}
-                className="app-focus hover:bg-app-subtle flex w-full items-baseline gap-3 rounded-lg px-2 py-1.5 text-start text-sm"
+                className="app-focus group hover:bg-app-subtle data-linked:bg-app-subtle data-open:bg-app-accent-soft flex w-full items-start gap-3 rounded-lg px-2 py-2 text-start text-sm"
               >
-                <span className="text-app-ink-subtle w-4 shrink-0 text-end tabular-nums">
+                <span
+                  className={`group-data-linked:bg-app-accent group-data-linked:text-app-on-accent group-data-open:bg-app-accent group-data-open:text-app-on-accent mt-px shrink-0 ${NUMBER_CLASS}`}
+                >
                   {index + 1}
                 </span>
                 <span className="min-w-0 flex-1">
-                  <span
-                    dir="auto"
-                    title={title}
-                    className="text-app-ink block truncate text-start"
-                  >
-                    {title}
-                  </span>
-                  <span className="text-app-ink-muted flex flex-wrap items-center gap-x-2 text-xs">
-                    <span>
-                      {citationProviderLabel(citation) ??
-                        getFileTypeLabel(citation.filename)}
+                  <span className="flex flex-wrap items-baseline gap-x-2">
+                    <span
+                      title={title}
+                      className="text-app-ink max-w-full truncate font-medium"
+                    >
+                      <bdi>{title}</bdi>
                     </span>
-                    {citation.page_number ? (
-                      <span>
-                        {tc("citationPositionPage", {
-                          page: citation.page_number,
-                        })}
-                      </span>
-                    ) : citation.source_section ? (
-                      <span dir="auto" className="max-w-full truncate">
-                        {citation.source_section}
+                    {place ? (
+                      <span className="text-app-ink-muted max-w-full truncate text-xs">
+                        <bdi>{place}</bdi>
                       </span>
                     ) : null}
-                    <SourceProblem citation={citation} />
+                    {provider ? (
+                      <span className="text-app-ink-muted text-xs">
+                        <bdi>{provider}</bdi>
+                      </span>
+                    ) : null}
+                    <span className="text-xs">
+                      <SourceProblem citation={citation} />
+                    </span>
                   </span>
+                  {citation.text_snippet ? (
+                    <span
+                      dir="auto"
+                      className="text-app-ink-muted mt-0.5 line-clamp-2 text-start"
+                    >
+                      {citation.text_snippet}
+                    </span>
+                  ) : null}
                 </span>
               </button>
             </li>
           );
         })}
       </ol>
+      {collapsed ? (
+        <button
+          type="button"
+          onClick={() => setShowAll(true)}
+          className="app-focus text-app-accent mt-1 rounded text-sm hover:underline"
+        >
+          {tc("sourcesShowAll", { count: citations.length })}
+        </button>
+      ) : null}
     </section>
   );
 }

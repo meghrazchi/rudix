@@ -1,22 +1,29 @@
-import { useEffect, useLayoutEffect, useSyncExternalStore } from "react";
+import {
+  useEffect,
+  useLayoutEffect,
+  useState,
+  useSyncExternalStore,
+} from "react";
 
 import { useTranslations } from "next-intl";
 
-import { ActivityTimeline } from "@/components/chat/ActivityTimeline";
 import { ChatQuestion } from "@/components/chat/ChatQuestion";
-import { ChatResponseLoadingState } from "@/components/chat/ChatResponseLoadingState";
 import {
-  CHAT_WEBSOCKET_ENABLED,
-  STREAMING_PLACEHOLDER_ENABLED,
-} from "@/components/chat/chat-types";
+  ChatResponseLoadingState,
+  StatusLine,
+} from "@/components/chat/ChatResponseLoadingState";
+import { CHAT_WEBSOCKET_ENABLED } from "@/components/chat/chat-types";
 import type { ChatStreamController } from "@/components/chat/hooks/useChatStream";
 import {
   AnswerText,
   preloadRichAnswer,
 } from "@/components/chat/rich-answer/AnswerText";
 
+/** After this long without a word, the reader is told that it still works. */
+const SLOW_AFTER_MS = 15_000;
+
 /**
- * The in-progress assistant turn: pending question, timeline, partial text.
+ * The in-progress assistant turn: pending question, what happens, partial text.
  *
  * The only subscriber of the streamed-text store (R05-11): a token re-renders
  * this component and nothing else. Text before `generation.final` is
@@ -31,18 +38,19 @@ export function StreamingMessage({
   pendingQuestion: string;
   stream: Pick<
     ChatStreamController,
-    "timelineSteps" | "phaseLabel" | "textStore"
+    "phaseLabel" | "isFinishing" | "textStore"
   >;
   /** Called after streamed text changed, e.g. to keep the thread at the bottom. */
   onContentGrow?: () => void;
 }) {
   const tc = useTranslations("chat.page");
-  const { timelineSteps, phaseLabel, textStore } = stream;
+  const { phaseLabel, isFinishing, textStore } = stream;
   const snapshot = useSyncExternalStore(
     textStore.subscribe,
     textStore.getSnapshot,
     textStore.getServerSnapshot,
   );
+  const [isSlow, setIsSlow] = useState(false);
   const partialAnswer = snapshot.text;
   const provisional = !snapshot.final;
 
@@ -55,12 +63,14 @@ export function StreamingMessage({
     preloadRichAnswer();
   }, []);
 
+  useEffect(() => {
+    const timer = window.setTimeout(() => setIsSlow(true), SLOW_AFTER_MS);
+    return () => window.clearTimeout(timer);
+  }, []);
+
   return (
     <li className="space-y-6">
       <ChatQuestion text={pendingQuestion} />
-      {CHAT_WEBSOCKET_ENABLED && timelineSteps.length > 0 && (
-        <ActivityTimeline steps={timelineSteps} />
-      )}
       {CHAT_WEBSOCKET_ENABLED && partialAnswer ? (
         <article aria-label={tc("assistantName")} className="min-w-0">
           <AnswerText
@@ -81,16 +91,14 @@ export function StreamingMessage({
               ) : null
             }
           />
+          {isFinishing ? (
+            <StatusLine className="mt-3" label={phaseLabel} />
+          ) : null}
         </article>
       ) : (
         <ChatResponseLoadingState
-          label={
-            CHAT_WEBSOCKET_ENABLED && phaseLabel
-              ? phaseLabel
-              : STREAMING_PLACEHOLDER_ENABLED
-                ? tc("streamingLabel")
-                : tc("generatingLabel")
-          }
+          label={phaseLabel ?? tc("generatingLabel")}
+          note={isSlow ? tc("waitingSlow") : null}
         />
       )}
     </li>

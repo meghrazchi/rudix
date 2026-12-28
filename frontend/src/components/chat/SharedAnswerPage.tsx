@@ -137,11 +137,6 @@ function CitationCard({
               ? providerLabel.toUpperCase()
               : getFileTypeLabel(citation.filename)}
           </p>
-          {citation.source_trust_status ? (
-            <span className="bg-app-subtle text-app-ink-muted rounded-md px-1.5 py-0.5 text-xs font-semibold">
-              {citation.source_trust_status}
-            </span>
-          ) : null}
           {freshness ? (
             <span className={freshness.className}>{freshness.label}</span>
           ) : null}
@@ -152,14 +147,6 @@ function CitationCard({
         >
           {sourceTitle}
         </p>
-        {citation.source_key ? (
-          <p
-            className="text-app-ink-muted truncate font-mono text-xs"
-            title={citation.source_key}
-          >
-            {citation.source_key}
-          </p>
-        ) : null}
         {citation.source_section ? (
           <p className="text-app-ink-muted truncate text-xs">
             {citation.source_section}

@@ -15,6 +15,8 @@ import { RetrievalDebug } from "@/components/chat/RetrievalDebug";
 import type { ChatTurn } from "@/components/chat/chat-types";
 import type { ChatTurnHandlers } from "@/components/chat/hooks/useChatTurnHandlers";
 
+import { renderWithProviders } from "@/test/render";
+
 import { makeThreadProps, makeTurn } from "./chat-thread-fixtures";
 
 vi.mock("@/components/verified-answers/SuggestedKnowledgeCard", () => ({
@@ -35,6 +37,7 @@ function handlersMock(): ChatTurnHandlers {
     rateHelpful: vi.fn(),
     reportIssue: vi.fn(),
     regenerate: vi.fn(),
+    editQuestion: vi.fn(),
     openKnowledgeHub: vi.fn(),
     previewCitations: vi.fn(),
   };
@@ -59,7 +62,7 @@ function renderItem(
   view: Partial<typeof baseView> = {},
   handlers = handlersMock(),
 ) {
-  render(
+  renderWithProviders(
     <ul>
       <ChatTurnItem
         turn={turn}
@@ -74,62 +77,71 @@ function renderItem(
 }
 
 describe("ChatTurnItem optional sections", () => {
-  it("opens the knowledge hub from the first citation snippet", async () => {
-    const turn = turnWith({
-      citations: [
-        {
-          document_id: "d1",
-          chunk_id: "c1",
-          filename: "a.txt",
-          text_snippet: "Snippet text",
-        },
-      ],
-    });
-    const handlers = renderItem(turn);
-    await userEvent.click(screen.getByRole("button", { name: "Snippet text" }));
-    expect(handlers.openKnowledgeHub).toHaveBeenCalledWith("answer-1");
+  it("warns about old files by name and about unmatched sources", () => {
+    renderItem(
+      turnWith({
+        citation_validation_failed: true,
+        citations: [
+          {
+            document_id: "d1",
+            chunk_id: "c1",
+            filename: "old.pdf",
+            doc_stale_warning: true,
+          },
+        ],
+      }),
+    );
+    expect(screen.getByText(/may be out of date: ?/)).toHaveTextContent(
+      "These files may be out of date: old.pdf",
+    );
+    expect(
+      screen.getByText(/Not every source could be matched/),
+    ).toBeInTheDocument();
   });
 
-  it("warns about stale citations and failed citation validation", () => {
-    const turn = turnWith({
-      citation_validation_failed: true,
-      citations: [
-        { document_id: "d1", chunk_id: "c1", doc_stale_warning: true },
-      ],
-    });
-    renderItem(turn);
-    expect(screen.getByText(/stale|expired|outdated/i)).toBeInTheDocument();
-    expect(screen.getAllByText(/citation/i).length).toBeGreaterThanOrEqual(1);
-  });
-
-  it("hides citation-validation notice and action buttons for not-found answers", () => {
+  it("says that nothing was found and offers to change the question", async () => {
     const turn = turnWith({
       not_found: true,
       citation_validation_failed: true,
       citations: [],
     });
-    renderItem(turn);
+    const handlers = renderItem(turn);
     expect(screen.queryByRole("button", { name: "Copy answer" })).toBeNull();
-    expect(screen.queryByText(/validation/i)).toBeNull();
+    expect(screen.queryByText(/could be matched/i)).toBeNull();
+    expect(
+      screen.getByText("Your files do not contain an answer to this question."),
+    ).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "See my files" })).toHaveAttribute(
+      "href",
+      "/documents",
+    );
+    await userEvent.click(
+      screen.getByRole("button", { name: "Change the question" }),
+    );
+    expect(handlers.editQuestion).toHaveBeenCalledWith("Question 1");
   });
 
-  it("shows the guidance badge, scope label, agent status and stop reason", () => {
+  it("shows the guidance badge, scope label, agent status and stop reason", async () => {
     const turn = turnWith({
       scope_label: "Collection: HR",
       agent_run_status: "failed",
       agent_run_error: { message: "tool budget exhausted" },
       trust_metadata: { query_interpretation: { answer_mode: "guidance" } },
     });
-    renderItem(turn);
+    const handlers = renderItem(turn);
     expect(screen.getByText("Collection: HR")).toBeInTheDocument();
     expect(screen.getByText(/tool budget exhausted/)).toBeInTheDocument();
-    expect(screen.getByText(/failed/i)).toBeInTheDocument();
+    expect(screen.getByText("Stopped by an error")).toBeInTheDocument();
+    await userEvent.click(
+      screen.getByRole("button", { name: "Show the steps" }),
+    );
+    expect(handlers.openKnowledgeHub).toHaveBeenCalledWith("answer-1");
   });
 
   it("shows only the scope label when there is no agent run", () => {
     renderItem(turnWith({ scope_label: "Scope: Finance" }));
     expect(screen.getByText("Scope: Finance")).toBeInTheDocument();
-    expect(screen.queryByText(/Agent/)).toBeNull();
+    expect(screen.queryByRole("button", { name: "Show the steps" })).toBeNull();
   });
 
   it("renders no citation chip when the preview index is out of range", () => {
@@ -203,7 +215,7 @@ describe("ChatCitationChips", () => {
     render(
       <ChatCitationChips turn={turnWith({ citations })} handlers={handlers} />,
     );
-    expect(screen.getByText("FILE")).toBeInTheDocument();
+    expect(screen.getByText("Document")).toBeInTheDocument();
 
     const rows = screen.getAllByRole("button", { name: /report\.pdf/ });
     await userEvent.click(rows[1]);
@@ -298,11 +310,46 @@ describe("ChatCitationChips", () => {
       />,
     );
     const text = screen.getAllByRole("listitem").map((row) => row.textContent);
-    expect(text[0]).toMatch(/Page 4.*conflicting, stale/i);
-    expect(text[1]).toContain("Expired");
-    expect(text[2]).toMatch(/conflicting$/i);
-    expect(text[3]).toBe("4fine.pdfPDF");
-    expect(text[4]).toContain("Stale");
+    expect(text[0]).toMatch(/Page 4.*Says something else, May be out of date/);
+    expect(text[1]).toContain("No longer valid");
+    expect(text[2]).toMatch(/Says something else$/);
+    expect(text[3]).toBe("4fine.pdf");
+    expect(text[4]).toContain("May be out of date");
+  });
+});
+
+describe("ChatCitationChips with many sources", () => {
+  const many = (count: number) =>
+    Array.from({ length: count }, (_, index) => ({
+      document_id: `d${index}`,
+      chunk_id: `c${index}`,
+      filename: `file-${index}.pdf`,
+      source_provider_label: index === 0 ? "Confluence" : null,
+      text_snippet: index === 0 ? "The cited sentence." : null,
+    }));
+
+  it("shows the sentence and folds a long list", async () => {
+    const view = render(
+      <ChatCitationChips
+        turn={turnWith({ citations: many(7) })}
+        handlers={handlersMock()}
+      />,
+    );
+    expect(screen.getByText("The cited sentence.")).toBeInTheDocument();
+    expect(screen.getByText("Confluence")).toBeInTheDocument();
+    expect(screen.getAllByRole("listitem")).toHaveLength(4);
+    await userEvent.click(
+      screen.getByRole("button", { name: "Show all 7 sources" }),
+    );
+    expect(screen.getAllByRole("listitem")).toHaveLength(7);
+    view.unmount();
+    render(
+      <ChatCitationChips
+        turn={turnWith({ citations: many(5) })}
+        handlers={handlersMock()}
+      />,
+    );
+    expect(screen.getAllByRole("listitem")).toHaveLength(5);
   });
 });
 
