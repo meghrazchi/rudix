@@ -47,7 +47,7 @@ async def _delete_points(collection: str, org: UUID) -> None:
 
 
 def default_env() -> ApplyEnv:
-    from app.clients.minio_client import get_minio_client
+    from app.clients.object_storage_client import get_object_storage_client
     from app.db.session import SessionLocal, maintenance_session
     from app.domains.portability.services.export.graph import graph_driver
     from app.workers.dispatch import enqueue
@@ -55,11 +55,11 @@ def default_env() -> ApplyEnv:
     return ApplyEnv(
         session_factory=SessionLocal,
         read_factory=maintenance_session,
-        storage_client=get_minio_client(),
+        storage_client=get_object_storage_client(),
         limits=ArchiveLimits.from_settings(settings),
         schema=load_target_schema(),
         tables=Base.metadata.tables,
-        bucket=settings.minio_bucket,
+        bucket=settings.object_storage_bucket,
         upsert_points=_upsert,
         vector_collections=_write_collections,
         purge_collections=_purge_collections,

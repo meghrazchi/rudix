@@ -18,10 +18,10 @@ os.environ.setdefault(
 )
 os.environ.setdefault("QDRANT_URL", "http://localhost:6333")
 os.environ.setdefault("QDRANT_COLLECTION", "documents")
-os.environ.setdefault("MINIO_ENDPOINT", "http://localhost:9000")
-os.environ.setdefault("MINIO_ACCESS_KEY", "minioadmin")
-os.environ.setdefault("MINIO_SECRET_KEY", "minioadmin")
-os.environ.setdefault("MINIO_BUCKET", "documents")
+os.environ.setdefault("OBJECT_STORAGE_ENDPOINT", "http://localhost:9000")
+os.environ.setdefault("OBJECT_STORAGE_ACCESS_KEY", "storageadmin")
+os.environ.setdefault("OBJECT_STORAGE_SECRET_KEY", "storageadmin")
+os.environ.setdefault("OBJECT_STORAGE_BUCKET", "documents")
 os.environ.setdefault("RABBITMQ_URL", "amqp://admin:admin123@localhost:5672//")
 os.environ.setdefault("REDIS_URL", "redis://localhost:6379/0")
 os.environ.setdefault("OPENAI_API_KEY", "sk-test")
@@ -30,7 +30,7 @@ os.environ.setdefault("APP_AUTH_SECRET", "test-secret")
 
 from app.auth.factory import get_auth_provider
 from app.auth.token_codec import create_app_access_token
-from app.clients import minio_client as minio_module
+from app.clients import object_storage_client as storage_client_module
 from app.core.config import AuthProvider, settings
 from app.db.session import get_db_session
 from app.domains.documents.services.malware_scan import MalwareScanResult
@@ -45,7 +45,7 @@ from app.models.usage import AuditLog
 from app.models.user import User
 
 
-class FakeMinio:
+class FakeObjectStorage:
     def __init__(self) -> None:
         self.put_calls: list[dict[str, Any]] = []
         self.delete_calls: list[dict[str, Any]] = []
@@ -53,7 +53,7 @@ class FakeMinio:
 
     def put_object(self, **kwargs: Any) -> None:
         if self.fail_put:
-            raise RuntimeError("minio put failure")
+            raise RuntimeError("storage put failure")
         self.put_calls.append(kwargs)
 
     def delete_object(self, **kwargs: Any) -> None:
@@ -112,9 +112,9 @@ async def upload_client(
 
 
 @pytest.fixture
-def fake_minio(monkeypatch: pytest.MonkeyPatch) -> FakeMinio:
-    fake = FakeMinio()
-    monkeypatch.setattr(minio_module, "minio_client", fake)
+def fake_storage(monkeypatch: pytest.MonkeyPatch) -> FakeObjectStorage:
+    fake = FakeObjectStorage()
+    monkeypatch.setattr(storage_client_module, "object_storage_client", fake)
     return fake
 
 
@@ -206,7 +206,7 @@ async def _seed_quota_policy(
 async def test_upload_accepts_supported_document_types(
     upload_client: AsyncClient,
     db_session: AsyncSession,
-    fake_minio: FakeMinio,
+    fake_storage: FakeObjectStorage,
     fake_process_document_task: FakeProcessDocumentTask,
     fake_malware_scan_service: FakeMalwareScanService,
     filename: str,
@@ -231,9 +231,9 @@ async def test_upload_accepts_supported_document_types(
     assert payload["queue_status"] == "queued"
     assert payload["checksum"]
     assert fake_malware_scan_service.calls == [len(content)]
-    assert len(fake_minio.put_calls) == 1
-    put_call = fake_minio.put_calls[0]
-    assert put_call["Bucket"] == settings.minio_bucket
+    assert len(fake_storage.put_calls) == 1
+    put_call = fake_storage.put_calls[0]
+    assert put_call["Bucket"] == settings.object_storage_bucket
     assert put_call["ContentLength"] == len(content)
     assert put_call["ContentType"] == content_type
 
@@ -249,7 +249,7 @@ async def test_upload_accepts_supported_document_types(
     assert document.uploaded_by_user_id == user.id
     assert document.status == "uploaded"
     assert document.file_type == expected_extension
-    assert document.storage_bucket == settings.minio_bucket
+    assert document.storage_bucket == settings.object_storage_bucket
     assert document.storage_object_key == expected_key
     assert document.checksum == payload["checksum"]
     assert len(fake_process_document_task.delay_calls) == 1
@@ -272,7 +272,7 @@ async def test_upload_accepts_supported_document_types(
 async def test_upload_rejects_unsupported_extension(
     upload_client: AsyncClient,
     db_session: AsyncSession,
-    fake_minio: FakeMinio,
+    fake_storage: FakeObjectStorage,
     fake_process_document_task: FakeProcessDocumentTask,
 ) -> None:
     user, org = await _seed_principal(db_session)
@@ -288,7 +288,7 @@ async def test_upload_rejects_unsupported_extension(
 
     assert response.status_code == 415
     assert response.json()["detail"] == "unsupported file extension"
-    assert len(fake_minio.put_calls) == 0
+    assert len(fake_storage.put_calls) == 0
     assert len(fake_process_document_task.delay_calls) == 0
     assert await _document_count(db_session) == 0
 
@@ -297,7 +297,7 @@ async def test_upload_rejects_unsupported_extension(
 async def test_upload_rejects_unsupported_mime_type(
     upload_client: AsyncClient,
     db_session: AsyncSession,
-    fake_minio: FakeMinio,
+    fake_storage: FakeObjectStorage,
     fake_process_document_task: FakeProcessDocumentTask,
 ) -> None:
     user, org = await _seed_principal(db_session)
@@ -313,7 +313,7 @@ async def test_upload_rejects_unsupported_mime_type(
 
     assert response.status_code == 415
     assert response.json()["detail"] == "unsupported mime type"
-    assert len(fake_minio.put_calls) == 0
+    assert len(fake_storage.put_calls) == 0
     assert len(fake_process_document_task.delay_calls) == 0
     assert await _document_count(db_session) == 0
 
@@ -322,7 +322,7 @@ async def test_upload_rejects_unsupported_mime_type(
 async def test_upload_blocks_when_upload_quota_is_exhausted(
     upload_client: AsyncClient,
     db_session: AsyncSession,
-    fake_minio: FakeMinio,
+    fake_storage: FakeObjectStorage,
     fake_process_document_task: FakeProcessDocumentTask,
     fake_malware_scan_service: FakeMalwareScanService,
 ) -> None:
@@ -354,7 +354,7 @@ async def test_upload_blocks_when_upload_quota_is_exhausted(
     assert payload["quota_type"] == "uploads"
     assert payload["retryable"] is True
     assert payload["action"] == "Upgrade your plan or reduce upload volume."
-    assert len(fake_minio.put_calls) == 0
+    assert len(fake_storage.put_calls) == 0
     assert len(fake_process_document_task.delay_calls) == 0
     assert fake_malware_scan_service.calls == []
     assert await _document_count(db_session) == 0
@@ -364,7 +364,7 @@ async def test_upload_blocks_when_upload_quota_is_exhausted(
 async def test_upload_blocks_when_storage_quota_is_exhausted(
     upload_client: AsyncClient,
     db_session: AsyncSession,
-    fake_minio: FakeMinio,
+    fake_storage: FakeObjectStorage,
     fake_process_document_task: FakeProcessDocumentTask,
     fake_malware_scan_service: FakeMalwareScanService,
 ) -> None:
@@ -401,7 +401,7 @@ async def test_upload_blocks_when_storage_quota_is_exhausted(
     assert payload["quota_type"] == "storage_bytes"
     assert payload["retryable"] is False
     assert payload["action"] == "Upgrade your plan or delete content to free storage."
-    assert len(fake_minio.put_calls) == 0
+    assert len(fake_storage.put_calls) == 0
     assert len(fake_process_document_task.delay_calls) == 0
     assert fake_malware_scan_service.calls == []
     assert await _document_count(db_session) == 0
@@ -411,7 +411,7 @@ async def test_upload_blocks_when_storage_quota_is_exhausted(
 async def test_upload_rejects_oversized_file(
     upload_client: AsyncClient,
     db_session: AsyncSession,
-    fake_minio: FakeMinio,
+    fake_storage: FakeObjectStorage,
     fake_process_document_task: FakeProcessDocumentTask,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
@@ -428,7 +428,7 @@ async def test_upload_rejects_oversized_file(
     )
 
     assert response.status_code == 413
-    assert len(fake_minio.put_calls) == 0
+    assert len(fake_storage.put_calls) == 0
     assert len(fake_process_document_task.delay_calls) == 0
     assert await _document_count(db_session) == 0
 
@@ -437,7 +437,7 @@ async def test_upload_rejects_oversized_file(
 async def test_upload_rejects_empty_file(
     upload_client: AsyncClient,
     db_session: AsyncSession,
-    fake_minio: FakeMinio,
+    fake_storage: FakeObjectStorage,
     fake_process_document_task: FakeProcessDocumentTask,
 ) -> None:
     user, org = await _seed_principal(db_session)
@@ -453,7 +453,7 @@ async def test_upload_rejects_empty_file(
 
     assert response.status_code == 400
     assert response.json()["detail"] == "empty file"
-    assert len(fake_minio.put_calls) == 0
+    assert len(fake_storage.put_calls) == 0
     assert len(fake_process_document_task.delay_calls) == 0
     assert await _document_count(db_session) == 0
 
@@ -462,7 +462,7 @@ async def test_upload_rejects_empty_file(
 async def test_upload_allows_duplicate_files_as_distinct_documents(
     upload_client: AsyncClient,
     db_session: AsyncSession,
-    fake_minio: FakeMinio,
+    fake_storage: FakeObjectStorage,
     fake_process_document_task: FakeProcessDocumentTask,
 ) -> None:
     user, org = await _seed_principal(db_session)
@@ -489,8 +489,8 @@ async def test_upload_allows_duplicate_files_as_distinct_documents(
     second_payload = second_response.json()
     assert first_payload["document_id"] != second_payload["document_id"]
     assert first_payload["checksum"] == second_payload["checksum"]
-    assert len(fake_minio.put_calls) == 2
-    assert fake_minio.put_calls[0]["Key"] != fake_minio.put_calls[1]["Key"]
+    assert len(fake_storage.put_calls) == 2
+    assert fake_storage.put_calls[0]["Key"] != fake_storage.put_calls[1]["Key"]
     assert len(fake_process_document_task.delay_calls) == 2
     assert (
         fake_process_document_task.delay_calls[0]["document_id"]
@@ -503,10 +503,10 @@ async def test_upload_allows_duplicate_files_as_distinct_documents(
 async def test_upload_returns_503_when_storage_upload_fails(
     upload_client: AsyncClient,
     db_session: AsyncSession,
-    fake_minio: FakeMinio,
+    fake_storage: FakeObjectStorage,
     fake_process_document_task: FakeProcessDocumentTask,
 ) -> None:
-    fake_minio.fail_put = True
+    fake_storage.fail_put = True
     user, org = await _seed_principal(db_session)
     token = create_app_access_token(
         subject=user.external_auth_id, organization_id=str(org.id), expires_in_seconds=600
@@ -520,8 +520,8 @@ async def test_upload_returns_503_when_storage_upload_fails(
 
     assert response.status_code == 503
     assert response.json()["detail"] == "Upload storage operation failed"
-    assert len(fake_minio.put_calls) == 0
-    assert len(fake_minio.delete_calls) == 0
+    assert len(fake_storage.put_calls) == 0
+    assert len(fake_storage.delete_calls) == 0
     assert len(fake_process_document_task.delay_calls) == 0
     assert await _document_count(db_session) == 0
 
@@ -530,7 +530,7 @@ async def test_upload_returns_503_when_storage_upload_fails(
 async def test_upload_deletes_uploaded_object_when_metadata_persist_fails(
     upload_client: AsyncClient,
     db_session: AsyncSession,
-    fake_minio: FakeMinio,
+    fake_storage: FakeObjectStorage,
     fake_process_document_task: FakeProcessDocumentTask,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
@@ -554,10 +554,10 @@ async def test_upload_deletes_uploaded_object_when_metadata_persist_fails(
 
     assert response.status_code == 500
     assert response.json()["detail"] == "Failed to persist document metadata"
-    assert len(fake_minio.put_calls) == 1
-    assert len(fake_minio.delete_calls) == 1
-    assert fake_minio.delete_calls[0]["Bucket"] == settings.minio_bucket
-    assert fake_minio.delete_calls[0]["Key"] == fake_minio.put_calls[0]["Key"]
+    assert len(fake_storage.put_calls) == 1
+    assert len(fake_storage.delete_calls) == 1
+    assert fake_storage.delete_calls[0]["Bucket"] == settings.object_storage_bucket
+    assert fake_storage.delete_calls[0]["Key"] == fake_storage.put_calls[0]["Key"]
     assert len(fake_process_document_task.delay_calls) == 0
     assert await _document_count(db_session) == 0
 
@@ -566,7 +566,7 @@ async def test_upload_deletes_uploaded_object_when_metadata_persist_fails(
 async def test_upload_returns_503_when_enqueue_fails_and_document_stays_uploaded(
     upload_client: AsyncClient,
     db_session: AsyncSession,
-    fake_minio: FakeMinio,
+    fake_storage: FakeObjectStorage,
     fake_process_document_task: FakeProcessDocumentTask,
 ) -> None:
     fake_process_document_task.fail_delay = True
@@ -583,8 +583,8 @@ async def test_upload_returns_503_when_enqueue_fails_and_document_stays_uploaded
 
     assert response.status_code == 503
     assert response.json()["detail"] == "Document uploaded but could not be queued for processing"
-    assert len(fake_minio.put_calls) == 1
-    assert len(fake_minio.delete_calls) == 0
+    assert len(fake_storage.put_calls) == 1
+    assert len(fake_storage.delete_calls) == 0
     assert await _document_count(db_session) == 1
 
     result = await db_session.execute(select(Document))
@@ -605,7 +605,7 @@ class OperationalError(Exception):
 async def test_upload_defers_processing_when_the_broker_is_unreachable(
     upload_client: AsyncClient,
     db_session: AsyncSession,
-    fake_minio: FakeMinio,
+    fake_storage: FakeObjectStorage,
     fake_process_document_task: FakeProcessDocumentTask,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
@@ -629,7 +629,7 @@ async def test_upload_defers_processing_when_the_broker_is_unreachable(
     assert body["queue_status"] == "deferred"
     assert body["status"] == "uploaded"
     assert body["message"] == "Document uploaded; processing queue is temporarily unavailable."
-    assert len(fake_minio.put_calls) == 1
+    assert len(fake_storage.put_calls) == 1
     document = (await db_session.execute(select(Document))).scalar_one()
     assert document.status == "uploaded"
     actions = {row.action for row in (await db_session.execute(select(AuditLog))).scalars().all()}
@@ -640,7 +640,7 @@ async def test_upload_defers_processing_when_the_broker_is_unreachable(
 async def test_upload_rejects_malware_and_does_not_persist_or_enqueue(
     upload_client: AsyncClient,
     db_session: AsyncSession,
-    fake_minio: FakeMinio,
+    fake_storage: FakeObjectStorage,
     fake_process_document_task: FakeProcessDocumentTask,
     fake_malware_scan_service: FakeMalwareScanService,
 ) -> None:
@@ -662,7 +662,7 @@ async def test_upload_rejects_malware_and_does_not_persist_or_enqueue(
 
     assert response.status_code == 422
     assert response.json()["detail"] == "File failed security scan"
-    assert len(fake_minio.put_calls) == 0
+    assert len(fake_storage.put_calls) == 0
     assert len(fake_process_document_task.delay_calls) == 0
     assert await _document_count(db_session) == 0
     audit_logs = list((await db_session.execute(select(AuditLog))).scalars().all())
@@ -677,7 +677,7 @@ async def test_upload_rejects_malware_and_does_not_persist_or_enqueue(
 async def test_upload_fails_closed_when_scan_required_and_scanner_unavailable(
     upload_client: AsyncClient,
     db_session: AsyncSession,
-    fake_minio: FakeMinio,
+    fake_storage: FakeObjectStorage,
     fake_process_document_task: FakeProcessDocumentTask,
     fake_malware_scan_service: FakeMalwareScanService,
     monkeypatch: pytest.MonkeyPatch,
@@ -702,7 +702,7 @@ async def test_upload_fails_closed_when_scan_required_and_scanner_unavailable(
 
     assert response.status_code == 503
     assert response.json()["detail"] == "File security scan unavailable"
-    assert len(fake_minio.put_calls) == 0
+    assert len(fake_storage.put_calls) == 0
     assert len(fake_process_document_task.delay_calls) == 0
     assert await _document_count(db_session) == 0
     audit_logs = list((await db_session.execute(select(AuditLog))).scalars().all())
@@ -716,7 +716,7 @@ async def test_upload_fails_closed_when_scan_required_and_scanner_unavailable(
 async def test_upload_bypasses_unavailable_scanner_when_explicitly_enabled_in_non_production(
     upload_client: AsyncClient,
     db_session: AsyncSession,
-    fake_minio: FakeMinio,
+    fake_storage: FakeObjectStorage,
     fake_process_document_task: FakeProcessDocumentTask,
     fake_malware_scan_service: FakeMalwareScanService,
     monkeypatch: pytest.MonkeyPatch,
@@ -743,7 +743,7 @@ async def test_upload_bypasses_unavailable_scanner_when_explicitly_enabled_in_no
     payload = response.json()
     assert payload["status"] == "uploaded"
     assert payload["queue_status"] == "queued"
-    assert len(fake_minio.put_calls) == 1
+    assert len(fake_storage.put_calls) == 1
     assert len(fake_process_document_task.delay_calls) == 1
     assert await _document_count(db_session) == 1
     audit_logs = list((await db_session.execute(select(AuditLog))).scalars().all())
@@ -755,7 +755,7 @@ async def test_upload_bypasses_unavailable_scanner_when_explicitly_enabled_in_no
 async def test_upload_stores_metadata_fields(
     upload_client: AsyncClient,
     db_session: AsyncSession,
-    fake_minio: FakeMinio,
+    fake_storage: FakeObjectStorage,
     fake_process_document_task: FakeProcessDocumentTask,
 ) -> None:
     user, org = await _seed_principal(db_session)
@@ -795,7 +795,7 @@ async def test_upload_stores_metadata_fields(
 async def test_upload_rejects_invalid_language_code(
     upload_client: AsyncClient,
     db_session: AsyncSession,
-    fake_minio: FakeMinio,
+    fake_storage: FakeObjectStorage,
     fake_process_document_task: FakeProcessDocumentTask,
 ) -> None:
     user, org = await _seed_principal(db_session)
@@ -818,7 +818,7 @@ async def test_upload_rejects_invalid_language_code(
 async def test_upload_rejects_invalid_retention_class(
     upload_client: AsyncClient,
     db_session: AsyncSession,
-    fake_minio: FakeMinio,
+    fake_storage: FakeObjectStorage,
     fake_process_document_task: FakeProcessDocumentTask,
 ) -> None:
     user, org = await _seed_principal(db_session)
@@ -841,7 +841,7 @@ async def test_upload_rejects_invalid_retention_class(
 async def test_upload_with_collection_auto_assigns_document(
     upload_client: AsyncClient,
     db_session: AsyncSession,
-    fake_minio: FakeMinio,
+    fake_storage: FakeObjectStorage,
     fake_process_document_task: FakeProcessDocumentTask,
 ) -> None:
     from app.models.collection import Collection, CollectionDocument
@@ -885,7 +885,7 @@ async def test_upload_with_collection_auto_assigns_document(
 async def test_upload_with_unknown_collection_id_skips_assignment(
     upload_client: AsyncClient,
     db_session: AsyncSession,
-    fake_minio: FakeMinio,
+    fake_storage: FakeObjectStorage,
     fake_process_document_task: FakeProcessDocumentTask,
 ) -> None:
     user, org = await _seed_principal(db_session)
@@ -910,7 +910,7 @@ async def test_upload_with_unknown_collection_id_skips_assignment(
 async def test_upload_without_metadata_succeeds_with_defaults(
     upload_client: AsyncClient,
     db_session: AsyncSession,
-    fake_minio: FakeMinio,
+    fake_storage: FakeObjectStorage,
     fake_process_document_task: FakeProcessDocumentTask,
 ) -> None:
     user, org = await _seed_principal(db_session)
@@ -945,7 +945,7 @@ async def test_upload_without_metadata_succeeds_with_defaults(
 async def test_upload_warns_on_duplicate_and_flags_second_upload(
     upload_client: AsyncClient,
     db_session: AsyncSession,
-    fake_minio: FakeMinio,
+    fake_storage: FakeObjectStorage,
     fake_process_document_task: FakeProcessDocumentTask,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
@@ -991,7 +991,7 @@ async def test_upload_warns_on_duplicate_and_flags_second_upload(
 async def test_upload_rejects_duplicate_with_action_reject(
     upload_client: AsyncClient,
     db_session: AsyncSession,
-    fake_minio: FakeMinio,
+    fake_storage: FakeObjectStorage,
     fake_process_document_task: FakeProcessDocumentTask,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
@@ -1017,7 +1017,7 @@ async def test_upload_rejects_duplicate_with_action_reject(
     )
     assert second.status_code == 409
     assert "already exists" in second.json()["detail"].lower()
-    assert len(fake_minio.put_calls) == 1
+    assert len(fake_storage.put_calls) == 1
     assert await _document_count(db_session) == 1
     audit_logs = list((await db_session.execute(select(AuditLog))).scalars().all())
     actions = {row.action for row in audit_logs}
@@ -1028,7 +1028,7 @@ async def test_upload_rejects_duplicate_with_action_reject(
 async def test_upload_allows_duplicate_when_detection_disabled(
     upload_client: AsyncClient,
     db_session: AsyncSession,
-    fake_minio: FakeMinio,
+    fake_storage: FakeObjectStorage,
     fake_process_document_task: FakeProcessDocumentTask,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
@@ -1055,7 +1055,7 @@ async def test_upload_allows_duplicate_when_detection_disabled(
 async def test_upload_response_includes_security_scan_result(
     upload_client: AsyncClient,
     db_session: AsyncSession,
-    fake_minio: FakeMinio,
+    fake_storage: FakeObjectStorage,
     fake_process_document_task: FakeProcessDocumentTask,
 ) -> None:
     user, org = await _seed_principal(db_session)

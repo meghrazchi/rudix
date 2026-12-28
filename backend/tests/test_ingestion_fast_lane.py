@@ -91,7 +91,7 @@ def test_a_redelivered_message_resumes_the_stage_it_was_running(
     assert final["status"] == DocumentStatus.indexed.value and final["claim"] is None
     assert final["completed"] == ALL_STAGES and len(final["runs"]) == 1
     assert final["usage"] == final["audits"] == 1 and final["artifacts"] == 0
-    assert env.fakes.minio.reads == (2 if point == "extract" else 1)
+    assert env.fakes.storage.reads == (2 if point == "extract" else 1)
     embedded = [cid for batch in env.fakes.embeddings.batches for cid in batch]
     assert len(embedded) == len(set(embedded)) == 6
     if stage in (StageName.index, StageName.finalize):

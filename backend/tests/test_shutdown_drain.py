@@ -118,12 +118,12 @@ def _quiet_lifespan(monkeypatch: pytest.MonkeyPatch, calls: list[str]) -> None:
     sync_names = (
         "init_sentry",
         "init_langfuse",
-        "init_minio",
+        "init_object_storage",
         "init_clamav",
         "start_loop_lag_monitor",
         "close_rabbitmq",
         "close_qdrant",
-        "close_minio",
+        "close_object_storage",
         "close_clamav",
         "shutdown_langfuse",
     )

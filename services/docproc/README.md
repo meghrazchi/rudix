@@ -387,7 +387,7 @@ The backend signs one token per attempt with `DOCPROC_SHARED_SECRET`
 | `DOCPROC_S3_BUCKET` | required | The documents bucket |
 | `DOCPROC_S3_ACCESS_KEY`, `DOCPROC_S3_SECRET_KEY` | required | The service's own credentials, limited to the bucket |
 | `DOCPROC_S3_REGION` | `us-east-1` | |
-| `DOCPROC_S3_PATH_STYLE` | `true` | SeaweedFS and MinIO need path style |
+| `DOCPROC_S3_PATH_STYLE` | `true` | SeaweedFS needs path style |
 | `DOCPROC_S3_TIMEOUT_MS` | `10000` | One storage request |
 | `DOCPROC_BIND_ADDR` | `0.0.0.0:8091` | API listener |
 | `DOCPROC_METRICS_BIND_ADDR` | `0.0.0.0:9091` | Metrics listener |

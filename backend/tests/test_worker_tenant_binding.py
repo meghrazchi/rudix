@@ -143,7 +143,7 @@ def test_document_tasks_stop_before_any_write_for_another_organization(
     document = env.run_async(_document(env, seeded.document_id))
     assert document.status == DocumentStatus.uploaded.value
     assert document.processing_task_id is None
-    assert env.fakes.minio.reads == 0
+    assert env.fakes.storage.reads == 0
 
 
 async def _document(env: IngestionEnv, document_id: UUID) -> Document:
@@ -176,7 +176,7 @@ def test_stage_task_for_another_organization_raises_tenant_mismatch(
     finally:
         task.pop_request()
     assert result["status"] == "superseded"
-    assert env.fakes.minio.reads == 0
+    assert env.fakes.storage.reads == 0
 
 
 def _maintenance(env: IngestionEnv) -> Any:

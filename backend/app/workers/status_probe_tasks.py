@@ -19,7 +19,7 @@ import asyncio
 from typing import Any, cast
 
 from app.api.health import _readiness_dependencies
-from app.clients import minio_client as minio_module
+from app.clients import object_storage_client as storage_client_module
 from app.clients import redis_client as redis_module
 from app.clients.factory import create_redis_client
 from app.core.config import settings
@@ -48,7 +48,7 @@ async def probe_once() -> dict[str, Any]:
     previous = redis_module.module_clients()
     # Lazy storage connect (blocking boto3 call, so off the loop); None when it is down,
     # which the readiness check then reports as down.
-    await asyncio.to_thread(minio_module.get_minio_client)
+    await asyncio.to_thread(storage_client_module.get_object_storage_client)
     try:
         result = await run_probe(_readiness_dependencies)
     finally:

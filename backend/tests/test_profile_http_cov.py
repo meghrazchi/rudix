@@ -20,10 +20,10 @@ os.environ.setdefault(
 )
 os.environ.setdefault("QDRANT_URL", "http://localhost:6333")
 os.environ.setdefault("QDRANT_COLLECTION", "documents")
-os.environ.setdefault("MINIO_ENDPOINT", "http://localhost:9000")
-os.environ.setdefault("MINIO_ACCESS_KEY", "minioadmin")
-os.environ.setdefault("MINIO_SECRET_KEY", "minioadmin")
-os.environ.setdefault("MINIO_BUCKET", "documents")
+os.environ.setdefault("OBJECT_STORAGE_ENDPOINT", "http://localhost:9000")
+os.environ.setdefault("OBJECT_STORAGE_ACCESS_KEY", "storageadmin")
+os.environ.setdefault("OBJECT_STORAGE_SECRET_KEY", "storageadmin")
+os.environ.setdefault("OBJECT_STORAGE_BUCKET", "documents")
 os.environ.setdefault("RABBITMQ_URL", "amqp://admin:admin123@localhost:5672//")
 os.environ.setdefault("REDIS_URL", "redis://localhost:6379/0")
 os.environ.setdefault("OPENAI_API_KEY", "sk-test")
@@ -113,7 +113,7 @@ class _FakeStorage:
 @pytest.fixture
 def storage(monkeypatch: pytest.MonkeyPatch) -> _FakeStorage:
     fake = _FakeStorage()
-    monkeypatch.setattr(profile_http, "get_minio_client", lambda **_: object())
+    monkeypatch.setattr(profile_http, "get_object_storage_client", lambda **_: object())
     monkeypatch.setattr(profile_http.object_storage, "put_object", fake.put_object)
     monkeypatch.setattr(profile_http.object_storage, "delete_object", fake.delete_object)
     monkeypatch.setattr(
@@ -161,7 +161,7 @@ async def test_resolve_avatar_url_handles_urls_keys_and_failures(
 
     monkeypatch.setattr(profile_http.object_storage, "generate_presigned_url", _boom)
     assert await profile_http._avatar_presigned_url("avatars/u/a.png") is None
-    monkeypatch.setattr(profile_http, "get_minio_client", lambda **_: None)
+    monkeypatch.setattr(profile_http, "get_object_storage_client", lambda **_: None)
     assert await profile_http._avatar_presigned_url("avatars/u/a.png") is None
 
 
@@ -269,7 +269,7 @@ async def test_avatar_upload_validation(
 async def test_avatar_upload_without_object_storage_is_unavailable(
     client: AsyncClient, db_session: AsyncSession, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    monkeypatch.setattr(profile_http, "get_minio_client", lambda **_: None)
+    monkeypatch.setattr(profile_http, "get_object_storage_client", lambda **_: None)
     user, org = await _user(db_session)
     response = await client.post(
         "/api/v1/me/avatar", files={"file": ("a.png", PNG, "image/png")}, headers=_h(user, org)

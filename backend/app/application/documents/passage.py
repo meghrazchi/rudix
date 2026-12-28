@@ -20,8 +20,8 @@ from app.application.chat.citation_places import (
     readable_page,
     section_label,
 )
-from app.clients import minio_client as minio_module
 from app.clients import object_storage
+from app.clients import object_storage_client as storage_client_module
 from app.core.logging import get_logger
 from app.domains.documents.schemas.passages import DocumentPassageResponse, PassagePageResponse
 from app.domains.documents.services.page_render import (
@@ -45,7 +45,7 @@ _renderer = PageRenderer()
 
 async def _draw(document: Document, numbers: Sequence[int]) -> dict[int, RenderedPage]:
     """The drawn pages by number; empty when the file or the renderer is unavailable."""
-    client: Any = minio_module.get_minio_client()
+    client: Any = storage_client_module.get_object_storage_client()
     if client is None:
         return {}
     try:

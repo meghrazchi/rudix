@@ -5,10 +5,14 @@
 # timestamped backups. The gate requires the path to exist on the remote host
 # and to contain at least one regular file modified within
 # DEPLOY_BACKUP_MAX_AGE_HOURS (default 26). Only the failing path's label
-# (postgres, minio for the object storage, qdrant) is reported; paths and file listings are never printed.
+# (postgres, object-storage, qdrant) is reported; paths and file listings are never printed.
+# DEPLOY_MINIO_BACKUP_PATH, the name up to 1.9, counts when DEPLOY_OBJECT_STORAGE_BACKUP_PATH
+# has no value.
 set -eu
 
-required_vars="DEPLOY_SSH_HOST DEPLOY_SSH_USER DEPLOY_SSH_PRIVATE_KEY DEPLOY_POSTGRES_BACKUP_PATH DEPLOY_MINIO_BACKUP_PATH DEPLOY_QDRANT_BACKUP_PATH"
+DEPLOY_OBJECT_STORAGE_BACKUP_PATH="${DEPLOY_OBJECT_STORAGE_BACKUP_PATH:-${DEPLOY_MINIO_BACKUP_PATH:-}}"
+
+required_vars="DEPLOY_SSH_HOST DEPLOY_SSH_USER DEPLOY_SSH_PRIVATE_KEY DEPLOY_POSTGRES_BACKUP_PATH DEPLOY_OBJECT_STORAGE_BACKUP_PATH DEPLOY_QDRANT_BACKUP_PATH"
 for var_name in $required_vars; do
   eval "value=\${$var_name:-}"
   if [ -z "$value" ]; then
@@ -49,7 +53,7 @@ remote_check() {
 remote_script="$(
   printf '%s\n' "failed=0"
   remote_check postgres "$DEPLOY_POSTGRES_BACKUP_PATH"
-  remote_check minio "$DEPLOY_MINIO_BACKUP_PATH"
+  remote_check object-storage "$DEPLOY_OBJECT_STORAGE_BACKUP_PATH"
   remote_check qdrant "$DEPLOY_QDRANT_BACKUP_PATH"
   printf '%s\n' 'exit "$failed"'
 )"

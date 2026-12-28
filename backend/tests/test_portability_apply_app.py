@@ -89,7 +89,9 @@ async def test_default_env_is_used_when_none_is_given(
 
 
 def test_default_env_builds_real_clients(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setattr("app.clients.minio_client.get_minio_client", lambda: object())
+    monkeypatch.setattr(
+        "app.clients.object_storage_client.get_object_storage_client", lambda: object()
+    )
     monkeypatch.setattr("app.domains.portability.services.export.graph.graph_driver", lambda: None)
     env = env_module.default_env()
     assert env.graph_driver is None and env.bucket

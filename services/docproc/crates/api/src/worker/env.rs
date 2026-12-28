@@ -70,7 +70,7 @@ mod tests {
         let env: HashMap<&str, String> = [
             ("DOCPROC_SHARED_SECRET", SECRET),
             ("DOCPROC_SHARED_SECRET_PREVIOUS", "f".repeat(40).as_str()),
-            ("DOCPROC_S3_ENDPOINT", "http://minio:9000"),
+            ("DOCPROC_S3_ENDPOINT", "http://seaweedfs:8333"),
             ("DOCPROC_S3_BUCKET", "documents"),
             ("DOCPROC_S3_ACCESS_KEY", "docproc-access"),
             ("DOCPROC_S3_SECRET_KEY", S3_SECRET),

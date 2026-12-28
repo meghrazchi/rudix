@@ -21,7 +21,8 @@ READINESS_DEPENDENCY_NAMES: Final[frozenset[str]] = frozenset(
         "redis_cache",
         "rabbitmq",
         "qdrant",
-        "minio",
+        "object_storage",
+        "minio",  # deprecated name of object_storage
         "neo4j",
         "openai_config",
     }
@@ -58,6 +59,8 @@ class DeploymentSettings(BaseModel):
         names: list[str] = []
         for item in raw_items:
             name = str(item).strip().lower()
+            if name == "minio":  # the name up to 1.9
+                name = "object_storage"
             if not name or name in names:
                 continue
             if name not in READINESS_DEPENDENCY_NAMES:

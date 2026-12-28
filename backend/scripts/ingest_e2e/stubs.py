@@ -82,7 +82,7 @@ class StubQdrantClient:
         return _Count(len(set(path.read_text().split())) if path.exists() else 0)
 
 
-class StubMinio:
+class StubObjectStorage:
     """Object storage as files named by the last segment of the key."""
 
     def __init__(self, config: BenchConfig) -> None:

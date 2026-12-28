@@ -15,11 +15,11 @@ def _patch_everything(monkeypatch: pytest.MonkeyPatch) -> dict[str, MagicMock]:
     for name in (
         "init_sentry",
         "init_langfuse",
-        "init_minio",
+        "init_object_storage",
         "init_clamav",
         "close_rabbitmq",
         "close_qdrant",
-        "close_minio",
+        "close_object_storage",
         "close_clamav",
         "shutdown_langfuse",
     ):
@@ -58,7 +58,7 @@ def test_optional_dependency_failures_do_not_abort_boot(
         "OSError",
         "RuntimeError",
     }
-    mocks["init_minio"].assert_called_once()
+    mocks["init_object_storage"].assert_called_once()
     mocks["close_redis"].assert_awaited_once()
 
 

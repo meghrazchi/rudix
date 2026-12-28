@@ -158,7 +158,7 @@ async def test_files_are_rewritten_under_the_new_organization(
     docs = {r["filename"]: r for r in await sc.rows("documents", organization_id=org)}
     for name in ("one.pdf", "two.pdf", "gone.pdf"):
         assert docs[name]["storage_object_key"].startswith(f"uploads/{org}/")
-        assert docs[name]["storage_bucket"] == settings.minio_bucket
+        assert docs[name]["storage_bucket"] == settings.object_storage_bucket
     assert (
         sc.store.objects[docs["one.pdf"]["storage_object_key"]]
         == world.storage[world.key_a("one.pdf")]

@@ -2,6 +2,9 @@
 x-dev-worker-environment: &dev-worker-environment
   DATABASE_URL: postgresql+asyncpg://${POSTGRES_USER:-postgres}:${POSTGRES_PASSWORD:-postgres}@postgres:5432/${POSTGRES_DB:-rag_app}
   QDRANT_URL: http://qdrant:6333
+  OBJECT_STORAGE_ENDPOINT: ${OBJECT_STORAGE_ENDPOINT:-http://seaweedfs:8333}
+  # The name up to 1.9, for a rollback to an image that reads only that one: an old env file
+  # may still name the removed MinIO host here.
   MINIO_ENDPOINT: ${OBJECT_STORAGE_ENDPOINT:-http://seaweedfs:8333}
   RABBITMQ_URL: amqp://${RABBITMQ_DEFAULT_USER:-admin}:${RABBITMQ_DEFAULT_PASS:-admin123}@rabbitmq:5672//
   REDIS_URL: redis://redis:6379/0
@@ -52,6 +55,7 @@ services:
     environment:
       DATABASE_URL: postgresql+asyncpg://${POSTGRES_USER:-postgres}:${POSTGRES_PASSWORD:-postgres}@postgres:5432/${POSTGRES_DB:-rag_app}
       QDRANT_URL: http://qdrant:6333
+      OBJECT_STORAGE_ENDPOINT: ${OBJECT_STORAGE_ENDPOINT:-http://seaweedfs:8333}
       MINIO_ENDPOINT: ${OBJECT_STORAGE_ENDPOINT:-http://seaweedfs:8333}
       RABBITMQ_URL: amqp://${RABBITMQ_DEFAULT_USER:-admin}:${RABBITMQ_DEFAULT_PASS:-admin123}@rabbitmq:5672//
       REDIS_URL: redis://redis:6379/0
@@ -152,6 +156,7 @@ services:
     environment:
       DATABASE_URL: postgresql+asyncpg://${POSTGRES_USER:-postgres}:${POSTGRES_PASSWORD:-postgres}@postgres:5432/${POSTGRES_DB:-rag_app}
       QDRANT_URL: http://qdrant:6333
+      OBJECT_STORAGE_ENDPOINT: ${OBJECT_STORAGE_ENDPOINT:-http://seaweedfs:8333}
       MINIO_ENDPOINT: ${OBJECT_STORAGE_ENDPOINT:-http://seaweedfs:8333}
       RABBITMQ_URL: amqp://${RABBITMQ_DEFAULT_USER:-admin}:${RABBITMQ_DEFAULT_PASS:-admin123}@rabbitmq:5672//
       REDIS_URL: redis://redis:6379/0
@@ -183,6 +188,7 @@ services:
       MCP_HTTP_PATH: ${MCP_HTTP_PATH:-/mcp}
       DATABASE_URL: postgresql+asyncpg://${POSTGRES_USER:-postgres}:${POSTGRES_PASSWORD:-postgres}@postgres:5432/${POSTGRES_DB:-rag_app}
       QDRANT_URL: http://qdrant:6333
+      OBJECT_STORAGE_ENDPOINT: ${OBJECT_STORAGE_ENDPOINT:-http://seaweedfs:8333}
       MINIO_ENDPOINT: ${OBJECT_STORAGE_ENDPOINT:-http://seaweedfs:8333}
       RABBITMQ_URL: amqp://${RABBITMQ_DEFAULT_USER:-admin}:${RABBITMQ_DEFAULT_PASS:-admin123}@rabbitmq:5672//
       REDIS_URL: redis://redis:6379/0
@@ -238,11 +244,11 @@ services:
       DOCPROC_SHARED_SECRET_PREVIOUS: ${DOCPROC_SHARED_SECRET_PREVIOUS:-}
       DOCPROC_S3_ENDPOINT: ${OBJECT_STORAGE_ENDPOINT:-http://seaweedfs:8333}
       DOCPROC_S3_REGION: ${DOCPROC_S3_REGION:-us-east-1}
-      DOCPROC_S3_BUCKET: ${MINIO_BUCKET:-documents}
+      DOCPROC_S3_BUCKET: ${OBJECT_STORAGE_BUCKET:-${MINIO_BUCKET:-documents}}
       # Local development falls back to the storage administrator; staging and production need
       # the service's own bucket-limited credentials.
-      DOCPROC_S3_ACCESS_KEY: ${DOCPROC_S3_ACCESS_KEY:-${MINIO_ROOT_USER:-minioadmin}}
-      DOCPROC_S3_SECRET_KEY: ${DOCPROC_S3_SECRET_KEY:-${MINIO_ROOT_PASSWORD:-minioadmin}}
+      DOCPROC_S3_ACCESS_KEY: ${DOCPROC_S3_ACCESS_KEY:-${OBJECT_STORAGE_ROOT_USER:-${MINIO_ROOT_USER:-storageadmin}}}
+      DOCPROC_S3_SECRET_KEY: ${DOCPROC_S3_SECRET_KEY:-${OBJECT_STORAGE_ROOT_PASSWORD:-${MINIO_ROOT_PASSWORD:-storageadmin}}}
       DOCPROC_LOG_FORMAT: ${DOCPROC_LOG_FORMAT:-text}
       DOCPROC_MAX_CONCURRENT_JOBS: ${DOCPROC_MAX_CONCURRENT_JOBS:-2}
       DOCPROC_MAX_QUEUED_JOBS: ${DOCPROC_MAX_QUEUED_JOBS:-8}
@@ -304,12 +310,12 @@ services:
     stop_grace_period: 60s
     entrypoint: ["/bin/sh", "/opt/rudix/start.sh"]
     environment:
-      MINIO_ROOT_USER: ${MINIO_ROOT_USER:-minioadmin}
-      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD:-minioadmin}
-      MINIO_BUCKET: ${MINIO_BUCKET:-documents}
-      # Each optional pair becomes its own identity, limited to MINIO_BUCKET.
-      MINIO_ACCESS_KEY: ${MINIO_ACCESS_KEY:-}
-      MINIO_SECRET_KEY: ${MINIO_SECRET_KEY:-}
+      OBJECT_STORAGE_ROOT_USER: ${OBJECT_STORAGE_ROOT_USER:-${MINIO_ROOT_USER:-storageadmin}}
+      OBJECT_STORAGE_ROOT_PASSWORD: ${OBJECT_STORAGE_ROOT_PASSWORD:-${MINIO_ROOT_PASSWORD:-storageadmin}}
+      OBJECT_STORAGE_BUCKET: ${OBJECT_STORAGE_BUCKET:-${MINIO_BUCKET:-documents}}
+      # Each optional pair becomes its own identity, limited to OBJECT_STORAGE_BUCKET.
+      OBJECT_STORAGE_ACCESS_KEY: ${OBJECT_STORAGE_ACCESS_KEY:-${MINIO_ACCESS_KEY:-}}
+      OBJECT_STORAGE_SECRET_KEY: ${OBJECT_STORAGE_SECRET_KEY:-${MINIO_SECRET_KEY:-}}
       DOCPROC_S3_ACCESS_KEY: ${DOCPROC_S3_ACCESS_KEY:-}
       DOCPROC_S3_SECRET_KEY: ${DOCPROC_S3_SECRET_KEY:-}
       OBJECT_STORAGE_READONLY_ACCESS_KEY: ${OBJECT_STORAGE_READONLY_ACCESS_KEY:-}
@@ -319,8 +325,8 @@ services:
       SEAWEEDFS_MIN_FREE_SPACE: ${SEAWEEDFS_MIN_FREE_SPACE:-1GiB}
       # Development only: staging and production refuse the default secret.
       SEAWEEDFS_ALLOW_DEFAULT_CREDENTIALS: "true"
-    # S3 only, on this computer only. 9000 is the port earlier versions used, so an existing
-    # MINIO_ENDPOINT=http://localhost:9000 keeps working.
+    # S3 only, on this computer only. 9000 is the port earlier versions used and the
+    # default of programs that run outside Docker.
     ports:
       - "127.0.0.1:9000:8333"
     volumes:
@@ -353,36 +359,15 @@ services:
         condition: service_healthy
     entrypoint: ["/bin/sh", "/opt/rudix/init.sh"]
     environment:
-      MINIO_ROOT_USER: ${MINIO_ROOT_USER:-minioadmin}
-      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD:-minioadmin}
-      MINIO_BUCKET: ${MINIO_BUCKET:-documents}
-      MINIO_BUCKET_VERSIONING: ${MINIO_BUCKET_VERSIONING:-false}
+      OBJECT_STORAGE_ROOT_USER: ${OBJECT_STORAGE_ROOT_USER:-${MINIO_ROOT_USER:-storageadmin}}
+      OBJECT_STORAGE_ROOT_PASSWORD: ${OBJECT_STORAGE_ROOT_PASSWORD:-${MINIO_ROOT_PASSWORD:-storageadmin}}
+      OBJECT_STORAGE_BUCKET: ${OBJECT_STORAGE_BUCKET:-${MINIO_BUCKET:-documents}}
+      OBJECT_STORAGE_BUCKET_VERSIONING: ${OBJECT_STORAGE_BUCKET_VERSIONING:-${MINIO_BUCKET_VERSIONING:-false}}
       MINIO_DATA_MIGRATED: ${MINIO_DATA_MIGRATED:-false}
       OBJECT_STORAGE_ENDPOINT: ${OBJECT_STORAGE_ENDPOINT:-}
     volumes:
       - ./infra/seaweedfs:/opt/rudix:ro
       - minio_data:/legacy:ro
-
-  # MinIO, the storage up to 1.9 (profile `minio`): the source while files are copied to
-  # SeaweedFS, or the storage of an installation that stays on it
-  # (OBJECT_STORAGE_ENDPOINT=http://minio:9000).
-  minio:
-    profiles: ["minio"]
-    image: ${MINIO_IMAGE:-cgr.dev/chainguard/minio:latest}
-    user: "0:0"
-    command: server /data --console-address ":9001"
-    environment:
-      MINIO_ROOT_USER: ${MINIO_ROOT_USER:-minioadmin}
-      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD:-minioadmin}
-    ports:
-      - "127.0.0.1:9002:9000"
-    volumes:
-      - minio_data:/data
-    healthcheck:
-      test: ["CMD-SHELL", "bash -ec 'exec 3<>/dev/tcp/127.0.0.1/9000'"]
-      interval: 10s
-      timeout: 5s
-      retries: 5
 
   clamav:
     image: clamav/clamav-debian:stable

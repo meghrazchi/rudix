@@ -86,7 +86,7 @@ def test_object_read_failures(
     def _fail(**_: Any) -> Any:
         raise ClientError({"Error": {"Code": error_code}}, "GetObject")
 
-    ingestion_env.monkeypatch.setattr(ingestion_env.fakes.minio, "get_object", _fail)
+    ingestion_env.monkeypatch.setattr(ingestion_env.fakes.storage, "get_object", _fail)
     assert _code(ingestion_env, ingestion_env.seed()) == expected
 
 

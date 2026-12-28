@@ -98,6 +98,7 @@ from app.core.settings.retrieval_quality import RetrievalQualitySettings
 from app.core.settings.snapshot import sanitized_snapshot as _sanitized_snapshot
 from app.core.settings.storage import (
     StorageSettings,
+    validate_object_storage,
     validate_upload_security,
 )
 from app.core.settings.token_efficiency import TokenEfficiencySettings
@@ -232,6 +233,7 @@ class Settings(
         validate_rag_thresholds(self)
         validate_rerank_adapters(self)
         validate_auth_cookies(self)
+        validate_object_storage(self)
         validate_upload_security(self)
         validate_timeouts(self)
         validate_evaluation_lease(self)

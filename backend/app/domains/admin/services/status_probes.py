@@ -26,7 +26,7 @@ logger = get_logger("admin.status_probes")
 # Readiness dependency name (GET /ready) -> probe dependency name on the status page.
 READINESS_TO_PROBE: Final[dict[str, str]] = {
     "postgres": "database",
-    "minio": "object_storage",
+    "object_storage": "object_storage",
     "rabbitmq": "queue",
     "qdrant": "vector_store",
 }

@@ -135,7 +135,9 @@ def _unsafe(ref: ObjectRef, organization_id: UUID) -> bool:
 
 
 def _store(writer: ArchiveWriter, bridge: LoopBridge, client: Any, key: str) -> tuple[str, int]:
-    stored = bridge.run(object_storage.get_object(client, Bucket=settings.minio_bucket, Key=key))
+    stored = bridge.run(
+        object_storage.get_object(client, Bucket=settings.object_storage_bucket, Key=key)
+    )
     sizes = [0]
 
     def chunks() -> Iterator[bytes]:

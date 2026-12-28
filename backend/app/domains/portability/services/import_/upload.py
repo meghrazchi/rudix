@@ -271,7 +271,9 @@ async def _retry(
     """A chunk already stored (a retry after a lost response) is accepted once, unchanged."""
     try:
         head = await object_storage.head_object(
-            client, Bucket=settings.minio_bucket, Key=part_key(organization_id, job_id, offset)
+            client,
+            Bucket=settings.object_storage_bucket,
+            Key=part_key(organization_id, job_id, offset),
         )
         stored = int(head["ContentLength"])
     except Exception:
@@ -285,7 +287,9 @@ async def _put(client: Any, key: str, data: bytes) -> None:
     if client is None:
         raise UploadStorageError("Object storage is not available.")
     try:
-        await object_storage.put_object(client, Bucket=settings.minio_bucket, Key=key, Body=data)
+        await object_storage.put_object(
+            client, Bucket=settings.object_storage_bucket, Key=key, Body=data
+        )
     except Exception as exc:
         raise UploadStorageError("The chunk could not be stored.") from exc
 
@@ -295,7 +299,7 @@ async def _list_parts(client: Any, organization_id: UUID, job_id: UUID) -> list[
     parts: list[tuple[str, int]] = []
     token: str | None = None
     while True:
-        kwargs: dict[str, Any] = {"Bucket": settings.minio_bucket, "Prefix": prefix}
+        kwargs: dict[str, Any] = {"Bucket": settings.object_storage_bucket, "Prefix": prefix}
         if token:
             kwargs["ContinuationToken"] = token
         listing = await asyncio.to_thread(client.list_objects_v2, **kwargs)
@@ -311,7 +315,9 @@ async def _iter_parts(client: Any, organization_id: UUID, job_id: UUID, expected
     for key, size in await _list_parts(client, organization_id, job_id):
         if int(key.rsplit("/", 1)[-1]) != position:
             raise UploadIncomplete(position)
-        stored = await object_storage.get_object(client, Bucket=settings.minio_bucket, Key=key)
+        stored = await object_storage.get_object(
+            client, Bucket=settings.object_storage_bucket, Key=key
+        )
         try:
             async for chunk in stored.iter_chunks(1024 * 1024):
                 yield chunk

@@ -159,7 +159,7 @@ def backup_config(tmp_path: Path, **overrides: Any) -> SimpleNamespace:
         "qdrant_api_key": SecretStr("qdrant-api-key"),
         "qdrant_collection": "documents",
         "backup_qdrant_timeout_seconds": 1800,
-        "minio_bucket": "documents",
+        "object_storage_bucket": "documents",
     }
     values.update(overrides)
     return SimpleNamespace(**values)

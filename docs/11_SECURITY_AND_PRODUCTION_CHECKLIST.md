@@ -855,8 +855,8 @@ to every S3 store.
 - Only S3 (8333) and metrics (9327) are reachable, on the internal Docker network. Master, volume
   server, and filer have no login and listen on the container's loopback; never publish or rebind
   them. The metrics port also serves Go profiling pages: keep it internal.
-- Give the application (`MINIO_ACCESS_KEY`), docproc (`DOCPROC_S3_ACCESS_KEY`), and backup jobs
-  (`OBJECT_STORAGE_READONLY_ACCESS_KEY`) their own keys; each reaches only `MINIO_BUCKET`, the last
+- Give the application (`OBJECT_STORAGE_ACCESS_KEY`), docproc (`DOCPROC_S3_ACCESS_KEY`), and backup jobs
+  (`OBJECT_STORAGE_READONLY_ACCESS_KEY`) their own keys; each reaches only `OBJECT_STORAGE_BUCKET`, the last
   one read-only.
 - The bundled store does not encrypt files on disk. Use an encrypted disk for its volume.
 - The bytes of a deleted file stay on the disk until SeaweedFS compacts the volume
@@ -1144,7 +1144,7 @@ Secret scanning (R03-08): `.github/workflows/secret-scan.yml` runs gitleaks (pin
 checksum verified) on push to `main` and `develop` and on every pull request, over the new
 commits, and weekly over the
 full history (report only). `.gitleaks.toml` allowlists only exact placeholder values
-(`ci-placeholder-key`, `sk-test`, `minioadmin`, `ci-local-secret`, `dev-insecure-change-me`,
+(`ci-placeholder-key`, `sk-test`, `storageadmin`, `minioadmin`, `ci-local-secret`, `dev-insecure-change-me`,
 and the Playwright e2e tokens), never paths. If a real secret is found, rotate it first; a
 history rewrite does not un-leak a pushed secret. Do not add a new placeholder to the
 allowlist unless production refuses that value. A reviewed placeholder that is already in pushed
@@ -1525,7 +1525,7 @@ Operator checklist:
   investigation (operator, 0.8.0) (deferred: operator, 1.0.0 tag)
 - Outbound trace context (D1, 0.9.0): with tracing on, httpx calls send `traceparent`,
   `tracestate`, and `baggage` only to first-party hosts: the hosts of `API_BASE_URL`,
-  `QDRANT_URL`, and `MINIO_ENDPOINT` plus `TRACING_PROPAGATE_TO_HOSTS` (comma list, empty by
+  `QDRANT_URL`, and `OBJECT_STORAGE_ENDPOINT` plus `TRACING_PROPAGATE_TO_HOSTS` (comma list, empty by
   default; an entry starting with `.` matches subdomains). LLM providers, webhook receivers,
   connectors, and email APIs receive none, and a caller-set `traceparent` is removed for them
   (`app/core/tracing_propagation.py`, `tests/test_tracing_propagation.py`). Client spans are
@@ -2090,7 +2090,7 @@ parts, external entities that must not resolve, entity expansion that must be re
 ### Deployment
 
 - [ ] `REDIS_PASSWORD` is set (URL-safe) in the staging/production env file; Redis runs with `--requirepass` and its healthcheck fails on `NOAUTH` (deferred: operator, 1.0.0 tag).
-- [x] `QDRANT_IMAGE` and `RABBITMQ_IMAGE` (and `MINIO_IMAGE` with the `minio` profile) are pinned to exact tags or digests; SeaweedFS is pinned by digest in the Compose files; `deploy/scripts/check_deploy_env.sh` blocks unpinned production images unless `DEPLOY_ALLOW_UNPINNED_IMAGES=true`. Proven by `backend/tests/test_deploy_rollout_files.py::test_deploy_env_check_pins_edge_and_pooler_images`.
+- [x] `QDRANT_IMAGE` and `RABBITMQ_IMAGE` are pinned to exact tags or digests; SeaweedFS is pinned by digest in the Compose files; `deploy/scripts/check_deploy_env.sh` blocks unpinned production images unless `DEPLOY_ALLOW_UNPINNED_IMAGES=true`. Proven by `backend/tests/test_deploy_rollout_files.py::test_deploy_env_check_pins_edge_and_pooler_images`.
 - [x] The `clamav` service runs without host ports and `MALWARE_SCAN_CLAMAV_HOST` points to it; the backend rejects loopback ClamAV hosts in staging/production while scanning is enabled. Proven by `backend/tests/test_config.py::test_deployed_env_rejects_loopback_clamav_host` (the backend side); the host-port rule: `backend/tests/test_compose_parity.py::test_only_edge_publishes_ports_80_and_443`.
 - [ ] Redis and RabbitMQ use persistent volumes; RabbitMQ has a fixed `hostname` (deferred: operator, 1.0.0 tag).
 - [ ] Each production backup path holds a file newer than `DEPLOY_BACKUP_MAX_AGE_HOURS` (default 26) before deploy (deferred: operator, 1.0.0 tag).

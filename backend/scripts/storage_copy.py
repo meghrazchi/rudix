@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
 """Copy the application bucket from one S3 store to another and verify it (ADR 0002).
 
-    python scripts/storage_copy.py --source-endpoint http://minio:9000 --dry-run
-    python scripts/storage_copy.py --source-endpoint http://minio:9000
-    python scripts/storage_copy.py --source-endpoint http://minio:9000 --check
+    python scripts/storage_copy.py --source-endpoint http://minio-source:9000 --dry-run
+    python scripts/storage_copy.py --source-endpoint http://minio-source:9000
+    python scripts/storage_copy.py --source-endpoint http://minio-source:9000 --check
 
-The target is the store Rudix uses (``MINIO_ENDPOINT``, ``MINIO_ACCESS_KEY``,
-``MINIO_SECRET_KEY``, ``MINIO_BUCKET``); ``--target-endpoint`` names another one for a
+The target is the store Rudix uses (``OBJECT_STORAGE_ENDPOINT``, ``OBJECT_STORAGE_ACCESS_KEY``,
+``OBJECT_STORAGE_SECRET_KEY``, ``OBJECT_STORAGE_BUCKET``); ``--target-endpoint`` names another one for a
 rollback. Both sides use the application's credentials unless these are set in the
 environment (never on the command line): ``STORAGE_COPY_SOURCE_ACCESS_KEY``,
 ``STORAGE_COPY_SOURCE_SECRET_KEY``, ``STORAGE_COPY_TARGET_ACCESS_KEY``,
@@ -39,9 +39,9 @@ from app.ops.storage_copy import CopyResult, Mode, StorageCopy, StorageCopyError
 def _parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(description="Copy the Rudix files between two S3 stores.")
     parser.add_argument("--source-endpoint", required=True, help="address of the old store")
-    parser.add_argument("--source-bucket", help="default: MINIO_BUCKET")
-    parser.add_argument("--target-endpoint", help="default: MINIO_ENDPOINT")
-    parser.add_argument("--target-bucket", help="default: MINIO_BUCKET")
+    parser.add_argument("--source-bucket", help="default: OBJECT_STORAGE_BUCKET")
+    parser.add_argument("--target-endpoint", help="default: OBJECT_STORAGE_ENDPOINT")
+    parser.add_argument("--target-bucket", help="default: OBJECT_STORAGE_BUCKET")
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument("--dry-run", action="store_true", help="only count what would be copied")
     mode.add_argument("--check", action="store_true", help="read both sides, compare hashes")
@@ -66,9 +66,9 @@ def _write_report(path: Path, result: CopyResult) -> None:
 def _run(
     args: argparse.Namespace, config: Any, err: TextIO, client: Callable[..., Any]
 ) -> CopyResult:
-    target_endpoint = args.target_endpoint or str(config.minio_endpoint)
-    source_bucket = args.source_bucket or config.minio_bucket
-    target_bucket = args.target_bucket or config.minio_bucket
+    target_endpoint = args.target_endpoint or str(config.object_storage_endpoint)
+    source_bucket = args.source_bucket or config.object_storage_bucket
+    target_bucket = args.target_bucket or config.object_storage_bucket
     if (args.source_endpoint.rstrip("/"), source_bucket) == (
         target_endpoint.rstrip("/"),
         target_bucket,
@@ -80,9 +80,9 @@ def _run(
         return client(
             config,
             endpoint=endpoint,
-            access_key=os.environ.get(f"{prefix}_ACCESS_KEY") or config.minio_access_key,
+            access_key=os.environ.get(f"{prefix}_ACCESS_KEY") or config.object_storage_access_key,
             secret_key=os.environ.get(f"{prefix}_SECRET_KEY")
-            or config.minio_secret_key.get_secret_value(),
+            or config.object_storage_secret_key.get_secret_value(),
             max_connections=args.workers * 4,
         )
 

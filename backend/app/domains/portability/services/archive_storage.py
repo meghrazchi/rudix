@@ -4,7 +4,7 @@ Archives and uploaded import files live under ``<prefix>/<organization_id>/<job_
 existing private bucket; the database holds only the key. Clients never get an object URL:
 ``open_download`` returns an iterator plus headers for a backend-proxied response with
 HTTP Range support, and the route that serves it arrives in R17-09. The client is the shared
-one from ``app.clients.minio_client`` (passed in), never an ad-hoc client.
+one from ``app.clients.object_storage_client`` (passed in), never an ad-hoc client.
 """
 
 from __future__ import annotations
@@ -139,7 +139,7 @@ async def open_download(
     Raises ``ArchiveNotFound`` and ``RangeNotSatisfiable``; the caller maps them to 404 and
     416 (with ``Content-Range: bytes */<size>``).
     """
-    target = bucket or settings.minio_bucket
+    target = bucket or settings.object_storage_bucket
     try:
         head = await object_storage.head_object(client, Bucket=target, Key=key)
     except Exception as exc:
@@ -179,13 +179,13 @@ async def delete_job_objects(client: Any, organization_id: UUID, job_id: UUID) -
     deleted = 0
     token: str | None = None
     while True:
-        kwargs: dict[str, Any] = {"Bucket": settings.minio_bucket, "Prefix": prefix}
+        kwargs: dict[str, Any] = {"Bucket": settings.object_storage_bucket, "Prefix": prefix}
         if token:
             kwargs["ContinuationToken"] = token
         listing = await _list_objects(client, **kwargs)
         for item in listing.get("Contents", []):
             await object_storage.delete_object(
-                client, Bucket=settings.minio_bucket, Key=item["Key"]
+                client, Bucket=settings.object_storage_bucket, Key=item["Key"]
             )
             deleted += 1
         token = listing.get("NextContinuationToken") if listing.get("IsTruncated") else None

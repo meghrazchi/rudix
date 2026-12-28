@@ -67,21 +67,21 @@ def test_containers_are_hardened(name: str) -> None:
 @pytest.mark.parametrize("name", ["staging", "production"])
 def test_deployments_have_no_default_credentials(name: str) -> None:
     services = _services(name)
-    for service in ("seaweedfs", "seaweedfs-init", "minio"):
+    for service in ("seaweedfs", "seaweedfs-init"):
         environment = services[service]["environment"]
-        assert "minioadmin" not in json.dumps(environment)
+        assert "storageadmin" not in json.dumps(environment)
         assert "SEAWEEDFS_ALLOW_DEFAULT_CREDENTIALS" not in environment
     runner = services["backup-runner"]["environment"]
-    assert runner["MINIO_ACCESS_KEY"] == (
-        "${OBJECT_STORAGE_READONLY_ACCESS_KEY:-${MINIO_ACCESS_KEY:-}}"
+    assert runner["OBJECT_STORAGE_ACCESS_KEY"] == (
+        "${OBJECT_STORAGE_READONLY_ACCESS_KEY:-${OBJECT_STORAGE_ACCESS_KEY:-${MINIO_ACCESS_KEY:-}}}"
     )
 
 
 @pytest.mark.parametrize("name", ["local", "staging", "production"])
 def test_old_minio_files_are_kept_and_checked(name: str) -> None:
     services = _services(name)
-    assert services["minio"]["profiles"] == ["minio"]
-    assert services["minio"]["volumes"] == ["minio_data:/data"]
+    assert "minio" not in services
+    assert "minio_data" in yaml.safe_load(_COMPOSE[name].read_text())["volumes"]
     assert "minio_data:/legacy:ro" in services["seaweedfs-init"]["volumes"]
     # The application waits for the check, so it never starts on an empty store unnoticed.
     condition = services["api"]["depends_on"]["seaweedfs-init"]["condition"]
@@ -89,7 +89,11 @@ def test_old_minio_files_are_kept_and_checked(name: str) -> None:
     endpoint = "${OBJECT_STORAGE_ENDPOINT:-http://seaweedfs:8333}"
     for service in services.values():
         environment = service.get("environment") or {}
-        assert environment.get("MINIO_ENDPOINT", endpoint) == endpoint
+        if "OBJECT_STORAGE_BUCKET" in environment:
+            continue  # the storage's own containers get the plain setting
+        # An old env file may still name the removed MinIO host; both names override it.
+        assert environment.get("OBJECT_STORAGE_ENDPOINT", endpoint) == endpoint
+        assert environment.get("MINIO_ENDPOINT") == environment.get("OBJECT_STORAGE_ENDPOINT")
 
 
 def test_rollouts_ship_every_script() -> None:
@@ -113,27 +117,35 @@ def test_deploy_check_covers_storage_images_and_default_secrets() -> None:
             "RABBITMQ_IMAGE=rabbitmq:3.13-management",
             "CADDY_IMAGE=caddy:2.10.2",
             "AUTH_MFA_ENCRYPTION_KEY=mfa-key",
-            "MINIO_ROOT_USER=minioadmin",
+            "OBJECT_STORAGE_ROOT_USER=storageadmin",
         ]
     )
     code, output = _check_env(base)
     assert code == 0, output
     for line, expected in (
         ("SEAWEEDFS_IMAGE=chrislusf/seaweedfs:latest", "SEAWEEDFS_IMAGE uses :latest"),
-        ("COMPOSE_PROFILES=minio", "MINIO_IMAGE is not set"),
-        ("MINIO_ROOT_PASSWORD=minioadmin", "MINIO_ROOT_PASSWORD is the development default"),
-        ("MINIO_SECRET_KEY=minioadmin", "MINIO_SECRET_KEY is the development default"),
+        ("OBJECT_STORAGE_ROOT_PASSWORD=storageadmin", "OBJECT_STORAGE_ROOT_PASSWORD is the dev"),
+        ("OBJECT_STORAGE_SECRET_KEY=minioadmin", "OBJECT_STORAGE_SECRET_KEY is the dev"),
+        ("OBJECT_STORAGE_READONLY_SECRET_KEY=storageadmin", "READONLY_SECRET_KEY is the dev"),
+        ("OBJECT_STORAGE_SECRET_KEY=\nMINIO_SECRET_KEY=minioadmin", "MINIO_SECRET_KEY is the dev"),
+        ("OBJECT_STORAGE_ENDPOINT=http://minio:9000", "MINIO_TO_SEAWEEDFS.md"),
     ):
         code, output = _check_env(f"{base}\n{line}")
         assert code == 1 and expected in output
+    # What an old env file may hold: the old address and profile, and a replaced old value.
+    old = "MINIO_ENDPOINT=http://minio:9000\nMINIO_SECRET_KEY=minioadmin"
+    code, output = _check_env(
+        f"{base}\n{old}\nOBJECT_STORAGE_SECRET_KEY=random-one\nCOMPOSE_PROFILES=minio"
+    )
+    assert code == 0 and "COMPOSE_PROFILES includes minio" in output
 
 
 # --- scripts ------------------------------------------------------------------------------
 
 _CREDENTIALS = {
-    "MINIO_BUCKET": "documents",
-    "MINIO_ROOT_USER": "admin",
-    "MINIO_ROOT_PASSWORD": "admin-password",
+    "OBJECT_STORAGE_BUCKET": "documents",
+    "OBJECT_STORAGE_ROOT_USER": "admin",
+    "OBJECT_STORAGE_ROOT_PASSWORD": "admin-password",
 }
 
 
@@ -169,9 +181,9 @@ def test_start_writes_limited_identities(tmp_path: Path) -> None:
         tmp_path,
         {
             **_CREDENTIALS,
-            "MINIO_ROOT_PASSWORD": secret,
-            "MINIO_ACCESS_KEY": "app",
-            "MINIO_SECRET_KEY": "app-secret",
+            "OBJECT_STORAGE_ROOT_PASSWORD": secret,
+            "OBJECT_STORAGE_ACCESS_KEY": "app",
+            "OBJECT_STORAGE_SECRET_KEY": "app-secret",
             "DOCPROC_S3_ACCESS_KEY": "docproc",
             "DOCPROC_S3_SECRET_KEY": "docproc-secret",
             "OBJECT_STORAGE_READONLY_ACCESS_KEY": "reader",
@@ -193,13 +205,40 @@ def test_start_writes_limited_identities(tmp_path: Path) -> None:
     }
 
 
+def _administrator(tmp_path: Path, env: dict[str, str]) -> dict[str, str]:
+    (tmp_path / "s3.json").unlink(missing_ok=True)
+    _run("start.sh", tmp_path, env)
+    identity = json.loads((tmp_path / "s3.json").read_text())["identities"][0]
+    credentials: dict[str, str] = identity["credentials"][0]
+    return credentials
+
+
+def test_names_up_to_1_9_still_count(tmp_path: Path) -> None:
+    old = {
+        "MINIO_BUCKET": "documents",
+        "MINIO_ROOT_USER": "old-admin",
+        "MINIO_ROOT_PASSWORD": "old password $x",
+        "MINIO_ENDPOINT": "http://minio:9000",
+    }
+    expected = {"accessKey": "old-admin", "secretKey": "old password $x"}
+    assert _administrator(tmp_path, old) == expected
+    empty = {name: "" for name in _CREDENTIALS}
+    assert _administrator(tmp_path, {**old, **empty}) == expected
+    both = _administrator(tmp_path, {**old, **_CREDENTIALS})
+    assert both == {"accessKey": "admin", "secretKey": "admin-password"}
+    # The guard for files that were not copied reads the old bucket name too.
+    (tmp_path / "legacy" / "documents" / "uploads").mkdir(parents=True)
+    code, output = _run("init.sh", tmp_path, old, curl=_NEW_BUCKET)
+    assert code == 1 and "STOPPED" in output
+
+
 def test_shared_keys_make_one_identity(tmp_path: Path) -> None:
-    shared = {"MINIO_ACCESS_KEY": "app", "MINIO_SECRET_KEY": "app-secret"}
+    shared = {"OBJECT_STORAGE_ACCESS_KEY": "app", "OBJECT_STORAGE_SECRET_KEY": "app-secret"}
     docproc = {"DOCPROC_S3_ACCESS_KEY": "app", "DOCPROC_S3_SECRET_KEY": "app-secret"}
     _run("start.sh", tmp_path, {**_CREDENTIALS, **shared, **docproc})
     names = [i["name"] for i in json.loads((tmp_path / "s3.json").read_text())["identities"]]
     assert names == ["administrator", "application"]
-    root = {"MINIO_ACCESS_KEY": "admin", "MINIO_SECRET_KEY": "admin-password"}
+    root = {"OBJECT_STORAGE_ACCESS_KEY": "admin", "OBJECT_STORAGE_SECRET_KEY": "admin-password"}
     _run("start.sh", tmp_path, {**_CREDENTIALS, **root})
     names = [i["name"] for i in json.loads((tmp_path / "s3.json").read_text())["identities"]]
     assert names == ["administrator"]
@@ -208,15 +247,19 @@ def test_shared_keys_make_one_identity(tmp_path: Path) -> None:
 @pytest.mark.parametrize(
     ("change", "message"),
     [
-        ({"MINIO_BUCKET": ""}, "MINIO_BUCKET is not set"),
-        ({"MINIO_ROOT_USER": ""}, "administrator access key is empty"),
-        ({"MINIO_ROOT_PASSWORD": ""}, "administrator secret key is empty"),
-        ({"MINIO_ROOT_PASSWORD": "short"}, "shorter than 8"),
-        ({"MINIO_ROOT_PASSWORD": "minioadmin"}, "development default"),
-        ({"MINIO_ROOT_USER": 'a"b'}, "unsupported characters"),
-        ({"MINIO_ROOT_PASSWORD": "line\nbreak-secret"}, "unsupported characters"),
-        ({"MINIO_ACCESS_KEY": "app"}, "application secret key is empty"),
-        ({"MINIO_ACCESS_KEY": "admin", "MINIO_SECRET_KEY": "other"}, "secret keys differ"),
+        ({"OBJECT_STORAGE_BUCKET": ""}, "OBJECT_STORAGE_BUCKET is not set"),
+        ({"OBJECT_STORAGE_ROOT_USER": ""}, "administrator access key is empty"),
+        ({"OBJECT_STORAGE_ROOT_PASSWORD": ""}, "administrator secret key is empty"),
+        ({"OBJECT_STORAGE_ROOT_PASSWORD": "short"}, "shorter than 8"),
+        ({"OBJECT_STORAGE_ROOT_PASSWORD": "minioadmin"}, "development default"),
+        ({"OBJECT_STORAGE_ROOT_PASSWORD": "storageadmin"}, "development default"),
+        ({"OBJECT_STORAGE_ROOT_USER": 'a"b'}, "unsupported characters"),
+        ({"OBJECT_STORAGE_ROOT_PASSWORD": "line\nbreak-secret"}, "unsupported characters"),
+        ({"OBJECT_STORAGE_ACCESS_KEY": "app"}, "application secret key is empty"),
+        (
+            {"OBJECT_STORAGE_ACCESS_KEY": "admin", "OBJECT_STORAGE_SECRET_KEY": "other"},
+            "secret keys differ",
+        ),
         (
             {
                 "OBJECT_STORAGE_READONLY_ACCESS_KEY": "admin",
@@ -237,7 +280,7 @@ def test_start_refuses_unsafe_credentials(
 
 
 def test_the_development_default_needs_an_explicit_switch(tmp_path: Path) -> None:
-    env = {**_CREDENTIALS, "MINIO_ROOT_PASSWORD": "minioadmin"}
+    env = {**_CREDENTIALS, "OBJECT_STORAGE_ROOT_PASSWORD": "storageadmin"}
     _run("start.sh", tmp_path, {**env, "SEAWEEDFS_ALLOW_DEFAULT_CREDENTIALS": "true"})
     assert (tmp_path / "s3.json").exists()
 
@@ -256,7 +299,7 @@ def test_setup_creates_a_private_bucket(tmp_path: Path) -> None:
     code, output = _run("init.sh", tmp_path, env, curl=_NEW_BUCKET)
     assert code == 0 and "unsigned requests are refused" in output
     assert log.read_text().split() == ["created"]
-    env["MINIO_BUCKET_VERSIONING"] = "true"
+    env["OBJECT_STORAGE_BUCKET_VERSIONING"] = "true"
     assert _run("init.sh", tmp_path, env, curl=_NEW_BUCKET)[0] == 0
     assert log.read_text().split() == ["created", "created", "versioned"]
 
@@ -282,10 +325,13 @@ def test_setup_stops_while_minio_files_are_not_copied(tmp_path: Path) -> None:
 
 def test_other_storage_leaves_the_bundled_one_idle(tmp_path: Path) -> None:
     (tmp_path / "legacy" / "documents" / "uploads").mkdir(parents=True)
-    env = {"OBJECT_STORAGE_ENDPOINT": "http://minio:9000"}
+    env = {"OBJECT_STORAGE_ENDPOINT": "https://s3.example.com"}
     code, output = _run("init.sh", tmp_path, env, curl="exit 1")
     assert code == 0 and "nothing to set up" in output
     assert _run("healthcheck.sh", tmp_path, env, curl="exit 1")[0] == 0
+    removed = {"OBJECT_STORAGE_ENDPOINT": "http://minio:9000"}
+    code, output = _run("init.sh", tmp_path, removed, curl="exit 1")
+    assert code == 1 and "MINIO_TO_SEAWEEDFS.md" in output
     bundled = {"OBJECT_STORAGE_ENDPOINT": "http://seaweedfs:8333/"}
     assert _run("healthcheck.sh", tmp_path, bundled, curl="exit 1")[0] != 0
     assert _run("healthcheck.sh", tmp_path, bundled)[0] == 0

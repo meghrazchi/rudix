@@ -8,8 +8,8 @@ from urllib.parse import urlparse
 from fastapi import FastAPI
 
 from app.clients.clamav_client import close_clamav, init_clamav
-from app.clients.minio_client import close_minio, init_minio
 from app.clients.neo4j_client import close_neo4j, init_neo4j
+from app.clients.object_storage_client import close_object_storage, init_object_storage
 from app.clients.qdrant_client import close_async_qdrant_clients, close_qdrant, init_qdrant
 from app.clients.rabbitmq_client import close_rabbitmq, init_rabbitmq
 from app.clients.redis_client import (
@@ -180,7 +180,7 @@ async def lifespan(_: FastAPI) -> AsyncIterator[None]:
         await _init_optional_dependency("rabbitmq", init_rabbitmq)
         await _init_optional_dependency("qdrant", init_qdrant)
         await _init_optional_dependency("vector_index", _reconcile_vector_index)
-        init_minio()
+        init_object_storage()
         init_clamav()
         await init_neo4j()
         if settings.should_run_graph_migrations_on_startup:
@@ -201,7 +201,7 @@ async def lifespan(_: FastAPI) -> AsyncIterator[None]:
         close_rabbitmq()
         close_qdrant()
         await close_async_qdrant_clients()
-        close_minio()
+        close_object_storage()
         close_clamav()
         await close_neo4j()
         await stop_loop_lag_monitor()

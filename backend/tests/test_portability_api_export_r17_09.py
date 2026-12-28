@@ -316,7 +316,7 @@ def storage(monkeypatch: pytest.MonkeyPatch) -> dict[str, Any]:
         )
 
     monkeypatch.setattr(archive_storage, "open_download", fake_open)
-    monkeypatch.setattr(admin_portability_full, "get_minio_client", lambda: object())
+    monkeypatch.setattr(admin_portability_full, "get_object_storage_client", lambda: object())
     return state
 
 
@@ -390,7 +390,7 @@ async def test_download_refusals(
         f"{BASE}/exports/{uuid4()}/download", headers=bearer(admin.access)
     )
     assert denied.status_code == 403
-    monkeypatch.setattr(admin_portability_full, "get_minio_client", lambda: None)
+    monkeypatch.setattr(admin_portability_full, "get_object_storage_client", lambda: None)
     down = await mfa_client.get(f"{BASE}/exports/{ok.id}/download", headers=headers)
     assert down.status_code == 503 and code(down) == "storage_unavailable"
 

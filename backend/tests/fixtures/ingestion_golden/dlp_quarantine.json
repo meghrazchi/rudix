@@ -68,7 +68,6 @@
   },
   "embedding_batches": [],
   "graph_calls": [],
-  "minio_reads": 1,
   "ocr_calls": [],
   "outcome": {
     "code": "DLP_POLICY_BLOCKED",
@@ -90,5 +89,6 @@
   "qdrant_deletes": [],
   "qdrant_upserts": [],
   "source_references": [],
+  "storage_reads": 1,
   "usage_events": []
 }

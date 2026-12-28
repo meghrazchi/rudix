@@ -21,10 +21,10 @@ os.environ.setdefault(
 )
 os.environ.setdefault("QDRANT_URL", "http://localhost:6333")
 os.environ.setdefault("QDRANT_COLLECTION", "documents")
-os.environ.setdefault("MINIO_ENDPOINT", "http://localhost:9000")
-os.environ.setdefault("MINIO_ACCESS_KEY", "minioadmin")
-os.environ.setdefault("MINIO_SECRET_KEY", "minioadmin")
-os.environ.setdefault("MINIO_BUCKET", "documents")
+os.environ.setdefault("OBJECT_STORAGE_ENDPOINT", "http://localhost:9000")
+os.environ.setdefault("OBJECT_STORAGE_ACCESS_KEY", "storageadmin")
+os.environ.setdefault("OBJECT_STORAGE_SECRET_KEY", "storageadmin")
+os.environ.setdefault("OBJECT_STORAGE_BUCKET", "documents")
 os.environ.setdefault("RABBITMQ_URL", "amqp://admin:admin123@localhost:5672//")
 os.environ.setdefault("REDIS_URL", "redis://localhost:6379/0")
 os.environ.setdefault("OPENAI_API_KEY", "sk-test")
@@ -37,7 +37,7 @@ from vector_fake_support import PointLedgerMixin
 
 import app.db.session as db_session_module
 import app.models  # noqa: F401  # register all mappers for relationship resolution
-from app.clients import minio_client as minio_module
+from app.clients import object_storage_client as storage_client_module
 from app.core.config import settings
 from app.domains.documents.repositories.processing_claims import (
     PROCESS_SKIP_STATUSES,
@@ -203,7 +203,7 @@ class _Body:
         return None
 
 
-class _FakeMinio:
+class _FakeObjectStorage:
     def get_object(self, **_: Any) -> dict[str, Any]:
         return {"Body": _Body(b"alpha line one\nbeta line two\ngamma line three")}
 
@@ -325,7 +325,7 @@ def test_process_task_retry_and_redelivery_are_idempotent(
     factory = worker_pg
     embeddings = _FlakyEmbeddingService()
     qdrant = _FakeQdrant()
-    monkeypatch.setattr(minio_module, "minio_client", _FakeMinio())
+    monkeypatch.setattr(storage_client_module, "object_storage_client", _FakeObjectStorage())
     monkeypatch.setattr(document_tasks, "_embedding_service", embeddings)
     monkeypatch.setattr(document_tasks, "_qdrant_service", qdrant)
 

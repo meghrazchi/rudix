@@ -9,7 +9,7 @@ import pytest
 from botocore.exceptions import ClientError
 
 from app.clients import clamav_client as clam
-from app.clients import minio_client as minio
+from app.clients import object_storage_client as storage_client
 from app.clients import rabbitmq_client as rabbit
 from app.domains.connectors.sdk.rate_limits import parse_retry_after, raise_for_rate_limit
 from app.domains.connectors.services.provider_adapter import ConnectorRateLimitError
@@ -142,7 +142,7 @@ def test_get_clamav_client_lazy_init_and_failure(monkeypatch: pytest.MonkeyPatch
     assert clam.get_clamav_client() is None
 
 
-# ---------------------------------------------------------------- MinIO
+# ---------------------------------------------------------------- Object storage
 
 
 def _client_error(code: str) -> ClientError:
@@ -166,72 +166,76 @@ class _FakeS3:
         self.closed = True
 
 
-def test_minio_init_bootstrap_creates_missing_bucket(monkeypatch: pytest.MonkeyPatch) -> None:
+def test_object_storage_init_bootstrap_creates_missing_bucket(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
     fake = _FakeS3(_client_error("404"))
-    monkeypatch.setattr(minio, "create_minio_client", lambda cfg: fake)
-    monkeypatch.setattr(minio.settings, "minio_bootstrap_bucket", True)
-    minio.init_minio()
-    assert minio.minio_client is fake
-    assert fake.created == [minio.settings.minio_bucket]
-    minio.close_minio()
-    assert fake.closed and minio.minio_client is None
+    monkeypatch.setattr(storage_client, "create_object_storage_client", lambda cfg: fake)
+    monkeypatch.setattr(storage_client.settings, "object_storage_bootstrap_bucket", True)
+    storage_client.init_object_storage()
+    assert storage_client.object_storage_client is fake
+    assert fake.created == [storage_client.settings.object_storage_bucket]
+    storage_client.close_object_storage()
+    assert fake.closed and storage_client.object_storage_client is None
 
 
-def test_minio_init_without_bootstrap_probes_bucket(monkeypatch: pytest.MonkeyPatch) -> None:
+def test_object_storage_init_without_bootstrap_probes_bucket(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
     fake = _FakeS3()
-    monkeypatch.setattr(minio, "create_minio_client", lambda cfg: fake)
-    monkeypatch.setattr(minio.settings, "minio_bootstrap_bucket", False)
-    minio.init_minio()
-    assert minio.get_minio_client(lazy_init=False) is fake
-    assert minio.check_minio_health() is True
-    minio.close_minio()
+    monkeypatch.setattr(storage_client, "create_object_storage_client", lambda cfg: fake)
+    monkeypatch.setattr(storage_client.settings, "object_storage_bootstrap_bucket", False)
+    storage_client.init_object_storage()
+    assert storage_client.get_object_storage_client(lazy_init=False) is fake
+    assert storage_client.check_object_storage_health() is True
+    storage_client.close_object_storage()
 
 
-def test_minio_init_failure_closes_client(monkeypatch: pytest.MonkeyPatch) -> None:
+def test_object_storage_init_failure_closes_client(monkeypatch: pytest.MonkeyPatch) -> None:
     fake = _FakeS3(_client_error("403"))
-    monkeypatch.setattr(minio, "create_minio_client", lambda cfg: fake)
-    monkeypatch.setattr(minio.settings, "minio_bootstrap_bucket", True)
-    minio.init_minio()
-    assert minio.minio_client is None
+    monkeypatch.setattr(storage_client, "create_object_storage_client", lambda cfg: fake)
+    monkeypatch.setattr(storage_client.settings, "object_storage_bootstrap_bucket", True)
+    storage_client.init_object_storage()
+    assert storage_client.object_storage_client is None
     assert fake.closed is True
 
 
 def test_ensure_bucket_requires_client_and_existing_bucket(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    monkeypatch.setattr(minio, "minio_client", None)
+    monkeypatch.setattr(storage_client, "object_storage_client", None)
     with pytest.raises(RuntimeError, match="not initialized"):
-        minio.ensure_minio_bucket()
+        storage_client.ensure_object_storage_bucket()
     fake = _FakeS3()
-    monkeypatch.setattr(minio, "minio_client", fake)
-    minio.ensure_minio_bucket()
+    monkeypatch.setattr(storage_client, "object_storage_client", fake)
+    storage_client.ensure_object_storage_bucket()
     assert fake.created == []
 
 
-def test_get_minio_client_lazy_paths(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setattr(minio, "minio_client", None)
-    assert minio.get_minio_client(lazy_init=False) is None
+def test_get_object_storage_client_lazy_paths(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(storage_client, "object_storage_client", None)
+    assert storage_client.get_object_storage_client(lazy_init=False) is None
     fake = _FakeS3()
-    monkeypatch.setattr(minio, "create_minio_client", lambda cfg: fake)
-    monkeypatch.setattr(minio.settings, "minio_bootstrap_bucket", False)
-    assert minio.get_minio_client() is fake
+    monkeypatch.setattr(storage_client, "create_object_storage_client", lambda cfg: fake)
+    monkeypatch.setattr(storage_client.settings, "object_storage_bootstrap_bucket", False)
+    assert storage_client.get_object_storage_client() is fake
 
-    monkeypatch.setattr(minio, "minio_client", None)
+    monkeypatch.setattr(storage_client, "object_storage_client", None)
 
     def fail() -> None:
         raise RuntimeError("x")
 
-    monkeypatch.setattr(minio, "init_minio", fail)
-    assert minio.get_minio_client() is None
+    monkeypatch.setattr(storage_client, "init_object_storage", fail)
+    assert storage_client.get_object_storage_client() is None
 
 
-def test_check_minio_health_failure_modes(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setattr(minio, "minio_client", None)
-    assert minio.check_minio_health() is False
-    monkeypatch.setattr(minio, "minio_client", _FakeS3(_client_error("500")))
-    assert minio.check_minio_health() is False
-    monkeypatch.setattr(minio, "minio_client", _FakeS3(RuntimeError("down")))
-    assert minio.check_minio_health() is False
+def test_check_object_storage_health_failure_modes(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(storage_client, "object_storage_client", None)
+    assert storage_client.check_object_storage_health() is False
+    monkeypatch.setattr(storage_client, "object_storage_client", _FakeS3(_client_error("500")))
+    assert storage_client.check_object_storage_health() is False
+    monkeypatch.setattr(storage_client, "object_storage_client", _FakeS3(RuntimeError("down")))
+    assert storage_client.check_object_storage_health() is False
 
 
 # ---------------------------------------------------------------- RabbitMQ

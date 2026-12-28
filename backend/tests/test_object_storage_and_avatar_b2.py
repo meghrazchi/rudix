@@ -8,8 +8,8 @@ from typing import Any
 import pytest
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.clients import minio_client as minio_module
 from app.clients import object_storage
+from app.clients import object_storage_client as storage_client_module
 from app.core import loop_lag
 from app.core.config import settings
 from app.core.loop_lag import LoopLagMonitor
@@ -170,11 +170,11 @@ async def test_lifespan_starts_and_stops_monitor(monkeypatch: pytest.MonkeyPatch
     for name in (
         "init_sentry",
         "init_langfuse",
-        "init_minio",
+        "init_object_storage",
         "init_clamav",
         "close_rabbitmq",
         "close_qdrant",
-        "close_minio",
+        "close_object_storage",
         "close_clamav",
         "shutdown_langfuse",
     ):
@@ -205,8 +205,8 @@ async def test_avatar_upload_presign_replace_and_remove(
     monkeypatch: pytest.MonkeyPatch, db_session: AsyncSession
 ) -> None:
     client = RecordingClient()
-    monkeypatch.setattr(minio_module, "minio_client", client)
-    monkeypatch.setattr(profile_api, "get_minio_client", lambda **_: client)
+    monkeypatch.setattr(storage_client_module, "object_storage_client", client)
+    monkeypatch.setattr(profile_api, "get_object_storage_client", lambda **_: client)
     configure_app_auth(monkeypatch)
     tenant = await seed_tenant(db_session, role=OrganizationRole.member)
     png = b"\x89PNG\r\n\x1a\n" + b"0" * 16
@@ -234,7 +234,7 @@ async def test_avatar_upload_presign_replace_and_remove(
     assert kinds.count("delete") == 2
     assert kinds.count("presign") >= 2
     assert all(
-        kwargs.get("Bucket") == settings.minio_bucket
+        kwargs.get("Bucket") == settings.object_storage_bucket
         for name, kwargs in client.calls
         if name in {"put", "delete"}
     )
@@ -246,10 +246,10 @@ async def test_avatar_presign_failure_returns_none(monkeypatch: pytest.MonkeyPat
         def generate_presigned_url(self, *args: Any, **kwargs: Any) -> str:
             raise RuntimeError("signing down")
 
-    monkeypatch.setattr(profile_api, "get_minio_client", lambda **_: Failing())
+    monkeypatch.setattr(profile_api, "get_object_storage_client", lambda **_: Failing())
     assert await profile_api._avatar_presigned_url("avatars/u/x.png") is None
 
-    monkeypatch.setattr(profile_api, "get_minio_client", lambda **_: None)
+    monkeypatch.setattr(profile_api, "get_object_storage_client", lambda **_: None)
     assert await profile_api._avatar_presigned_url("avatars/u/x.png") is None
 
 
@@ -269,7 +269,7 @@ async def test_download_storage_failures_map_to_503(
                 raise RuntimeError("storage down")
             return {"Body": _ExplodingBody(b"")}
 
-    monkeypatch.setattr(minio_module, "minio_client", Client())
+    monkeypatch.setattr(storage_client_module, "object_storage_client", Client())
     configure_app_auth(monkeypatch)
     tenant = await seed_tenant(db_session)
     document, _ = await seed_document(db_session, tenant, chunks=0)
@@ -292,7 +292,7 @@ async def test_download_empty_object_returns_empty_body(
 ) -> None:
     client = RecordingClient()
     client.body = RecordingBody(b"")
-    monkeypatch.setattr(minio_module, "minio_client", client)
+    monkeypatch.setattr(storage_client_module, "object_storage_client", client)
     configure_app_auth(monkeypatch)
     tenant = await seed_tenant(db_session)
     document, _ = await seed_document(db_session, tenant, chunks=0)
@@ -313,7 +313,7 @@ async def test_download_streams_with_content_length_from_storage(
     monkeypatch: pytest.MonkeyPatch, db_session: AsyncSession
 ) -> None:
     client = RecordingClient()
-    monkeypatch.setattr(minio_module, "minio_client", client)
+    monkeypatch.setattr(storage_client_module, "object_storage_client", client)
     configure_app_auth(monkeypatch)
     tenant = await seed_tenant(db_session)
     document, _ = await seed_document(db_session, tenant, chunks=0)
@@ -346,7 +346,7 @@ async def test_account_deletion_removes_avatar_object_via_async_wrapper(
     monkeypatch: pytest.MonkeyPatch, db_session: AsyncSession
 ) -> None:
     client = RecordingClient()
-    monkeypatch.setattr(profile_api, "get_minio_client", lambda **_: client)
+    monkeypatch.setattr(profile_api, "get_object_storage_client", lambda **_: client)
     configure_app_auth(monkeypatch)
     tenant = await seed_tenant(db_session, role=OrganizationRole.member)
     avatar_key = f"avatars/{tenant.user.id}/old.png"
@@ -357,4 +357,6 @@ async def test_account_deletion_removes_avatar_object_via_async_wrapper(
         response = await http.delete("/api/v1/me", headers=tenant.headers)
 
     assert response.status_code == 204, response.text
-    assert client.calls == [("delete", {"Bucket": settings.minio_bucket, "Key": avatar_key})]
+    assert client.calls == [
+        ("delete", {"Bucket": settings.object_storage_bucket, "Key": avatar_key})
+    ]

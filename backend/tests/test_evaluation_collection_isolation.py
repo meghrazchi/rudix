@@ -22,7 +22,7 @@ from ingestion_golden_support import (
 from inmemory_qdrant import InMemoryQdrant
 from sqlalchemy import select
 
-from app.clients import minio_client as minio_module
+from app.clients import object_storage_client as storage_client_module
 from app.clients import qdrant_client as qdrant_module
 from app.core.config import settings
 from app.db.tenant_context import tenant_context_scope
@@ -55,7 +55,7 @@ TARGET = ChunkingComparisonTarget(
 )
 
 
-class _MinioDeleter:
+class _ObjectStorageDeleter:
     def list_objects_v2(self, **kwargs: Any) -> dict[str, Any]:
         return {"IsTruncated": False, "Contents": []}
 
@@ -261,7 +261,7 @@ def test_document_deletion_cascades_to_the_eval_collection(
     iso.prepare(kept, run_id)
     kept_eval = dict(iso.points(EVAL, kept))
     kept_prod = dict(iso.points(PROD, kept))
-    monkeypatch.setattr(minio_module, "minio_client", _MinioDeleter())
+    monkeypatch.setattr(storage_client_module, "object_storage_client", _ObjectStorageDeleter())
 
     with tenant_context_scope(doomed.organization_id):
         iso.env.run_async(

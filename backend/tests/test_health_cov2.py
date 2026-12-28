@@ -23,7 +23,7 @@ def _patch_ready(monkeypatch: pytest.MonkeyPatch, *, qdrant: Any = True) -> None
     monkeypatch.setattr(
         health, "check_qdrant_health", qdrant if callable(qdrant) else lambda: qdrant
     )
-    monkeypatch.setattr(health, "check_minio_health", lambda: True)
+    monkeypatch.setattr(health, "check_object_storage_health", lambda: True)
     monkeypatch.setattr(health, "_openai_configuration_health", lambda: HealthDependency(ok=True))
 
 

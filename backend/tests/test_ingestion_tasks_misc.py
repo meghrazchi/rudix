@@ -13,7 +13,7 @@ from ingestion_golden_support import (
 )
 from sqlalchemy import func, select
 
-from app.clients import minio_client as minio_module
+from app.clients import object_storage_client as storage_client_module
 from app.models.enums import DocumentStatus
 from app.models.usage import UsageEvent
 from app.workers import document_tasks
@@ -40,7 +40,7 @@ class _Body:
         self.closed = True
 
 
-class _Minio:
+class _ObjectStorage:
     def __init__(self, response: Any = None, error: Exception | None = None) -> None:
         self.response, self.error = response, error
         self.pages: list[dict[str, Any]] = []
@@ -68,28 +68,28 @@ def _client_error(code: str) -> ClientError:
 
 
 @pytest.mark.parametrize(
-    ("minio", "error"),
+    ("store", "error"),
     [
         (None, TransientTaskError),
-        (_Minio(error=_client_error("NoSuchKey")), PermanentTaskError),
-        (_Minio(error=_client_error("AccessDenied")), TransientTaskError),
-        (_Minio(error=OSError("down")), TransientTaskError),
-        (_Minio(response={}), TransientTaskError),
-        (_Minio(response={"Body": _Body(b"", fail=True)}), TransientTaskError),
-        (_Minio(response={"Body": _Body("not bytes")}), TransientTaskError),
+        (_ObjectStorage(error=_client_error("NoSuchKey")), PermanentTaskError),
+        (_ObjectStorage(error=_client_error("AccessDenied")), TransientTaskError),
+        (_ObjectStorage(error=OSError("down")), TransientTaskError),
+        (_ObjectStorage(response={}), TransientTaskError),
+        (_ObjectStorage(response={"Body": _Body(b"", fail=True)}), TransientTaskError),
+        (_ObjectStorage(response={"Body": _Body("not bytes")}), TransientTaskError),
     ],
 )
 def test_read_object_bytes_errors(
-    monkeypatch: pytest.MonkeyPatch, minio: Any, error: type[Exception]
+    monkeypatch: pytest.MonkeyPatch, store: Any, error: type[Exception]
 ) -> None:
-    monkeypatch.setattr(minio_module, "get_minio_client", lambda: minio)
+    monkeypatch.setattr(storage_client_module, "get_object_storage_client", lambda: store)
     with pytest.raises(error):
         storage._read_object_bytes(bucket="b", object_key="k")
 
 
 def test_delete_objects_by_prefix_pages_and_errors(monkeypatch: pytest.MonkeyPatch) -> None:
-    minio = _Minio()
-    minio.pages = [
+    store = _ObjectStorage()
+    store.pages = [
         {
             "Contents": [{"Key": "p.pdf"}, {"Key": ""}],
             "IsTruncated": True,
@@ -97,22 +97,22 @@ def test_delete_objects_by_prefix_pages_and_errors(monkeypatch: pytest.MonkeyPat
         },
         {"Contents": [{"Key": "p.meta.json"}], "IsTruncated": True},
     ]
-    monkeypatch.setattr(minio_module, "get_minio_client", lambda: minio)
+    monkeypatch.setattr(storage_client_module, "get_object_storage_client", lambda: store)
     assert storage._delete_objects_by_prefix(bucket="b", prefix="p") == 2
-    assert minio.deleted == ["p.pdf", "p.meta.json"]
+    assert store.deleted == ["p.pdf", "p.meta.json"]
 
-    minio.pages = [{"Contents": [{"Key": "gone"}], "IsTruncated": False}]
-    minio.delete_error = _client_error("NoSuchKey")
+    store.pages = [{"Contents": [{"Key": "gone"}], "IsTruncated": False}]
+    store.delete_error = _client_error("NoSuchKey")
     assert storage._delete_objects_by_prefix(bucket="b", prefix="p") == 0
     for failure in (_client_error("AccessDenied"), OSError("down")):
-        minio.pages = [{"Contents": [{"Key": "x"}], "IsTruncated": False}]
-        minio.delete_error = failure
+        store.pages = [{"Contents": [{"Key": "x"}], "IsTruncated": False}]
+        store.delete_error = failure
         with pytest.raises(TransientTaskError):
             storage._delete_objects_by_prefix(bucket="b", prefix="p")
-    minio.error = OSError("list failed")
+    store.error = OSError("list failed")
     with pytest.raises(TransientTaskError):
         storage._delete_objects_by_prefix(bucket="b", prefix="p")
-    monkeypatch.setattr(minio_module, "get_minio_client", lambda: None)
+    monkeypatch.setattr(storage_client_module, "get_object_storage_client", lambda: None)
     with pytest.raises(TransientTaskError):
         storage._delete_objects_by_prefix(bucket="b", prefix="p")
 
@@ -171,8 +171,8 @@ def test_delete_assets_failure_paths(
         return None
 
     monkeypatch.setattr(env.fakes.qdrant, "delete_document_points", _qdrant_ok)
-    minio = _Minio(error=OSError("list failed"))
-    monkeypatch.setattr(minio_module, "minio_client", minio)
+    store = _ObjectStorage(error=OSError("list failed"))
+    monkeypatch.setattr(storage_client_module, "object_storage_client", store)
     assert _delete_code() == "SOURCE_OBJECT_DELETE_FAILED"
 
     with pytest.raises(Exception) as raised:

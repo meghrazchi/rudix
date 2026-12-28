@@ -533,7 +533,7 @@ export const mockHealth: HealthResponse = {
     postgresql: { ok: true, detail: "Connected", metadata: {} },
     redis: { ok: true, detail: "Connected", metadata: {} },
     rabbitmq: { ok: true, detail: "Connected", metadata: {} },
-    minio: { ok: true, detail: "Connected", metadata: {} },
+    object_storage: { ok: true, detail: "Connected", metadata: {} },
     qdrant: { ok: true, detail: "Connected", metadata: {} },
     openai: { ok: true, detail: "Configured", metadata: {} },
   },

@@ -80,10 +80,10 @@ fn errors_are_safe_and_debug_redacts_secrets() {
         StorageError::Unavailable.to_string(),
         "object storage unavailable"
     );
-    let debug = format!("{:?}", config("http://minio:9000"));
+    let debug = format!("{:?}", config("http://seaweedfs:8333"));
     assert!(!debug.contains("docproc-secret-value"));
     assert!(!debug.contains("docproc-access"));
-    assert!(debug.contains("minio:9000"));
+    assert!(debug.contains("seaweedfs:8333"));
 }
 
 #[test]
@@ -101,13 +101,13 @@ fn maps_s3_errors() {
 
 #[test]
 fn invalid_config_is_unavailable() {
-    let mut bad = config("http://minio:9000");
+    let mut bad = config("http://seaweedfs:8333");
     bad.bucket = String::new();
     // An empty bucket name still builds a client; a bad timeout or endpoint fails on use.
     assert!(S3Store::new(&bad).is_ok());
     let virtual_host = S3Config {
         path_style: false,
-        ..config("http://minio:9000")
+        ..config("http://seaweedfs:8333")
     };
     assert!(S3Store::new(&virtual_host).is_ok());
 }

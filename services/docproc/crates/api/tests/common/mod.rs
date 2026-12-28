@@ -37,7 +37,7 @@ pub fn config(overrides: &[(&'static str, &str)]) -> Config {
     let mut env: std::collections::HashMap<&'static str, String> = [
         ("DOCPROC_SHARED_SECRET", SECRET),
         ("DOCPROC_SHARED_SECRET_PREVIOUS", PREVIOUS),
-        ("DOCPROC_S3_ENDPOINT", "http://minio:9000"),
+        ("DOCPROC_S3_ENDPOINT", "http://seaweedfs:8333"),
         ("DOCPROC_S3_BUCKET", "documents"),
         ("DOCPROC_S3_ACCESS_KEY", "docproc"),
         ("DOCPROC_S3_SECRET_KEY", "docproc-secret-key"),

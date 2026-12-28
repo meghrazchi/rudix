@@ -1067,11 +1067,11 @@ async def _upload_to_storage(bucket: str, key: str, content: bytes, mime_type: s
     Delegates to the same storage client used by the document upload API.
     Raises on any storage error so the caller can handle the failure.
     """
-    from app.clients import minio_client as minio_module
+    from app.clients import object_storage_client as storage_client_module
 
-    client = minio_module.get_minio_client()
+    client = storage_client_module.get_object_storage_client()
     if client is None:
-        raise RuntimeError("MinIO client is not configured")
+        raise RuntimeError("object storage client is not configured")
     import asyncio
 
     await asyncio.to_thread(

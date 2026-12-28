@@ -219,10 +219,10 @@ def test_many_objects_keep_a_bounded_queue() -> None:
 
 def _config() -> SimpleNamespace:
     return SimpleNamespace(
-        minio_endpoint="http://seaweedfs:8333/",
-        minio_bucket=BUCKET,
-        minio_access_key="app",
-        minio_secret_key=SecretStr("app-secret"),
+        object_storage_endpoint="http://seaweedfs:8333/",
+        object_storage_bucket=BUCKET,
+        object_storage_access_key="app",
+        object_storage_secret_key=SecretStr("app-secret"),
         dependency_connect_timeout_seconds=1.0,
         dependency_read_timeout_seconds=1.0,
     )
@@ -250,8 +250,8 @@ def test_command_copies_with_app_credentials_and_reports(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     source, target = _source(3), Store()
-    stores = {"http://minio:9000": source, "http://seaweedfs:8333": target}
-    argv = ["--source-endpoint", "http://minio:9000"]
+    stores = {"http://minio-source:9000": source, "http://seaweedfs:8333": target}
+    argv = ["--source-endpoint", "http://minio-source:9000"]
     code, out, _, connections = _main([*argv, "--dry-run"], stores)
     assert code == 0 and json.loads(out)["to_copy"] == 3
     assert {c["access_key"] for c in connections} == {"app"}
@@ -275,15 +275,15 @@ def test_command_copies_with_app_credentials_and_reports(
 def test_command_refuses_the_same_store_and_hides_error_details() -> None:
     code, out, err, _ = _main(["--source-endpoint", "http://seaweedfs:8333"], {})
     assert (code, out) == (1, "") and "same store" in err
-    stores = {"http://minio:9000": RuntimeError("http://user:pass@minio")}
-    code, _, err, _ = _main(["--source-endpoint", "http://minio:9000"], stores)
+    stores = {"http://minio-source:9000": RuntimeError("http://user:pass@minio-source")}
+    code, _, err, _ = _main(["--source-endpoint", "http://minio-source:9000"], stores)
     assert code == 1 and err == "storage copy stopped: RuntimeError\n"
 
 
 def test_command_prints_progress_and_reads_settings(monkeypatch: pytest.MonkeyPatch) -> None:
     from app.core.config import settings
 
-    monkeypatch.setattr(settings, "minio_bucket", BUCKET)
+    monkeypatch.setattr(settings, "object_storage_bucket", BUCKET)
     stores = {"http://old:1": _source(500), "http://new:2": Store()}
     argv = ["--source-endpoint", "http://old:1", "--target-endpoint", "http://new:2"]
     code, out, err, _ = _main(argv, stores, config=None)

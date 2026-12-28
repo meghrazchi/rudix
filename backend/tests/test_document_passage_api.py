@@ -15,7 +15,7 @@ from app.application.chat import citation_places
 from app.application.chat.citation_places import load_sections, pages_around, with_places
 from app.application.documents import passage as passage_module
 from app.auth.token_codec import create_app_access_token
-from app.clients import minio_client
+from app.clients import object_storage_client
 from app.domains.chat.schemas.chat import ChatCitationResponse
 from app.domains.documents.repositories.documents import DocumentRepository
 from app.models.document import DocumentPage
@@ -96,7 +96,7 @@ def quote(text: str) -> dict[str, int]:
 @pytest.fixture
 def storage(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> FakeS3:
     fake = FakeS3(write_pdf(tmp_path / "rules.pdf", PAGES).read_bytes())
-    monkeypatch.setattr(minio_client, "get_minio_client", lambda: fake)
+    monkeypatch.setattr(object_storage_client, "get_object_storage_client", lambda: fake)
     return fake
 
 
@@ -174,7 +174,7 @@ async def test_page_that_cannot_be_drawn_still_shows_the_text(
 ) -> None:
     storage.body = b"broken"
     if failure == "no storage":
-        monkeypatch.setattr(minio_client, "get_minio_client", lambda: None)
+        monkeypatch.setattr(object_storage_client, "get_object_storage_client", lambda: None)
     elif failure == "storage error":
         monkeypatch.setattr(storage, "get_object", lambda **_k: 1 / 0)
     org, user = await _seed_org_user(db_session)

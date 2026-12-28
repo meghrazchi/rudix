@@ -79,8 +79,8 @@ def _serve_ocr(
 ) -> Callable[[httpx.Request], httpx.Response]:
     """A docproc that answers OCR from a result it stores in the fake object storage."""
     stored: dict[str, bytes] = {}
-    minio = env.fakes.minio
-    original = minio.get_object
+    store = env.fakes.storage
+    original = store.get_object
 
     def get_object(**kwargs: Any) -> dict[str, Any]:
         key = kwargs.get("Key")
@@ -90,7 +90,7 @@ def _serve_ocr(
             return {"Body": _Body(stored[key])}
         return original(**kwargs)
 
-    minio.get_object = get_object  # type: ignore[method-assign]
+    store.get_object = get_object  # type: ignore[method-assign]
 
     def handler(request: httpx.Request) -> httpx.Response:
         if request.url.path != "/v1/ocr":

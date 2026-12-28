@@ -31,8 +31,8 @@ from test_documents_upload_api import (
     _auth_headers,
     _seed_principal,
     fake_malware_scan_service,  # noqa: F401  (fixture)
-    fake_minio,  # noqa: F401  (fixture)
     fake_process_document_task,  # noqa: F401  (fixture)
+    fake_storage,  # noqa: F401  (fixture)
     upload_client,  # noqa: F401  (fixture)
 )
 
@@ -85,7 +85,7 @@ class _Broker:
 async def test_upload_commits_the_outbox_row_with_the_document(
     upload_client: AsyncClient,  # noqa: F811
     db_session: AsyncSession,
-    fake_minio: Any,  # noqa: F811
+    fake_storage: Any,  # noqa: F811
     fake_process_document_task: FakeProcessDocumentTask,  # noqa: F811
 ) -> None:
     user, org = await _seed_principal(db_session)
@@ -120,7 +120,7 @@ async def test_upload_commits_the_outbox_row_with_the_document(
 async def test_failed_publish_leaves_the_row_pending_and_the_relay_publishes_it_once(
     upload_client: AsyncClient,  # noqa: F811
     db_session: AsyncSession,
-    fake_minio: Any,  # noqa: F811
+    fake_storage: Any,  # noqa: F811
     fake_process_document_task: FakeProcessDocumentTask,  # noqa: F811
 ) -> None:
     fake_process_document_task.fail_delay = True

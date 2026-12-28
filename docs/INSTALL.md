@@ -112,13 +112,14 @@ Nothing to do: Rudix starts SeaweedFS and creates a private bucket. For anything
 trial on your own computer, set your own values in `.env` before the first start:
 
 ```env
-MINIO_ROOT_USER=rudix-admin
-MINIO_ROOT_PASSWORD=<openssl rand -hex 24>
-MINIO_ACCESS_KEY=rudix-app
-MINIO_SECRET_KEY=<openssl rand -hex 24>
+OBJECT_STORAGE_ROOT_USER=rudix-admin
+OBJECT_STORAGE_ROOT_PASSWORD=<openssl rand -hex 24>
+OBJECT_STORAGE_ACCESS_KEY=rudix-app
+OBJECT_STORAGE_SECRET_KEY=<openssl rand -hex 24>
 ```
 
-The settings start with `MINIO_` because earlier versions used MinIO. They apply to every store.
+Up to version 1.9 these settings started with `MINIO_`. An older `.env` keeps working
+([docs/10](./10_DEPLOYMENT_DOCKER.md#names-up-to-19)).
 
 **You used Rudix with MinIO before?** The start stops with a message as long as your old files
 were not copied. Follow [runbooks/MINIO_TO_SEAWEEDFS.md](./runbooks/MINIO_TO_SEAWEEDFS.md).
@@ -131,28 +132,18 @@ AWS S3: create a private bucket and a key that can only reach it, then set:
 
 ```env
 OBJECT_STORAGE_ENDPOINT=https://s3.<region>.amazonaws.com
-MINIO_ACCESS_KEY=<access-key>
-MINIO_SECRET_KEY=<secret-key>
-MINIO_BUCKET=<bucket>
-MINIO_BOOTSTRAP_BUCKET=false
+OBJECT_STORAGE_ACCESS_KEY=<access-key>
+OBJECT_STORAGE_SECRET_KEY=<secret-key>
+OBJECT_STORAGE_BUCKET=<bucket>
+OBJECT_STORAGE_BOOTSTRAP_BUCKET=false
 AWS_DEFAULT_REGION=<region>
 ```
 
 With the `docproc` profile also set `DOCPROC_S3_REGION=<region>` and its own key.
 
-Stay on MinIO (its files stay where they are):
-
-```env
-OBJECT_STORAGE_ENDPOINT=http://minio:9000
-COMPOSE_PROFILES=minio
-```
-
-Add `minio` to the profiles that are already in `COMPOSE_PROFILES`. In staging and production
-`MINIO_IMAGE` must name a pinned version; the release workflow writes `COMPOSE_PROFILES` from
-`TF_VAR_compose_profiles`, so add it there. MinIO listens on `127.0.0.1:9002` in development.
-
-Programs that run outside Docker use `MINIO_ENDPOINT` instead of `OBJECT_STORAGE_ENDPOINT`. When
-the store is not the bundled one, remove the `seaweedfs` job from the Prometheus configuration.
+Programs that run outside Docker use the same address. When it is only reachable from the
+containers, set another one in the shell that starts them.
+When the store is not the bundled one, remove the `seaweedfs` job from the Prometheus configuration.
 Rudix is tested against SeaweedFS; the other stores use the same S3 calls but are not part of CI.
 
 ### 3.2 Validate startup
@@ -342,11 +333,11 @@ QDRANT_DISTANCE=cosine
 QDRANT_TIMEOUT_SECONDS=2
 QDRANT_BOOTSTRAP_COLLECTION=true
 
-MINIO_ENDPOINT=https://<s3-endpoint>
-MINIO_ACCESS_KEY=<access-key>
-MINIO_SECRET_KEY=<secret-key>
-MINIO_BUCKET=documents
-MINIO_BOOTSTRAP_BUCKET=true
+OBJECT_STORAGE_ENDPOINT=https://<s3-endpoint>
+OBJECT_STORAGE_ACCESS_KEY=<access-key>
+OBJECT_STORAGE_SECRET_KEY=<secret-key>
+OBJECT_STORAGE_BUCKET=documents
+OBJECT_STORAGE_BOOTSTRAP_BUCKET=true
 
 RABBITMQ_URL=amqps://<user>:<password>@<host>/<vhost>
 RABBITMQ_CONNECT_TIMEOUT_SECONDS=2
@@ -593,9 +584,9 @@ curl -sS http://localhost:8000/api/v1/chat \
 
 # Confirm uploaded object is present in the object storage
 docker compose exec api python -c "
-from app.clients.minio_client import get_minio_client
+from app.clients.object_storage_client import get_object_storage_client
 from app.core.config import settings
-for item in get_minio_client().list_objects_v2(Bucket=settings.minio_bucket).get('Contents', []):
+for item in get_object_storage_client().list_objects_v2(Bucket=settings.object_storage_bucket).get('Contents', []):
     print(item['Size'], item['Key'])"
 
 # Confirm lifecycle row exists in PostgreSQL

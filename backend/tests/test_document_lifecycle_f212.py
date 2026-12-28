@@ -29,10 +29,10 @@ os.environ.setdefault(
 )
 os.environ.setdefault("QDRANT_URL", "http://localhost:6333")
 os.environ.setdefault("QDRANT_COLLECTION", "documents")
-os.environ.setdefault("MINIO_ENDPOINT", "http://localhost:9000")
-os.environ.setdefault("MINIO_ACCESS_KEY", "minioadmin")
-os.environ.setdefault("MINIO_SECRET_KEY", "minioadmin")
-os.environ.setdefault("MINIO_BUCKET", "documents")
+os.environ.setdefault("OBJECT_STORAGE_ENDPOINT", "http://localhost:9000")
+os.environ.setdefault("OBJECT_STORAGE_ACCESS_KEY", "storageadmin")
+os.environ.setdefault("OBJECT_STORAGE_SECRET_KEY", "storageadmin")
+os.environ.setdefault("OBJECT_STORAGE_BUCKET", "documents")
 os.environ.setdefault("RABBITMQ_URL", "amqp://admin:admin123@localhost:5672//")
 os.environ.setdefault("REDIS_URL", "redis://localhost:6379/0")
 os.environ.setdefault("OPENAI_API_KEY", "sk-test")
@@ -41,7 +41,7 @@ os.environ.setdefault("APP_AUTH_SECRET", "test-secret")
 
 from vector_fake_support import PointLedgerMixin
 
-from app.clients import minio_client as minio_module
+from app.clients import object_storage_client as storage_client_module
 from app.core.config import settings
 from app.domains.documents.repositories.documents import DocumentRepository
 from app.models.document import Document
@@ -73,7 +73,7 @@ class _Body:
         pass
 
 
-class FakeMinioReader:
+class FakeObjectStorageReader:
     def __init__(self, data: bytes) -> None:
         self.data = data
 
@@ -246,7 +246,11 @@ async def test_chunk_count_persisted_on_document_after_indexing(
         bind=db_session.bind, class_=AsyncSession, expire_on_commit=False
     )
     monkeypatch.setattr(document_tasks, "SessionLocal", session_factory)
-    monkeypatch.setattr(minio_module, "minio_client", FakeMinioReader(b"hello world content"))
+    monkeypatch.setattr(
+        storage_client_module,
+        "object_storage_client",
+        FakeObjectStorageReader(b"hello world content"),
+    )
     monkeypatch.setattr(document_tasks, "_embedding_service", FakeEmbeddingService())
     monkeypatch.setattr(document_tasks, "_qdrant_service", FakeQdrantService())
 
@@ -273,7 +277,9 @@ async def test_chunking_config_snapshot_contains_f212_fields(
         bind=db_session.bind, class_=AsyncSession, expire_on_commit=False
     )
     monkeypatch.setattr(document_tasks, "SessionLocal", session_factory)
-    monkeypatch.setattr(minio_module, "minio_client", FakeMinioReader(b"sample text here"))
+    monkeypatch.setattr(
+        storage_client_module, "object_storage_client", FakeObjectStorageReader(b"sample text here")
+    )
     monkeypatch.setattr(document_tasks, "_embedding_service", FakeEmbeddingService())
     monkeypatch.setattr(document_tasks, "_qdrant_service", FakeQdrantService())
 
@@ -306,7 +312,11 @@ async def test_custom_profile_snapshot_records_custom_source(
         bind=db_session.bind, class_=AsyncSession, expire_on_commit=False
     )
     monkeypatch.setattr(document_tasks, "SessionLocal", session_factory)
-    monkeypatch.setattr(minio_module, "minio_client", FakeMinioReader(b"custom profile text"))
+    monkeypatch.setattr(
+        storage_client_module,
+        "object_storage_client",
+        FakeObjectStorageReader(b"custom profile text"),
+    )
     monkeypatch.setattr(document_tasks, "_embedding_service", FakeEmbeddingService())
     monkeypatch.setattr(document_tasks, "_qdrant_service", FakeQdrantService())
 
@@ -344,7 +354,9 @@ async def test_chunking_started_and_completed_events_are_logged(
         bind=db_session.bind, class_=AsyncSession, expire_on_commit=False
     )
     monkeypatch.setattr(document_tasks, "SessionLocal", session_factory)
-    monkeypatch.setattr(minio_module, "minio_client", FakeMinioReader(b"event test text"))
+    monkeypatch.setattr(
+        storage_client_module, "object_storage_client", FakeObjectStorageReader(b"event test text")
+    )
     monkeypatch.setattr(document_tasks, "_embedding_service", FakeEmbeddingService())
     monkeypatch.setattr(document_tasks, "_qdrant_service", FakeQdrantService())
 

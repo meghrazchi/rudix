@@ -37,12 +37,12 @@ def get_rabbitmq_host_port(config: Settings) -> tuple[str, int]:
     return host, port
 
 
-def create_minio_client(config: Settings) -> Any:
+def create_object_storage_client(config: Settings) -> Any:
     return boto3.client(
         "s3",
-        endpoint_url=str(config.minio_endpoint),
-        aws_access_key_id=config.minio_access_key,
-        aws_secret_access_key=config.minio_secret_key.get_secret_value(),
+        endpoint_url=str(config.object_storage_endpoint),
+        aws_access_key_id=config.object_storage_access_key,
+        aws_secret_access_key=config.object_storage_secret_key.get_secret_value(),
         config=Config(
             connect_timeout=config.dependency_connect_timeout_seconds,
             read_timeout=config.dependency_read_timeout_seconds,

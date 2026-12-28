@@ -125,7 +125,9 @@ def test_runner_builds_default_clients(tmp_path: Path, monkeypatch: pytest.Monke
         return FakeQdrant(["documents"])
 
     monkeypatch.setattr(factory, "create_qdrant_client", fake_qdrant)
-    monkeypatch.setattr(factory, "create_minio_client", lambda _: source_bucket({"a": b"1"}))
+    monkeypatch.setattr(
+        factory, "create_object_storage_client", lambda _: source_bucket({"a": b"1"})
+    )
     real_client = httpx.Client
     monkeypatch.setattr(
         runner.httpx, "Client", lambda: real_client(transport=snapshot_transport([]))

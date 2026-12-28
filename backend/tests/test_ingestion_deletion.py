@@ -14,13 +14,13 @@ from ingestion_golden_support import (
 )
 from sqlalchemy import func, select
 
-from app.clients import minio_client as minio_module
+from app.clients import object_storage_client as storage_client_module
 from app.models.document_processing import DocumentProcessingStage, DocumentStageArtifact
 from app.workers import document_tasks
 from app.workers.ingestion.store import DbStageStore
 
 
-class _MinioDeleter:
+class _ObjectStorageDeleter:
     def __init__(self) -> None:
         self.deleted: list[str] = []
 
@@ -65,8 +65,8 @@ def _scenario(env: IngestionEnv) -> None:
         env.run_async(_leave_stage_state(env, seeded, "killed-run"))
     assert env.run_async(_counts(env, target.document_id))[1] == 1
 
-    deleter = _MinioDeleter()
-    env.monkeypatch.setattr(minio_module, "minio_client", deleter)
+    deleter = _ObjectStorageDeleter()
+    env.monkeypatch.setattr(storage_client_module, "object_storage_client", deleter)
     result = env.run_task(
         document_tasks.delete_document,
         target.document_id,
