@@ -58,14 +58,16 @@ def current_settings(
 
 
 def missing_settings(
-    registration: ProviderRegistration, stored: dict[str, Any] | None
+    registration: ProviderRegistration, stored: dict[str, Any] | None, *, is_new: bool = False
 ) -> list[str]:
+    """``is_new``: also what only a new connection has to choose (``source_optional``)."""
     values = current_settings(registration, stored)
+    is_free = registration.source_optional and not is_new
+    needed = None if is_free else registration.source_field
     return [
         field.name
         for field in setup_fields(registration)
-        if (field.required or field.name == registration.source_field)
-        and values.get(field.name) in (None, "", [])
+        if (field.required or field.name == needed) and values.get(field.name) in (None, "", [])
     ]
 
 
