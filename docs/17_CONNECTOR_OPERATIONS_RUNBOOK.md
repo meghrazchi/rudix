@@ -150,6 +150,13 @@ No run stays silent: it goes on, shows what it waits for, or ends with a code.
   `CONNECTOR_GROUP_MEMBERS_MAX_AGE_SECONDS` (7 days) without a successful read, a sync empties the
   group in Rudix, also a sync that fails for another reason. Give the connected account the right to read the group again; the next sync
   restores the members.
+- **A right that was taken away on a single SharePoint file still works.** Microsoft does not report
+  it as a change. Each sync checks `CONNECTOR_ACCESS_CHECKS_PER_RUN` (200) files, longest unchecked
+  first; a full sync checks all at once. Raise the value or sync more often for large libraries. The log
+  event `connector.sync.access_checks_failed` says that the checks of a sync ended early.
+- **Files shared with a SharePoint site group stay closed.** The log event
+  `connector.sharepoint.site_groups_unreadable` counts groups that were refused: an administrator has
+  to allow `AllSites.Read` (`docs/connectors/microsoft_sharepoint_onedrive.md`).
 - **A member does not find a document they can open in the source.** The source may not give their
   verified address. They link their own account under Profile, Linked accounts. The permissions tab of
   the connection says how many members did. A link works at once, for the readers the last sync stored.

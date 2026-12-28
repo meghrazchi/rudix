@@ -135,7 +135,8 @@ Settings: `{"hub_id": "<number of the account>"}`
 
 1. Register an app in Microsoft Entra with the callback address and the delegated permissions of
    [the Teams page](./microsoft_teams.md), or those of
-   [the SharePoint page](./microsoft_sharepoint_onedrive.md). An administrator of the tenant has to consent.
+   [the SharePoint page](./microsoft_sharepoint_onedrive.md). An administrator of the tenant has to consent;
+   for SharePoint only to the permissions for groups.
 2. For the command line, [Graph Explorer](https://learn.microsoft.com/en-us/graph/graph-explorer/graph-explorer-features)
    shows a token on its Access token tab, after you consented to the same permissions there.
 

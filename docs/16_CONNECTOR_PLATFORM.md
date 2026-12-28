@@ -289,7 +289,10 @@ signing in: the stored sign-in would go to another host.
 A connector can report who may open an item (`NormalizedExternalItem.access`) and who is in a
 group (`fetch_group_members`). The sync stores access in the page transaction, also for items whose
 text did not change, and reads the groups before the run completes, those read longest ago first. A
-short rate limit is waited for; after a long one the next sync goes on with the groups that are left. `docs/22` describes how the
+short rate limit is waited for; after a long one the next sync goes on with the groups that are left.
+For a source that does not report every changed permission (`rechecks_access`), each incremental run
+also reads the access of `CONNECTOR_ACCESS_CHECKS_PER_RUN` (200) stored items again, longest unchecked
+first. An error ends these checks, not the run. `docs/22` describes how the
 policy of the connection enforces it, `docs/39` how a connector reports it.
 
 ## Security Boundaries

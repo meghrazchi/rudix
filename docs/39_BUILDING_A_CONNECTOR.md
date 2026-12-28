@@ -106,6 +106,11 @@ failed or a field was missing. Send groups by id and return their people from
 When its documentation does not say so, write that on the page of the connector: an address opens
 documents only to the Rudix member it belongs to.
 
+When the provider does not report a changed permission as a change of the item, set
+`rechecks_access = True` and implement `fetch_item_access`: who can read the given stored items now.
+Each incremental sync asks it about `CONNECTOR_ACCESS_CHECKS_PER_RUN` items, longest unchecked first.
+Return `unknown()` for a hidden, deleted, or unclear item, and leave out one without an answer.
+
 Access can change between the listing and the download. When `download_file_content` reads the
 item again, return a `Download` with the access that this answer shows. The engine then stores
 what **both** the listing and the download allow, in the same transaction as the text, and never
