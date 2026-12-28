@@ -117,5 +117,7 @@ docker compose -f $F run --rm --no-deps api python scripts/storage_copy.py \
 ```
 
 Then run it with `--check` and change the setting as above. Files that were deleted in Rudix
-since the move are still in the MinIO volume; nothing in Rudix refers to them. A rollback to a release before this
-change uses its own Compose file with MinIO and needs the same copy back.
+since the move are still in the MinIO volume; nothing in Rudix refers to them.
+
+A rollback to a release before this change uses its own Compose file with MinIO and needs the
+same copy back.
