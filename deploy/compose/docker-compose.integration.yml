@@ -6,7 +6,7 @@ services:
     environment:
       DATABASE_URL: postgresql+asyncpg://postgres:postgres@postgres:5432/rag_app
       QDRANT_URL: http://qdrant:6333
-      MINIO_ENDPOINT: http://seaweedfs:8333
+      OBJECT_STORAGE_ENDPOINT: http://seaweedfs:8333
       RABBITMQ_URL: amqp://admin:admin123@rabbitmq:5672//
       REDIS_URL: redis://redis:6379/0
     ports:
@@ -46,7 +46,7 @@ services:
     environment:
       DATABASE_URL: postgresql+asyncpg://postgres:postgres@postgres:5432/rag_app
       QDRANT_URL: http://qdrant:6333
-      MINIO_ENDPOINT: http://seaweedfs:8333
+      OBJECT_STORAGE_ENDPOINT: http://seaweedfs:8333
       RABBITMQ_URL: amqp://admin:admin123@rabbitmq:5672//
       REDIS_URL: redis://redis:6379/0
     depends_on:
@@ -76,7 +76,7 @@ services:
     environment:
       DATABASE_URL: postgresql+asyncpg://postgres:postgres@postgres:5432/rag_app
       QDRANT_URL: http://qdrant:6333
-      MINIO_ENDPOINT: http://seaweedfs:8333
+      OBJECT_STORAGE_ENDPOINT: http://seaweedfs:8333
       RABBITMQ_URL: amqp://admin:admin123@rabbitmq:5672//
       REDIS_URL: redis://redis:6379/0
     depends_on:
@@ -133,9 +133,9 @@ services:
     stop_grace_period: 60s
     entrypoint: ["/bin/sh", "/opt/rudix/start.sh"]
     environment:
-      MINIO_ROOT_USER: minioadmin
-      MINIO_ROOT_PASSWORD: minioadmin
-      MINIO_BUCKET: documents
+      OBJECT_STORAGE_ROOT_USER: storageadmin
+      OBJECT_STORAGE_ROOT_PASSWORD: storageadmin
+      OBJECT_STORAGE_BUCKET: documents
       # Development only: staging and production refuse the default secret.
       SEAWEEDFS_ALLOW_DEFAULT_CREDENTIALS: "true"
     volumes:
@@ -167,9 +167,9 @@ services:
         condition: service_healthy
     entrypoint: ["/bin/sh", "/opt/rudix/init.sh"]
     environment:
-      MINIO_ROOT_USER: minioadmin
-      MINIO_ROOT_PASSWORD: minioadmin
-      MINIO_BUCKET: documents
+      OBJECT_STORAGE_ROOT_USER: storageadmin
+      OBJECT_STORAGE_ROOT_PASSWORD: storageadmin
+      OBJECT_STORAGE_BUCKET: documents
     volumes:
       - ../../infra/seaweedfs:/opt/rudix:ro
 

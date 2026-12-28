@@ -10,7 +10,7 @@ started by ``infra/seaweedfs/start.sh`` exactly as in the compose files. Locally
 works in its own new bucket and removes it. The tests of the limited credentials also need
 ``TEST_OBJECT_STORAGE_BUCKET`` and the ``..._APP_*``, ``..._DOCPROC_*`` and
 ``..._READONLY_*`` pairs. ``TEST_OBJECT_STORAGE_MINIO_URL`` names a MinIO with the same
-administrator for the test of the upgrade (compose profile ``minio``).
+administrator for the test of the upgrade.
 """
 
 from __future__ import annotations

@@ -29,6 +29,9 @@ x-worker: &worker
     APP_AUTH_AUTO_PROVISION_USERS: "false"
     DATABASE_URL: postgresql+asyncpg://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB}
     QDRANT_URL: http://qdrant:6333
+    OBJECT_STORAGE_ENDPOINT: ${OBJECT_STORAGE_ENDPOINT:-http://seaweedfs:8333}
+    # The name up to 1.9, for a rollback to an image that reads only that one: an old env file
+    # may still name the removed MinIO host here.
     MINIO_ENDPOINT: ${OBJECT_STORAGE_ENDPOINT:-http://seaweedfs:8333}
     RABBITMQ_URL: amqp://${RABBITMQ_DEFAULT_USER}:${RABBITMQ_DEFAULT_PASS}@rabbitmq:5672//
     REDIS_URL: redis://:${REDIS_PASSWORD:-}@redis:6379/0
@@ -145,6 +148,7 @@ services:
       APP_AUTH_AUTO_PROVISION_USERS: "false"
       DATABASE_URL: postgresql+asyncpg://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB}
       QDRANT_URL: http://qdrant:6333
+      OBJECT_STORAGE_ENDPOINT: ${OBJECT_STORAGE_ENDPOINT:-http://seaweedfs:8333}
       MINIO_ENDPOINT: ${OBJECT_STORAGE_ENDPOINT:-http://seaweedfs:8333}
       RABBITMQ_URL: amqp://${RABBITMQ_DEFAULT_USER}:${RABBITMQ_DEFAULT_PASS}@rabbitmq:5672//
       REDIS_URL: redis://:${REDIS_PASSWORD:-}@redis:6379/0
@@ -287,6 +291,7 @@ services:
       APP_AUTH_AUTO_PROVISION_USERS: "false"
       DATABASE_URL: postgresql+asyncpg://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB}
       QDRANT_URL: http://qdrant:6333
+      OBJECT_STORAGE_ENDPOINT: ${OBJECT_STORAGE_ENDPOINT:-http://seaweedfs:8333}
       MINIO_ENDPOINT: ${OBJECT_STORAGE_ENDPOINT:-http://seaweedfs:8333}
       RABBITMQ_URL: amqp://${RABBITMQ_DEFAULT_USER}:${RABBITMQ_DEFAULT_PASS}@rabbitmq:5672//
       REDIS_URL: redis://:${REDIS_PASSWORD:-}@redis:6379/0
@@ -324,6 +329,7 @@ services:
       FORWARDED_ALLOW_IPS: ${FORWARDED_ALLOW_IPS:-*}
       DATABASE_URL: postgresql+asyncpg://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB}
       QDRANT_URL: http://qdrant:6333
+      OBJECT_STORAGE_ENDPOINT: ${OBJECT_STORAGE_ENDPOINT:-http://seaweedfs:8333}
       MINIO_ENDPOINT: ${OBJECT_STORAGE_ENDPOINT:-http://seaweedfs:8333}
       RABBITMQ_URL: amqp://${RABBITMQ_DEFAULT_USER}:${RABBITMQ_DEFAULT_PASS}@rabbitmq:5672//
       REDIS_URL: redis://:${REDIS_PASSWORD:-}@redis:6379/0
@@ -377,7 +383,7 @@ services:
       DOCPROC_SHARED_SECRET_PREVIOUS: ${DOCPROC_SHARED_SECRET_PREVIOUS:-}
       DOCPROC_S3_ENDPOINT: ${OBJECT_STORAGE_ENDPOINT:-http://seaweedfs:8333}
       DOCPROC_S3_REGION: ${DOCPROC_S3_REGION:-us-east-1}
-      DOCPROC_S3_BUCKET: ${MINIO_BUCKET}
+      DOCPROC_S3_BUCKET: ${OBJECT_STORAGE_BUCKET:-${MINIO_BUCKET:-}}
       DOCPROC_S3_ACCESS_KEY: ${DOCPROC_S3_ACCESS_KEY:-}
       DOCPROC_S3_SECRET_KEY: ${DOCPROC_S3_SECRET_KEY:-}
       DOCPROC_MAX_CONCURRENT_JOBS: ${DOCPROC_MAX_CONCURRENT_JOBS:-2}
@@ -466,12 +472,12 @@ services:
     stop_grace_period: 60s
     entrypoint: ["/bin/sh", "/opt/rudix/start.sh"]
     environment:
-      MINIO_ROOT_USER: ${MINIO_ROOT_USER}
-      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD}
-      MINIO_BUCKET: ${MINIO_BUCKET}
-      # Each optional pair becomes its own identity, limited to MINIO_BUCKET.
-      MINIO_ACCESS_KEY: ${MINIO_ACCESS_KEY:-}
-      MINIO_SECRET_KEY: ${MINIO_SECRET_KEY:-}
+      OBJECT_STORAGE_ROOT_USER: ${OBJECT_STORAGE_ROOT_USER:-${MINIO_ROOT_USER:-}}
+      OBJECT_STORAGE_ROOT_PASSWORD: ${OBJECT_STORAGE_ROOT_PASSWORD:-${MINIO_ROOT_PASSWORD:-}}
+      OBJECT_STORAGE_BUCKET: ${OBJECT_STORAGE_BUCKET:-${MINIO_BUCKET:-}}
+      # Each optional pair becomes its own identity, limited to OBJECT_STORAGE_BUCKET.
+      OBJECT_STORAGE_ACCESS_KEY: ${OBJECT_STORAGE_ACCESS_KEY:-${MINIO_ACCESS_KEY:-}}
+      OBJECT_STORAGE_SECRET_KEY: ${OBJECT_STORAGE_SECRET_KEY:-${MINIO_SECRET_KEY:-}}
       DOCPROC_S3_ACCESS_KEY: ${DOCPROC_S3_ACCESS_KEY:-}
       DOCPROC_S3_SECRET_KEY: ${DOCPROC_S3_SECRET_KEY:-}
       OBJECT_STORAGE_READONLY_ACCESS_KEY: ${OBJECT_STORAGE_READONLY_ACCESS_KEY:-}
@@ -510,38 +516,17 @@ services:
         condition: service_healthy
     entrypoint: ["/bin/sh", "/opt/rudix/init.sh"]
     environment:
-      MINIO_ROOT_USER: ${MINIO_ROOT_USER}
-      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD}
-      MINIO_BUCKET: ${MINIO_BUCKET}
+      OBJECT_STORAGE_ROOT_USER: ${OBJECT_STORAGE_ROOT_USER:-${MINIO_ROOT_USER:-}}
+      OBJECT_STORAGE_ROOT_PASSWORD: ${OBJECT_STORAGE_ROOT_PASSWORD:-${MINIO_ROOT_PASSWORD:-}}
+      OBJECT_STORAGE_BUCKET: ${OBJECT_STORAGE_BUCKET:-${MINIO_BUCKET:-}}
       # Opt-in object versioning (R08-05). Overwritten and deleted objects keep old versions,
       # so storage grows until they are removed (docs/10).
-      MINIO_BUCKET_VERSIONING: ${MINIO_BUCKET_VERSIONING:-false}
+      OBJECT_STORAGE_BUCKET_VERSIONING: ${OBJECT_STORAGE_BUCKET_VERSIONING:-${MINIO_BUCKET_VERSIONING:-false}}
       MINIO_DATA_MIGRATED: ${MINIO_DATA_MIGRATED:-false}
       OBJECT_STORAGE_ENDPOINT: ${OBJECT_STORAGE_ENDPOINT:-}
     volumes:
       - ./seaweedfs:/opt/rudix:ro
       - minio_data:/legacy:ro
-
-  # MinIO, the storage up to 1.9 (profile `minio`): the source while files are copied to
-  # SeaweedFS, or the storage of an installation that stays on it
-  # (OBJECT_STORAGE_ENDPOINT=http://minio:9000).
-  minio:
-    profiles: ["minio"]
-    image: ${MINIO_IMAGE:-cgr.dev/chainguard/minio:latest}
-    user: "0:0"
-    command: server /data --console-address ":9001"
-    restart: unless-stopped
-    logging: *default-logging
-    environment:
-      MINIO_ROOT_USER: ${MINIO_ROOT_USER}
-      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD}
-    volumes:
-      - minio_data:/data
-    healthcheck:
-      test: ["CMD-SHELL", "bash -ec 'exec 3<>/dev/tcp/127.0.0.1/9000'"]
-      interval: 10s
-      timeout: 5s
-      retries: 10
 
   clamav:
     image: ${CLAMAV_IMAGE:-clamav/clamav-debian:stable}
@@ -644,8 +629,8 @@ services:
     environment:
       <<: *worker-env
       # Backups only read the bucket, so they can use the read-only pair when it is set.
-      MINIO_ACCESS_KEY: ${OBJECT_STORAGE_READONLY_ACCESS_KEY:-${MINIO_ACCESS_KEY:-}}
-      MINIO_SECRET_KEY: ${OBJECT_STORAGE_READONLY_SECRET_KEY:-${MINIO_SECRET_KEY:-}}
+      OBJECT_STORAGE_ACCESS_KEY: ${OBJECT_STORAGE_READONLY_ACCESS_KEY:-${OBJECT_STORAGE_ACCESS_KEY:-${MINIO_ACCESS_KEY:-}}}
+      OBJECT_STORAGE_SECRET_KEY: ${OBJECT_STORAGE_READONLY_SECRET_KEY:-${OBJECT_STORAGE_SECRET_KEY:-${MINIO_SECRET_KEY:-}}}
       BACKUP_WORK_DIR: /backup
       BACKUP_ENCRYPTION_KEY_FILE: /run/secrets/rudix-backup.key
     volumes:

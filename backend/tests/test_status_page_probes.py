@@ -41,7 +41,13 @@ def _no_object_storage_connect(monkeypatch: pytest.MonkeyPatch) -> None:
 
 
 def _ready(**ok: bool) -> dict[str, HealthDependency]:
-    names = {"postgres": True, "minio": True, "rabbitmq": True, "qdrant": True, "redis": True}
+    names = {
+        "postgres": True,
+        "object_storage": True,
+        "rabbitmq": True,
+        "qdrant": True,
+        "redis": True,
+    }
     names.update(ok)
     return {name: HealthDependency(ok=value) for name, value in names.items()}
 
@@ -132,7 +138,7 @@ async def test_database_down_is_an_outage_for_the_api_only(
 async def test_all_documents_dependencies_down_is_an_outage(
     client: AsyncClient, redis: FakeRedis
 ) -> None:
-    await _stored(redis, postgres=False, minio=False, rabbitmq=False, qdrant=False)
+    await _stored(redis, postgres=False, object_storage=False, rabbitmq=False, qdrant=False)
     assert _states(await _status(client))["documents"] == "outage"
 
 
@@ -230,7 +236,7 @@ async def test_run_probe_maps_dependencies_and_sets_gauges(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     monkeypatch.setattr(settings, "metrics_enabled", True)
-    result = await probes.run_probe(_check(_ready(minio=False)))
+    result = await probes.run_probe(_check(_ready(object_storage=False)))
     assert result.dependencies == {
         "database": True,
         "object_storage": False,

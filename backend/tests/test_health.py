@@ -80,7 +80,10 @@ def test_ready_returns_ok_when_all_dependencies_are_healthy(
     assert payload["dependencies"]["redis"]["ok"] is True
     assert payload["dependencies"]["rabbitmq"]["ok"] is True
     assert payload["dependencies"]["qdrant"]["ok"] is True
-    assert payload["dependencies"]["minio"]["ok"] is True
+    storage = payload["dependencies"]["object_storage"]
+    assert storage["ok"] is True
+    # The name up to 1.9 stays as a copy for monitors that read it.
+    assert payload["dependencies"]["minio"] == storage
     assert payload["dependencies"]["openai_config"]["ok"] is True
 
 
@@ -91,7 +94,7 @@ def test_ready_returns_ok_when_all_dependencies_are_healthy(
         ("redis", "app.api.health.check_redis_health", False),
         ("rabbitmq", "app.api.health.check_rabbitmq_health", False),
         ("qdrant", "app.api.health.check_qdrant_health", False),
-        ("minio", "app.api.health.check_object_storage_health", False),
+        ("object_storage", "app.api.health.check_object_storage_health", False),
         (
             "openai_config",
             "app.api.health._openai_configuration_health",
@@ -156,8 +159,9 @@ def test_ready_returns_503_when_dependency_checker_raises(monkeypatch: pytest.Mo
     assert response.status_code == 503
     payload = response.json()
     assert payload["status"] == "degraded"
-    assert "minio" in payload["failed_dependencies"]
-    assert payload["dependencies"]["minio"]["ok"] is False
+    assert payload["failed_dependencies"] == ["object_storage", "minio"]
+    assert payload["dependencies"]["object_storage"]["detail"] == "object_storage_unreachable"
+    assert payload["dependencies"]["minio"]["detail"] == "minio_unreachable"
 
 
 def test_configz_hides_secret_values() -> None:

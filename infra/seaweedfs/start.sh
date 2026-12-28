@@ -6,8 +6,10 @@
 # needs a signature, and Prometheus metrics (9327).
 #
 # Credentials come from the environment and are written to a file on a memory file system:
-#   MINIO_ROOT_USER / MINIO_ROOT_PASSWORD      administrator (required)
-#   MINIO_ACCESS_KEY / MINIO_SECRET_KEY        the application: one bucket; skipped when it is
+#   OBJECT_STORAGE_ROOT_USER /
+#   OBJECT_STORAGE_ROOT_PASSWORD               administrator (required)
+#   OBJECT_STORAGE_ACCESS_KEY /
+#   OBJECT_STORAGE_SECRET_KEY                  the application: one bucket; skipped when it is
 #                                              the administrator's key
 #   DOCPROC_S3_ACCESS_KEY / _SECRET_KEY        document-processing service: one bucket (optional)
 #   OBJECT_STORAGE_READONLY_ACCESS_KEY /
@@ -24,8 +26,8 @@ if storage_is_external; then
 fi
 
 config_file="${SEAWEEDFS_S3_CONFIG_FILE:-/run/seaweedfs/s3.json}"
-bucket="${MINIO_BUCKET:-}"
-[ -n "$bucket" ] || fail "MINIO_BUCKET is not set"
+bucket="${OBJECT_STORAGE_BUCKET:-}"
+[ -n "$bucket" ] || fail "OBJECT_STORAGE_BUCKET is not set"
 
 identities=""
 known_keys=" "
@@ -38,8 +40,11 @@ add_identity() {
   case "$2" in *[!A-Za-z0-9._@+=-]*) fail "the $1 access key has unsupported characters" ;; esac
   case "$3" in *[![:print:]]*) fail "the $1 secret key has unsupported characters" ;; esac
   [ "${#3}" -ge 8 ] || fail "the $1 secret key is shorter than 8 characters"
-  if [ "${SEAWEEDFS_ALLOW_DEFAULT_CREDENTIALS:-false}" != "true" ] && [ "$3" = "minioadmin" ]; then
-    fail "the $1 secret key is the development default; set a random one"
+  if [ "${SEAWEEDFS_ALLOW_DEFAULT_CREDENTIALS:-false}" != "true" ]; then
+    # The development defaults of this version and of the versions up to 1.9.
+    case "$3" in storageadmin | minioadmin)
+      fail "the $1 secret key is the development default; set a random one" ;;
+    esac
   fi
   case "$known_keys" in *" $2 "*) fail "the $1 access key is already used by another identity" ;; esac
   known_keys="$known_keys$2 "
@@ -50,18 +55,18 @@ add_identity() {
 
 read_write="\"Read:$bucket\", \"Write:$bucket\", \"List:$bucket\", \"Tagging:$bucket\""
 
-root_user="${MINIO_ROOT_USER:-}"
-add_identity administrator "$root_user" "${MINIO_ROOT_PASSWORD:-}" '"Admin"'
+root_user="${OBJECT_STORAGE_ROOT_USER:-}"
+add_identity administrator "$root_user" "${OBJECT_STORAGE_ROOT_PASSWORD:-}" '"Admin"'
 
-if [ -n "${MINIO_ACCESS_KEY:-}" ] && [ "$MINIO_ACCESS_KEY" = "$root_user" ]; then
-  [ "${MINIO_SECRET_KEY:-}" = "$MINIO_ROOT_PASSWORD" ] ||
-    fail "MINIO_ACCESS_KEY equals MINIO_ROOT_USER but the two secret keys differ"
-elif [ -n "${MINIO_ACCESS_KEY:-}" ]; then
-  add_identity application "$MINIO_ACCESS_KEY" "${MINIO_SECRET_KEY:-}" "$read_write"
+if [ -n "${OBJECT_STORAGE_ACCESS_KEY:-}" ] && [ "$OBJECT_STORAGE_ACCESS_KEY" = "$root_user" ]; then
+  [ "${OBJECT_STORAGE_SECRET_KEY:-}" = "$OBJECT_STORAGE_ROOT_PASSWORD" ] ||
+    fail "OBJECT_STORAGE_ACCESS_KEY equals OBJECT_STORAGE_ROOT_USER but the two secret keys differ"
+elif [ -n "${OBJECT_STORAGE_ACCESS_KEY:-}" ]; then
+  add_identity application "$OBJECT_STORAGE_ACCESS_KEY" "${OBJECT_STORAGE_SECRET_KEY:-}" "$read_write"
 fi
 # The service may share the administrator's (development) or the application's key.
 if [ -n "${DOCPROC_S3_ACCESS_KEY:-}" ] && [ "$DOCPROC_S3_ACCESS_KEY" != "$root_user" ] &&
-  [ "$DOCPROC_S3_ACCESS_KEY:${DOCPROC_S3_SECRET_KEY:-}" != "${MINIO_ACCESS_KEY:-}:${MINIO_SECRET_KEY:-}" ]; then
+  [ "$DOCPROC_S3_ACCESS_KEY:${DOCPROC_S3_SECRET_KEY:-}" != "${OBJECT_STORAGE_ACCESS_KEY:-}:${OBJECT_STORAGE_SECRET_KEY:-}" ]; then
   add_identity docproc "$DOCPROC_S3_ACCESS_KEY" "${DOCPROC_S3_SECRET_KEY:-}" "$read_write"
 fi
 if [ -n "${OBJECT_STORAGE_READONLY_ACCESS_KEY:-}" ]; then
@@ -70,8 +75,8 @@ if [ -n "${OBJECT_STORAGE_READONLY_ACCESS_KEY:-}" ]; then
 fi
 
 printf '{"identities": [%s\n]}\n' "$identities" > "$config_file"
-unset identities known_keys MINIO_ROOT_PASSWORD MINIO_SECRET_KEY DOCPROC_S3_SECRET_KEY \
-  OBJECT_STORAGE_READONLY_SECRET_KEY
+unset identities known_keys OBJECT_STORAGE_ROOT_PASSWORD OBJECT_STORAGE_SECRET_KEY \
+  OBJECT_STORAGE_READONLY_SECRET_KEY DOCPROC_S3_SECRET_KEY MINIO_ROOT_PASSWORD MINIO_SECRET_KEY
 
 # SeaweedFS answers an upload before the disk has it unless the bucket asks for fsync. Rudix
 # records a file as stored after that answer, so it asks, once the server is up. The rule is
