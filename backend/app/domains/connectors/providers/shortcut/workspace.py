@@ -6,7 +6,6 @@ made private there, so their readers are the active people of the workspace, as 
 
 from __future__ import annotations
 
-import hashlib
 import re
 from collections.abc import Sequence
 from dataclasses import dataclass
@@ -18,7 +17,7 @@ from app.domains.connectors.providers.shortcut.client import (
     ShortcutRefusedError,
 )
 from app.domains.connectors.schemas.access import AccessPrincipal, GroupMembers, ItemAccess
-from app.domains.connectors.sdk.memory import ScopedMemory
+from app.domains.connectors.sdk.memory import ScopedMemory, SecretKey
 from app.domains.connectors.services.provider_adapter import (
     ConnectorAuthError,
     ConnectorProviderUnavailableError,
@@ -53,7 +52,7 @@ async def read_workspace(
 ) -> Workspace:
     """The workspace of the token, which must be able to read and nothing else."""
     token = str(credential.get("api_token") or credential.get("access_token") or "")
-    key = hashlib.sha256(token.encode()).hexdigest()
+    key = SecretKey(token)
     if (known := memory.get(credential, key)) is not None:
         return known
     who = await client.entity("whoami")

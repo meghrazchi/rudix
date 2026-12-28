@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import hashlib
 import re
 from collections.abc import Mapping
 from dataclasses import dataclass
@@ -16,6 +15,7 @@ from app.domains.connectors.providers.help_scout.registration import (
     MAX_HISTORY_MONTHS,
     MAX_SOURCES,
 )
+from app.domains.connectors.sdk.memory import SecretKey
 from app.domains.connectors.services.provider_adapter import (
     ConnectorAuthError,
     ConnectorPermissionError,
@@ -29,10 +29,9 @@ class Keys:
     app_secret: str
 
     @property
-    def fingerprint(self) -> str:
+    def memory_key(self) -> SecretKey:
         """Tells remembered values of other keys apart."""
-        text = f"{self.docs_api_key}\n{self.app_id}\n{self.app_secret}"
-        return hashlib.sha256(text.encode()).hexdigest()
+        return SecretKey(self.docs_api_key, self.app_id, self.app_secret)
 
 
 @dataclass(frozen=True)

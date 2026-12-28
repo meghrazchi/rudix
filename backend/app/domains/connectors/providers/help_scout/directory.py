@@ -79,7 +79,7 @@ async def account_ids(
     """``u<id>`` for every user and ``m<id>`` for every inbox of the app's account."""
     scoped = bool(client.credential.get("connection_scope"))
     credential = dict(client.credential)
-    if scoped and (stored := memory.get(credential, client.keys.fingerprint)) is not None:
+    if scoped and (stored := memory.get(credential, client.keys.memory_key)) is not None:
         return stored
     try:
         users = await every(client, "/v2/users", "users")
@@ -89,7 +89,7 @@ async def account_ids(
     found |= {f"m{row['id']}" for row in await inboxes(client)}
     ids = frozenset(found)
     if scoped:
-        memory.put(credential, client.keys.fingerprint, ids)
+        memory.put(credential, client.keys.memory_key, ids)
     return ids
 
 
