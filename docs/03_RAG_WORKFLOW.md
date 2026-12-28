@@ -10,7 +10,7 @@ flowchart TD
         A[Upload PDF / TXT / DOCX]
         B[Validate File Type and Size]
         C[ClamAV Malware Scan]
-        D[Store File in MinIO]
+        D[Store File in Object Storage]
         E[Create Document Record]
         F[Start Celery Job]
         G[Extract Text]
@@ -62,7 +62,7 @@ model and extension pattern.
 1. User uploads a file from the Next.js frontend.
 2. FastAPI validates file type and size.
 3. FastAPI scans upload bytes with ClamAV before persistence.
-4. Backend uploads clean files to MinIO.
+4. Backend uploads clean files to object storage.
 5. Backend creates a `documents` row with status `uploaded` and, in the same transaction,
    an `outbox_messages` row for `documents.process` (transactional outbox, `0.6.0`).
 6. After the commit the backend publishes the task; if the broker is unavailable the row
@@ -103,7 +103,7 @@ continue), and stage output a later
 stage reads (pages, cleaned pages, embedding batch summaries) is stored in
 `document_stage_artifacts`. A retry or redelivery of the same task skips completed stages
 and embedding batches, so no chunk, vector, or usage event is written twice. Each stage
-uses short database sessions; none is open while MinIO, OCR, the embedding provider,
+uses short database sessions; none is open while object storage, OCR, the embedding provider,
 Qdrant, or Neo4j is called. Evaluation re-ingest runs the same stages with the stage state
 held in memory.
 
@@ -127,9 +127,9 @@ Connector ingestion adds a provider-neutral pre-step before item 5:
 flowchart LR
     Upload[Upload File] --> Validate[Validate Type and Size]
     Validate --> MalwareScan[ClamAV Scan]
-    MalwareScan -->|clean| MinIO[Store Original in MinIO]
+    MalwareScan -->|clean| Store[Store Original in Object Storage]
     MalwareScan -->|infected or blocked| Reject[Return Safe Upload Error]
-    MinIO --> DocRow[Create documents Row and Outbox Row]
+    Store --> DocRow[Create documents Row and Outbox Row]
     DocRow --> Queue[Publish After Commit or outbox.relay]
     Queue --> Worker[documents.process: Claim and Dispatch]
     Worker --> Extract[extract: Extract Text and OCR]

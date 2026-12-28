@@ -19,7 +19,7 @@ sequenceDiagram
     actor U as User
     participant API as API (documents upload route)
     participant AV as ClamAV
-    participant S3 as MinIO
+    participant S3 as Object storage
     participant DB as PostgreSQL
     participant MQ as RabbitMQ
     participant W as Ingest pool worker

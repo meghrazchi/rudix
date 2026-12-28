@@ -104,7 +104,7 @@ Chunk text (retrieved document content) is **never** included in traces regardle
 - Raw connector tokens, OAuth credentials, or refresh tokens
 - JWT access tokens or session cookies
 - OpenAI API keys or any provider secrets
-- MinIO signed URLs or object storage credentials
+- Signed storage URLs or object storage credentials
 - Raw document text or chunk content
 - Any field with a key matching `*_secret`, `*_token`, `*_api_key`, `*_password`, or `authorization`
 

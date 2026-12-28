@@ -7,13 +7,13 @@ flowchart TD
     FE[Next.js localhost:3000] --> API[FastAPI localhost:8000]
     API --> PG[(PostgreSQL)]
     API --> QD[(Qdrant)]
-    API --> MINIO[(MinIO)]
+    API --> S3[(SeaweedFS, S3)]
     API --> RMQ[(RabbitMQ)]
     API --> REDIS[(Redis)]
     RMQ --> WORKER[Celery Worker]
     WORKER --> PG
     WORKER --> QD
-    WORKER --> MINIO
+    WORKER --> S3
     WORKER --> REDIS
 ```
 
@@ -26,7 +26,7 @@ worker         Celery worker container
 beat           Celery beat scheduler (exactly one instance; also schedules the stale-document reaper)
 postgres       PostgreSQL
 qdrant         Qdrant vector database
-minio          MinIO object storage
+seaweedfs      SeaweedFS object storage (S3)
 rabbitmq       RabbitMQ broker
 redis          Redis cache
 ```
@@ -48,7 +48,7 @@ services:
     depends_on:
       - postgres
       - qdrant
-      - minio
+      - seaweedfs
       - rabbitmq
       - redis
     volumes:
@@ -63,7 +63,7 @@ services:
     depends_on:
       - postgres
       - qdrant
-      - minio
+      - seaweedfs
       - rabbitmq
       - redis
     volumes:
@@ -88,17 +88,7 @@ services:
     volumes:
       - qdrant_data:/qdrant/storage
 
-  minio:
-    image: cgr.dev/chainguard/minio:latest
-    command: server /data --console-address ":9001"
-    environment:
-      MINIO_ROOT_USER: minioadmin
-      MINIO_ROOT_PASSWORD: minioadmin
-    ports:
-      - "9000:9000"
-      - "9001:9001"
-    volumes:
-      - minio_data:/data
+  # seaweedfs: see docker-compose.yml, it needs its start script and credentials
 
   rabbitmq:
     image: rabbitmq:3-management
@@ -114,27 +104,27 @@ services:
 volumes:
   postgres_data:
   qdrant_data:
-  minio_data:
+  seaweedfs_data:
 ```
 
 ## Current compose baseline in this repository
 
 The active `docker-compose.yml` in repository root includes:
 
-- Services: `api`, `worker`, `beat`, `postgres`, `qdrant`, `minio`, `minio-init`, `rabbitmq`, `redis`
-  (plus `worker-ingest`, `worker-graph`, `worker-sync`, `worker-eval`, `worker-default` under the
+- Services: `api`, `worker`, `beat`, `postgres`, `qdrant`, `seaweedfs`, `seaweedfs-init`, `rabbitmq`,
+  `redis` (plus `worker-ingest`, `worker-graph`, `worker-sync`, `worker-eval`, `worker-default` under the
   `pools` profile; staging and production run those five instead of `worker`)
 - Healthchecks:
   - `api` via `GET /api/v1/health`
   - `postgres` via `pg_isready`
   - `qdrant` via TCP probe on `6333`
-  - `minio` via `/minio/health/live`
+  - `seaweedfs` via its S3 health address and the registration of its volume server
   - `rabbitmq` via `rabbitmq-diagnostics ping`
   - `redis` via `redis-cli ping`
 - Persistent volumes:
   - `postgres_data`
   - `qdrant_data`
-  - `minio_data`
+  - `seaweedfs_data` (`minio_data` stays declared for installations that come from MinIO)
 
 The staging and production files in `deploy/compose/` add on top of this:
 
@@ -149,13 +139,13 @@ The staging and production files in `deploy/compose/` add on top of this:
 - RabbitMQ with `hostname: rabbitmq` (fixed node name) and a `rabbitmq_data`
   volume, so queued messages survive a recreate.
 - Image variables with the previous tags as defaults: `QDRANT_IMAGE`,
-  `MINIO_IMAGE`, `RABBITMQ_IMAGE`, `REDIS_IMAGE`, `CLAMAV_IMAGE`. Pin the first
-  three to the digests running today (`docker compose images` or
+  `RABBITMQ_IMAGE`, `REDIS_IMAGE`, `CLAMAV_IMAGE`. Pin the first
+  two to the digests running today (`docker compose images` or
   `docker inspect --format '{{index .RepoDigests 0}}' <container>`);
   `deploy/scripts/check_deploy_env.sh` fails a production deploy when they are
   unset or `:latest` and when `REDIS_PASSWORD` is missing or not URL-safe.
 - Terraform starts `infra_services` (default
-  `postgres rabbitmq redis minio qdrant`; staging adds `neo4j`) with `--wait`
+  `postgres rabbitmq redis seaweedfs qdrant`; staging adds `neo4j`) with `--wait`
   before migrations. The integration smoke checks that each default service runs.
 
 Adding the Redis password and volumes recreates `redis` and `rabbitmq`: deploy
@@ -194,7 +184,7 @@ but has no worker node to ping, so compose sets `healthcheck: disable: true` for
 
 The virtualenv lives in `/opt/venv`, outside `/app`, so the development bind mount
 `./backend:/app` does not hide it. Application files are root-owned and read-only for uid
-10001. The app writes nothing under `/app` at runtime: MinIO objects are read into memory,
+10001. The app writes nothing under `/app` at runtime: stored files are read into memory,
 multipart uploads spool to the system temp directory (`/tmp`), the beat schedule is written to
 `/tmp/celerybeat-schedule`, and libraries that cache files (for example tiktoken) use the
 system temp directory.
@@ -231,7 +221,7 @@ If you added a local volume or bind mount to `api`, `worker`, or `beat` (for exa
 docker run --rm -v <volume>:/data alpine chown -R 10001:10001 /data
 ```
 
-Data-service volumes (`postgres_data`, `minio_data`, and so on) are unchanged.
+Data-service volumes (`postgres_data`, `seaweedfs_data`, and so on) are unchanged.
 
 ## Worker pools and RabbitMQ (0.6.0)
 
@@ -452,10 +442,10 @@ See `frontend/README.md` "Request-time configuration and CDN".
 
 Best for first production launch.
 
-- Deploy API, workers, PostgreSQL, Qdrant, MinIO, RabbitMQ, Redis on one VM.
+- Deploy API, workers, PostgreSQL, Qdrant, SeaweedFS, RabbitMQ, Redis on one VM.
 - Use Traefik or Nginx as reverse proxy.
 - Use Let's Encrypt TLS.
-- Back up PostgreSQL and MinIO.
+- Back up PostgreSQL and the object storage.
 
 ### Option B: Managed services
 
@@ -466,7 +456,7 @@ API:        AWS ECS / Fly.io / Render / Railway
 Workers:    ECS worker service / Fly worker
 Postgres:   Managed Postgres
 Qdrant:     Qdrant Cloud
-MinIO:      Managed S3-compatible object storage or AWS S3
+Files:      AWS S3 or another managed S3 store
 RabbitMQ:   CloudAMQP
 Redis:      Upstash / Redis Cloud
 Frontend:   Container platform (ECS / Fly.io / Render / Railway / Kubernetes)
@@ -562,7 +552,7 @@ Before deployment:
 - Run database migrations (`alembic upgrade head`). When `ENTERPRISE_GRAPH_ENABLED=true`, the migrate step also runs the Neo4j graph migrations (`python scripts/run_graph_migrations.py`, or `make migrate-graph` from `backend/`); `deploy/scripts/deploy_compose_remote.sh` and the Terraform rollout (`deploy/terraform/main.tf`) do this automatically. The API only runs graph migrations at startup in development/test unless `GRAPH_MIGRATIONS_ON_STARTUP=true`.
 - Redis, RabbitMQ, and Qdrant outages no longer abort API boot: the API logs `startup.dependency_unavailable` and `/ready` reports the dependency as down (each `/ready` call retries the Redis and Qdrant connection, so the API recovers without a restart), so verify `/ready` after deploy.
 - Verify Qdrant collection exists.
-- Verify MinIO bucket exists.
+- Verify the storage bucket exists (`seaweedfs-init` ended with code 0).
 - Verify RabbitMQ and worker connectivity.
 - Verify Redis connectivity.
 - Verify staging/production public URLs use the HTTPS frontend and API domains.
@@ -717,9 +707,10 @@ profiles with a comma: `COMPOSE_PROFILES=analytics,pooler`.
 - `docproc` (1.5.0, `R15-02`): the Rust document-processing service
   (`${RUDIX_DOCPROC_IMAGE}`, built from `services/docproc/Dockerfile`). No published port;
   workers reach `http://docproc:8091`. It gets no application env file, only
-  `DOCPROC_SHARED_SECRET` (32+ characters), the documents bucket, and its own MinIO
+  `DOCPROC_SHARED_SECRET` (32+ characters), the documents bucket, and its own storage
   credentials `DOCPROC_S3_ACCESS_KEY` / `DOCPROC_S3_SECRET_KEY` limited to that bucket
-  (create the MinIO user and policy before enabling the profile; never the root user).
+  (the bundled SeaweedFS creates the identity from the two values; never use the administrator's
+  key).
   The container runs read-only, with no capabilities and `no-new-privileges`.
   `check_deploy_env.sh` fails production (warns on staging) when the profile is on and those
   values are missing, the secret is short, or the access key is `MINIO_ROOT_USER`. OCR
@@ -744,9 +735,9 @@ profiles with a comma: `COMPOSE_PROFILES=analytics,pooler`.
   Nothing calls the service until the R15-03 engine switches are set; the local file binds it to
   `127.0.0.1:8091` for host-run workers (`make up-docproc`). See
   [`services/docproc/README.md`](../services/docproc/README.md).
-- MinIO versioning: `MINIO_BUCKET_VERSIONING=true` (default `false`) makes `minio-init` run
-  `mc version enable` on the bucket. Old versions of overwritten and deleted objects are kept
-  until a lifecycle rule expires them, so storage grows.
+- Bucket versioning: `MINIO_BUCKET_VERSIONING=true` (default `false`) makes `seaweedfs-init` turn
+  versioning on. Old versions of overwritten and deleted objects are kept until they are
+  removed, so storage grows. See "Object storage" below.
 
 ### Environment parity
 
@@ -758,7 +749,8 @@ profiles with a comma: `COMPOSE_PROFILES=analytics,pooler`.
 | `worker` / `worker-<pool>` | `worker`; pools under `pools` | five pools | five pools |
 | `beat` | on | on (one) | on (one) |
 | `mcp` | profile `mcp`, port 8010 | profile `mcp` | profile `mcp` |
-| `postgres`, `qdrant`, `minio`, `minio-init`, `rabbitmq`, `redis` | on, host ports | on | on |
+| `postgres`, `qdrant`, `seaweedfs`, `seaweedfs-init`, `rabbitmq`, `redis` | on, host ports | on | on |
+| `minio` | profile `minio` | profile `minio` | profile `minio` |
 | `clamav` | on, port 3310 | on | on |
 | `neo4j` | profile `enterprise-graph` | profile `graph` (enabled) | profile `graph` |
 | `matomo-db`, `matomo` | on, Matomo on port 8081 | profile `analytics` | profile `analytics` (enabled) |
@@ -772,6 +764,64 @@ Staging and production may differ only in environment identity and public URLs
 scale and resources. `backend/tests/test_compose_parity.py` enforces this, and
 `deploy/scripts/check_compose_config.sh` checks both files with every profile and fails when a
 service other than `edge` publishes a port, or `edge` publishes one other than 80 or 443.
+
+## Object storage
+
+The Compose files run SeaweedFS 4.59 (Apache License 2.0) as one container, `seaweedfs`, and a
+setup job, `seaweedfs-init` ([ADR 0002](./adr/0002-seaweedfs-object-storage.md)). Another S3 store:
+[INSTALL.md](./INSTALL.md#other-s3-storage). Coming from MinIO:
+[runbooks/MINIO_TO_SEAWEEDFS.md](./runbooks/MINIO_TO_SEAWEEDFS.md).
+
+| Setting | Meaning |
+|---|---|
+| `MINIO_ROOT_USER`, `MINIO_ROOT_PASSWORD` | Administrator. Required, 8 characters or more |
+| `MINIO_ACCESS_KEY`, `MINIO_SECRET_KEY` | The application. With values of its own it reaches only `MINIO_BUCKET` |
+| `DOCPROC_S3_ACCESS_KEY`, `DOCPROC_S3_SECRET_KEY` | docproc, limited to the bucket (optional) |
+| `OBJECT_STORAGE_READONLY_ACCESS_KEY`, `..._SECRET_KEY` | Backup jobs, read-only (optional) |
+| `OBJECT_STORAGE_ENDPOINT` | Address of another S3 store; SeaweedFS then stays idle |
+| `SEAWEEDFS_VOLUME_SIZE_MB` (1024) | Size at which SeaweedFS starts a new volume file |
+| `SEAWEEDFS_MIN_FREE_SPACE` (`1GiB`) | Below this much free disk space it refuses uploads |
+| `SEAWEEDFS_IMAGE` | Another version than the pinned and tested one |
+
+What differs from MinIO:
+
+- **No web console and no `mc`.** Port 9001 is gone. Use any S3 client. Keys are changed in the
+  env file; recreate the container afterwards.
+- **Deleted files.** Their bytes stay on the disk until the volume file is compacted. SeaweedFS
+  does that by itself when more than 30% of a volume is garbage. To do it now:
+
+  ```bash
+  docker compose exec -T seaweedfs weed shell -master 127.0.0.1:9333 <<'END'
+  lock
+  volume.vacuum -garbageThreshold 0.01
+  unlock
+  END
+  ```
+
+- **Restart.** Stopping takes about 10 seconds and starting with data 10 to 20. The health check
+  turns green only when files can be read.
+- **Memory.** About 140 MB idle, up to 600 MB seen under load. Plan 1 GB.
+- **Server-side encryption** is not available without a key service. Requests that ask for it
+  fail with 500. Rudix asks for it only in backups (`BACKUP_S3_SSE`).
+- **Names.** `//` in a key becomes `/`, `\\` becomes `/`, and one part between slashes has at most
+  255 bytes. Rudix builds its keys from IDs, so it is not affected.
+- **Versioning** works (old versions, delete markers). Lifecycle rules for old versions are not
+  complete in SeaweedFS and MFA delete does not exist, so remove old versions with an S3 client.
+- **Backup.** Use `backup_run.py --kind objects`. A copy of the volume of a running store is not
+  consistent.
+
+Alerts (`infra/observability/prometheus/rules/storage.yml`):
+
+| Alert | What to do |
+|---|---|
+| `RudixStorageDown` | `docker compose ps seaweedfs`, then its logs. A start that refuses names the setting |
+| `RudixStorageDiskLow` | Enlarge the disk or compact deleted files (above) |
+| `RudixStorageReadOnly` | The disk is full: make space, then restart `seaweedfs` if uploads still fail |
+| `RudixStorageErrors` | Look for errors in the logs of `seaweedfs`; check the disk |
+
+One node keeps one copy of each file. For more, use a managed S3 store or run a SeaweedFS cluster
+(separate masters, volume servers, filers with a shared database, replication, and signed
+internal traffic) and set `OBJECT_STORAGE_ENDPOINT`. Rudix does not test such a cluster.
 
 ## Backup strategy
 
@@ -793,7 +843,8 @@ How it works:
   header, its position, and whether it is the last one, so tampering, reordering, and
   truncation are detected on restore. The key file (`BACKUP_ENCRYPTION_KEY_FILE`) holds the
   base64 of 32 random bytes (`openssl rand -base64 32`); it is never logged or uploaded.
-- Every upload also requests server-side encryption (`BACKUP_S3_SSE`, default `AES256`).
+- Every upload also requests server-side encryption (`BACKUP_S3_SSE`, default `AES256`). A backup
+  bucket on SeaweedFS needs `BACKUP_S3_SSE=none`: it refuses the header without a key service.
 - After each successful run the runner writes `<BACKUP_PREFIX>/<kind>/latest.json` (completion
   time, object key, size, SHA-256 of the ciphertext). No hostname, path, or secret goes in it.
 - `scripts/backup_restore.py` downloads, checks the SHA-256, and decrypts; for PostgreSQL it
@@ -845,7 +896,7 @@ Scale these independently:
 | Celery beat    | Exactly one, never scaled | Exactly one (`Recreate`), never autoscaled |
 | PostgreSQL     | Managed DB, read replicas later | External; the chart's connection budget bounds the connections all replicas can open |
 | Qdrant         | Dedicated node/cluster          | External |
-| MinIO          | Distributed MinIO or managed S3 | External |
+| Object storage | Managed S3, or your own SeaweedFS cluster | External |
 | RabbitMQ       | Managed RabbitMQ                | External |
 | Redis          | Managed Redis                   | External |
 

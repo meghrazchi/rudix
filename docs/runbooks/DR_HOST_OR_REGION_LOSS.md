@@ -14,7 +14,7 @@
 
 Scope: the Compose host (staging or production) is gone or unrecoverable, a Kubernetes
 cluster is lost, or a whole provider region is unavailable. With Compose, every data store
-runs on that host, so this is also the loss of PostgreSQL, Qdrant, MinIO, RabbitMQ, and Redis
+runs on that host, so this is also the loss of PostgreSQL, Qdrant, the object storage, RabbitMQ, and Redis
 unless they are managed services elsewhere.
 
 ## Detection
@@ -58,7 +58,7 @@ unless they are managed services elsewhere.
      store (`secrets.existingSecret`, the backup key Secret).
 5. Restore the data stores chosen in step 3 (commands in [BACKUP_AND_RESTORE.md](./BACKUP_AND_RESTORE.md)
    "Restore"). On Compose, bring up only the stores first:
-   `docker compose -f docker-compose.production.yml up -d postgres qdrant minio redis rabbitmq`,
+   `docker compose -f docker-compose.production.yml up -d postgres qdrant seaweedfs seaweedfs-init redis rabbitmq`,
    restore into them, then continue.
 6. Point the environment at the restored stores: update `DATABASE_URL`,
    `DATABASE_MIGRATION_URL`, `DATABASE_MAINTENANCE_URL`, `QDRANT_URL`, `MINIO_ENDPOINT`,

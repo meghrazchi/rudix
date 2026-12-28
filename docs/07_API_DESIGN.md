@@ -624,7 +624,8 @@ Response:
 
 ### GET `/ready`
 
-Checks PostgreSQL, Redis, RabbitMQ, MinIO, Qdrant, and OpenAI configuration.
+Checks PostgreSQL, Redis, RabbitMQ, object storage, Qdrant, and OpenAI configuration. The object storage is reported as
+`minio` whatever S3 store runs; the name is part of the contract.
 
 - Returns `200` when all checks pass.
 - Returns `503` when one or more checks fail.
@@ -654,7 +655,7 @@ Response:
     "minio": {
       "ok": true,
       "detail": null,
-      "metadata": { "endpoint": "http://minio:9000", "bucket": "documents" }
+      "metadata": { "endpoint": "http://seaweedfs:8333", "bucket": "documents" }
     },
     "qdrant": {
       "ok": true,
@@ -767,8 +768,8 @@ Backend actions:
 8. If scanner is unavailable:
    - When `MALWARE_SCAN_REQUIRED=true`, fail closed with `503` and safe message `File security scan unavailable`.
    - In non-production only, bypass is allowed when `MALWARE_SCAN_BYPASS_ON_UNAVAILABLE=true` and unavailability category is transient.
-9. Generate a `document_id` and MinIO object key: `uploads/{organization_id}/{user_id}/{document_id}.{ext}`.
-10. Upload to MinIO.
+9. Generate a `document_id` and object key: `uploads/{organization_id}/{user_id}/{document_id}.{ext}`.
+10. Upload to object storage.
 11. Insert `documents` row with status `uploaded`, bucket/object key, and checksum.
 12. Publish `documents.process` task with `document_id`, `organization_id`, `user_id`, and `request_id`.
 13. Worker extracts text by file type and normalizes page text (null-byte/control-char cleanup and whitespace normalization).
@@ -1343,7 +1344,7 @@ Behavior:
 
 ### DELETE `/documents/{document_id}`
 
-Soft-delete a document and enqueue deletion of MinIO and Qdrant assets.
+Soft-delete a document and enqueue deletion of its stored files and Qdrant assets.
 
 Response status: `202 Accepted`
 
