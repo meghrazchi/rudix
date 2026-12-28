@@ -6388,6 +6388,8 @@
       "passwordUpdated": "Passwort aktualisiert."
     },
     "errors": {
+      "memberNotManageable": "Dieses Mitglied hat mehr Berechtigungen als Sie. Wenden Sie sich an einen Inhaber der Organisation.",
+      "roleNotGrantable": "Sie können nur eine Rolle vergeben, deren Berechtigungen Sie selbst haben.",
       "alreadyMember": "Diese Person ist bereits Mitglied. Die Rolle ändern Sie in der Mitgliederliste mit „Rolle ändern“.",
       "foreignDeactivate": "Dieses Konto gehört zu einer anderen Organisation, und nur diese kann es deaktivieren. Sie können das Mitglied stattdessen aus Ihrer Organisation entfernen.",
       "forbidden": "Teamverwaltung ist nur für Organisationsinhaber und Administratoren verfügbar.",

@@ -500,7 +500,7 @@ describe("AdminTeamPage", () => {
     expect(mockTeamApi.removeTeamMember).not.toHaveBeenCalled();
   });
 
-  it("does not show remove/deactivate for owner role", async () => {
+  it("shows an admin no actions for an owner", async () => {
     const owner = makeMember({ role: "owner", name: "Owner" });
     mockTeamApi.listTeamMembers.mockResolvedValue({
       items: [owner],
@@ -517,9 +517,10 @@ describe("AdminTeamPage", () => {
 
     renderPage();
 
-    await screen.findByRole("button", { name: "Set password" });
-    // Owner row should not have remove button
-    expect(screen.queryByRole("button", { name: /^remove$/i })).toBeNull();
+    expect(await screen.findByRole("cell", { name: "Owner" })).toBeVisible();
+    for (const name of [/^actions for /i, "Set password", /^remove$/i]) {
+      expect(screen.queryByRole("button", { name })).toBeNull();
+    }
   });
 
   it("resends an invitation", async () => {

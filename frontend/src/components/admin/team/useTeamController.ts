@@ -23,6 +23,7 @@ import {
 } from "@/lib/api/team-invitations";
 import {
   PAGE_SIZE,
+  teamErrorText,
   type ConfirmAction,
 } from "@/components/admin/team/teamShared";
 import { useUrlPage, useUrlState } from "@/components/ui/use-url-state";
@@ -126,7 +127,7 @@ export function useTeamController() {
     },
     onError: (err) => {
       if (isStepUpCancelledError(err)) return;
-      setRoleError(getApiErrorMessage(err));
+      setRoleError(teamErrorText(t, err));
     },
   });
 
@@ -157,7 +158,7 @@ export function useTeamController() {
     onError: (err) => {
       setConfirmAction(null);
       if (isStepUpCancelledError(err)) return;
-      setToast({ tone: "error", message: getApiErrorMessage(err) });
+      setToast({ tone: "error", message: teamErrorText(t, err) });
     },
   });
 
@@ -179,7 +180,7 @@ export function useTeamController() {
         tone: "error",
         message: foreign
           ? t("errors.foreignDeactivate")
-          : getApiErrorMessage(err),
+          : teamErrorText(t, err),
       });
     },
   });
@@ -197,7 +198,7 @@ export function useTeamController() {
     onError: (err) => {
       setConfirmAction(null);
       if (isStepUpCancelledError(err)) return;
-      setToast({ tone: "error", message: getApiErrorMessage(err) });
+      setToast({ tone: "error", message: teamErrorText(t, err) });
     },
   });
 

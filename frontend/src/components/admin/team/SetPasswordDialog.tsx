@@ -12,13 +12,13 @@ import {
   PASSWORD_MAX_LENGTH,
   PASSWORD_MIN_LENGTH,
 } from "@/components/account/password-schema";
+import { teamErrorText } from "@/components/admin/team/teamShared";
 import { Button } from "@/components/ui/Button";
 import { Field } from "@/components/ui/Field";
 import { IconButton } from "@/components/ui/IconButton";
 import { Input } from "@/components/ui/Input";
 import { Dialog } from "@/components/ui/Overlay";
 import { classifyAccountError } from "@/lib/api/auth-account";
-import { getApiErrorMessage } from "@/lib/api/errors";
 import { setMemberPassword, type TeamMember } from "@/lib/api/team";
 import { isStepUpCancelledError } from "@/lib/auth/step-up";
 import { useStepUp } from "@/lib/auth/use-step-up";
@@ -74,7 +74,7 @@ export function SetPasswordDialog({
       setApiError(
         violations.length > 0
           ? violations.map((code) => violationText(code)).join(" ")
-          : getApiErrorMessage(err),
+          : teamErrorText(t, err),
       );
     },
   });
