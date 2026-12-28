@@ -46,6 +46,8 @@ class EmailBotsSettings(BaseModel):
     smtp_username: str | None = Field(default=None, max_length=255)
     smtp_password: SecretStr | None = None
     smtp_use_tls: bool = True
+    # PEM file with a private certificate authority, trusted in addition to the public ones.
+    smtp_tls_ca_file: str | None = Field(default=None, max_length=1024)
     smtp_timeout_seconds: float = Field(default=10.0, ge=1.0, le=60.0)
     resend_api_key: SecretStr | None = None
     postmark_server_token: SecretStr | None = None
