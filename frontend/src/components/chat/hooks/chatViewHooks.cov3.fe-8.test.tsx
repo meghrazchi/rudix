@@ -268,7 +268,7 @@ describe("useCitationPanel edge cases", () => {
     const blob = new Blob(["x"]);
     vi.mocked(downloadDocumentFile).mockResolvedValue(blob);
     const { result } = renderHook(
-      () => useCitationPanel({ selectedCitationTurn: null }),
+      () => useCitationPanel({ activeSessionId: "s 1" }),
       { wrapper },
     );
     act(() => result.current.citationDownloadMutation.mutate(citation({})));
@@ -282,7 +282,7 @@ describe("useCitationPanel edge cases", () => {
 
   it("keeps the answer's numbers and relates citations of the same file", () => {
     const { result } = renderHook(
-      () => useCitationPanel({ selectedCitationTurn: null }),
+      () => useCitationPanel({ activeSessionId: "s 1" }),
       { wrapper },
     );
     const citations = [
@@ -308,6 +308,10 @@ describe("useCitationPanel edge cases", () => {
       }),
     );
     expect(result.current.activePreviewCitationKey).toBe("doc-1::0");
+    // The opened file leads back to this chat, not to an empty one.
+    expect(result.current.activePreviewCitationSourceHref).toBe(
+      "/documents/doc-1?back=%2Fchat%3Fsession_id%3Ds%25201",
+    );
   });
 });
 

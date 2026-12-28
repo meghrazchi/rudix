@@ -232,7 +232,7 @@ describe("ScopeControls documents", () => {
     expect(first).not.toBeChecked();
     expect(second).toBeChecked();
     expect(screen.getByText("1 document(s) selected")).toBeInTheDocument();
-    expect(screen.getByText(/3 chunks • updated/)).toBeInTheDocument();
+    expect(screen.getByText(/3 parts • updated/)).toBeInTheDocument();
     fireEvent.click(first);
     expect(scope.toggleDocument).toHaveBeenCalledWith("d1");
   });

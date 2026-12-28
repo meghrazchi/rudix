@@ -5,13 +5,11 @@ import {
   citationCopyText,
   citationDisplayTitle,
   citationFreshnessLabel,
-  citationOrdinal,
+  citationIndexesByFile,
   citationProviderLabel,
   citedFileCount,
-  getCitationScore,
   getCitationSourceHref,
   isExternalHref,
-  toAbsoluteBrowserHref,
 } from "@/components/chat/chat-citations";
 
 function cit(over: Record<string, unknown> = {}) {
@@ -19,33 +17,16 @@ function cit(over: Record<string, unknown> = {}) {
 }
 
 describe("citation basics", () => {
-  it("picks the best available score", () => {
-    expect(
-      getCitationScore(cit({ rerank_score: 0.9, similarity_score: 0.5 })),
-    ).toBe(0.9);
-    expect(getCitationScore(cit({ similarity_score: 0.5, score: 0.1 }))).toBe(
-      0.5,
-    );
-    expect(getCitationScore(cit({ score: 0.1 }))).toBe(0.1);
-    expect(getCitationScore(cit())).toBeNull();
-  });
-
-  it("builds ordinals, titles and copy text", () => {
-    expect(citationOrdinal(0)).toBe("CIT-01");
-    expect(citationOrdinal(11)).toBe("CIT-12");
+  it("builds titles and copy text", () => {
     expect(
       citationDisplayTitle(cit({ source_title: "T", filename: "f" }), "x"),
     ).toBe("T");
     expect(citationDisplayTitle(cit({ filename: "f.pdf" }), "x")).toBe("f.pdf");
     expect(citationDisplayTitle(cit(), "fallback")).toBe("fallback");
     expect(
-      citationCopyText(
-        cit({ page_number: 4, text_snippet: "snip" }),
-        "Source 1",
-        "Doc",
-      ),
-    ).toBe("Source 1: Doc\nPage: 4\nExcerpt: snip");
-    expect(citationCopyText(cit(), "Source 1", "Doc")).toBe("Source 1: Doc");
+      citationCopyText(cit({ text_snippet: " snip " }), "Doc", "Page 4"),
+    ).toBe('"snip"\nDoc, Page 4');
+    expect(citationCopyText(cit(), "Doc", null)).toBe("Doc");
   });
 
   it("labels providers and conflict statuses", () => {
@@ -83,17 +64,16 @@ describe("citation links", () => {
     expect(getCitationSourceHref(cit())).toBe(
       "/documents/doc%2F1?back=%2Fchat",
     );
+    expect(getCitationSourceHref(cit(), "s1")).toBe(
+      "/documents/doc%2F1?back=%2Fchat%3Fsession_id%3Ds1",
+    );
   });
 
-  it("detects external hrefs and absolutizes relative ones", () => {
+  it("detects external hrefs", () => {
     expect(isExternalHref("HTTPS://x.com")).toBe(true);
     expect(isExternalHref("http://x")).toBe(true);
     expect(isExternalHref("/documents/1")).toBe(false);
     expect(isExternalHref("ftp://x")).toBe(false);
-    expect(toAbsoluteBrowserHref("/documents/1")).toBe(
-      `${window.location.origin}/documents/1`,
-    );
-    expect(toAbsoluteBrowserHref("https://x.com/a")).toBe("https://x.com/a");
   });
 });
 
@@ -118,10 +98,15 @@ describe("places of a citation", () => {
     );
   });
 
-  it("copies the section of a file without pages", () => {
-    expect(
-      citationCopyText(cit({ source_section: "Leave" }), "CIT-01", "Policy"),
-    ).toBe("CIT-01: Policy\nSection: Leave");
+  it("finds the first citation of each file, in the order of the list", () => {
+    const list = [
+      cit({ document_id: "a" }),
+      cit({ document_id: "b" }),
+      cit({ document_id: "a" }),
+    ];
+    expect(citationIndexesByFile(list, ["b", "a", "b", "gone"])).toEqual([
+      0, 1,
+    ]);
   });
 });
 

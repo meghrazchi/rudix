@@ -115,11 +115,6 @@ export const DEFAULT_AGENTIC_MODE =
     process.env.NEXT_PUBLIC_CHAT_AGENTIC_DEFAULT,
   ) === "true";
 export const CHAT_SETTINGS_STORAGE_KEY = "rudix.chat.settings.v1";
-export const STREAMING_PLACEHOLDER_ENABLED =
-  publicEnv(
-    "NEXT_PUBLIC_CHAT_STREAMING_ENABLED",
-    process.env.NEXT_PUBLIC_CHAT_STREAMING_ENABLED,
-  ) === "true";
 export const CHAT_WEBSOCKET_ENABLED =
   publicEnv(
     "NEXT_PUBLIC_CHAT_WEBSOCKET_ENABLED",

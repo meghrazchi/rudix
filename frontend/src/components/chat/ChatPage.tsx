@@ -7,6 +7,7 @@ import { useTranslations } from "next-intl";
 import { useQuery } from "@tanstack/react-query";
 
 import { AnswerShareModalLazy } from "@/components/chat/AnswerShareModalLazy";
+import { COMPOSER_INPUT_ID } from "@/components/chat/ChatComposer";
 import { ChatComposerPane } from "@/components/chat/ChatComposerPane";
 import { ChatFeedbackModals } from "@/components/chat/ChatFeedbackModals";
 import { ChatHeader } from "@/components/chat/ChatHeader";
@@ -74,7 +75,7 @@ export function ChatPage() {
     retry: false,
   });
   const panel = useCitationPanel({
-    selectedCitationTurn: session.selectedCitationTurn,
+    activeSessionId: session.activeSessionId,
   });
   const agentRun = useAgentRunTimeline({
     selectedCitationTurn: session.selectedCitationTurn,
@@ -146,6 +147,10 @@ export function ChatPage() {
                 overlays={overlays}
                 submit={submit}
                 selectedCollectionIds={scope.selectedCollectionIds}
+                onEditQuestion={(previous) => {
+                  setQuestion(previous);
+                  document.getElementById(COMPOSER_INPUT_ID)?.focus();
+                }}
               />
               <ChatComposerPane
                 question={question}

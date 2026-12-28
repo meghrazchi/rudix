@@ -49,9 +49,9 @@ Next.js frontend for Rudix. The current implementation includes an authenticated
   - `/graph`
   - `/graph/entities/[entityId]`
   - `/chat`
-    - module map (`src/components/chat/`): `ChatPage.tsx` is the route shell (and re-exports `toTurnResponseFromHistoryMessage`); `ChatHeader`, `ChatThread` > `ChatTurnItem` (+ `ChatQuestion`, `ChatCitationChips`, `ChatTurnActions`), `ChatSuggestions` (new chat only) and `StreamingMessage` (in-progress turn), `ChatComposerPane` > `ChatComposer` (+ `ChatComposerCommands` settings popover), `EvidenceAside` (`CitationDetails`, `KnowledgeHub`, `AgentRunTimeline`, `RetrievalDebug`), `ScopeControls` (+ `ScopeConnectorSection`), `TrustPanelModal`, `DeleteSessionModal` and `ChatFeedbackModals`
-    - hooks (`chat/hooks/`): `useChatSession` (sessions query, selection, `?session_id` URL sync, history, mutations), `useChatSettings` (persisted per organisation and user), `useChatScope` + `useChatSourceQueries` + `useContextModal`, `useChatStream` (one interface over `useChatWebSocket` or the HTTP mutation, chosen by `NEXT_PUBLIC_CHAT_WEBSOCKET_ENABLED`), `useChatSubmit`, `useChatFeedback`, `useChatOverlays`, `useCitationPanel`, `useAgentRunTimeline`
-    - pure helpers: `chat-types.ts`, `chat-format.ts`, `chat-citations.ts`, `chat-turns.ts`, `chat-connectors.ts`, `chat-session-utils.ts`
+    - module map (`src/components/chat/`): `ChatPage.tsx` is the route shell (and re-exports `toTurnResponseFromHistoryMessage`); `ChatHeader`, `ChatThread` > `ChatTurnItem` (+ `ChatQuestion`, `AnswerNotices`, `NotFoundAnswer`, `ChatCitationChips`, `ChatTurnActions`), `ChatSuggestions` (new chat only) and `StreamingMessage` (in-progress turn), `ChatComposerPane` > `ChatComposer` (+ `ChatComposerCommands` settings popover), `EvidenceAside` (`CitationDetails`, `KnowledgeHub`, `AgentRunTimeline`, `RetrievalDebug`), `ScopeControls` (+ `ScopeConnectorSection`), `TrustPanelModal`, `DeleteSessionModal` and `ChatFeedbackModals`
+    - hooks (`chat/hooks/`): `useChatSession` (sessions query, selection, `?session_id` URL sync, history, mutations), `useChatSettings` (persisted per organisation and user), `useChatScope` + `useChatSourceQueries` + `useContextModal`, `useChatStream` (one interface over `useChatWebSocket` or the HTTP mutation, chosen by `NEXT_PUBLIC_CHAT_WEBSOCKET_ENABLED`), `useChatSubmit`, `useChatFeedback`, `useChatOverlays`, `useCitationPanel`, `useCitationLinks` (number and source marked together, passage loaded ahead), `useAgentRunTimeline`
+    - pure helpers: `chat-types.ts`, `chat-format.ts`, `chat-citations.ts`, `chat-sentence-links.ts` (numbers behind verified statements), `chat-turns.ts`, `chat-connectors.ts`, `chat-session-utils.ts`
     - `AnswerTrustPanel` keeps its props and composes the sections in `chat/trust-panel/` (confidence, sources, retrieval diagnostics, model, GraphRAG, policy, conflicts, verification, planner/critic, tool orchestration); the answer-explanation dialog loads it with `React.lazy` and a `Suspense` fallback
     - streaming render (R05-11): `generation.delta` text goes into a ref-backed store (`src/lib/chat/streaming-text-store.ts`) that notifies at most once per animation frame (16 ms timer without `requestAnimationFrame`); `StreamingMessage` is its only subscriber (`useSyncExternalStore`), so a token re-renders nothing else. `generation.replace` replaces all streamed text, `generation.final` sets the authoritative text; until then the text is provisional (`data-stream-state="provisional"`, no citation markers) and `chat.completed` still produces the finished turn. `useChatWebSocket().partialAnswer` is a live getter over the store
     - `ChatTurnItem` is `React.memo` with primitive props and one stable handlers object (`useChatTurnHandlers`); threads with more than `NEXT_PUBLIC_CHAT_VIRTUALIZE_MIN_TURNS` turns (default `50`) are virtualised with `@tanstack/react-virtual` (`ChatTurnRows`, rows measured with `measureElement`)
@@ -570,7 +570,7 @@ so check those by hand in review; any other non-UI literal needs an
 `eslint-disable-next-line` with a reason.
 
 - Keys live in the existing namespaces: `chat.trustPanel.*`, `chat.feedback.*`,
-  `chat.share.*`, `chat.activity.*`, `evaluations.<panel>.*` and the new
+  `chat.share.*`, `evaluations.<panel>.*` and the new
   top-level `states` namespace (also in `PUBLIC_NAMESPACES`, because
   `ForbiddenState` renders on the public `/forbidden` page).
 - English values equal the previous literals, so existing tests assert the same
@@ -781,7 +781,8 @@ for prompts and answers. The backend checks all three again.
 - Citations: markers `[1]`, `[1, 2]`, `[CIT-01]` become `CitationMarkerChip`
   (`ChatCitationChips.tsx`) when every number points at one of the answer's citations
   (`findCitationMarkers` in `chat-citations.ts`); never in code, code blocks, or link text. A
-  chip opens the same preview as the source chips. Provisional streamed text has no citations,
+  chip opens the same preview as the source list. The backend sends no markers;
+  `chat-sentence-links.ts` adds them behind verified statements. Provisional streamed text has no citations,
   so markers stay text until the finished turn replaces it.
 - Streaming: the text is split into blocks at blank lines outside code fences
   (`markdown-blocks.ts`); closed blocks are memoised (their DOM nodes stay the same across

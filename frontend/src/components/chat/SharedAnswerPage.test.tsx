@@ -69,11 +69,11 @@ describe("SharedAnswerPage", () => {
     await userEvent.click(citationButton);
 
     expect(
-      await screen.findByRole("dialog", { name: /citation preview/i }),
+      await screen.findByRole("dialog", { name: /^source: /i }),
     ).toBeInTheDocument();
-    const dialog = screen.getByRole("dialog", { name: /citation preview/i });
+    const dialog = screen.getByRole("dialog", { name: /^source: /i });
     const viewLink = await within(dialog).findByRole("link", {
-      name: /view.*in documents/i,
+      name: /open the file/i,
     });
     expect(viewLink).toHaveAttribute(
       "href",
@@ -126,7 +126,7 @@ describe("SharedAnswerPage", () => {
 
     await userEvent.click(chip);
     expect(
-      await screen.findByRole("dialog", { name: /citation preview/i }),
+      await screen.findByRole("dialog", { name: /^source: /i }),
     ).toBeInTheDocument();
   });
 });

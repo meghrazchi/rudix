@@ -16,7 +16,6 @@ import type { UseChatWebSocketResult } from "@/lib/use-chat-websocket";
 vi.hoisted(() => {
   // Module-level constants in ChatPage are frozen at import time.
   process.env.NEXT_PUBLIC_CHAT_WEBSOCKET_ENABLED = "true";
-  process.env.NEXT_PUBLIC_CHAT_STREAMING_ENABLED = "false";
 });
 
 const mockWs = vi.hoisted(() => ({ error: null as string | null }));
@@ -28,7 +27,6 @@ vi.mock("@/lib/use-chat-websocket", () => ({
     finalResponse: null,
     error: mockWs.error,
     isPending: false,
-    timelineSteps: [],
     sendQuery: vi.fn(),
     cancel: vi.fn(),
     reset: vi.fn(),
@@ -157,7 +155,7 @@ describe("ChatPage WebSocket error messages", () => {
     renderPage();
 
     expect(
-      await screen.findByText("Unable to complete the query."),
+      await screen.findByText("Your question could not be answered."),
     ).toBeInTheDocument();
     expect(
       screen.queryByText(/question limit has been reached/),

@@ -80,19 +80,12 @@ type CitationPreviewEventName =
   | "feature.chat.citation_preview_source_missing"
   | "feature.chat.citation_preview_external_link_clicked";
 
-function formatDate(value: string | null | undefined): string {
-  if (!value) return "-";
+function formatDate(value: string): string {
   try {
     return new Date(value).toLocaleString();
   } catch {
     return value;
   }
-}
-
-function formatScore(value: number | null | undefined): string {
-  return typeof value === "number" && Number.isFinite(value)
-    ? value.toFixed(3)
-    : "-";
 }
 
 function normalizeFreshnessState(
@@ -403,7 +396,6 @@ export function CitationPreviewDrawer({
     citation?.filename ??
     t("documentFallback");
   const displayFileType = doc?.document_type ?? doc?.file_type ?? null;
-  const displayStatus = doc?.status ?? null;
   const displayLanguage = doc?.language?.trim().toUpperCase() ?? null;
   const sourceProvider =
     doc?.source_provider_label ??
@@ -430,16 +422,12 @@ export function CitationPreviewDrawer({
     citation?.doc_last_updated_at ??
     doc?.updated_at ??
     null;
-  const documentLastIndexedAt = doc?.document_last_indexed_at ?? null;
   const sourceLastSyncedAt =
     doc?.source_last_synced_at ?? citation?.source_last_synced_at ?? null;
   const sourceLink = doc?.source_link_allowed
     ? (doc.source_url ?? citation?.source_url ?? null)
     : null;
   const sourceSection = citation?.source_section ?? null;
-  const sourceLinkLabel =
-    doc?.source_provider_label ?? sourceProvider ?? t("uploadedFile");
-
   const viewInDocsHref =
     citation?.document_id && citation.chunk_id != null
       ? `/documents/${encodeURIComponent(citation.document_id)}` +
@@ -559,7 +547,9 @@ export function CitationPreviewDrawer({
     freshnessState === "expired" || citation.doc_expired_warning
       ? t("warnings.expired")
       : null,
-    freshnessState === "deprecated" || citation.doc_deprecated_warning
+    freshnessState === "deprecated" ||
+    citation.doc_deprecated_warning ||
+    citation.doc_is_excluded_status
       ? t("warnings.deprecated")
       : null,
     freshnessState === "unreviewed" || citation.doc_unreviewed_warning
@@ -615,48 +605,19 @@ export function CitationPreviewDrawer({
           }
         : null;
 
-  const sourceSummary = [
-    {
-      label: t("fields.documentTitle"),
-      value: displayFilename,
-    },
-    {
-      label: t("fields.owner"),
-      value: documentOwner ?? "-",
-    },
-    {
-      label: t("fields.type"),
-      value: displayFileType?.toUpperCase() ?? "-",
-    },
-    {
-      label: t("fields.version"),
-      value: documentVersion ?? "-",
-    },
+  /** What a reader may want to know about the file; unknown facts are left out. */
+  const fileFacts = [
+    { label: t("fields.owner"), value: documentOwner },
+    { label: t("fields.version"), value: documentVersion },
     {
       label: t("fields.lastUpdated"),
-      value: formatDate(documentLastUpdatedAt),
-    },
-    {
-      label: t("fields.lastIndexed"),
-      value: formatDate(documentLastIndexedAt),
+      value: documentLastUpdatedAt && formatDate(documentLastUpdatedAt),
     },
     {
       label: t("fields.lastSynced"),
-      value: formatDate(sourceLastSyncedAt),
+      value: sourceLastSyncedAt && formatDate(sourceLastSyncedAt),
     },
-    {
-      label: t("fields.connector"),
-      value: sourceLinkLabel,
-    },
-    {
-      label: t("fields.trust"),
-      value: doc?.source_trust_status ?? citation.source_trust_status ?? "-",
-    },
-    {
-      label: t("fields.freshness"),
-      value: freshnessState ?? "-",
-    },
-  ];
+  ].filter((fact) => fact.value);
   const helpTextId = "citation-preview-help";
 
   async function handleCopySourceLink(link: string): Promise<void> {
@@ -726,7 +687,7 @@ export function CitationPreviewDrawer({
                 {t("title")}
               </p>
               <h2 className="text-app-ink truncate text-base font-semibold">
-                {displayFilename}
+                <bdi>{displayFilename}</bdi>
               </h2>
               <div className="mt-0.5 flex flex-wrap items-center gap-2">
                 {displayFileType ? (
@@ -734,22 +695,9 @@ export function CitationPreviewDrawer({
                     {fileTypeLabel(displayFileType)}
                   </span>
                 ) : null}
-                {displayLanguage ? (
-                  <span className="bg-app-subtle text-app-ink-muted rounded px-1.5 py-0.5 font-mono text-xs font-semibold">
-                    {displayLanguage}
-                  </span>
-                ) : null}
                 {sourceProvider ? (
-                  <span className="bg-app-success-soft text-app-success rounded px-1.5 py-0.5 font-mono text-xs font-semibold">
+                  <span className="bg-app-success-soft text-app-success rounded px-1.5 py-0.5 text-xs font-semibold">
                     {sourceProvider}
-                  </span>
-                ) : null}
-                {citation.source_key ? (
-                  <span
-                    className="bg-app-surface text-app-ink-muted rounded px-1.5 py-0.5 font-mono text-xs font-semibold"
-                    title={citation.source_key}
-                  >
-                    {citation.source_key}
                   </span>
                 ) : null}
                 {freshness ? (
@@ -757,22 +705,9 @@ export function CitationPreviewDrawer({
                     {t(`freshness.${freshnessState}`)}
                   </span>
                 ) : null}
-                {citation.doc_ocr_quality_status &&
-                citation.doc_ocr_quality_status !== "not_required" ? (
-                  <span className="bg-app-surface text-app-ink-muted rounded px-1.5 py-0.5 text-xs font-semibold">
-                    OCR {citation.doc_ocr_quality_status}
-                  </span>
-                ) : null}
                 {citation.page_number != null ? (
-                  <span className="text-app-ink-muted font-mono text-xs">
+                  <span className="text-app-ink-muted text-xs">
                     {t("page", { page: citation.page_number })}
-                  </span>
-                ) : null}
-                {displayStatus ? (
-                  <span className="bg-app-subtle text-app-ink-muted rounded-md px-1.5 py-0.5 text-xs font-semibold">
-                    {t.has(`documentStatuses.${displayStatus}`)
-                      ? t(`documentStatuses.${displayStatus}`)
-                      : displayStatus}
                   </span>
                 ) : null}
               </div>
@@ -793,45 +728,9 @@ export function CitationPreviewDrawer({
             </button>
           </div>
 
-          <div className="border-app-border bg-app-surface border-b px-5 py-3">
-            <div className="text-app-ink-muted grid gap-2 text-xs sm:grid-cols-2 xl:grid-cols-3">
-              {sourceSummary.map((item) => (
-                <div key={item.label} className="min-w-0">
-                  <p className="text-xs font-semibold">{item.label}</p>
-                  <p className="text-app-ink truncate" title={item.value}>
-                    {item.value}
-                  </p>
-                </div>
-              ))}
-            </div>
-            <p
-              id={helpTextId}
-              className="text-app-ink-muted mt-3 text-xs leading-relaxed"
-            >
-              {t("keyboardHelp")}
-            </p>
-            {sourceSection ? (
-              <p className="text-app-ink-muted mt-2 text-xs">
-                {t("section", { section: sourceSection })}
-              </p>
-            ) : null}
-          </div>
-
-          {citation.doc_stale_warning ||
-          citation.doc_expired_warning ||
-          citation.doc_is_excluded_status ||
-          citation.doc_unreviewed_warning ||
-          citation.doc_deprecated_warning ? (
-            <div className="border-app-warning/25 bg-app-warning-soft flex shrink-0 items-start gap-2 border-b px-5 py-2.5">
-              <span
-                className="material-symbols-outlined text-app-warning mt-0.5 shrink-0 text-[16px]"
-                aria-hidden="true"
-              >
-                warning
-              </span>
-              <p className="text-app-warning text-xs">{t("sourceWarning")}</p>
-            </div>
-          ) : null}
+          <p id={helpTextId} className="sr-only">
+            {t("keyboardHelp")}
+          </p>
 
           {hasSiblings ? (
             <div className="border-app-border bg-app-surface flex shrink-0 items-center justify-between border-b px-5 py-2">
@@ -873,41 +772,6 @@ export function CitationPreviewDrawer({
               </div>
             </div>
           ) : null}
-
-          <div className="border-app-border bg-app-surface shrink-0 border-b px-5 py-2">
-            <div className="text-app-ink-muted flex flex-wrap items-center gap-x-4 gap-y-1 text-xs">
-              {citation.chunk_id ? (
-                <span
-                  className="font-mono"
-                  title={t("chunkId", { id: citation.chunk_id })}
-                >
-                  {t("chunkShort", { id: citation.chunk_id.slice(0, 8) })}
-                </span>
-              ) : null}
-              {documentLastIndexedAt || doc?.created_at ? (
-                <span>
-                  {t("indexed", {
-                    date: formatDate(documentLastIndexedAt ?? doc?.created_at),
-                  })}
-                </span>
-              ) : null}
-              {citation.rerank_score != null ? (
-                <span>
-                  {t("rerank", { score: formatScore(citation.rerank_score) })}
-                </span>
-              ) : citation.similarity_score != null ? (
-                <span>
-                  {t("similarity", {
-                    score: formatScore(citation.similarity_score),
-                  })}
-                </span>
-              ) : citation.score != null ? (
-                <span>
-                  {t("score", { score: formatScore(citation.score) })}
-                </span>
-              ) : null}
-            </div>
-          </div>
 
           {warningMessages.length > 0 ? (
             <div className="border-app-warning/25 bg-app-warning-soft flex shrink-0 flex-col gap-2 border-b px-5 py-3">
@@ -1040,21 +904,14 @@ export function CitationPreviewDrawer({
             ) : (
               <div className="space-y-3 p-5">
                 <div className="border-app-border bg-app-surface rounded-lg border p-3">
-                  <div className="text-app-ink-muted mb-2 flex flex-wrap items-center gap-2 text-xs font-semibold">
-                    {citation.page_number != null ? (
-                      <span>{t("page", { page: citation.page_number })}</span>
-                    ) : null}
-                    {citation.chunk_id ? (
-                      <span className="font-mono">
-                        {t("chunk", { id: citation.chunk_id.slice(0, 8) })}
-                      </span>
-                    ) : null}
-                    {sourceSection ? (
-                      <span className="truncate" title={sourceSection}>
-                        {sourceSection}
-                      </span>
-                    ) : null}
-                  </div>
+                  {sourceSection ? (
+                    <p
+                      dir="auto"
+                      className="text-app-ink-muted mb-2 text-start text-xs"
+                    >
+                      {t("section", { section: sourceSection })}
+                    </p>
+                  ) : null}
                   {citation.chunk_id ? (
                     <CitedPassage
                       key={citationPreviewKey(citation)}
@@ -1063,6 +920,7 @@ export function CitationPreviewDrawer({
                       start={citation.start_offset}
                       end={citation.end_offset}
                       snippet={excerptText}
+                      page={citation.page_number}
                     />
                   ) : excerptCard ? (
                     excerptCard
@@ -1099,6 +957,24 @@ export function CitationPreviewDrawer({
                       </p>
                     ) : null}
                   </div>
+                ) : null}
+
+                {fileFacts.length > 0 ? (
+                  <details className="text-sm">
+                    <summary className="app-focus text-app-ink-muted cursor-pointer rounded">
+                      {t("aboutFile")}
+                    </summary>
+                    <dl className="mt-2 space-y-1">
+                      {fileFacts.map((fact) => (
+                        <div key={fact.label} className="flex gap-2">
+                          <dt className="text-app-ink-muted">{fact.label}</dt>
+                          <dd className="text-app-ink min-w-0 break-words">
+                            <bdi>{fact.value}</bdi>
+                          </dd>
+                        </div>
+                      ))}
+                    </dl>
+                  </details>
                 ) : null}
               </div>
             )}

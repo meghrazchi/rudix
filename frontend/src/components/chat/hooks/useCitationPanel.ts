@@ -4,24 +4,19 @@ import { useMutation } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
 
 import {
-  buildCitationDocumentHref,
   citationDisplayTitle,
-  getCitationScore,
   getCitationSourceHref,
   isExternalHref,
 } from "@/components/chat/chat-citations";
-import {
-  normalizeScorePercent,
-  triggerBlobDownload,
-} from "@/components/chat/chat-format";
-import type { ChatTurn } from "@/components/chat/chat-types";
+import { triggerBlobDownload } from "@/components/chat/chat-format";
 import type { ChatCitationResponse } from "@/lib/api/chat";
 import { downloadDocumentFile } from "@/lib/api/documents";
 
 export function useCitationPanel({
-  selectedCitationTurn,
+  activeSessionId,
 }: {
-  selectedCitationTurn: ChatTurn | null;
+  /** The chat the reader comes back to from an opened file. */
+  activeSessionId: string | null;
 }) {
   const tc = useTranslations("chat.page");
   const [previewCitationSet, setPreviewCitationSet] = useState<{
@@ -29,9 +24,9 @@ export function useCitationPanel({
     initialIndex: number;
   } | null>(null);
   const [isKnowledgeHubOpen, setIsKnowledgeHubOpen] = useState(false);
-  const [copiedCitationLinkKey, setCopiedCitationLinkKey] = useState<
-    string | null
-  >(null);
+  const [copiedCitationKey, setCopiedCitationKey] = useState<string | null>(
+    null,
+  );
 
   const citationDownloadMutation = useMutation({
     mutationFn: (citation: ChatCitationResponse) =>
@@ -44,17 +39,6 @@ export function useCitationPanel({
     },
   });
 
-  const selectedCitationDocumentCount = useMemo(() => {
-    if (!selectedCitationTurn) {
-      return 0;
-    }
-    const uniqueDocumentIds = new Set(
-      selectedCitationTurn.response.citations
-        .map((citation) => citation.document_id)
-        .filter((documentId): documentId is string => documentId.length > 0),
-    );
-    return uniqueDocumentIds.size;
-  }, [selectedCitationTurn]);
   const previewCitationIndex = useMemo(() => {
     if (!previewCitationSet || previewCitationSet.citations.length === 0) {
       return -1;
@@ -71,11 +55,8 @@ export function useCitationPanel({
   const activePreviewCitationTitle = activePreviewCitation
     ? citationDisplayTitle(activePreviewCitation, tc("unknownDocument"))
     : null;
-  const activePreviewCitationDocumentHref = activePreviewCitation
-    ? buildCitationDocumentHref(activePreviewCitation)
-    : null;
   const activePreviewCitationSourceHref = activePreviewCitation
-    ? getCitationSourceHref(activePreviewCitation)
+    ? getCitationSourceHref(activePreviewCitation, activeSessionId)
     : null;
   const isActivePreviewCitationSourceExternal =
     activePreviewCitationSourceHref !== null &&
@@ -83,12 +64,6 @@ export function useCitationPanel({
   const activePreviewCitationKey = activePreviewCitation
     ? `${activePreviewCitation.document_id}:${activePreviewCitation.chunk_id ?? ""}:${previewCitationIndex}`
     : null;
-  const activePreviewCitationScore = activePreviewCitation
-    ? getCitationScore(activePreviewCitation)
-    : null;
-  const activePreviewCitationScorePercent = normalizeScorePercent(
-    activePreviewCitationScore,
-  );
   // The set holds every citation of the answer, so an index is the number shown in it.
   const relatedPreviewCitations = useMemo(() => {
     if (!previewCitationSet || previewCitationIndex < 0) {
@@ -104,24 +79,27 @@ export function useCitationPanel({
       );
   }, [previewCitationIndex, previewCitationSet]);
 
+  /** Shows another source of the same answer. */
+  const showPreviewCitation = (index: number) =>
+    setPreviewCitationSet(
+      previewCitationSet && { ...previewCitationSet, initialIndex: index },
+    );
+
   return {
     previewCitationSet,
     setPreviewCitationSet,
+    showPreviewCitation,
     isKnowledgeHubOpen,
     setIsKnowledgeHubOpen,
-    copiedCitationLinkKey,
-    setCopiedCitationLinkKey,
+    copiedCitationKey,
+    setCopiedCitationKey,
     citationDownloadMutation,
-    selectedCitationDocumentCount,
     previewCitationIndex,
     activePreviewCitation,
     activePreviewCitationTitle,
-    activePreviewCitationDocumentHref,
     activePreviewCitationSourceHref,
     isActivePreviewCitationSourceExternal,
     activePreviewCitationKey,
-    activePreviewCitationScore,
-    activePreviewCitationScorePercent,
     relatedPreviewCitations,
   };
 }

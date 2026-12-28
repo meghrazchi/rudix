@@ -306,7 +306,7 @@ export function useChatSubmit({
         scope_mode: backendScopeMode,
         source_scope: buildSourceScopePayload() ?? undefined,
         answer_language: answerLanguage !== "auto" ? answerLanguage : undefined,
-        _scopeLabel: currentScopeLabel,
+        _scopeLabel: currentScopeLabel ?? undefined,
       },
       {
         onError: (error) => {

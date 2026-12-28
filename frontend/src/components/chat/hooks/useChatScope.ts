@@ -237,7 +237,8 @@ export function useChatScope({
 
   const isScopeInvalid = scopeWarning !== null;
 
-  function buildScopeLabel(): string {
+  /** What a question was limited to; null when all files were searched. */
+  function buildScopeLabel(): string | null {
     if (scopeMode === "none") return tc("scopeNoRetrieval");
     const parts: string[] = [];
     if (scopeMode === "all") {
@@ -246,10 +247,6 @@ export function useChatScope({
           tc("scopeAllDocumentsSelected", {
             n: filteredSelectedDocumentIds.length,
           }),
-        );
-      } else {
-        parts.push(
-          tc("scopeAllDocuments", { count: totalDocumentsInAllScope }),
         );
       }
     }
@@ -261,10 +258,6 @@ export function useChatScope({
       const fileCount = filteredSelectedDocumentIds.length;
       if (fileCount > 0) {
         parts.push(tc("documentsSelected", { count: fileCount }));
-      } else {
-        parts.push(
-          tc("scopeAllDocuments", { count: totalDocumentsInAllScope }),
-        );
       }
     }
     if (scopeMode === "connectors") {
@@ -280,10 +273,7 @@ export function useChatScope({
         parts.push(tc("scopeConnectorDefault"));
       }
     }
-    if (parts.length > 0) {
-      return parts.join(" · ");
-    }
-    return tc("scopeAllDocuments", { count: totalDocumentsInAllScope });
+    return parts.length > 0 ? parts.join(" · ") : null;
   }
 
   function buildSourceScopePayload(): ChatQueryRequest["source_scope"] | null {

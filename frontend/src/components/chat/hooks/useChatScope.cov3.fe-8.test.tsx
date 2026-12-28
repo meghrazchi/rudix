@@ -149,14 +149,16 @@ describe("useChatScope derived values", () => {
     act(() => view.result.current.applyScopeMode("none"));
     expect(view.result.current.effectiveDocumentIds).toEqual([]);
     expect(view.result.current.requiresUploadedDocuments).toBe(false);
-    expect(view.result.current.buildScopeLabel()).toBe("No retrieval");
+    expect(view.result.current.buildScopeLabel()).toBe(
+      "General answer, not from your files",
+    );
     expect(view.result.current.buildSourceScopePayload()).toBeNull();
   });
 
   it("labels all-document scope with the total or the picked count", () => {
     setSources({ total: 5 });
     const view = renderScope();
-    expect(view.result.current.buildScopeLabel()).toBe("All documents (5)");
+    expect(view.result.current.buildScopeLabel()).toBeNull();
     expect(view.result.current.contextScopeItemCount).toBe(5);
 
     act(() => view.result.current.toggleDocument("d1"));
@@ -173,7 +175,7 @@ describe("useChatScope derived values", () => {
   it("labels document scope and keeps the selection only in documents mode", () => {
     const view = renderScope();
     act(() => view.result.current.applyScopeMode("documents"));
-    expect(view.result.current.buildScopeLabel()).toBe("All documents (2)");
+    expect(view.result.current.buildScopeLabel()).toBeNull();
     act(() => view.result.current.toggleDocument("d2"));
     expect(view.result.current.buildScopeLabel()).toBe(
       "1 document(s) selected",
@@ -259,6 +261,6 @@ describe("useChatScope derived values", () => {
       view.result.current.applyScopeMode("legacy" as unknown as ChatScopeMode),
     );
     expect(view.result.current.effectiveDocumentIds).toEqual([]);
-    expect(view.result.current.buildScopeLabel()).toBe("All documents (2)");
+    expect(view.result.current.buildScopeLabel()).toBeNull();
   });
 });

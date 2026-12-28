@@ -51,7 +51,7 @@ describe("CitationPreviewDrawer malformed and partial data", () => {
       />,
     );
 
-    expect(screen.getByText("Citation unavailable")).toBeInTheDocument();
+    expect(screen.getByText("This source cannot be shown")).toBeInTheDocument();
     expect(mockedGetDocument).not.toHaveBeenCalled();
   });
 
@@ -72,7 +72,7 @@ describe("CitationPreviewDrawer malformed and partial data", () => {
 
     expect((await screen.findAllByText("PDF")).length).toBeGreaterThan(0);
     expect(
-      screen.queryByRole("link", { name: /open source for/i }),
+      screen.queryByRole("link", { name: /open original of/i }),
     ).not.toBeInTheDocument();
   });
 });

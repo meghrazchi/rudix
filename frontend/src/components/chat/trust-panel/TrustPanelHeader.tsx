@@ -39,7 +39,7 @@ export function TrustPanelHeader({
   return (
     <>
       {hideHeader ? (
-        <div className="flex justify-center px-4 pt-4 md:px-6 md:pt-5">
+        <div className="mb-5 flex justify-center empty:hidden">
           {showInterpretationDetails ? (
             <div
               className="border-app-border bg-app-surface inline-flex rounded-full border p-0.5 text-xs font-semibold"

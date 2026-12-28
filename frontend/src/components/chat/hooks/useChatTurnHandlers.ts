@@ -26,6 +26,8 @@ export type ChatTurnHandlers = {
   rateHelpful: (messageId: string) => void;
   reportIssue: (messageId: string) => void;
   regenerate: (question: string) => void;
+  /** Puts a question back into the composer, to change its words. */
+  editQuestion: (question: string) => void;
   openKnowledgeHub: (messageId: string) => void;
   previewCitations: (messageId: string, set: CitationPreviewSet) => void;
 };
@@ -51,6 +53,9 @@ export type ChatTurnHandlerDeps = {
     | "setAnswerShareMessageId"
   >;
   regenerate: (question: string) => void;
+  editQuestion: (question: string) => void;
+  /** Runs before a source opens, while the thread still has its old width. */
+  beforePreview?: (messageId: string, citationNumber: number) => void;
 };
 
 export function useChatTurnHandlers(deps: ChatTurnHandlerDeps) {
@@ -98,13 +103,17 @@ export function useChatTurnHandlers(deps: ChatTurnHandlerDeps) {
       regenerate(question) {
         latest.current.regenerate(question);
       },
+      editQuestion(question) {
+        latest.current.editQuestion(question);
+      },
       openKnowledgeHub(messageId) {
         const { session, panel } = latest.current;
         session.setSelectedResponseMessageId(messageId);
         panel.setIsKnowledgeHubOpen(true);
       },
       previewCitations(messageId, set) {
-        const { session, panel } = latest.current;
+        const { session, panel, beforePreview } = latest.current;
+        beforePreview?.(messageId, set.initialIndex + 1);
         session.setSelectedResponseMessageId(messageId);
         panel.setIsKnowledgeHubOpen(false);
         panel.setPreviewCitationSet(set);
