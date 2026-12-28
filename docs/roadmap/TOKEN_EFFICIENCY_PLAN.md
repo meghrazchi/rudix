@@ -108,6 +108,16 @@ The graph figures follow the canned extraction (every second chunk names two ent
 real document saves more or less. The single flight and wall-clock latency are not visible in
 this harness. Fewer calls in sequence should shorten a question, but no latency was measured.
 
+### Sentence sources (later)
+
+The rule for source markers (`CHAT_SENTENCE_SOURCES_ENABLED`, default on; docs/03, "Sentence
+sources") adds input to the answer call, once per question and per final answer of an agent run:
+4009 to 4088 tokens with the default prompt (+2.0%), 3461 to 3531 with the lean prompt. Each
+marker adds about 4 output tokens. The recorded budget in `tests/fixtures/token_accounting` was
+raised by this amount. It is also lower where an enforced output cap cuts the rerank call,
+because the cut is now remembered after the first question; the tables above show the state
+before both changes.
+
 ## Decisions
 
 - On by default because the prompts and answers stay the same: the single flight and the agent

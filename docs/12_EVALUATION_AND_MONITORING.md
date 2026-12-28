@@ -154,6 +154,29 @@ time and prints the wait for the first word and the full answer. SQLite and stan
 and no model: it proves order, scope and waiting, not how well a real model embeds or answers.
 Results: `docs/roadmap/TOKEN_EFFICIENCY_PLAN.md`, "From the question to the first word".
 
+## Sentence sources measure
+
+```bash
+cd backend && PYTHONPATH=. .venv/bin/python scripts/measure_sentence_sources.py held_out
+```
+
+Counts how many supported sentences of made-up answers (text, lists, tables, code, six
+languages, emoji) get exactly the right numbers. The rules were written on the `dev` set.
+`held_out` was used for the check; one rule (a marker loses when only another block supports the
+sentence) was added after its first run and did not change its figures.
+
+| 55 sentences, `held_out` | Right | Wrong |
+|---|---|---|
+| Before, answer without verified claims | 0 (0%) | 0 |
+| Before, with verified claims | 19 (35%) | 1 |
+| Model writes the markers, or plain numbers | 55 (100%) | 0 |
+| Model ignores the rule | 17 (31%) | 0 |
+| Model ignores the rule, with verified claims | 30 (55%) | 0 |
+| Every third marker is wrong | 44 (80%) | 6 |
+
+The markers in this measure are written by the script. It shows what the server makes of them,
+not how often a real model writes them, or writes the right ones.
+
 ## Chunking and retrieval benchmark
 
 ```bash

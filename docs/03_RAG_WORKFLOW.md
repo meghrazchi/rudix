@@ -1501,6 +1501,48 @@ The page is the page of the quote, not the main page of a chunk that spans sever
 `null` for files without pages. How the quote is found, placed, and marked is described in
 [24_CITATION_PREVIEW_ARCHITECTURE.md](./24_CITATION_PREVIEW_ARCHITECTURE.md).
 
+### Sentence sources
+
+Every answer says which of its sentences rest on which citations (`sentence_sources`, docs/07).
+
+How the link is found:
+
+1. The answer prompt asks the model to write a short marker behind each supported sentence,
+   list item, or table row: `[[c1]]` for the first context block. The rule is added in code, so
+   prompts edited by an organization have it too. It costs about 80 input tokens per answer (70
+   with the lean prompt) and about 4 output tokens per marker.
+2. The server takes the markers out, with the same code while the answer streams and in the
+   finished text. A marker that is split between two pieces of the stream is held back until it
+   is complete. Stored messages, exports, shares, saved answers, caches, agents, and bots only
+   ever see the clean text. Plain numbers such as `[1]`, which some models write whatever they
+   are asked, are taken out too, unless that number stands in the context or the question.
+3. A marker counts only when it names a block that was sent and that became a citation of the
+   answer, and when the words do not speak against it: a number or a term that only another
+   block has moves or removes the link. A claim that the grounded verifier judged decides before
+   the marker does.
+4. A sentence without a usable marker is compared with the cited passages. Only a passage that
+   holds nearly all of its words and all of its numbers is linked. A model that ignores the rule
+   therefore still gets some numbers and no wrong ones on our examples.
+5. A sentence without support gets no entry. A not-found answer has none.
+
+Document text cannot create a link. The letter of the marker is chosen so that no marker with it
+occurs in the question, the file names, or the retrieved text; text that only looks like a
+marker is an ordinary part of the answer.
+
+The links are stored with the message in `trust_metadata_json` (`sentence_sources`: length of
+the text, ranges, and chunk ids), so there is no migration. The numbers are worked out when the
+message is read, from the citations that the reader still gets. A document that was restricted
+from the assistant, quarantined, or deleted later disappears from the citations and from the
+numbers. Messages from before have `null`, and the interface falls back to the words of the
+verified claims.
+
+Limits: classic agent runs (not `tool_loop`) return `null`. An answer that an agent tool wrote
+and the run keeps is linked by the verifier and the words only. How well a model follows the
+rule must be checked with that model; `scripts/measure_sentence_sources.py` measures only what
+the server makes of good, plain, missing, and wrong markers (docs/12).
+
+`CHAT_SENTENCE_SOURCES_ENABLED=false` sends the prompt without the rule and returns `null`.
+
 ## Confidence score
 
 Confidence combines:
