@@ -307,7 +307,7 @@ def test_non_secret_names_with_secret_words_may_live_in_config_maps(name: str) -
     [
         "POSTGRES_PASSWORD",
         "OPENAI_API_KEY",
-        "MINIO_SECRET_KEY",
+        "OBJECT_STORAGE_SECRET_KEY",
         "METRICS_BEARER_TOKEN",
         "CONNECTOR_CREDENTIAL_ENCRYPTION_KEY",
         "BOT_SLACK_SIGNING_SECRET",

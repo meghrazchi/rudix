@@ -191,7 +191,9 @@ async def test_failed_downloads_write_no_downloaded_row(
         response = await mfa_client.get(url, headers=bearer(owner.access))
         assert response.status_code == expected
     monkey = pytest.MonkeyPatch()
-    monkey.setattr("app.interfaces.http.admin_portability_full.get_minio_client", lambda: None)
+    monkey.setattr(
+        "app.interfaces.http.admin_portability_full.get_object_storage_client", lambda: None
+    )
     try:
         assert (await mfa_client.get(url, headers=bearer(owner.access))).status_code == 503
     finally:

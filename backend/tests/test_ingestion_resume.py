@@ -219,7 +219,7 @@ def _scenario(env: IngestionEnv, point: str) -> None:
     committed = point == "finalize_after_commit"
     assert (killed["status"] == DocumentStatus.indexed.value) is committed
     assert killed["usage"] == (1 if committed else 0)
-    reads_before = env.fakes.minio.reads
+    reads_before = env.fakes.storage.reads
     batches_before = len(env.fakes.embeddings.batches)
 
     result = env.run_task(
@@ -248,7 +248,7 @@ def _scenario(env: IngestionEnv, point: str) -> None:
     assert state["stage_rows"] == 9
 
     # The object is read again only when extract itself was interrupted.
-    assert env.fakes.minio.reads == (2 if point == "extract" else 1)
+    assert env.fakes.storage.reads == (2 if point == "extract" else 1)
     embedded = [chunk_id for batch in env.fakes.embeddings.batches for chunk_id in batch]
     assert len(env.fakes.embeddings.batches) == 3
     assert len(embedded) == len(set(embedded)) == 6

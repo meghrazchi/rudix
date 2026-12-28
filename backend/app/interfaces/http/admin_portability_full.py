@@ -29,7 +29,7 @@ from app.application.portability import org_data_api, org_data_audit
 from app.application.portability import org_data_import_api as import_api
 from app.application.portability.org_data_api import PortabilityApiError
 from app.auth.owner_permissions import require_owner_permission
-from app.clients.minio_client import get_minio_client
+from app.clients.object_storage_client import get_object_storage_client
 from app.core.config import settings
 from app.domains.portability.schemas.api import (
     ImportApplyRequest,
@@ -68,7 +68,7 @@ _OCTET_STREAM = {"application/octet-stream": {"schema": {"type": "string", "form
 
 
 def _storage() -> Any:
-    client = get_minio_client()
+    client = get_object_storage_client()
     if client is None:
         raise HTTPException(
             status_code=503,

@@ -5,8 +5,8 @@ from urllib.parse import urlsplit
 
 from fastapi import APIRouter, HTTPException, Response, status
 
-from app.clients.minio_client import check_minio_health
 from app.clients.neo4j_client import check_neo4j_health
+from app.clients.object_storage_client import check_object_storage_health
 from app.clients.qdrant_client import check_qdrant_health
 from app.clients.rabbitmq_client import check_rabbitmq_health
 from app.clients.redis_client import check_cache_redis_health, check_redis_health
@@ -99,7 +99,7 @@ async def _readiness_dependencies() -> dict[str, HealthDependency]:
         run_async_check(check_redis_health),
         run_async_check(check_rabbitmq_health),
         run_sync_check(check_qdrant_health),
-        run_sync_check(check_minio_health),
+        run_sync_check(check_object_storage_health),
     ]
     if settings.enterprise_graph_enabled:
         checks.append(run_async_check(check_neo4j_health))
@@ -141,8 +141,8 @@ async def _readiness_dependencies() -> dict[str, HealthDependency]:
             ok=minio_ok,
             detail="minio_unreachable",
             metadata={
-                "endpoint": str(settings.minio_endpoint),
-                "bucket": settings.minio_bucket,
+                "endpoint": str(settings.object_storage_endpoint),
+                "bucket": settings.object_storage_bucket,
             },
         ),
         "openai_config": _openai_configuration_health(),

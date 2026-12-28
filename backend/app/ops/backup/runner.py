@@ -61,14 +61,14 @@ def run_backup(
     if kind == "qdrant":
         return _run_qdrant(config, store, key, work_dir, qdrant_client, http)
     if source_client is None:
-        from app.clients.factory import create_minio_client
+        from app.clients.factory import create_object_storage_client
 
-        source_client = create_minio_client(config)
+        source_client = create_object_storage_client(config)
     marker, _ = objects_backup.mirror_objects(
         store,
         key,
         source_client=source_client,
-        source_bucket=config.minio_bucket,
+        source_bucket=config.object_storage_bucket,
         work_dir=work_dir / "objects",
     )
     return marker

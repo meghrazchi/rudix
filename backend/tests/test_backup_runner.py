@@ -106,11 +106,11 @@ def test_sse_arguments() -> None:
 
 
 def test_build_client_uses_path_style_only_with_an_endpoint(tmp_path: Path) -> None:
-    cfg = backup_config(tmp_path, backup_s3_endpoint="http://minio-backup:9000/")
+    cfg = backup_config(tmp_path, backup_s3_endpoint="http://storage-backup:9000/")
     cfg.backup_s3_access_key = SecretStr("AKIA")
     cfg.backup_s3_secret_key = SecretStr("secret")
     client = build_backup_s3_client(cfg)
-    assert client.meta.endpoint_url.rstrip("/") == "http://minio-backup:9000"
+    assert client.meta.endpoint_url.rstrip("/") == "http://storage-backup:9000"
     assert client.meta.config.s3 == {"addressing_style": "path"}
     aws = build_backup_s3_client(backup_config(tmp_path))
     aws_host = urlsplit(aws.meta.endpoint_url).hostname or ""

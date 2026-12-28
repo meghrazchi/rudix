@@ -3,7 +3,7 @@
 
     python scripts/backup_run.py --kind postgres   # encrypts BACKUP_WORK_DIR/postgres.dump
     python scripts/backup_run.py --kind qdrant     # snapshots every deployment collection
-    python scripts/backup_run.py --kind objects    # incremental mirror of MINIO_BUCKET
+    python scripts/backup_run.py --kind objects    # incremental mirror of OBJECT_STORAGE_BUCKET
 
 Needs BACKUP_ENABLED=true, BACKUP_BUCKET, and BACKUP_ENCRYPTION_KEY_FILE. The postgres kind
 expects the dump that ``pg_dump -Fc`` (Compose ``backup-postgres-dump``, chart

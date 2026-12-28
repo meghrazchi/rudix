@@ -131,7 +131,7 @@ def apply_env(
         "limits": fast_limits(),
         "schema": load_target_schema(),
         "tables": Base.metadata.tables,
-        "bucket": settings.minio_bucket,
+        "bucket": settings.object_storage_bucket,
         "upsert_points": rec.upsert,
         "vector_collections": rec.collections,
         "purge_collections": rec.collections,

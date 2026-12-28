@@ -28,11 +28,13 @@ def sanitized_snapshot(settings: Settings) -> dict[str, Any]:
         "qdrant_timeout_seconds": settings.qdrant_timeout_seconds,
         "qdrant_bootstrap_collection": settings.qdrant_bootstrap_collection,
         "qdrant_api_key_set": settings.qdrant_api_key is not None,
-        "minio_endpoint": str(settings.minio_endpoint),
-        "minio_access_key_set": bool(settings.minio_access_key),
-        "minio_bucket": settings.minio_bucket,
-        "minio_bootstrap_bucket": settings.minio_bootstrap_bucket,
-        "minio_secret_key_set": bool(settings._secret_value(settings.minio_secret_key)),
+        "object_storage_endpoint": str(settings.object_storage_endpoint),
+        "object_storage_access_key_set": bool(settings.object_storage_access_key),
+        "object_storage_bucket": settings.object_storage_bucket,
+        "object_storage_bootstrap_bucket": settings.object_storage_bootstrap_bucket,
+        "object_storage_secret_key_set": bool(
+            settings._secret_value(settings.object_storage_secret_key)
+        ),
         "rabbitmq_url": settings._sanitize_url(str(settings.rabbitmq_url)),
         "rabbitmq_connect_timeout_seconds": settings.rabbitmq_connect_timeout_seconds,
         "celery_result_backend_enabled": settings.celery_result_backend_enabled,

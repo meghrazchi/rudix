@@ -186,7 +186,7 @@ def test_metric_helper_is_quiet_when_metrics_are_off(monkeypatch: pytest.MonkeyP
 async def test_avatar_upload_without_storage_answers_503(
     monkeypatch: pytest.MonkeyPatch, db_session: AsyncSession
 ) -> None:
-    monkeypatch.setattr(profile_api, "get_minio_client", lambda **_: None)
+    monkeypatch.setattr(profile_api, "get_object_storage_client", lambda **_: None)
     configure_app_auth(monkeypatch)
     tenant = await seed_tenant(db_session, role=OrganizationRole.member)
     png = b"\x89PNG\r\n\x1a\n" + b"0" * 16

@@ -42,10 +42,10 @@ CI_ENVIRONMENT: dict[str, str] = {
     "APP_AUTH_SECRET": "ci-local-secret",
     "APP_AUTH_ISSUER": "rudix-app",
     "APP_AUTH_AUDIENCE": "rudix-api",
-    "MINIO_ENDPOINT": "http://localhost:9000",
-    "MINIO_BUCKET": "documents",
-    "MINIO_ACCESS_KEY": "minioadmin",
-    "MINIO_SECRET_KEY": "minioadmin",
+    "OBJECT_STORAGE_ENDPOINT": "http://localhost:9000",
+    "OBJECT_STORAGE_BUCKET": "documents",
+    "OBJECT_STORAGE_ACCESS_KEY": "storageadmin",
+    "OBJECT_STORAGE_SECRET_KEY": "storageadmin",
     "QDRANT_URL": "http://localhost:6333",
     "QDRANT_COLLECTION": "documents",
     "QDRANT_BOOTSTRAP_COLLECTION": "true",
@@ -53,7 +53,7 @@ CI_ENVIRONMENT: dict[str, str] = {
     "QDRANT_DISTANCE": "cosine",
     "RABBITMQ_URL": "amqp://guest:guest@localhost:5672//",
     "REDIS_URL": "redis://localhost:6379/0",
-    "MINIO_BOOTSTRAP_BUCKET": "true",
+    "OBJECT_STORAGE_BOOTSTRAP_BUCKET": "true",
 }
 
 # Provider selectors and switches (env name -> pinned value). Explicit assignment, not

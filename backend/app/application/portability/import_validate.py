@@ -93,13 +93,13 @@ class ValidationEnv:
 
 
 def default_env() -> ValidationEnv:
-    from app.clients.minio_client import get_minio_client
+    from app.clients.object_storage_client import get_object_storage_client
     from app.db.session import SessionLocal, maintenance_session
 
     return ValidationEnv(
         session_factory=SessionLocal,
         read_factory=maintenance_session,
-        storage_client=get_minio_client(),
+        storage_client=get_object_storage_client(),
         limits=ArchiveLimits.from_settings(settings),
         schema=load_target_schema(),
     )

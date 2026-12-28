@@ -13,7 +13,7 @@ _BASE = "\n".join(
         "RABBITMQ_IMAGE=rabbitmq:3.13-management",
         "CADDY_IMAGE=caddy:2.10.2",
         "AUTH_MFA_ENCRYPTION_KEY=mfa-key",
-        "MINIO_ROOT_USER=root-user",
+        "OBJECT_STORAGE_ROOT_USER=root-user",
     ]
 )
 _SECRET = "docproc-shared-secret-value-0123456789"
@@ -37,7 +37,7 @@ _CREDENTIALS_MESSAGE = (
     "is enabled"
 )
 _IMAGE_KEY = "RUDIX_DOCPROC_IMAGE"
-_ROOT_MESSAGE = "DOCPROC_S3_ACCESS_KEY must be a bucket-limited key, not MINIO_ROOT_USER"
+_ROOT_MESSAGE = "DOCPROC_S3_ACCESS_KEY must be a bucket-limited key, not OBJECT_STORAGE_ROOT_USER"
 
 
 def test_profile_off_needs_no_docproc_settings() -> None:

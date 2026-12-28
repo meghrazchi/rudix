@@ -58,7 +58,7 @@ def api_on(monkeypatch: pytest.MonkeyPatch) -> dict[str, Any]:
 
     monkeypatch.setattr(full, "enqueue_import_validation", validate)
     monkeypatch.setattr(full, "enqueue_import_apply", apply)
-    monkeypatch.setattr(full, "get_minio_client", lambda: store)
+    monkeypatch.setattr(full, "get_object_storage_client", lambda: store)
     return sent
 
 
@@ -231,7 +231,7 @@ async def test_second_upload_conflicts_and_storage_down(
     job_id = await start(mfa_client, owner, 100)
     blocked = await mfa_client.post(f"{BASE}/uploads", headers=hdr(owner), json={"total_size": 5})
     assert blocked.status_code == 409
-    monkeypatch.setattr(full, "get_minio_client", lambda: None)
+    monkeypatch.setattr(full, "get_object_storage_client", lambda: None)
     down = await mfa_client.put(
         f"{BASE}/{job_id}/chunks", params={"offset": 0}, headers=hdr(owner), content=b"abcd"
     )

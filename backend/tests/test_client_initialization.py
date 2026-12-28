@@ -15,16 +15,16 @@ os.environ.setdefault(
 )
 os.environ.setdefault("QDRANT_URL", "http://localhost:6333")
 os.environ.setdefault("QDRANT_COLLECTION", "documents")
-os.environ.setdefault("MINIO_ENDPOINT", "http://localhost:9000")
-os.environ.setdefault("MINIO_ACCESS_KEY", "minioadmin")
-os.environ.setdefault("MINIO_SECRET_KEY", "minioadmin")
-os.environ.setdefault("MINIO_BUCKET", "documents")
+os.environ.setdefault("OBJECT_STORAGE_ENDPOINT", "http://localhost:9000")
+os.environ.setdefault("OBJECT_STORAGE_ACCESS_KEY", "storageadmin")
+os.environ.setdefault("OBJECT_STORAGE_SECRET_KEY", "storageadmin")
+os.environ.setdefault("OBJECT_STORAGE_BUCKET", "documents")
 os.environ.setdefault("RABBITMQ_URL", "amqp://guest:guest@localhost:5672//")
 os.environ.setdefault("REDIS_URL", "redis://localhost:6379/0")
 os.environ.setdefault("OPENAI_API_KEY", "sk-test")
 os.environ.setdefault("AUTH_PROVIDER", "clerk")
 
-from app.clients import factory, minio_client, qdrant_client
+from app.clients import factory, object_storage_client, qdrant_client
 from app.core.config import AuthProvider, QdrantDistance, Settings
 
 
@@ -35,10 +35,10 @@ def _settings(**overrides: Any) -> Settings:
         "database_url": "postgresql+asyncpg://postgres:postgres@localhost:5432/rag_app",
         "qdrant_url": "http://localhost:6333",
         "qdrant_collection": "documents",
-        "minio_endpoint": "http://localhost:9000",
-        "minio_access_key": "minioadmin",
-        "minio_secret_key": "minioadmin",
-        "minio_bucket": "documents",
+        "object_storage_endpoint": "http://localhost:9000",
+        "object_storage_access_key": "storageadmin",
+        "object_storage_secret_key": "storageadmin",
+        "object_storage_bucket": "documents",
         "rabbitmq_url": "amqp://guest:guest@localhost:5672//",
         "redis_url": "redis://localhost:6379/0",
         "openai_api_key": "sk-test",
@@ -85,7 +85,7 @@ def test_get_rabbitmq_host_port_resolves_default_ports() -> None:
     assert factory.get_rabbitmq_host_port(amqps_settings) == ("rabbitmq", 5671)
 
 
-def test_create_minio_client_builds_shared_timeout_and_retry_config(
+def test_create_object_storage_client_builds_shared_timeout_and_retry_config(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     captured: dict[str, Any] = {}
@@ -103,7 +103,7 @@ def test_create_minio_client_builds_shared_timeout_and_retry_config(
         dependency_max_retries=3,
     )
 
-    client = factory.create_minio_client(settings)
+    client = factory.create_object_storage_client(settings)
 
     assert client is sentinel
     assert captured["service_name"] == "s3"
@@ -121,10 +121,12 @@ def test_qdrant_distance_mapping_covers_all_supported_values() -> None:
     assert factory.qdrant_distance_to_model(QdrantDistance.manhattan) == Distance.MANHATTAN
 
 
-def test_ensure_minio_bucket_creates_bucket_when_missing(monkeypatch: pytest.MonkeyPatch) -> None:
+def test_ensure_object_storage_bucket_creates_bucket_when_missing(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
     calls: list[str] = []
 
-    class FakeMinio:
+    class FakeObjectStorage:
         def head_bucket(self, **_: Any) -> None:
             calls.append("head_bucket")
             raise ClientError({"Error": {"Code": "404"}}, "HeadBucket")
@@ -133,21 +135,25 @@ def test_ensure_minio_bucket_creates_bucket_when_missing(monkeypatch: pytest.Mon
             calls.append("create_bucket")
 
     monkeypatch.setattr(
-        minio_client,
+        object_storage_client,
         "settings",
-        SimpleNamespace(minio_bucket="documents", minio_endpoint="http://localhost:9000"),
+        SimpleNamespace(
+            object_storage_bucket="documents", object_storage_endpoint="http://localhost:9000"
+        ),
     )
-    monkeypatch.setattr(minio_client, "minio_client", FakeMinio())
+    monkeypatch.setattr(object_storage_client, "object_storage_client", FakeObjectStorage())
 
-    minio_client.ensure_minio_bucket()
+    object_storage_client.ensure_object_storage_bucket()
 
     assert calls == ["head_bucket", "create_bucket"]
 
 
-def test_ensure_minio_bucket_does_not_create_when_exists(monkeypatch: pytest.MonkeyPatch) -> None:
+def test_ensure_object_storage_bucket_does_not_create_when_exists(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
     calls: list[str] = []
 
-    class FakeMinio:
+    class FakeObjectStorage:
         def head_bucket(self, **_: Any) -> None:
             calls.append("head_bucket")
 
@@ -155,13 +161,15 @@ def test_ensure_minio_bucket_does_not_create_when_exists(monkeypatch: pytest.Mon
             calls.append("create_bucket")
 
     monkeypatch.setattr(
-        minio_client,
+        object_storage_client,
         "settings",
-        SimpleNamespace(minio_bucket="documents", minio_endpoint="http://localhost:9000"),
+        SimpleNamespace(
+            object_storage_bucket="documents", object_storage_endpoint="http://localhost:9000"
+        ),
     )
-    monkeypatch.setattr(minio_client, "minio_client", FakeMinio())
+    monkeypatch.setattr(object_storage_client, "object_storage_client", FakeObjectStorage())
 
-    minio_client.ensure_minio_bucket()
+    object_storage_client.ensure_object_storage_bucket()
 
     assert calls == ["head_bucket"]
 

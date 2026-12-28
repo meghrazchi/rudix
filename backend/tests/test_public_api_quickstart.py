@@ -22,10 +22,14 @@ from test_chat_query_api import (
     _seed_principal,
     chat_query_client,  # noqa: F401  (pytest fixture re-export)
 )
-from test_documents_upload_api import FakeMalwareScanService, FakeMinio, FakeProcessDocumentTask
+from test_documents_upload_api import (
+    FakeMalwareScanService,
+    FakeObjectStorage,
+    FakeProcessDocumentTask,
+)
 
 from app.auth.token_codec import create_app_access_token
-from app.clients import minio_client as minio_module
+from app.clients import object_storage_client as storage_client_module
 from app.clients import qdrant_client as qdrant_module
 from app.core.config import settings
 from app.domains.prompt_templates.services.prompt_template_service import PromptTemplateService
@@ -43,7 +47,7 @@ PDF_BYTES = b"%PDF-1.4\n1 0 obj\n<<>>\nendobj\ntrailer\n<<>>\n%%EOF\n"
 
 @pytest.fixture
 def ingestion_fakes(monkeypatch: pytest.MonkeyPatch) -> FakeProcessDocumentTask:
-    monkeypatch.setattr(minio_module, "minio_client", FakeMinio())
+    monkeypatch.setattr(storage_client_module, "object_storage_client", FakeObjectStorage())
     monkeypatch.setattr(documents_api, "malware_scan_service", FakeMalwareScanService())
     task = FakeProcessDocumentTask()
     monkeypatch.setattr(documents_api, "process_document", task)

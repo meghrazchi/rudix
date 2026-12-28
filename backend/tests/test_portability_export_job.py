@@ -358,12 +358,12 @@ async def test_fail_unopened_job_marks_failed(db_session: AsyncSession, world: W
 
 
 def test_default_deps_use_the_shared_clients(monkeypatch: pytest.MonkeyPatch) -> None:
-    import app.clients.minio_client as minio
+    import app.clients.object_storage_client as storage_client
     import app.clients.qdrant_client as qdrant
     from app.domains.portability.services.export import graph
 
     sentinel = object()
-    monkeypatch.setattr(minio, "get_minio_client", lambda: sentinel)
+    monkeypatch.setattr(storage_client, "get_object_storage_client", lambda: sentinel)
     monkeypatch.setattr(qdrant, "get_async_search_client", lambda: sentinel)
     monkeypatch.setattr(graph, "graph_driver", lambda: sentinel)
     full = ej.default_deps(ExportOptions())

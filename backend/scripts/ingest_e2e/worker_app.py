@@ -17,7 +17,7 @@ from typing import Any
 from sqlalchemy import event
 from sqlalchemy.engine import Engine
 
-from app.clients import minio_client, qdrant_client
+from app.clients import object_storage_client, qdrant_client
 from app.core.config import settings
 from app.domains.documents.services.embedding_service import EmbeddingService
 from app.workers import document_tasks
@@ -25,7 +25,7 @@ from app.workers.celery_app import celery_app
 from app.workers.ingestion import stage_task
 from scripts.ingest_e2e.broker import use_filesystem_broker
 from scripts.ingest_e2e.config import BenchConfig
-from scripts.ingest_e2e.stubs import StubEmbeddingProvider, StubMinio, StubQdrantClient
+from scripts.ingest_e2e.stubs import StubEmbeddingProvider, StubObjectStorage, StubQdrantClient
 
 TICK_S = 0.01
 _statements = {"count": 0}
@@ -34,7 +34,7 @@ config = BenchConfig.from_env()
 use_filesystem_broker(celery_app, config)
 # A spawned pool process (macOS) gets the app without this module; ``include`` loads it there.
 celery_app.conf.include = [*celery_app.conf.include, "scripts.ingest_e2e.worker_app"]
-minio_client.minio_client = StubMinio(config)
+object_storage_client.object_storage_client = StubObjectStorage(config)
 _qdrant = StubQdrantClient(config)
 qdrant_client.get_async_write_client = lambda: _qdrant  # type: ignore[assignment,return-value]
 document_tasks._embedding_service = EmbeddingService(

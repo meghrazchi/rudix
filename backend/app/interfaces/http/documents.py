@@ -46,8 +46,8 @@ from app.auth.models import AuthenticatedPrincipal
 from app.auth.policy_engine import Action
 from app.auth.resource_context_builder import get_subject_accessible_collection_ids
 from app.clients import clamav_client as clamav_module
-from app.clients import minio_client as minio_module
 from app.clients import object_storage
+from app.clients import object_storage_client as storage_client_module
 from app.core.config import settings
 from app.core.deprecation import (
     SCAFFOLD_ROUTE_DEPRECATION,
@@ -733,7 +733,7 @@ async def upload_document(
         malware_scan_service=malware_scan_service,
         plan_enforcement_service=plan_enforcement_service,
         process_document_task=process_document,
-        minio_client=minio_module.get_minio_client(),
+        object_storage_client=storage_client_module.get_object_storage_client(),
         upload_metadata=upload_metadata,
     )
 
@@ -1580,8 +1580,8 @@ async def download_document(
 ) -> Response:
     del document_id
     request_id = _request_id_from_request(request)
-    minio = minio_module.get_minio_client()
-    if minio is None:
+    client = storage_client_module.get_object_storage_client()
+    if client is None:
         raise HTTPException(
             status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
             detail="Object storage is unavailable",
@@ -1589,7 +1589,7 @@ async def download_document(
 
     try:
         stored = await object_storage.get_object(
-            minio,
+            client,
             Bucket=document.storage_bucket,
             Key=document.storage_object_key,
         )

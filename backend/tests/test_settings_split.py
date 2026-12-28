@@ -28,8 +28,8 @@ ENV_EXAMPLE_NON_SETTINGS_PREFIXES = (
 ENV_EXAMPLE_NON_SETTINGS_KEYS = {
     "CLAMAV_IMAGE",
     "MINIO_IMAGE",
-    "MINIO_ROOT_PASSWORD",
-    "MINIO_ROOT_USER",
+    "OBJECT_STORAGE_ROOT_PASSWORD",
+    "OBJECT_STORAGE_ROOT_USER",
     "NEO4J_HEAP_INITIAL",
     "NEO4J_HEAP_MAX",
     "NEO4J_IMAGE",
@@ -60,10 +60,10 @@ SNAPSHOT_ENV = {
     "RABBITMQ_URL": "amqp://guest:guest@localhost:5672//",
     "QDRANT_URL": "http://localhost:6333",
     "QDRANT_COLLECTION": "snapshot_chunks",
-    "MINIO_ENDPOINT": "http://localhost:9000",
-    "MINIO_ACCESS_KEY": "minio-access",
-    "MINIO_SECRET_KEY": "minio-secret-key",
-    "MINIO_BUCKET": "snapshot-bucket",
+    "OBJECT_STORAGE_ENDPOINT": "http://localhost:9000",
+    "OBJECT_STORAGE_ACCESS_KEY": "storage-access",
+    "OBJECT_STORAGE_SECRET_KEY": "storage-secret-key",
+    "OBJECT_STORAGE_BUCKET": "snapshot-bucket",
     "DATABASE_URL": "postgresql+asyncpg://user:dbpass@localhost:5432/rudix",
     "FEATURE_ENABLE_MCP": "true",
     "MCP_TRANSPORT": "streamable_http",
@@ -150,7 +150,7 @@ def test_sanitized_snapshot_matches_pre_split_output(monkeypatch: pytest.MonkeyP
     assert actual == expected
     assert sanitized_snapshot(loaded) == loaded.sanitized_snapshot()
     dumped = json.dumps(actual)
-    for secret in ("sk-snapshot-key", "neo4j-secret", "dbpass", "redis-pass", "minio-secret-key"):
+    for secret in ("sk-snapshot-key", "neo4j-secret", "dbpass", "redis-pass", "storage-secret-key"):
         assert secret not in dumped
 
 

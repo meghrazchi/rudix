@@ -33,7 +33,7 @@ def _patch_checks(monkeypatch: pytest.MonkeyPatch, *, down: set[str]) -> list[tu
     monkeypatch.setattr(health, "check_rabbitmq_health", async_check("rabbitmq"))
     monkeypatch.setattr(health, "check_neo4j_health", async_check("neo4j"))
     monkeypatch.setattr(health, "check_qdrant_health", lambda: "qdrant" not in down)
-    monkeypatch.setattr(health, "check_minio_health", lambda: "minio" not in down)
+    monkeypatch.setattr(health, "check_object_storage_health", lambda: "minio" not in down)
     monkeypatch.setattr(health, "_openai_configuration_health", lambda: HealthDependency(ok=True))
     recorded: list[tuple[str, bool]] = []
     monkeypatch.setattr(

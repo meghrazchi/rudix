@@ -159,7 +159,7 @@ def test_first_party_hosts_and_matching() -> None:
         tracing_propagate_to_hosts=" Collector.Internal ,https://ops.example:9000/x, .svc.local,,",
         api_base_url="https://api.rudix.example",
         qdrant_url="http://qdrant:6333",
-        minio_endpoint="http://minio:9000",
+        object_storage_endpoint="http://seaweedfs:9000",
     )
     hosts = tp.first_party_hosts(config)
     assert hosts == {
@@ -168,7 +168,7 @@ def test_first_party_hosts_and_matching() -> None:
         ".svc.local",
         "api.rudix.example",
         "qdrant",
-        "minio",
+        "seaweedfs",
     }
     assert tp.is_first_party("a.b.svc.local", hosts)
     assert tp.is_first_party("svc.local", hosts)

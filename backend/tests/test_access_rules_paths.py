@@ -60,7 +60,7 @@ async def as_principal(
 async def test_lists_and_single_documents(
     db_session: AsyncSession, as_principal: Any, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    monkeypatch.setattr("app.clients.minio_client.get_minio_client", lambda: None)
+    monkeypatch.setattr("app.clients.object_storage_client.get_object_storage_client", lambda: None)
     org = await add_org(db_session)
     user = await add_member(db_session, org)
     opened, blocked, private = [await add_document(db_session, org) for _ in range(3)]

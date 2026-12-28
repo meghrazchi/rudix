@@ -393,12 +393,12 @@ async def test_upload_errors_become_cli_errors(
 
 
 def test_default_env(monkeypatch: pytest.MonkeyPatch) -> None:
-    import app.clients.minio_client as minio
+    import app.clients.object_storage_client as storage_client
 
-    monkeypatch.setattr(minio, "get_minio_client", lambda **_: None)
+    monkeypatch.setattr(storage_client, "get_object_storage_client", lambda **_: None)
     with pytest.raises(CliError, match="not configured"):
         cli_ops.default_env()
-    monkeypatch.setattr(minio, "get_minio_client", lambda **_: object())
+    monkeypatch.setattr(storage_client, "get_object_storage_client", lambda **_: object())
     assert cli_ops.default_env().storage is not None
 
 

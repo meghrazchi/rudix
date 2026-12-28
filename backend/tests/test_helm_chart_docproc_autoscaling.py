@@ -96,7 +96,7 @@ def test_hpa_mode_keeps_fixed_replicas_and_adds_no_autoscaler(tmp_path: Path) ->
         "  enabled: true\n"
         "  existingSecret: docproc-secret\n"
         "  s3:\n"
-        "    endpoint: http://minio.storage.svc:9000\n"
+        "    endpoint: http://seaweedfs.storage.svc:9000\n"
         "    bucket: documents\n"
     )
     objects = render_chart([HPA_VALUES, str(override)])
@@ -163,6 +163,6 @@ def test_missing_server_address_still_fails_with_docproc_on(tmp_path: Path) -> N
     override.write_text(
         "autoscaling:\n  enabled: true\n  mode: keda\n"
         "docproc:\n  enabled: true\n  existingSecret: s\n"
-        "  s3:\n    endpoint: http://minio:9000\n    bucket: b\n"
+        "  s3:\n    endpoint: http://seaweedfs:9000\n    bucket: b\n"
     )
     assert "autoscaling.prometheus.serverAddress is required" in render_failure([str(override)])

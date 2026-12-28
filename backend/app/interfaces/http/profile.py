@@ -24,7 +24,7 @@ from app.auth.identity_authority import require_identity_authority
 from app.auth.models import AuthenticatedPrincipal
 from app.auth.session_repository import AuthSessionRepository
 from app.clients import object_storage
-from app.clients.minio_client import get_minio_client
+from app.clients.object_storage_client import get_object_storage_client
 from app.core.config import settings
 from app.core.error_codes import OBJECT_STORAGE_UNAVAILABLE, OBJECT_STORAGE_UNAVAILABLE_MESSAGE
 from app.db.session import get_db_session
@@ -56,14 +56,14 @@ async def _get_user(db: AsyncSession, *, principal: AuthenticatedPrincipal) -> U
 
 
 async def _avatar_presigned_url(object_key: str) -> str | None:
-    client = get_minio_client(lazy_init=False)
+    client = get_object_storage_client(lazy_init=False)
     if client is None or not object_key:
         return None
     try:
         return await object_storage.generate_presigned_url(
             client,
             "get_object",
-            Params={"Bucket": settings.minio_bucket, "Key": object_key},
+            Params={"Bucket": settings.object_storage_bucket, "Key": object_key},
             ExpiresIn=_AVATAR_URL_TTL,
         )
     except Exception:
@@ -233,7 +233,7 @@ async def upload_avatar(
     if content_type == "image/webp" and not (data[:4] == b"RIFF" and data[8:12] == b"WEBP"):
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Invalid WEBP file.")
 
-    client = get_minio_client(lazy_init=False)
+    client = get_object_storage_client(lazy_init=False)
     if client is None:
         # R09-07: a missing dependency, not a missing feature (was 501 before 0.9.0).
         raise HTTPException(
@@ -250,7 +250,9 @@ async def upload_avatar(
     old_key = user.avatar_url
     if old_key and not (old_key.startswith("http://") or old_key.startswith("https://")):
         try:
-            await object_storage.delete_object(client, Bucket=settings.minio_bucket, Key=old_key)
+            await object_storage.delete_object(
+                client, Bucket=settings.object_storage_bucket, Key=old_key
+            )
         except Exception:
             pass
 
@@ -259,7 +261,7 @@ async def upload_avatar(
 
     await object_storage.put_object(
         client,
-        Bucket=settings.minio_bucket,
+        Bucket=settings.object_storage_bucket,
         Key=object_key,
         Body=io.BytesIO(data),
         ContentType=content_type,
@@ -295,11 +297,11 @@ async def remove_avatar(
 
     old_key = user.avatar_url
     if old_key and not (old_key.startswith("http://") or old_key.startswith("https://")):
-        client = get_minio_client(lazy_init=False)
+        client = get_object_storage_client(lazy_init=False)
         if client is not None:
             try:
                 await object_storage.delete_object(
-                    client, Bucket=settings.minio_bucket, Key=old_key
+                    client, Bucket=settings.object_storage_bucket, Key=old_key
                 )
             except Exception:
                 pass
@@ -490,11 +492,11 @@ async def delete_personal_account(
     # Clean up avatar from object storage.
     avatar_key = user.avatar_url
     if avatar_key and not (avatar_key.startswith("http://") or avatar_key.startswith("https://")):
-        client = get_minio_client(lazy_init=False)
+        client = get_object_storage_client(lazy_init=False)
         if client is not None:
             try:
                 await object_storage.delete_object(
-                    client, Bucket=settings.minio_bucket, Key=avatar_key
+                    client, Bucket=settings.object_storage_bucket, Key=avatar_key
                 )
             except Exception:
                 pass

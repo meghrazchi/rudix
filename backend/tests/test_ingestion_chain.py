@@ -128,7 +128,7 @@ def test_chain_runs_each_stage_as_its_own_task(chain: ChainHarness) -> None:  # 
     # One pipeline-explorer run spans every stage task.
     assert final["pipeline_runs"] == 1
     assert final["pipeline_events"] > 8
-    assert chain.env.fakes.minio.reads == 1
+    assert chain.env.fakes.storage.reads == 1
     assert len(chain.env.fakes.embeddings.batches) == 3
     # Every message carried the run identity and the tenant.
     for message in chain.messages:
@@ -180,7 +180,7 @@ def test_killed_stage_resumes_on_redelivery_without_duplicates(
     assert final["completed"] == ALL_STAGES
     assert len(final["runs"]) == 1
     # The redelivered stage resumed: OCR/extraction ran again only when extract was killed.
-    assert chain.env.fakes.minio.reads == (2 if point == "extract" else 1)
+    assert chain.env.fakes.storage.reads == (2 if point == "extract" else 1)
     embedded = [cid for batch in chain.env.fakes.embeddings.batches for cid in batch]
     assert len(embedded) == len(set(embedded)) == 6
     if point == "embed":
@@ -196,7 +196,7 @@ def test_every_stage_message_delivered_twice_is_a_no_op(chain: ChainHarness) -> 
     seeded = chain.env.seed()
     chain.process(seeded, chunking_profile_config=PROFILE_CONFIG)
     first = chain.env.run_async(state(chain.env, seeded))
-    reads = chain.env.fakes.minio.reads
+    reads = chain.env.fakes.storage.reads
     batches = len(chain.env.fakes.embeddings.batches)
     upserts = len(chain.env.fakes.qdrant.upserts)
     originals = list(chain.messages)
@@ -206,7 +206,7 @@ def test_every_stage_message_delivered_twice_is_a_no_op(chain: ChainHarness) -> 
     again = chain.env.run_async(state(chain.env, seeded))
     for key in ("status", "chunk_count", "point_ids", "usage", "audits", "completed", "runs"):
         assert again[key] == first[key], key
-    assert chain.env.fakes.minio.reads == reads
+    assert chain.env.fakes.storage.reads == reads
     assert len(chain.env.fakes.embeddings.batches) == batches
     assert len(chain.env.fakes.qdrant.upserts) == upserts
 
@@ -298,7 +298,7 @@ def test_failed_stage_records_a_resumable_failed_job(chain: ChainHarness) -> Non
 
     # Dashboard retry (F156 _dispatch_retry): documents.process with job_id resumes the run.
     env.fakes.embeddings.before_call = None
-    reads = env.fakes.minio.reads
+    reads = env.fakes.storage.reads
     result = chain.process(
         seeded,
         task_id="dashboard-retry",
@@ -309,7 +309,7 @@ def test_failed_stage_records_a_resumable_failed_job(chain: ChainHarness) -> Non
     assert result["stage"] == "embed"
     final = env.run_async(state(env, seeded))
     assert final["status"] == DocumentStatus.indexed.value
-    assert env.fakes.minio.reads == reads
+    assert env.fakes.storage.reads == reads
     assert final["usage"] == 1
 
 
@@ -355,7 +355,7 @@ def test_reaper_resume_reuses_the_run(chain: ChainHarness) -> None:  # noqa: F81
     assert final["status"] == DocumentStatus.indexed.value
     assert final["runs"] == [run_id]
     # Extraction (and OCR) ran once for the whole document.
-    assert env.fakes.minio.reads == 1
+    assert env.fakes.storage.reads == 1
     assert final["usage"] == 1
 
 
@@ -521,7 +521,7 @@ def test_inline_mode_resumes_a_given_run(ingestion_env: Any) -> None:  # noqa: F
         **ids,
     )
     assert result["status"] == DocumentStatus.indexed.value
-    assert env.fakes.minio.reads == 1
+    assert env.fakes.storage.reads == 1
     assert env.run_async(state(env, seeded))["runs"] == ["first"]
 
 

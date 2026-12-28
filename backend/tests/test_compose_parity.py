@@ -261,7 +261,10 @@ def test_redis_roles_pooler_and_bucket_versioning(name: str) -> None:
     assert pooler["environment"]["POOL_MODE"] == "transaction"
     assert pooler["environment"]["DB_HOST"] == "postgres"
     init = services["seaweedfs-init"]
-    assert init["environment"]["MINIO_BUCKET_VERSIONING"] == "${MINIO_BUCKET_VERSIONING:-false}"
+    assert (
+        init["environment"]["OBJECT_STORAGE_BUCKET_VERSIONING"]
+        == "${OBJECT_STORAGE_BUCKET_VERSIONING:-false}"
+    )
 
 
 def test_local_compose_keeps_its_ports_and_default_services() -> None:

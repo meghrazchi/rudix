@@ -47,7 +47,7 @@ class TracingSettings(BaseModel):
     # Allow an http:// collector in staging or production (private network only).
     tracing_allow_insecure_endpoint: bool = False
     # v090-D1: extra first-party hosts (comma list) that receive ``traceparent`` on outbound
-    # httpx calls. The hosts of API_BASE_URL, QDRANT_URL and MINIO_ENDPOINT are always
+    # httpx calls. The hosts of API_BASE_URL, QDRANT_URL and OBJECT_STORAGE_ENDPOINT are always
     # first-party; every other host (LLM providers, webhooks, connectors, email APIs) gets
     # no ``traceparent``, ``tracestate`` or ``baggage``. An entry starting with ``.`` also
     # matches subdomains (``.svc.cluster.local``). Spans are recorded for every host.

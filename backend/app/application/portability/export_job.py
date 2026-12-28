@@ -95,14 +95,14 @@ async def create_export_job(
 
 
 def default_deps(options: ExportOptions) -> ExportDeps:
-    from app.clients.minio_client import get_minio_client
+    from app.clients.object_storage_client import get_object_storage_client
     from app.clients.qdrant_client import get_async_search_client
     from app.domains.portability.services.export.graph import graph_driver
 
     return ExportDeps(
         tables=Base.metadata.tables,
         limits=ArchiveLimits.from_settings(settings),
-        storage_client=get_minio_client(),
+        storage_client=get_object_storage_client(),
         qdrant_client=get_async_search_client() if options.include_vectors else None,
         graph_driver=graph_driver() if options.include_graph else None,
         batch_size=settings.portability_export_batch_size,
@@ -210,7 +210,7 @@ async def _upload(client: Any, path: str, key: str) -> None:
     if client is None:
         raise ArchiveUploadError("object storage is not available")
     try:
-        await asyncio.to_thread(client.upload_file, path, settings.minio_bucket, key)
+        await asyncio.to_thread(client.upload_file, path, settings.object_storage_bucket, key)
     except Exception as exc:
         raise ArchiveUploadError("upload failed") from exc
 
@@ -279,7 +279,7 @@ async def _discard(client: Any, key: str) -> None:
     from app.clients import object_storage
 
     try:
-        await object_storage.delete_object(client, Bucket=settings.minio_bucket, Key=key)
+        await object_storage.delete_object(client, Bucket=settings.object_storage_bucket, Key=key)
     except Exception as exc:
         _logger.warning("portability.export.discard_failed", error_type=type(exc).__name__)
 

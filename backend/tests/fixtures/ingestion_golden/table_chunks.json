@@ -91,7 +91,6 @@
     ]
   ],
   "graph_calls": [],
-  "minio_reads": 1,
   "ocr_calls": [],
   "outcome": {
     "chunk_count": 1,
@@ -147,6 +146,7 @@
     }
   ],
   "source_references": [],
+  "storage_reads": 1,
   "usage_events": [
     {
       "cost_usd": "0.000002",

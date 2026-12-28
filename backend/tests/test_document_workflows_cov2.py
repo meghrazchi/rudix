@@ -338,7 +338,7 @@ def _patch_upload(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(wf.object_storage, "put_object", AsyncMock())
 
 
-def _upload_args(minio_client: Any, repo: Any, metadata: Any = None) -> dict[str, Any]:
+def _upload_args(object_storage_client: Any, repo: Any, metadata: Any = None) -> dict[str, Any]:
     plan = MagicMock()
     plan.ensure_within_limit = AsyncMock()
     plan.record_usage = AsyncMock()
@@ -359,7 +359,7 @@ def _upload_args(minio_client: Any, repo: Any, metadata: Any = None) -> dict[str
         "malware_scan_service": scanner,
         "plan_enforcement_service": plan,
         "process_document_task": object(),
-        "minio_client": minio_client,
+        "object_storage_client": object_storage_client,
         "upload_metadata": metadata,
     }
 

@@ -12,7 +12,7 @@ from uuid import UUID
 
 from celery.exceptions import MaxRetriesExceededError
 
-from app.clients.minio_client import get_minio_client
+from app.clients.object_storage_client import get_object_storage_client
 from app.core.logging import get_logger
 from app.db.session import maintenance_session
 from app.domains.portability.services.retention import purge_expired
@@ -24,7 +24,7 @@ _logger = get_logger("events.portability")
 
 
 async def _purge_async() -> dict[str, Any]:
-    client = get_minio_client()
+    client = get_object_storage_client()
     if client is None:
         _logger.warning("portability.retention.storage_unavailable")
         return {"expired": 0, "objects_deleted": 0, "failed": 0, "skipped": 1}
