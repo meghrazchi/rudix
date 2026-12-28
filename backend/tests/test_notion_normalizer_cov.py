@@ -123,3 +123,24 @@ def test_file_block_with_a_non_http_url_falls_back_to_the_page_url() -> None:
     )
     assert item.source_url == "https://www.notion.so/page1"
     assert item.title == "report.pdf"
+
+
+def test_blocks_and_titles_without_text_leave_no_line() -> None:
+    kinds = (
+        "heading_1",
+        "paragraph",
+        "numbered_list_item",
+        "toggle",
+        "quote",
+        "callout",
+        "code",
+        "table_row",
+        "child_page",
+        "child_database",
+    )
+    blocks: list[dict[str, object]] = [{"type": kind, kind: {}} for kind in kinds]
+    blocks.append({"type": "column", "_children": [{"type": "paragraph"}]})
+    assert render_blocks_to_text(blocks) == ""
+    names = {"Due": {"type": "date"}, "Name": {"type": "title", "title": []}}
+    untitled = {"id": "p1", "properties": names}
+    assert mod.extract_page_title(untitled) == "p1"

@@ -42,7 +42,7 @@ GROUPS: dict[str, dict[str, str]] = {
         "contentful": "Published entries of the chosen content types; files optional",
         "gitbook": "Pages of the chosen spaces and collections",
         "guru": "Published cards of the chosen collections",
-        "notion": "Pages, also those in databases",
+        "notion": "Chosen pages and databases with everything below them",
     },
     "Projects and tasks": {
         "aha": "Features, epics, releases, goals, and documents; ideas optional",

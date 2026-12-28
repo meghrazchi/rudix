@@ -391,9 +391,10 @@ def _notion_provider() -> ProviderRegistration:
             rate_limits=(ProviderRateLimit(name="notion_api", max_requests=3, window_seconds=1),),
             max_page_size=100,
             notes=(
-                "Connect a Notion workspace and index pages, databases, and database items. "
-                "Page content is rendered from blocks and ingested as plain text. "
-                "Archived pages are tombstoned on the next delta sync."
+                "Reads the Notion pages and databases you choose, with everything below them. "
+                "They stay closed for members, because Notion does not say who may open a page. "
+                "Before you open this connection to all members: that opens every synced page to "
+                "them, also pages that only a few people can open in Notion."
             ),
         ),
         config_schema={
@@ -402,15 +403,17 @@ def _notion_provider() -> ProviderRegistration:
                 "page_ids": {
                     "type": "array",
                     "items": {"type": "string"},
-                    "title": "Page IDs",
-                    "description": "Scope sync to specific Notion page UUIDs. Leave blank to sync all accessible pages.",
+                    "title": "Pages and databases",
+                    "description": "Sync these pages and databases with everything below them.",
                     "default": [],
                 },
                 "database_ids": {
                     "type": "array",
                     "items": {"type": "string"},
-                    "title": "Database IDs",
-                    "description": "Scope sync to specific Notion database UUIDs.",
+                    "title": "More database IDs",
+                    "description": (
+                        "Only for connections from before there was a list to choose from."
+                    ),
                     "default": [],
                 },
                 "include_comments": {
@@ -438,6 +441,12 @@ def _notion_provider() -> ProviderRegistration:
             },
             "additionalProperties": False,
         },
+        source_field="page_ids",
+        # Older connections sync everything that is shared with Rudix and go on without a choice.
+        source_optional=True,
+        # Every item is reported as unknown, which is closed.
+        reports_access=True,
+        app_console_url="https://app.notion.com/developers/connections",
         oauth=ProviderOAuthConfig(
             authorization_endpoint="https://api.notion.com/v1/oauth/authorize",
             token_endpoint="https://api.notion.com/v1/oauth/token",
