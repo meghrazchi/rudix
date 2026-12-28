@@ -313,7 +313,8 @@ person; a membership (role) counts in one.
 - `POST /team/members/{member_id}/deactivate` switches the account off everywhere, so only the
   home organisation may do it, without a setting to turn the rule off. Every other organisation
   answers `403 foreign_identity` and can remove the member instead. It answers `409` when no
-  other owner with an active account is left. For an inactive member it changes nothing and
+  other owner with an active account is left; the check covers the home organisation, so another
+  organisation of the person may be left without an active owner. For an inactive member it changes nothing and
   answers `200`, without an audit event or email.
 - `POST /team/members/invite` answers `409 already_member` for a member and changes neither role
   nor name; `PATCH /team/members/{member_id}/role` changes the role. While a person has not
@@ -323,6 +324,10 @@ person; a membership (role) counts in one.
   request accepts. Anybody else with `team:manage` (through a custom role) gives only roles whose
   permissions they have themselves (`403 role_not_grantable`). A custom role of another
   organisation answers `404`.
+- Changing a role, deactivating, reactivating, removing, and setting a password: owners act on
+  everybody, administrators on everybody but owners, and anybody else with `team:manage` only on
+  members whose permissions they have themselves (`403 member_not_manageable`). Only owners reset
+  MFA.
 - `GET /team/members`: `total` and the pages follow the `status` filter (`active`, `invited`,
   `disabled`). `invited` ends when the invitation is accepted, or when the account gets a password
   or signs in with SSO.

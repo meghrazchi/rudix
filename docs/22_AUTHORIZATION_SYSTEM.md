@@ -509,6 +509,11 @@ MFA does not change roles or permissions; it adds two checks before them (0.9.0,
 - **Roles a person may give.** Owners and administrators give every role except `owner`. Anybody
   else with `team:manage` gives only roles whose permissions they hold (403 `role_not_grantable`;
   `app/domains/team/services/role_grants.py`), by invitation or role change.
+- **Members a person may act on.** The same service guards role change, deactivation,
+  reactivation, removal and set-password: owners act on everybody, administrators on everybody
+  but owners, others only on members within their own permissions (403 `member_not_manageable`).
+- **External sign-in.** With Clerk or Supabase a deactivated account is refused on every request
+  (401), like a Rudix session.
 - **Step-up.** `require_step_up(action)` (`app/auth/step_up.py`) guards API key and service-account
   token creation, role changes, deactivating, reactivating and removing members, passwords set by
   an administrator, custom roles, the role matrix, SSO configuration, the login

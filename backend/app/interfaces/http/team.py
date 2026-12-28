@@ -40,7 +40,7 @@ from app.domains.team.services.invitation_service import (
     invite_expires_at,
 )
 from app.domains.team.services.member_account import deactivate_member, set_password
-from app.domains.team.services.role_grants import ensure_may_grant
+from app.domains.team.services.role_grants import ensure_may_act_on, ensure_may_grant
 from app.domains.team.services.team_service import TeamService
 from app.models.auth_session import AuthRefreshSession
 from app.models.enums import OrganizationRole
@@ -414,6 +414,7 @@ async def update_team_member_role(
     )
     if member is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Member not found")
+    await ensure_may_act_on(db_session, principal=principal, member=member)
     if member.role == OrganizationRole.owner.value:
         raise HTTPException(
             status_code=status.HTTP_409_CONFLICT,
@@ -549,6 +550,7 @@ async def deactivate_team_member(
     )
     if member is None or member.user is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Member not found")
+    await ensure_may_act_on(db_session, principal=principal, member=member)
     changed = await deactivate_member(
         db_session,
         member=member,
@@ -616,6 +618,7 @@ async def set_member_password(
     user = member.user
     if user is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="User record not found")
+    await ensure_may_act_on(db_session, principal=principal, member=member)
     await set_password(
         db_session,
         member=member,
@@ -663,6 +666,7 @@ async def remove_team_member(
     )
     if member is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Member not found")
+    await ensure_may_act_on(db_session, principal=principal, member=member)
     if member.role == OrganizationRole.owner.value:
         if not await team_repository.has_other_active_owner(
             db_session, organization_id=organization_id, user_id=member.user_id

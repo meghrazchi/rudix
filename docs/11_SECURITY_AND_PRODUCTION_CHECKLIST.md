@@ -183,7 +183,8 @@ WebSocket chat (`/chat/ws`):
   both need a step-up, like removing a member. One owner with an active account always stays. A
   deactivated account gets no session and is answered like a wrong password. An invitation never
   changes an existing member or account. Owners and administrators give every role except
-  `owner`, others only roles within their own permissions:
+  `owner`, others only roles within their own permissions; the same limit holds for the members
+  they act on. Clerk and Supabase sign-ins of a deactivated account are refused:
   `backend/tests/test_member_account_rules.py`.
 - SMTP with `SMTP_USE_TLS=true` checks the certificate and the host name of the mail server. For
   a private certificate authority set `SMTP_TLS_CA_FILE` to its PEM file (trusted in addition to

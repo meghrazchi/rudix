@@ -265,12 +265,25 @@ async def test_update_and_remove_member_respect_conflict_rules(
         headers=_auth_headers(token=token, organization_id=str(primary_org.id)),
         json={"role": "admin"},
     )
-    assert update_owner_response.status_code == 409
-    assert update_owner_response.json()["detail"] == "Owner role cannot be changed"
+    assert update_owner_response.status_code == 403
+    assert update_owner_response.json()["detail"]["code"] == "member_not_manageable"
 
     remove_owner_response = await team_client.delete(
         f"/api/v1/team/members/{owner_member_id}",
         headers=_auth_headers(token=token, organization_id=str(primary_org.id)),
     )
-    assert remove_owner_response.status_code == 409
-    assert remove_owner_response.json()["detail"] == "Cannot remove the last owner"
+    assert remove_owner_response.status_code == 403
+    assert remove_owner_response.json()["detail"]["code"] == "member_not_manageable"
+
+    owner_token = create_app_access_token(
+        subject=owner_user.external_auth_id,
+        organization_id=str(primary_org.id),
+        expires_in_seconds=600,
+    )
+    own_role_response = await team_client.patch(
+        f"/api/v1/team/members/{owner_member_id}/role",
+        headers=_auth_headers(token=owner_token, organization_id=str(primary_org.id)),
+        json={"role": "admin"},
+    )
+    assert own_role_response.status_code == 409
+    assert own_role_response.json()["detail"] == "Owner role cannot be changed"

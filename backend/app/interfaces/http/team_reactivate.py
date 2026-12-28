@@ -17,6 +17,7 @@ from app.domains.email.account.queue import send_queued_emails
 from app.domains.team.repositories.team import TeamRepository
 from app.domains.team.schemas.team import TeamMemberDetailResponse
 from app.domains.team.services.reactivation import reactivate_member
+from app.domains.team.services.role_grants import ensure_may_act_on
 from app.interfaces.http.team import _to_member_detail_response
 from app.models.permissions import PermissionType
 
@@ -55,6 +56,7 @@ async def reactivate_team_member(
     )
     if member is None or member.user is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Member not found")
+    await ensure_may_act_on(db_session, principal=principal, member=member)
     changed = await reactivate_member(
         db_session,
         member=member,

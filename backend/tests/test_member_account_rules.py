@@ -347,6 +347,97 @@ async def test_a_delegate_gives_only_roles_within_the_own_permissions(
         ).status_code == 200
 
 
+async def _act(client: AsyncClient, path: str, headers: dict[str, str], action: str) -> Response:
+    if action == "remove":
+        return await client.delete(path, headers=headers)
+    if action == "role":
+        return await client.patch(f"{path}/role", headers=headers, json={"role": "viewer"})
+    return await client.post(f"{path}/{action}", headers=headers, json={"password": NEW_PASSWORD})
+
+
+ACTIONS = ("role", "set-password", "deactivate", "reactivate", "remove")
+
+
+@pytest.mark.parametrize("actor_role", ["admin", "delegate"])
+async def test_nobody_acts_on_a_member_who_may_do_more(
+    mfa_client: AsyncClient,  # noqa: F811
+    db_session: AsyncSession,
+    published: list[dict[str, Any]],  # noqa: F811
+    actor_role: str,
+) -> None:
+    org = await seed_org(db_session)
+    # A second owner, so that the last-owner rule is not what refuses.
+    await seed_member(db_session, organization=org, role=OrganizationRole.owner)
+    out_of_reach = [await seed_member(db_session, organization=org, role=OrganizationRole.owner)]
+    if actor_role == "admin":
+        actor = await seed_member(db_session, organization=org, role=OrganizationRole.admin)
+    else:
+        actor = await _delegate(db_session, org, permissions=("team:manage",))
+        out_of_reach += [
+            await seed_member(db_session, organization=org, role=OrganizationRole.admin),
+            await seed_member(db_session, organization=org, role=OrganizationRole.billing_admin),
+            await _delegate(db_session, org, permissions=("roles:manage",)),
+        ]
+    targets = [
+        (user.id, await _path(db_session, user, org), user.hashed_password) for user in out_of_reach
+    ]
+    headers = await _signed_in(mfa_client, actor)
+    for user_id, path, password_hash in targets:
+        for action in ACTIONS:
+            refused = await _act(mfa_client, path, headers, action)
+            assert refused.status_code == 403, (action, refused.text)
+            assert refused.json()["detail"]["code"] == "member_not_manageable"
+        assert await _active(db_session, user_id)
+        stored = await db_session.scalar(select(User.hashed_password).where(User.id == user_id))
+        assert stored == password_hash
+    assert published == []
+
+
+@pytest.mark.parametrize(
+    ("actor_role", "target_role"),
+    [
+        ("owner", "admin"),
+        ("admin", "admin"),
+        ("admin", "billing_admin"),
+        ("admin", "security_admin"),
+        ("delegate", "member"),
+    ],
+)
+async def test_members_within_reach_can_be_managed(
+    mfa_client: AsyncClient,  # noqa: F811
+    db_session: AsyncSession,
+    actor_role: str,
+    target_role: str,
+) -> None:
+    org = await seed_org(db_session)
+    if actor_role == "delegate":
+        actor = await _delegate(db_session, org, permissions=("team:manage",))
+    else:
+        actor = await seed_member(db_session, organization=org, role=OrganizationRole(actor_role))
+    target = await seed_member(db_session, organization=org, role=OrganizationRole(target_role))
+    path = await _path(db_session, target, org)
+    headers = await _signed_in(mfa_client, actor)
+    for action in ("set-password", "deactivate", "reactivate", "role", "remove"):
+        done = await _act(mfa_client, path, headers, action)
+        assert done.status_code == 200, (action, done.text)
+
+
+async def test_an_owner_acts_on_another_owner(
+    mfa_client: AsyncClient,  # noqa: F811
+    db_session: AsyncSession,
+) -> None:
+    org = await seed_org(db_session)
+    owner = await seed_member(db_session, organization=org, role=OrganizationRole.owner)
+    second = await seed_member(db_session, organization=org, role=OrganizationRole.owner)
+    path = await _path(db_session, second, org)
+    headers = await _signed_in(mfa_client, owner)
+    for action in ("set-password", "deactivate", "reactivate"):
+        assert (await _act(mfa_client, path, headers, action)).status_code == 200
+    # Owners are neither removed nor given another role here.
+    for action in ("role", "remove"):
+        assert (await _act(mfa_client, path, headers, action)).status_code == 409
+
+
 async def test_admins_give_every_role_but_owner(
     mfa_client: AsyncClient,  # noqa: F811
     db_session: AsyncSession,
