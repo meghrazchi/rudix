@@ -143,6 +143,15 @@ describe("chat session utils", () => {
     replaceSessionParamInUrl("s-1");
     expect(window.location.search).toBe("?session_id=s-1");
   });
+
+  it("does nothing on the server, where there is no address bar", () => {
+    vi.stubGlobal("window", undefined);
+    try {
+      expect(() => replaceSessionParamInUrl("s-1")).not.toThrow();
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
 });
 
 describe("chat history ordering", () => {
