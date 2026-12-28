@@ -184,7 +184,7 @@ Rudix has 54 read-only connectors. Some popular ones are listed here;
 | [Jira](docs/connectors/jira.md) | Issues with comments of the chosen projects; attachments optional |
 | [Microsoft SharePoint / OneDrive](docs/connectors/microsoft_sharepoint_onedrive.md) | Word, Excel, PowerPoint, PDF, and text files of the chosen sites and folders |
 | [Microsoft Teams](docs/connectors/microsoft_teams.md) | Posts and replies in the chosen standard channels |
-| [Notion](docs/connectors/notion.md) | Pages, also those in databases |
+| [Notion](docs/connectors/notion.md) | Chosen pages and databases with everything below them |
 | [Salesforce](docs/connectors/salesforce.md) | Knowledge articles, cases, accounts, and opportunities |
 | [Slack](docs/connectors/slack.md) | Messages, threads, and files of the chosen channels |
 | [Zendesk](docs/connectors/zendesk.md) | Help center articles and tickets |

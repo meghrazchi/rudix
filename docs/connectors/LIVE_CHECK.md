@@ -86,8 +86,9 @@ Settings: `{"folder_ids": ["<number at the end of the folder address>"]}`
 3. Connect in Rudix and use Check connection. Atlassian shows no token to copy; an API token of a
    person does not work here, because Rudix signs in with OAuth.
 
-Settings for a token of your own: Confluence `{}` or `{"space_keys": ["DOC"]}`, Jira
-`{"project_keys": ["<site>.atlassian.net/ABC"]}`. The first site of the account is used.
+Settings for a token of your own: Confluence `{}` or `{"space_keys": ["<site>.atlassian.net/DOC"]}`, Jira
+`{"project_keys": ["<site>.atlassian.net/ABC"]}`. For Confluence also restrict a page and a folder
+above another page, and compare the readers after a full sync.
 
 ### Dropbox
 
@@ -150,7 +151,7 @@ for Teams.
    [internal connection](https://developers.notion.com/guides/get-started/internal-connections)
    shows its token on the Configuration tab.
 
-Settings: `{}` or `{"page_ids": ["<page id>"]}`
+Settings: `{}` or `{"page_ids": ["page:<page id>"]}`
 
 ### Salesforce
 

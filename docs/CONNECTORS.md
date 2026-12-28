@@ -51,7 +51,7 @@ The last column of the tables says whether the source tells Rudix who may read a
 | No, Rudix decides | The connector does not report readers. Everybody whose role may view documents finds the content; narrow it with collections and access rules |
 | Public | The content is open on the internet, so everybody in the organization finds it |
 
-People are matched by the email address the source reports. For Basecamp, Bitbucket, Box, Dropbox, GitHub, GitLab, Jira, Microsoft Teams, Miro, monday.com, Salesforce, ServiceNow, Slack, and Zendesk, members can also link
+People are matched by the email address the source reports. For Basecamp, Bitbucket, Box, Confluence, Dropbox, GitHub, GitLab, Jira, Microsoft Teams, Miro, monday.com, Salesforce, ServiceNow, Slack, and Zendesk, members can also link
 their own account under **Profile, Linked accounts**. Details:
 [Authorization system](./22_AUTHORIZATION_SYSTEM.md), "Source Access".
 
@@ -78,11 +78,11 @@ their own account under **Profile, Linked accounts**. Details:
 | Connector | What can be searched | Sign-in | Tells who may read |
 | --- | --- | --- | --- |
 | [Coda](./connectors/coda.md) | Pages and table rows of the chosen docs | Key: API token ([where to get it](https://coda.io/account)) | Yes |
-| [Confluence](./connectors/confluence.md) | Pages of the chosen spaces | OAuth | No, Rudix decides |
+| [Confluence](./connectors/confluence.md) | Pages of the chosen spaces | OAuth ([app settings](https://developer.atlassian.com/console/myapps/)) | Yes |
 | [Contentful](./connectors/contentful.md) | Published entries of the chosen content types; files optional | Key: Space ID, Environment ID, Data region, Content Delivery API access token ([where to get it](https://app.contentful.com/deeplink?link=api)) | No, closed |
 | [GitBook](./connectors/gitbook.md) | Pages of the chosen spaces and collections | Key: API token ([where to get it](https://app.gitbook.com/account/developer)) | Yes |
 | [Guru](./connectors/guru.md) | Published cards of the chosen collections | Key: Guru email address, User token ([where to get it](https://help.getguru.com/docs/gurus-api)) | Yes |
-| [Notion](./connectors/notion.md) | Pages, also those in databases | OAuth | No, Rudix decides |
+| [Notion](./connectors/notion.md) | Chosen pages and databases with everything below them | OAuth ([app settings](https://app.notion.com/developers/connections)) | No, closed |
 
 ### Projects and tasks
 
