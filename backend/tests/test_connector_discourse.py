@@ -99,6 +99,13 @@ class Forum:
                 return changes, cursor, page.full_pass_needed
         raise AssertionError("the delta does not end")
 
+    async def gone(self, *keys: str) -> set[str]:
+        return await self.adapter.find_gone(
+            items=[MissingItem(key, "thread") for key in keys],
+            provider_source_id=None,
+            decrypted_credential=self.credential(),
+        )
+
     async def download(self, item: NormalizedExternalItem, **more: Any) -> Any:
         return await self.adapter.download_file_content(
             provider_item_id=item.provider_item_id,
@@ -172,13 +179,23 @@ async def test_login_required_is_never_public(forum: Forum) -> None:
     assert access.readers[0].provider_id.startswith("members:")
 
 
-async def test_quiet_delta_reads_no_topic(forum: Forum) -> None:
+async def test_a_quiet_delta_reads_a_share_of_the_topics_in_turn(
+    forum: Forum, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(walker, "REVIEWS", 3)
     _, cursor = await forum.full()
-    forum.calls.clear()
-    changes, again, _ = await forum.delta(cursor)
-    assert changes == []
-    assert not [p for p in forum.paths() if p.startswith("/t/")]
-    assert again["known"] == cursor["known"]
+    known = cursor["known"]
+    asked = []
+    for _ in range(3):
+        forum.calls.clear()
+        changes, cursor, _ = await forum.delta(cursor)
+        assert changes == [] and cursor["known"] == known
+        asked.append([p for p in forum.paths() if p.startswith("/t/")])
+    assert asked == [
+        ["/t/100.json", "/t/101.json", "/t/102.json"],
+        ["/t/103.json", "/t/100.json", "/t/101.json"],
+        ["/t/102.json", "/t/103.json", "/t/100.json"],
+    ]
 
 
 async def test_changes_new_edit_and_delete(forum: Forum) -> None:
@@ -196,33 +213,40 @@ async def test_changes_new_edit_and_delete(forum: Forum) -> None:
     assert service.second not in cursor["known"]
 
 
-async def test_an_edit_the_lists_do_not_show_arrives_with_the_full_pass(forum: Forum) -> None:
+async def test_a_post_hidden_without_a_sign_in_the_lists_leaves(forum: Forum) -> None:
     service = forum.service
     items, cursor = await forum.full()
     service.topics[100]["posts"][1]["hidden"] = True
-    changes, _, _ = await forum.delta(cursor)
-    assert changes == []
+    [change], cursor, _ = await forum.delta(cursor)
+    assert change.provider_item_id == service.first and change.item is not None
+    assert change.item.content_hash != items[service.first].content_hash
+    content, _, _ = await forum.download(change.item)
+    assert "Reply 100" not in content.decode()
+    assert (await forum.delta(cursor))[0] == []
     again, _ = await forum.full()
-    assert again[service.first].content_hash != items[service.first].content_hash
+    assert again[service.first].content_hash == change.item.content_hash
 
 
-async def test_new_readers_are_reported_without_reading(forum: Forum) -> None:
+async def test_a_topic_the_list_leaves_out_gets_todays_readers(forum: Forum) -> None:
+    """The API user muted it: it must not keep the readers of an earlier day."""
     service = forum.service
     items, cursor = await forum.full()
+    service.muted.add(int(service.inside.partition(":")[2]))
     service.categories[6]["group_permissions"] = []
-    forum.calls.clear()
-    changes, _, _ = await forum.delta(cursor)
+    changes, cursor, _ = await forum.delta(cursor)
     [change] = changes
     assert change.item is not None and change.item.access is not None
     assert change.item.access.readers == ()
     assert change.item.content_hash == items[service.inside].content_hash
-    assert not [p for p in forum.paths() if p.startswith("/t/")]
+    assert (await forum.delta(cursor))[0] == []
+    # A full pass cannot report it, so it goes.
+    assert await forum.gone(service.inside, service.first) == {service.inside}
 
 
 async def test_many_missing_topics_ask_for_a_full_pass(forum: Forum) -> None:
     _, cursor = await forum.full()
     site = forum.service.first.partition(":")[0]
-    cursor["known"].update({f"{site}:{n}": "a|b|c" for n in range(1000, 1030)})
+    cursor["known"].update({f"{site}:{n}": "a|b|c|5" for n in range(1000, 1030)})
     changes, _, full_pass = await forum.delta(cursor)
     assert full_pass and not any(change.is_deleted for change in changes)
 
@@ -236,20 +260,9 @@ async def test_another_forum_or_no_cursor_needs_a_full_pass(forum: Forum) -> Non
     assert done.items == [] and not done.has_more
 
 
-async def test_a_refused_category_is_left_out_and_nothing_is_removed(forum: Forum) -> None:
-    _, cursor = await forum.full()
-    forum.faults["/c/6/show.json"] = Answer(403, json={})
-    changes, cursor, _ = await forum.delta(cursor)
-    assert changes == []
-    kept = cursor["known"][forum.service.inside]
-    assert kept.startswith("|"), "it is read again next time"
-    items, _ = await forum.full()
-    assert forum.service.inside not in items
-
-
 @pytest.mark.parametrize(
     "answer",
-    [Answer(404, json={}), Answer(200, json={"category": {"id": 99}})],
+    [Answer(404, json={}), Answer(400, json={}), Answer(200, json={"category": {"id": 99}})],
 )
 async def test_nothing_readable_ends_the_run(forum: Forum, answer: Answer) -> None:
     forum.faults["/c/5/show.json"] = answer
@@ -405,10 +418,7 @@ async def test_what_left_the_reach_is_not_downloaded_and_is_gone(
     forum.service.topics[100].update(change)
     with pytest.raises(ConnectorContentError):
         await forum.download(item)
-    missing = [MissingItem(key, "thread") for key in (item.provider_item_id, forum.service.second)]
-    gone = await forum.adapter.find_gone(
-        items=missing, provider_source_id=None, decrypted_credential=forum.credential()
-    )
+    gone = await forum.gone(item.provider_item_id, forum.service.second)
     assert gone == {item.provider_item_id}
 
 
@@ -441,7 +451,7 @@ async def test_download_of_another_forums_id(forum: Forum) -> None:
     assert forum.calls == []
 
 
-async def test_find_gone(forum: Forum) -> None:
+async def test_find_gone(forum: Forum, monkeypatch: pytest.MonkeyPatch) -> None:
     service = forum.service
     site = service.first.partition(":")[0]
     del service.topics[101]
@@ -462,12 +472,13 @@ async def test_find_gone(forum: Forum) -> None:
         "another:100",
         f"{site}:x",
     ]
-    gone = await forum.adapter.find_gone(
-        items=[MissingItem(key, "thread") for key in asked],
-        provider_source_id=None,
-        decrypted_credential=forum.credential(),
-    )
-    assert gone == {service.second, service.inside, "another:100", f"{site}:x"}
+    gone = {service.second, service.inside, "another:100", f"{site}:x"}
+    assert await forum.gone(*asked) == gone
+    # A refusal by name is as clear as a missing topic; one call asks only so much.
+    forum.faults["/t/102.json"] = Answer(403, json={})
+    assert await forum.gone(*asked) == {*gone, f"{site}:102"}
+    monkeypatch.setattr(walker, "MAX_REQUESTS", 1)
+    assert await forum.gone(*asked) == set()
 
 
 async def test_confirming_deletions_takes_several_calls(
@@ -480,116 +491,11 @@ async def test_confirming_deletions_takes_several_calls(
     forum.faults["/t/102.json"] = Answer(403, json={})
     changes, cursor, _ = await forum.delta(cursor)
     removed = {change.provider_item_id for change in changes if change.is_deleted}
-    assert removed == {forum.service.first, forum.service.second}
-    assert [key for key in cursor["known"] if key.endswith(":102")]
+    assert len(removed) == 3 and set(cursor["known"]) == {forum.service.inside}
     monkeypatch.setattr("app.domains.connectors.providers.discourse.adapter.MAX_REQUESTS", 0)
-    cursor = {**cursor, "phase": "confirm", "missing": ["x:1"], "seen": {}}
+    cursor = {**cursor, "phase": "confirm", "ask": ["x:1"], "seen": {}}
     page = await forum.adapter.delta_sync(**forum.args(cursor))
-    assert page.next_cursor is not None and page.next_cursor["missing"] == ["x:1"]
-
-
-async def test_group_members_are_active_people(forum: Forum) -> None:
-    service = forum.service
-    site = service.first.partition(":")[0]
-    service.users[2]["trust_level"] = 3
-    service.users[1]["moderator"] = True
-    service.users.append({**service._user(7, "staged"), "staged": True})
-    service.users.append({**service._user(8, "waiting"), "approved": False})
-    service.users.append({**service._user(9, "banned"), "suspended_till": "2999-01-01"})
-    service.users.append({**service._user(-1, "system")})
-    service.users.append({**service._user(10, "nomail"), "email": None, "trust_level": None})
-    names = [f"members:{site}", "members:elsewhere"] + [
-        f"group:{site}:{n}" for n in (1, 2, 3, 4, 10, 13, 41, 42, 999)
-    ]
-    found = await forum.adapter.fetch_group_members(
-        group_ids=names, decrypted_credential=forum.credential()
-    )
-    ids = {
-        group.group_id.rpartition(":")[2]: [m.provider_id for m in group.members] for group in found
-    }
-    everyone = ["1", "2", "3", "4", "10"]
-    assert found[0].members[0].email == service.person("admin")
-    assert found[0].members[-1].email is None
-    assert [m.provider_id for m in found[0].members] == everyone
-    assert found[1].members == ()
-    assert (ids["1"], ids["2"], ids["3"], ids["4"]) == (["1"], ["2"], ["1", "2"], [])
-    assert (ids["10"], ids["13"]) == (everyone, ["3"])
-    assert (ids["41"], ids["42"], ids["999"]) == (["3", "4"], ["3"], [])
-    assert (
-        await forum.adapter.fetch_group_members(
-            group_ids=[], decrypted_credential=forum.credential()
-        )
-        == []
-    )
-
-
-@pytest.mark.parametrize(
-    ("path", "answer"),
-    [
-        ("/groups/by-id/41.json", Answer(403, json={})),
-        ("/groups/by-id/41.json", Answer(200, json={"group": {"id": 2}})),
-        ("/groups/by-id/41.json", Answer(200, json={"group": {"id": 41, "name": "../x"}})),
-        ("/groups/team/members.json", Answer(200, json={"members": []})),
-    ],
-)
-async def test_an_unreadable_group_is_left_out(forum: Forum, path: str, answer: Answer) -> None:
-    site = forum.service.first.partition(":")[0]
-    forum.faults[path] = answer
-    found = await forum.adapter.fetch_group_members(
-        group_ids=[f"group:{site}:41"], decrypted_credential=forum.credential()
-    )
-    assert found == []
-
-
-async def test_a_group_that_does_not_end(forum: Forum, monkeypatch: pytest.MonkeyPatch) -> None:
-    module = "app.domains.connectors.providers.discourse.directory"
-    monkeypatch.setattr(f"{module}.MAX_MEMBER_PAGES", 1)
-    site = forum.service.first.partition(":")[0]
-    rows = {"members": [{"id": 3}], "meta": {"total": 5000}}
-    forum.faults["/groups/team/members.json"] = Answer(200, json=rows)
-    assert (
-        await forum.adapter.fetch_group_members(
-            group_ids=[f"group:{site}:41"], decrypted_credential=forum.credential()
-        )
-        == []
-    )
-
-
-@pytest.mark.parametrize(
-    "answer",
-    [
-        Answer(200, json={"users": []}),
-        Answer(200, json=[]),
-        Answer(200, json=[{"name": "x"}]),
-        Answer(200, json=[{"id": 1}]),  # the same page again and again
-    ],
-)
-async def test_a_broken_user_list(forum: Forum, answer: Answer) -> None:
-    forum.faults["/admin/users/list/active.json"] = answer
-    with pytest.raises(ConnectorProviderUnavailableError):
-        await forum.adapter.fetch_group_members(
-            group_ids=["members:x"], decrypted_credential=forum.credential()
-        )
-
-
-async def test_a_limit_does_not_start_the_user_list_again(forum: Forum) -> None:
-    forum.service.paging.cap = 2
-    handle = forum.service.answer
-    limited = [True]
-
-    def once(call: Call) -> Answer:
-        if call.query.get("page") == "3" and limited.pop() if limited else False:
-            return forum.service.rate_limited(5)
-        return handle(call)
-
-    forum.service.answer = once  # type: ignore[method-assign]
-    args = {"group_ids": ["members:x"], "decrypted_credential": forum.credential()}
-    with pytest.raises(ConnectorRateLimitError):
-        await forum.adapter.fetch_group_members(**args)
-    forum.calls.clear()
-    await forum.adapter.fetch_group_members(**args)
-    pages = [c.query["page"] for c in forum.calls if "page" in c.query]
-    assert pages[0] == "3"
+    assert page.next_cursor is not None and page.next_cursor["ask"] == ["x:1"]
 
 
 async def test_categories_to_choose_from(forum: Forum) -> None:

@@ -145,6 +145,16 @@ class HelpScoutClient:
         )
         return await _read(self.inbox_http, request)
 
+    def remembered(self, name: str) -> str | None:
+        """A value kept for this connection and these keys."""
+        if not self._scoped():
+            return None
+        return self.tokens.get(dict(self.credential), (name, self.keys.fingerprint))
+
+    def remember(self, name: str, value: str) -> None:
+        if self._scoped():
+            self.tokens.put(dict(self.credential), (name, self.keys.fingerprint), value)
+
     def _scoped(self) -> bool:
         return bool(self.credential.get("connection_scope"))
 
@@ -229,6 +239,13 @@ def listed(data: Mapping[str, Any], name: str) -> tuple[list[dict[str, Any]], in
         # Skipping a broken answer would look like removed items.
         raise ConnectorProviderUnavailableError("The Help Scout answer is not the expected list.")
     return rows, pages
+
+
+def count_of(data: Mapping[str, Any], name: str) -> int | None:
+    """How many entries a Docs list has on all its pages."""
+    wrapper = data.get(name, data)
+    count = wrapper.get("count") if isinstance(wrapper, Mapping) else None
+    return count if type(count) is int else None
 
 
 def record(data: Mapping[str, Any], name: str) -> dict[str, Any]:

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import time
+from dataclasses import replace
 from decimal import Decimal
 from typing import Any
 
@@ -12,6 +13,7 @@ import pytest
 from app.domains.connectors.providers.zoho_crm import client as client_module
 from app.domains.connectors.providers.zoho_crm import facts as facts_module
 from app.domains.connectors.providers.zoho_crm.access import (
+    FIELD_BITS,
     People,
     User,
     group_members,
@@ -208,7 +210,12 @@ def people(**changes: Any) -> People:
         "viewers": {"Deals": frozenset({"p1"}), "Leads": frozenset({"p1", "p2"})},
         "sharing": {"Deals": "private", "Leads": "public_read_only", "Accounts": "new_kind"},
     }
-    return People(**{**values, **changes})
+    found = People(**{**values, "org": "9", **changes})
+    every = {
+        module: {profile: frozenset(FIELD_BITS[module]) for profile in ("p1", "p2")}
+        for module in ("Deals", "Leads", "Accounts")
+    }
+    return found if "sees" in changes else replace(found, sees=every)
 
 
 def member_ids(group_id: str, found: People) -> list[str]:
@@ -216,25 +223,25 @@ def member_ids(group_id: str, found: People) -> list[str]:
 
 
 def test_a_private_record() -> None:
-    access = record_access("Deals", {"id": "2"}, people())
-    assert [reader.provider_id for reader in access.readers] == ["Deals:owner:2"]
+    access = record_access("Deals", {"id": "2"}, people(), {"Notes", "Currency"})
+    assert [reader.provider_id for reader in access.readers] == ["9:Deals:5:owner:2"]
     # Not the colleague in the same role, and not a person whose profile lacks the module.
-    assert member_ids("Deals:owner:2", people()) == ["1", "2", "4"]
-    assert member_ids("Deals:owner:4", people()) == ["1", "4"]
+    assert member_ids("9:Deals:0:owner:2", people()) == ["1", "2", "4"]
+    assert member_ids("9:Deals:0:owner:4", people()) == ["1", "4"]
     # The API does not name the managers of a reporting hierarchy.
-    assert member_ids("Deals:owner:2", people(by_role=False)) == ["1", "2"]
+    assert member_ids("9:Deals:0:owner:2", people(by_role=False)) == ["1", "2"]
     # The owner left: administrators only.
-    assert member_ids("Deals:owner:9", people()) == ["1"]
+    assert member_ids("9:Deals:0:owner:9", people()) == ["1"]
     circle = {"rep": "head", "head": "ceo", "ceo": "head"}
-    assert member_ids("Deals:owner:2", people(roles=circle)) == ["1", "2", "4"]
+    assert member_ids("9:Deals:0:owner:2", people(roles=circle)) == ["1", "2", "4"]
 
 
 def test_a_public_module() -> None:
-    access = record_access("Leads", None, people())
-    assert [reader.provider_id for reader in access.readers] == ["Leads:all"]
-    assert member_ids("Leads:all", people()) == ["1", "2", "3", "4", "5"]
+    access = record_access("Leads", None, people(), ())
+    assert [reader.provider_id for reader in access.readers] == ["9:Leads:0:all"]
+    assert member_ids("9:Leads:0:all", people()) == ["1", "2", "3", "4", "5"]
     # The default was closed after the item was stored: nobody until it is listed again.
-    assert member_ids("Leads:all", people(sharing={"Leads": "private"})) == []
+    assert member_ids("9:Leads:0:all", people(sharing={"Leads": "private"})) == []
 
 
 def test_what_is_not_known_stays_closed() -> None:
@@ -245,9 +252,30 @@ def test_what_is_not_known_stays_closed() -> None:
         ("Deals", {"id": 2}),
         ("Deals", {"id": "2:x"}),
     ):
-        assert record_access(module, owner, people()).mode is ItemAccessMode.unknown
-    for group in ("Deals", "Deals:owner:", "everyone", "Solutions:all"):
-        assert member_ids(group, people()) == []
+        assert record_access(module, owner, people(), ()).mode is ItemAccessMode.unknown
+    for group in (
+        "Deals",
+        "9:Deals:0:owner:",
+        "everyone",
+        "Leads:all",
+        "9:Solutions:0:all",
+        # Another organization, fields that are not known here, a default that is not known.
+        "8:Leads:0:all",
+        "9:Leads:ffffffffffffffff:all",
+        "9:Accounts:0:owner:2",
+    ):
+        assert member_ids(group, people()) == [], group
+    # The module cannot be read, or a field of the text is hidden from the profile.
+    assert member_ids("9:Leads:0:all", people(sees={})) == []
+    seen = {"Leads": {"p1": frozenset({"Notes"}), "p2": frozenset()}}
+    assert member_ids("9:Leads:1:all", people(sees=seen)) == ["1", "2", "3", "4"]
+    assert member_ids("9:Leads:2:all", people(sees=seen)) == []
+
+
+def test_the_order_of_fields_never_changes() -> None:
+    """Groups are stored with these positions; new fields go to the end."""
+    assert FIELD_BITS["Deals"][:4] == ("Notes", "Deal_Name", "Currency", "Amount")
+    assert all(len(names) <= 64 for names in FIELD_BITS.values())
 
 
 async def facts_of(fake: Fake) -> Facts:
@@ -368,7 +396,7 @@ async def test_sharing_without_a_module(fake: Fake) -> None:
     rows = [{"share_type": "public"}, {"module": {"api_name": "Deals"}}]
     fake.on("/settings/data_sharing", httpx.Response(200, json={"data_sharing": rows}))
     found = (await facts_of(fake)).people
-    assert record_access("Deals", {"id": "1002"}, found).mode is ItemAccessMode.unknown
+    assert record_access("Deals", {"id": "1002"}, found, ()).mode is ItemAccessMode.unknown
 
 
 # -- texts ---------------------------------------------------------------------------------------
@@ -384,6 +412,9 @@ def test_times() -> None:
 def test_values() -> None:
     assert short_text(Decimal("12345678901234567890.123400")) == "12345678901234567890.123400"
     assert short_text(12345678901234567890) == "12345678901234567890"
+    # Never written out: a short number can stand for gigabytes of zeros.
+    assert short_text(Decimal("1E+999999999")) == "1E+999999999"
+    assert short_text(Decimal("NaN")) == "NaN"
     assert short_text({"name": " A\n B ", "id": "1"}) == "A B"
     assert short_text(True) is short_text([1]) is short_text(" ") is None
 
@@ -422,6 +453,13 @@ def test_a_text_with_and_without_names() -> None:
     )
     closed = record_text("Deals", row, [], columns=frozenset({"Amount"}), currency="")
     assert closed == "Deal 7\n\nType: Deal\nAmount: 10.50\n"
+
+
+def test_half_a_character_does_not_end_a_run() -> None:
+    row = {"id": "7", "Deal_Name": "Big \ud83d", "Description": "cut \ud83d"}
+    names = frozenset({"Deal_Name", "Description"})
+    text = record_text("Deals", row, [], columns=names, currency="")
+    assert text.startswith("Big ?\n") and "cut ?" in text
 
 
 def test_hostile_texts_stay_fast() -> None:

@@ -124,8 +124,13 @@ def is_shown(post: object) -> bool:
     )
 
 
+def _sound(text: str) -> str:
+    """Without halves of a character, which cannot be stored or hashed."""
+    return text.encode("utf-8", "replace").decode("utf-8")
+
+
 def title_of(row: Row, number: int) -> str:
-    return str(row.get("title") or "").strip()[:1024] or f"Topic {number}"
+    return _sound(str(row.get("title") or "").strip()[:1024]) or f"Topic {number}"
 
 
 def tag_names(row: Row) -> str:
@@ -155,6 +160,7 @@ def topic_text(
         fields={"Type": "Topic", "Category": category, "Tags": tag_names(topic) or None},
         entries=entries,
     )
+    text = _sound(text)
     if len(text) > MAX_TEXT_CHARS:
         return text[:MAX_TEXT_CHARS] + "\n[truncated]\n"
     return text + "\n[truncated]\n" if truncated else text

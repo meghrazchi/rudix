@@ -11,10 +11,10 @@ from typing import Any, ClassVar
 
 import httpx
 
-from app.domains.connectors.providers.zoho_crm.access import group_members, record_access
-from app.domains.connectors.providers.zoho_crm.client import ZohoClient
+from app.domains.connectors.providers.zoho_crm.access import group_members
+from app.domains.connectors.providers.zoho_crm.client import ZohoClient, ZohoNotFoundError
 from app.domains.connectors.providers.zoho_crm.config import ZohoConfig
-from app.domains.connectors.providers.zoho_crm.facts import Facts, load_facts
+from app.domains.connectors.providers.zoho_crm.facts import Facts, is_readable, load_facts
 from app.domains.connectors.providers.zoho_crm.normalizer import (
     BY_KIND,
     is_live,
@@ -62,6 +62,12 @@ class ZohoCrmConnectorAdapter(ConnectorProviderAdapter):
             self._facts.put(credential, config.memory_key, facts)
         return Reader(client, config, facts, **ids)
 
+    async def _listing_reader(self, credential: dict[str, Any], **ids: Any) -> Reader:
+        reader = await self._reader(credential, **ids)
+        if not reader.facts.columns:
+            raise ConnectorPermissionError("Zoho CRM shows none of the chosen modules")
+        return reader
+
     def _find_index(self, credential: dict[str, Any], reader: Reader) -> FindIndex:
         def find(started: str) -> NoteIndex:
             # Notes written after the start of the run are found by the changes that follow.
@@ -89,7 +95,7 @@ class ZohoCrmConnectorAdapter(ConnectorProviderAdapter):
         cursor: dict,
         page_size: int,
     ) -> ItemPage:
-        reader = await self._reader(
+        reader = await self._listing_reader(
             decrypted_credential,
             organization_id=organization_id,
             connection_id=connection_id,
@@ -111,7 +117,7 @@ class ZohoCrmConnectorAdapter(ConnectorProviderAdapter):
         cursor: dict,
         page_size: int,
     ) -> DeltaPage:
-        reader = await self._reader(
+        reader = await self._listing_reader(
             decrypted_credential,
             organization_id=organization_id,
             connection_id=connection_id,
@@ -182,22 +188,22 @@ class ZohoCrmConnectorAdapter(ConnectorProviderAdapter):
         if row is None or not is_live(row):
             return None
         text = await reader.text(module, row)
-        access = record_access(module, row.get("Owner"), reader.facts.people)
-        return Download(text.encode("utf-8"), name, "text/plain", access)
+        return Download(text.encode("utf-8"), name, "text/plain", reader.access(module, row))
 
 
 async def _missing(reader: Reader, module: str, keys: list[str]) -> list[str]:
     """Which of the records are not there. A list that Zoho refuses is halved until only the
-    record it refuses is left, and that one is kept, as is everything there is no time for."""
+    record it refuses is left. That one goes when Zoho denies it or does not know it; after
+    another answer it is kept, as is everything there is no time for."""
     if reader.out_of_time:
         return []
     try:
         found = await reader.by_ids(module, keys, only_ids=True)
-    except ConnectorPermissionError:
-        return []
-    except ConnectorContentError:
+    except (ConnectorPermissionError, ConnectorContentError) as exc:
+        if not await is_readable(reader.client, module):
+            return []  # the whole module is refused, which says nothing about one record
         if len(keys) == 1:
-            return []
+            return keys if isinstance(exc, ConnectorPermissionError | ZohoNotFoundError) else []
         half = len(keys) // 2
         first = await _missing(reader, module, keys[:half])
         return first + await _missing(reader, module, keys[half:])

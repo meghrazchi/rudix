@@ -345,3 +345,30 @@ async def test_a_topic_without_posts() -> None:
 
     with pytest.raises(ConnectorContentError):
         await open_topic(NoPosts([], []), 1)  # type: ignore[arg-type]
+
+
+@pytest.mark.parametrize("host", ["010.0.0.1", "127.0.0.1", "169.254.169.254", "0.0.0.0"])
+async def test_a_numeric_address_must_be_public(host: str, monkeypatch: pytest.MonkeyPatch) -> None:
+    """Whatever way the number is written, the address that is used is the one checked."""
+
+    async def resolve(name: str, port: int) -> list[str]:
+        return ["10.0.0.1" if name == "010.0.0.1" else name]
+
+    monkeypatch.setattr(egress_guard, "_resolver", resolve)
+    with pytest.raises(ConnectorPermissionError):
+        async with discourse_client(parse_account(credential(f"https://{host}"))):
+            raise AssertionError("not reached")
+
+
+def test_two_forums_of_one_host_are_apart() -> None:
+    sites = {
+        parse_account(credential(f"https://forum.example.com{path}")).site
+        for path in ("", "/a", "/A")
+    }
+    assert len(sites) == 3
+
+
+def test_half_a_character_does_not_end_a_run() -> None:
+    posts = [{"id": 1, "cooked": "<p>a \ud83d</p>", "username": "x"}]
+    text = topic_text({"title": "T \ud83d"}, 1, "C", posts, truncated=False)
+    assert text.startswith("T ?\n") and text.encode("utf-8")

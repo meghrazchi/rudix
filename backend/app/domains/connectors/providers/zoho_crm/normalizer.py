@@ -17,6 +17,7 @@ from app.domains.connectors.sdk.html_text import unescape
 from app.domains.connectors.sdk.transcript import Entry, render_document
 from app.models.enums import ExternalItemType
 
+_MAX_DIGITS = 100
 EPOCH = datetime(1970, 1, 1, tzinfo=UTC)
 STATUS = "Record_Status__s"
 _BLOCKS = frozenset({"br", "p", "div", "li", "tr", "h1", "h2", "h3", "h4", "h5", "h6"})
@@ -162,15 +163,24 @@ def short_text(value: Any) -> str | None:
         value = value.get("name")
     if isinstance(value, bool):
         return None
-    if isinstance(value, int | Decimal):
-        return format(value, "f") if isinstance(value, Decimal) else str(value)
+    if isinstance(value, Decimal):
+        # "1E+999999999" is a short number, but not when it is written out.
+        written_out = value.is_finite() and abs(value.adjusted()) <= _MAX_DIGITS
+        return format(value, "f") if written_out else str(value)
+    if isinstance(value, int):
+        return str(value)
     return " ".join(value.split()) or None if isinstance(value, str) else None
+
+
+def _sound(text: str) -> str:
+    """Without halves of a character (Zoho shortens some texts), which cannot be stored."""
+    return text.encode("utf-8", "replace").decode("utf-8")
 
 
 def title_of(module: str, row: Mapping[str, Any], columns: frozenset[str]) -> str:
     shape = MODULES[module]
     name = short_text(row.get(shape.title)) if shape.title in columns else None
-    return (name or f"{shape.kind.capitalize()} {row['id']}")[:1024]
+    return _sound(name or f"{shape.kind.capitalize()} {row['id']}")[:1024]
 
 
 def record_text(
@@ -197,12 +207,13 @@ def record_text(
             unit = short_text(row.get("Currency")) if "Currency" in columns else None
             text = f"{text} {unit or currency}".strip()
         fields[column.label] = text
-    return render_document(
+    text = render_document(
         title_of(module, row, columns),
         fields=fields,
         body="\n\n".join(body),
         entries=[_entry(note) for note in sorted(notes, key=_order)],
     )
+    return _sound(text)
 
 
 def _order(note: Mapping[str, Any]) -> tuple[datetime, str]:

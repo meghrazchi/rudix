@@ -19,7 +19,7 @@ from app.domains.connectors.services.provider_adapter import (
     Download,
     MissingItem,
 )
-from tests.test_connector_help_scout_support import CONNECTION, ORG, Fake
+from tests.test_connector_help_scout_support import ACCOUNT, CONNECTION, INBOX, ORG, USERS, Fake
 
 PUBLIC = ItemAccessMode.public_in_source
 
@@ -79,9 +79,9 @@ async def test_who_reads_what() -> None:
     assert modes["Opening hours alpha"].mode is PUBLIC
     # A private category, a private collection, and a site behind a sign-in.
     for title in ("Partner prices alpha", "Refund rules alpha", "For customers alpha"):
-        assert readers(modes[title]) == ["users"]
-    assert readers(modes["Broken cup alpha"]) == ["inbox:11"]
-    assert readers(modes["Big order alpha"]) == ["inbox:12"]
+        assert readers(modes[title]) == [USERS]
+    assert readers(modes["Broken cup alpha"]) == [f"{INBOX}11"]
+    assert readers(modes["Big order alpha"]) == [f"{INBOX}12"]
     assert "Unfinished" not in modes and "Junk" not in modes and "Half written" not in modes
     web = items[fake.sim.talk].source_url
     assert web is not None and web.startswith("https://secure.helpscout.net/conversation/")
@@ -92,8 +92,8 @@ async def test_download_of_an_article() -> None:
     found = await fake.download(fake.sim.first)
     assert isinstance(found, Download) and found.access.mode is PUBLIC
     assert found[0] == b"Opening hours alpha\n\nNine to five alpha\n"
-    assert readers((await fake.download(fake.sim.limited)).access) == ["users"]  # type: ignore[union-attr]
-    assert readers((await fake.download(fake.sim.inside)).access) == ["users"]  # type: ignore[union-attr]
+    assert readers((await fake.download(fake.sim.limited)).access) == [USERS]  # type: ignore[union-attr]
+    assert readers((await fake.download(fake.sim.inside)).access) == [USERS]  # type: ignore[union-attr]
     article(fake, fake.sim.first)["status"] = "notpublished"
     assert await fake.download(fake.sim.first) is None
 
@@ -103,7 +103,7 @@ async def test_access_is_read_again_with_the_text() -> None:
     await fake.full()
     fake.sim.collections["c1"]["visibility"] = "private"
     found = await fake.download(fake.sim.first)
-    assert isinstance(found, Download) and readers(found.access) == ["users"]
+    assert isinstance(found, Download) and readers(found.access) == [USERS]
 
 
 @pytest.mark.parametrize(
@@ -117,7 +117,7 @@ async def test_download_of_a_conversation(notes: bool, said: bool) -> None:
     fake.sim._thread(number, "message", "unsent", state="draft")
     fake.sim._thread(number, "message", "We send one")
     found = await fake.download(fake.sim.talk, fake.credential(include_notes=notes))
-    assert isinstance(found, Download) and readers(found.access) == ["inbox:11"]
+    assert isinstance(found, Download) and readers(found.access) == [f"{INBOX}11"]
     text = found[0].decode()
     assert "Customer (" in text and "It leaks alpha" in text and "We send one" in text
     assert ("between us" in text) is said
@@ -182,14 +182,52 @@ async def test_changes_and_a_repeat() -> None:
     assert fake.sim.talk not in cursor["known"]
 
 
-async def test_an_item_the_list_left_out_is_kept() -> None:
+async def test_an_item_the_list_left_out_gets_todays_readers() -> None:
+    fake = Fake()
+    items, cursor = await fake.full()
+    fake.on("/v1/collections/c1/articles", {"articles": {"items": [], "pages": 1}})
+    fake.on("/v3/conversations", {"_embedded": {"conversations": []}, "_links": {}})
+    fake.sim.collections["c1"]["visibility"] = "private"
+    fake.sim._talk(fake.sim.talk)["mailboxId"] = 12
+    found, cursor, _ = await fake.delta(cursor)
+    for item_id, group in ((fake.sim.first, USERS), (fake.sim.talk, f"{INBOX}12")):
+        item = found[item_id].item
+        assert item is not None and readers(item.access) == [group]
+        assert item.content_hash == items[item_id].content_hash
+        assert item_id in cursor["known"]
+
+
+async def test_an_item_that_nothing_is_clear_about_stays_as_it_is() -> None:
     fake = Fake()
     _, cursor = await fake.full()
-    rows = {"items": [], "pages": 1}
-    fake.on("/v1/collections/c2/articles", {"articles": rows})
+    fake.on("/v1/collections/c1/articles", {"articles": {"items": [], "pages": 1}})
+    fake.on("/v1/articles/" + fake.sim.first.partition(":")[2], {}, status=400)
     found, cursor, _ = await fake.delta(cursor)
-    assert fake.sim.inside not in found
-    assert fake.sim.inside in cursor["known"]
+    assert fake.sim.first not in found and fake.sim.second in found
+    assert fake.sim.first in cursor["known"]
+
+
+@pytest.mark.parametrize("change", ["unpublished", "deleted conversation"])
+async def test_an_item_that_goes_while_it_is_asked_about(change: str) -> None:
+    fake = Fake()
+    _, cursor = await fake.full()
+    article_id = change == "unpublished"
+    item_id = fake.sim.first if article_id else fake.sim.talk
+    asked = []
+
+    def second_time(call: Any) -> None:
+        if call.path.rpartition("/")[2] == item_id.partition(":")[2]:
+            asked.append(call.path)
+            if len(asked) == 2 and article_id:
+                article(fake, item_id)["status"] = "notpublished"
+            elif len(asked) == 2:
+                fake.sim._talk(item_id)["state"] = "deleted"
+
+    fake.replace.append(second_time)
+    fake.on("/v1/collections/c1/articles", {"articles": {"items": [], "pages": 1}})
+    fake.on("/v3/conversations", {"_embedded": {"conversations": []}, "_links": {}})
+    found, _, _ = await fake.delta(cursor)
+    assert item_id not in found
 
 
 @pytest.mark.parametrize("status", [403, 404])
@@ -267,11 +305,13 @@ async def test_find_gone() -> None:
 async def test_groups_are_the_users_who_accepted() -> None:
     fake = Fake()
     groups = await fake.adapter.fetch_group_members(
-        group_ids=["users", "inbox:11", "inbox:99", "inbox:x", "other"],
+        group_ids=[USERS, f"{INBOX}11", f"{INBOX}99", "inbox:7:11", "users:7", "other"],
         decrypted_credential=fake.credential(),
     )
     found = {group.group_id: [m.provider_id for m in group.members] for group in groups}
-    assert found == {"users": ["1", "2", "3"], "inbox:11": ["1", "2"], "inbox:99": []}
+    assert found.pop(USERS) == ["1", "2", "3"] and found.pop(f"{INBOX}11") == ["1", "2"]
+    # Groups of another account have nobody, whoever is in the account now.
+    assert found == {f"{INBOX}99": [], "inbox:7:11": [], "users:7": [], "other": []}
     assert groups[0].members[0].email == "vera@alpha.example.test"
     assert await fake.adapter.fetch_group_members(group_ids=[], decrypted_credential={}) == []
 
@@ -280,7 +320,7 @@ async def test_a_group_that_cannot_be_read_is_left_out() -> None:
     fake = Fake()
     fake.on("/v2/users", {}, status=403)
     groups = await fake.adapter.fetch_group_members(
-        group_ids=["users"], decrypted_credential=fake.credential()
+        group_ids=[USERS], decrypted_credential=fake.credential()
     )
     assert groups == []
 
@@ -296,7 +336,7 @@ def test_only_accepted_users_with_a_known_role() -> None:
         {**base, "id": "6"},
     ]
     assert [(p.provider_id, p.email) for p in access.people(rows)] == [("1", None)]
-    assert access.article_access("unknown").mode is ItemAccessMode.unknown
+    assert access.article_access("unknown", ACCOUNT).mode is ItemAccessMode.unknown
 
 
 @pytest.mark.parametrize(
@@ -335,6 +375,49 @@ def test_a_parser_that_gives_up_keeps_what_it_read(monkeypatch: pytest.MonkeyPat
 
     monkeypatch.setattr(normalizer._Text, "close", fail)
     assert normalizer.html_to_text("<p>kept</p>") == "kept"
+
+
+async def test_other_keys_during_a_pass() -> None:
+    """What one account listed is never finished or compared with another account."""
+    fake = Fake()
+    page = await fake.adapter.list_items(**fake.arguments(), cursor={})
+    cursor = {**(page.next_cursor or {}), "company": "7"}
+    with pytest.raises(ConnectorPermissionError, match="account changed"):
+        await fake.adapter.list_items(**fake.arguments(), cursor=cursor)
+    fake.calls.clear()
+    answer = await fake.adapter.delta_sync(**fake.arguments(), cursor=cursor)
+    assert answer.full_pass_needed and not answer.items
+    # The account of the keys is remembered during a run.
+    assert not [call for call in fake.calls if call.path == "/v2/users/me"]
+
+
+@pytest.mark.parametrize("site", ["open", "inactive", "not public", "sign-in"])
+@pytest.mark.parametrize("collection", ["public", "private", "secret"])
+@pytest.mark.parametrize("category", ["public", "private", "both", "none"])
+async def test_public_needs_all_of_site_collection_and_category(
+    site: str, collection: str, category: str
+) -> None:
+    """In the listing and with the text; when in doubt an article is less open, never more."""
+    fake = Fake()
+    fake.sim.sites["s1"].update(
+        status="inactive" if site == "inactive" else "active",
+        hasPublicSite=site != "not public",
+        restricted=site == "sign-in",
+    )
+    fake.sim.collections["c1"]["visibility"] = collection
+    chosen = {"public": ["k1"], "private": ["k2"], "both": ["k1", "k2"], "none": []}[category]
+    article(fake, fake.sim.first)["categories"] = chosen
+    items, _ = await fake.full()
+    found = await fake.download(fake.sim.first)
+    assert isinstance(found, Download)
+    for access_found in (items[fake.sim.first].access, found.access):
+        assert access_found is not None
+        if collection == "secret":
+            assert access_found.mode is ItemAccessMode.unknown
+        elif (site, collection) == ("open", "public") and category in ("public", "none"):
+            assert access_found.mode is PUBLIC
+        else:
+            assert readers(access_found) == [USERS]
 
 
 async def test_an_unpublished_entry_of_a_list_is_left_out() -> None:
@@ -380,16 +463,16 @@ async def test_a_refused_inbox_has_no_readers(path: str) -> None:
     fake = Fake()
     fake.on(path, {}, status=403)
     groups = await fake.adapter.fetch_group_members(
-        group_ids=["inbox:11"], decrypted_credential=fake.credential()
+        group_ids=[f"{INBOX}11"], decrypted_credential=fake.credential()
     )
-    assert [(group.group_id, group.members) for group in groups] == [("inbox:11", ())]
+    assert [(group.group_id, group.members) for group in groups] == [(f"{INBOX}11", ())]
 
 
 async def test_an_unclear_answer_about_an_inbox_keeps_its_readers() -> None:
     fake = Fake()
     fake.on("/v3/conversations", {}, status=400)
     groups = await fake.adapter.fetch_group_members(
-        group_ids=["inbox:11"], decrypted_credential=fake.credential()
+        group_ids=[f"{INBOX}11"], decrypted_credential=fake.credential()
     )
     assert groups == []
 

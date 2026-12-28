@@ -8,14 +8,19 @@ from __future__ import annotations
 import hashlib
 import json
 from collections.abc import Mapping
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from typing import Any
 
-from app.domains.connectors.providers.zoho_crm.access import People, User
-from app.domains.connectors.providers.zoho_crm.client import ZohoClient, ZohoRequestError
+from app.domains.connectors.providers.zoho_crm.access import FIELD_BITS, People, User
+from app.domains.connectors.providers.zoho_crm.client import (
+    ZohoClient,
+    ZohoNotFoundError,
+    ZohoRequestError,
+)
 from app.domains.connectors.providers.zoho_crm.config import ZohoConfig
 from app.domains.connectors.providers.zoho_crm.normalizer import MODULES, STATUS, record_id
 from app.domains.connectors.services.provider_adapter import (
+    ConnectorContentError,
     ConnectorPermissionError,
     ConnectorProviderUnavailableError,
 )
@@ -32,7 +37,8 @@ class Facts:
     org: str
     currency: str
     people: People
-    # Module that can be read -> fields everybody who may view the module sees.
+    # Module that can be read -> fields everybody who may view the module sees. Empty when Zoho
+    # refuses all of the chosen modules.
     columns: Mapping[str, frozenset[str]]
     # Modules that have a record status.
     with_status: frozenset[str]
@@ -40,6 +46,10 @@ class Facts:
     noted: frozenset[str]
     # Changes when texts or the readers named on items change for records nobody touched.
     fingerprint: str
+
+    def names(self, module: str) -> frozenset[str]:
+        """What a text of the module can hold: its fields, and ``Notes``."""
+        return self.columns[module] | ({"Notes"} if module in self.noted else set())
 
 
 def rows_of(payload: Mapping[str, Any] | None, name: str) -> list[dict[str, Any]]:
@@ -146,18 +156,21 @@ async def _with_fields(
     client: ZohoClient, config: ZohoConfig, people: People, org: str, currency: str
 ) -> Facts:
     columns: dict[str, frozenset[str]] = {}
+    sees: dict[str, dict[str, frozenset[str]]] = {}
     with_status = set()
     for module in config.modules:
         try:
             answer = await client.get("/settings/fields", {"module": module})
+            if not await is_readable(client, module):
+                continue
         except (ZohoRequestError, ConnectorPermissionError):
             continue  # the organization or edition does not have this module
         fields = rows_of(answer, "fields")
         if any(row.get("api_name") == STATUS for row in fields):
             with_status.add(module)
-        columns[module] = _open_columns(module, fields, people)
-    if not columns:
-        raise ConnectorPermissionError("Zoho CRM shows none of the chosen modules")
+        sees[module] = _seen_fields(module, fields, people)
+        # One text is kept for all readers: only what no profile with the module is kept from.
+        columns[module] = _shape_names(module).intersection(*sees[module].values())
     noted: frozenset[str] = frozenset()
     if config.include_notes and await _notes_answer(client):
         viewers = people.viewers
@@ -174,7 +187,7 @@ async def _with_fields(
     return Facts(
         org=org,
         currency=currency,
-        people=people,
+        people=replace(people, org=org, sees=sees),
         columns=columns,
         with_status=frozenset(with_status),
         noted=noted,
@@ -182,29 +195,46 @@ async def _with_fields(
     )
 
 
-def _open_columns(module: str, fields: list[dict[str, Any]], people: People) -> frozenset[str]:
-    """Fields that no profile with access to the module is kept from. The name of a linked
-    record only when everybody who may view this module may also read that record."""
+def _shape_names(module: str) -> frozenset[str]:
+    return frozenset(FIELD_BITS[module]) - {"Notes"}
+
+
+def _seen_fields(
+    module: str, fields: list[dict[str, Any]], people: People
+) -> dict[str, frozenset[str]]:
+    """Profile that may view the module -> the fields it sees. The name of a linked record only
+    when the profile may also read that record, whoever owns it."""
     viewers = people.viewers[module]
-    shape = MODULES[module]
-    targets = {column.api_name: column.target for column in shape.columns}
-    wanted = {shape.title, "Currency", *targets}
-    found = set()
+    targets = {column.api_name: column.target for column in MODULES[module].columns}
+    found: dict[str, set[str]] = {profile: set() for profile in viewers}
+    for profile in viewers & people.viewers["Notes"]:
+        found[profile].add("Notes")
     for row in fields:
         name, profiles = row.get("api_name"), row.get("profiles")
-        if name not in wanted or not isinstance(profiles, list):
+        if name not in _shape_names(module) or not isinstance(profiles, list):
             continue
         allowed = {
             _id(entry)
             for entry in profiles
             if isinstance(entry, dict) and entry.get("permission_type") in _READABLE
         }
-        target = targets.get(name)
-        if target and not (people.is_public(target) and viewers <= people.viewers[target]):
-            continue
-        if viewers <= allowed:
-            found.add(str(name))
-    return frozenset(found)
+        if target := targets.get(name):
+            allowed &= people.viewers[target] if people.is_public(target) else set()
+        for profile in viewers & allowed:
+            found[profile].add(name)
+    return {profile: frozenset(names) for profile, names in found.items()}
+
+
+async def is_readable(client: ZohoClient, module: str) -> bool:
+    """Whether Zoho gives the records of the module to this sign-in. An unclear answer says yes:
+    only a refusal takes the readers of the records away."""
+    try:
+        await client.get(f"/{module}", {"fields": "Modified_Time", "per_page": 1})
+    except (ZohoNotFoundError, ConnectorPermissionError):
+        return False
+    except ConnectorContentError:
+        pass
+    return True
 
 
 async def _notes_answer(client: ZohoClient) -> bool:
