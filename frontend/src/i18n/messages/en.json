@@ -4979,7 +4979,7 @@
       "setup": {
         "chooseTitle": "Choose what to sync",
         "chooseDescription": "You are signed in to {provider}. Pick at least one entry. You can change this later.",
-        "everythingDescription": "{provider} syncs everything this account can open, because nothing was chosen. Pick shared drives or folders to sync only those.",
+        "everythingDescription": "Nothing is chosen here, so {provider} goes on as before. Pick entries to sync only those.",
         "readyTitle": "Ready to sync",
         "readyDescription": "You are signed in to {provider}. Everything this account can open is synced.",
         "advanced": "Advanced settings",
@@ -5092,14 +5092,9 @@
           }
         },
         "notion": {
-          "page_ids": {
-            "label": "Page IDs",
-            "description": "Limit sync to specific Notion page UUIDs. Leave blank for all accessible pages.",
-            "placeholder": "page-id-1, page-id-2"
-          },
           "database_ids": {
-            "label": "Database IDs",
-            "description": "Limit sync to specific Notion database UUIDs.",
+            "label": "More database IDs",
+            "description": "Only for connections from before there was a list to choose from.",
             "placeholder": "database-id-1, database-id-2"
           },
           "include_comments": {
@@ -5322,13 +5317,16 @@
         "copyCallback": "Copy callback URL",
         "step4Title": "Grant permissions",
         "step4Instruction": "under Confluence API → Permissions, add these OAuth scopes:",
-        "scopeDescription1": "Read pages, blog posts, and attachments",
-        "scopeDescription2": "List accessible spaces",
-        "scopeDescription3": "Read summaries of pages and blog posts",
-        "scopeDescription4": "Read the names of authors",
-        "scopeDescription5": "Search for pages and changes",
-        "scopeDescription6": "Download attachments",
-        "scopeDescription7": "Refresh access tokens without re-authentication",
+        "scopeDescription1": "Read pages",
+        "scopeDescription2": "Search for pages and changes",
+        "scopeDescription3": "List spaces by name",
+        "scopeDescription4": "Read who can open a space",
+        "scopeDescription5": "Read which pages and folders are above a page",
+        "scopeDescription6": "Read who can open a folder",
+        "scopeDescription7": "Read the members of groups",
+        "scopeDescription8": "Read which accounts are active",
+        "scopeDescription9": "Read which account signed in",
+        "scopeDescription10": "Refresh access tokens without re-authentication",
         "required": "Required",
         "recommended": "Recommended",
         "step5Title": "Add credentials to your deployment",
@@ -5373,8 +5371,8 @@
         "copyCallback": "Copy callback URL",
         "step3Title": "Add credentials to your deployment",
         "step3Instruction": "copy the OAuth client ID and secret, then set the backend environment variable:",
-        "step4Title": "Choose scope in the wizard",
-        "step4Instruction": "optionally limit sync to specific pages or databases. Leave blank to index all accessible content.",
+        "step4Title": "Choose what to sync",
+        "step4Instruction": "after signing in, pick pages and databases from the list. Everything below them is synced too.",
         "readOnlyNote": "Rudix requests read-only access only. It cannot create, edit, or delete Notion pages, databases, or comments."
       },
       "microsoftGuide": {

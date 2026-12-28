@@ -5106,7 +5106,7 @@
       "setup": {
         "chooseTitle": "Choisissez ce qui est synchronisé",
         "chooseDescription": "Vous êtes connecté à {provider}. Choisissez au moins un élément. Vous pourrez changer cela plus tard.",
-        "everythingDescription": "{provider} synchronise tout ce que ce compte peut ouvrir, car rien n’a été choisi. Choisissez des Drive partagés ou des dossiers pour ne synchroniser que ceux-ci.",
+        "everythingDescription": "Rien n’est choisi ici, donc {provider} continue comme avant. Choisissez des éléments pour ne synchroniser que ceux-ci.",
         "readyTitle": "Prêt à synchroniser",
         "readyDescription": "Vous êtes connecté à {provider}. Tout ce que ce compte peut ouvrir est synchronisé.",
         "advanced": "Paramètres avancés",
@@ -5219,14 +5219,9 @@
           }
         },
         "notion": {
-          "page_ids": {
-            "label": "ID des pages",
-            "description": "Limiter la synchronisation à certaines pages Notion (UUID). Laissez vide pour toutes les pages accessibles.",
-            "placeholder": "page-id-1, page-id-2"
-          },
           "database_ids": {
-            "label": "ID des bases de données",
-            "description": "Limiter la synchronisation à certaines bases de données Notion (UUID).",
+            "label": "Autres ID de bases de données",
+            "description": "Uniquement pour les connexions antérieures à la liste de choix.",
             "placeholder": "database-id-1, database-id-2"
           },
           "include_comments": {
@@ -5449,13 +5444,16 @@
         "copyCallback": "Copier l’URL de rappel",
         "step4Title": "Accorder les autorisations",
         "step4Instruction": "sous Confluence API → Permissions, ajoutez ces autorisations OAuth :",
-        "scopeDescription1": "Lire les pages, articles de blog et pièces jointes",
-        "scopeDescription2": "Lister les espaces accessibles",
-        "scopeDescription3": "Lire les résumés des pages et articles de blog",
-        "scopeDescription4": "Lire les noms des auteurs",
-        "scopeDescription5": "Rechercher des pages et des modifications",
-        "scopeDescription6": "Télécharger les pièces jointes",
-        "scopeDescription7": "Renouveler l’accès sans nouvelle connexion",
+        "scopeDescription1": "Lire les pages",
+        "scopeDescription2": "Rechercher des pages et des modifications",
+        "scopeDescription3": "Lister les espaces par nom",
+        "scopeDescription4": "Lire qui peut ouvrir un espace",
+        "scopeDescription5": "Lire quelles pages et quels dossiers se trouvent au-dessus d’une page",
+        "scopeDescription6": "Lire qui peut ouvrir un dossier",
+        "scopeDescription7": "Lire les membres des groupes",
+        "scopeDescription8": "Lire quels comptes sont actifs",
+        "scopeDescription9": "Lire quel compte s’est connecté",
+        "scopeDescription10": "Renouveler l’accès sans nouvelle connexion",
         "required": "obligatoire",
         "recommended": "recommandé",
         "step5Title": "Ajouter les identifiants à votre déploiement",
@@ -5500,8 +5498,8 @@
         "copyCallback": "Copier l’URL de rappel",
         "step3Title": "Ajouter les identifiants à votre déploiement",
         "step3Instruction": "copiez l’OAuth client ID et le secret, puis définissez la variable d’environnement du backend :",
-        "step4Title": "Choisir le périmètre dans l’assistant",
-        "step4Instruction": "limitez si besoin la synchronisation à certaines pages ou bases de données. Laissez vide pour indexer tout le contenu accessible.",
+        "step4Title": "Choisir quoi synchroniser",
+        "step4Instruction": "après la connexion, choisissez des pages et des bases de données dans la liste. Tout ce qui se trouve en dessous est aussi synchronisé.",
         "readOnlyNote": "Rudix ne demande qu’un accès en lecture. Il ne peut ni créer, ni modifier, ni supprimer des pages, bases de données ou commentaires Notion."
       },
       "microsoftGuide": {

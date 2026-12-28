@@ -5106,7 +5106,7 @@
       "setup": {
         "chooseTitle": "Elige qué sincronizar",
         "chooseDescription": "Has iniciado sesión en {provider}. Elige al menos un elemento. Puedes cambiarlo más tarde.",
-        "everythingDescription": "{provider} sincroniza todo lo que esta cuenta puede abrir, porque no se eligió nada. Elige unidades compartidas o carpetas para sincronizar solo esas.",
+        "everythingDescription": "Aquí no se eligió nada, por lo que {provider} sigue como antes. Elija elementos para sincronizar solo esos.",
         "readyTitle": "Listo para sincronizar",
         "readyDescription": "Has iniciado sesión en {provider}. Se sincroniza todo lo que esta cuenta puede abrir.",
         "advanced": "Ajustes avanzados",
@@ -5219,14 +5219,9 @@
           }
         },
         "notion": {
-          "page_ids": {
-            "label": "ID de páginas",
-            "description": "Limita la sincronización a páginas concretas de Notion (UUID). Déjelo vacío para todas las páginas accesibles.",
-            "placeholder": "page-id-1, page-id-2"
-          },
           "database_ids": {
-            "label": "ID de bases de datos",
-            "description": "Limita la sincronización a bases de datos concretas de Notion (UUID).",
+            "label": "Más ID de bases de datos",
+            "description": "Solo para conexiones anteriores a la lista de selección.",
             "placeholder": "database-id-1, database-id-2"
           },
           "include_comments": {
@@ -5449,13 +5444,16 @@
         "copyCallback": "Copiar la URL de retorno",
         "step4Title": "Conceder permisos",
         "step4Instruction": "en Confluence API → Permissions, añada estos permisos de OAuth:",
-        "scopeDescription1": "Leer páginas, entradas de blog y adjuntos",
-        "scopeDescription2": "Listar los espacios accesibles",
-        "scopeDescription3": "Leer resúmenes de páginas y entradas de blog",
-        "scopeDescription4": "Leer los nombres de los autores",
-        "scopeDescription5": "Buscar páginas y cambios",
-        "scopeDescription6": "Descargar adjuntos",
-        "scopeDescription7": "Renovar el acceso sin volver a iniciar sesión",
+        "scopeDescription1": "Leer páginas",
+        "scopeDescription2": "Buscar páginas y cambios",
+        "scopeDescription3": "Listar los espacios por nombre",
+        "scopeDescription4": "Leer quién puede abrir un espacio",
+        "scopeDescription5": "Leer qué páginas y carpetas hay encima de una página",
+        "scopeDescription6": "Leer quién puede abrir una carpeta",
+        "scopeDescription7": "Leer los miembros de los grupos",
+        "scopeDescription8": "Leer qué cuentas están activas",
+        "scopeDescription9": "Leer qué cuenta inició sesión",
+        "scopeDescription10": "Renovar el acceso sin volver a iniciar sesión",
         "required": "obligatorio",
         "recommended": "recomendado",
         "step5Title": "Añadir las credenciales a su instalación",
@@ -5500,8 +5498,8 @@
         "copyCallback": "Copiar la URL de retorno",
         "step3Title": "Añadir las credenciales a su instalación",
         "step3Instruction": "copie el OAuth client ID y el secret y defina la variable de entorno del backend:",
-        "step4Title": "Elegir el alcance en el asistente",
-        "step4Instruction": "si lo desea, limite la sincronización a páginas o bases de datos concretas. Déjelo vacío para indexar todo el contenido accesible.",
+        "step4Title": "Elegir qué sincronizar",
+        "step4Instruction": "después de iniciar sesión, elija páginas y bases de datos de la lista. También se sincroniza todo lo que hay debajo.",
         "readOnlyNote": "Rudix solo solicita acceso de lectura. No puede crear, editar ni eliminar páginas, bases de datos o comentarios de Notion."
       },
       "microsoftGuide": {

@@ -9,22 +9,7 @@ export const CONFLUENCE_SCOPES: OAuthScope[] = [
   {
     scope: "read:confluence-content.all",
     required: true,
-    description: "Read pages, blog posts, and attachments",
-  },
-  {
-    scope: "read:confluence-space.summary",
-    required: false,
-    description: "List accessible spaces",
-  },
-  {
-    scope: "read:confluence-content.summary",
-    required: false,
-    description: "Read summaries of pages and blog posts",
-  },
-  {
-    scope: "read:confluence-user",
-    required: false,
-    description: "Read the names of authors",
+    description: "Read pages",
   },
   {
     scope: "search:confluence",
@@ -32,9 +17,39 @@ export const CONFLUENCE_SCOPES: OAuthScope[] = [
     description: "Search for pages and changes",
   },
   {
-    scope: "readonly:content.attachment:confluence",
+    scope: "read:space:confluence",
     required: false,
-    description: "Download attachments",
+    description: "List spaces by name",
+  },
+  {
+    scope: "read:space.permission:confluence",
+    required: false,
+    description: "Read who can open a space",
+  },
+  {
+    scope: "read:content.metadata:confluence",
+    required: false,
+    description: "Read which pages and folders are above a page",
+  },
+  {
+    scope: "read:folder:confluence",
+    required: false,
+    description: "Read who can open a folder",
+  },
+  {
+    scope: "read:confluence-groups",
+    required: false,
+    description: "Read the members of groups",
+  },
+  {
+    scope: "read:user:confluence",
+    required: false,
+    description: "Read which accounts are active",
+  },
+  {
+    scope: "read:confluence-user",
+    required: false,
+    description: "Read which account signed in",
   },
   {
     scope: "offline_access",

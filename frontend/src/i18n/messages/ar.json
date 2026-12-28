@@ -5100,7 +5100,7 @@
       "setup": {
         "chooseTitle": "اختر ما تتم مزامنته",
         "chooseDescription": "لقد سجّلت الدخول إلى {provider}. اختر عنصرًا واحدًا على الأقل. يمكنك تغيير ذلك لاحقًا.",
-        "everythingDescription": "تتم مزامنة كل ما يستطيع هذا الحساب فتحه في {provider} لأنه لم يتم اختيار شيء. اختر مساحات تخزين مشتركة أو مجلدات لمزامنتها وحدها.",
+        "everythingDescription": "لم يتم اختيار شيء هنا، لذلك يستمر {provider} كما كان. اختر عناصر لمزامنتها وحدها.",
         "readyTitle": "جاهز للمزامنة",
         "readyDescription": "لقد سجّلت الدخول إلى {provider}. تتم مزامنة كل ما يستطيع هذا الحساب فتحه.",
         "advanced": "إعدادات متقدمة",
@@ -5213,14 +5213,9 @@
           }
         },
         "notion": {
-          "page_ids": {
-            "label": "معرّفات الصفحات",
-            "description": "قصر المزامنة على صفحات Notion محددة (UUID). اتركه فارغًا لكل الصفحات المتاحة.",
-            "placeholder": "page-id-1, page-id-2"
-          },
           "database_ids": {
-            "label": "معرّفات قواعد البيانات",
-            "description": "قصر المزامنة على قواعد بيانات Notion محددة (UUID).",
+            "label": "معرّفات قواعد بيانات إضافية",
+            "description": "فقط للاتصالات التي أُنشئت قبل توفر قائمة الاختيار.",
             "placeholder": "database-id-1, database-id-2"
           },
           "include_comments": {
@@ -5443,13 +5438,16 @@
         "copyCallback": "نسخ عنوان الاستدعاء",
         "step4Title": "منح الأذونات",
         "step4Instruction": "ضمن Confluence API ثم Permissions، أضف نطاقات OAuth التالية:",
-        "scopeDescription1": "قراءة الصفحات ومنشورات المدونة والمرفقات",
-        "scopeDescription2": "عرض المساحات المتاحة",
-        "scopeDescription3": "قراءة ملخصات الصفحات ومنشورات المدونة",
-        "scopeDescription4": "قراءة أسماء المؤلفين",
-        "scopeDescription5": "البحث عن الصفحات والتغييرات",
-        "scopeDescription6": "تنزيل المرفقات",
-        "scopeDescription7": "تجديد الوصول دون تسجيل دخول جديد",
+        "scopeDescription1": "قراءة الصفحات",
+        "scopeDescription2": "البحث عن الصفحات والتغييرات",
+        "scopeDescription3": "عرض المساحات بأسمائها",
+        "scopeDescription4": "قراءة من يستطيع فتح المساحة",
+        "scopeDescription5": "قراءة الصفحات والمجلدات التي تعلو الصفحة",
+        "scopeDescription6": "قراءة من يستطيع فتح المجلد",
+        "scopeDescription7": "قراءة أعضاء المجموعات",
+        "scopeDescription8": "قراءة الحسابات النشطة",
+        "scopeDescription9": "قراءة الحساب الذي سجّل الدخول",
+        "scopeDescription10": "تجديد الوصول دون تسجيل دخول جديد",
         "required": "مطلوب",
         "recommended": "موصى به",
         "step5Title": "إضافة بيانات الاعتماد إلى بيئة النشر",
@@ -5494,8 +5492,8 @@
         "copyCallback": "نسخ عنوان الاستدعاء",
         "step3Title": "إضافة بيانات الاعتماد إلى بيئة النشر",
         "step3Instruction": "انسخ OAuth client ID وsecret، ثم اضبط متغير البيئة في الخادم:",
-        "step4Title": "اختيار النطاق في المعالج",
-        "step4Instruction": "يمكنك قصر المزامنة على صفحات أو قواعد بيانات محددة. اتركه فارغًا لفهرسة كل المحتوى المتاح.",
+        "step4Title": "اختيار ما تتم مزامنته",
+        "step4Instruction": "بعد تسجيل الدخول، اختر صفحات وقواعد بيانات من القائمة. تتم أيضًا مزامنة كل ما يندرج تحتها.",
         "readOnlyNote": "يطلب Rudix وصول القراءة فقط، ولا يمكنه إنشاء صفحات Notion أو قواعد بياناته أو تعليقاته أو تعديلها أو حذفها."
       },
       "microsoftGuide": {

@@ -175,9 +175,7 @@ describe("ConnectionSetup", () => {
 
   it("lets a connection that syncs everything go on without a choice", async () => {
     show({ ...SETUP, complete: true, confirmed: true, missing: [] });
-    expect(
-      screen.getByText(/Demo syncs everything this account can open/),
-    ).toBeInTheDocument();
+    expect(screen.getByText(/Demo goes on as before/)).toBeInTheDocument();
     const user = userEvent.setup();
     const save = screen.getByRole("button", { name: "Save and sync" });
     await user.click(save);

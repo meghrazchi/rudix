@@ -5106,7 +5106,7 @@
       "setup": {
         "chooseTitle": "Auswählen, was synchronisiert wird",
         "chooseDescription": "Sie sind bei {provider} angemeldet. Wählen Sie mindestens einen Eintrag. Sie können das später ändern.",
-        "everythingDescription": "{provider} synchronisiert alles, was dieses Konto öffnen kann, weil nichts ausgewählt wurde. Wählen Sie geteilte Ablagen oder Ordner, um nur diese zu synchronisieren.",
+        "everythingDescription": "Hier ist nichts ausgewählt, daher läuft {provider} weiter wie bisher. Wählen Sie Einträge aus, um nur diese zu synchronisieren.",
         "readyTitle": "Bereit zum Synchronisieren",
         "readyDescription": "Sie sind bei {provider} angemeldet. Alles, was dieses Konto öffnen kann, wird synchronisiert.",
         "advanced": "Erweiterte Einstellungen",
@@ -5219,14 +5219,9 @@
           }
         },
         "notion": {
-          "page_ids": {
-            "label": "Seiten-IDs",
-            "description": "Nur bestimmte Notion-Seiten (UUIDs) synchronisieren. Leer lassen für alle zugänglichen Seiten.",
-            "placeholder": "page-id-1, page-id-2"
-          },
           "database_ids": {
-            "label": "Datenbank-IDs",
-            "description": "Nur bestimmte Notion-Datenbanken (UUIDs) synchronisieren.",
+            "label": "Weitere Datenbank-IDs",
+            "description": "Nur für Verbindungen aus der Zeit, bevor es eine Auswahlliste gab.",
             "placeholder": "database-id-1, database-id-2"
           },
           "include_comments": {
@@ -5449,13 +5444,16 @@
         "copyCallback": "Callback-URL kopieren",
         "step4Title": "Berechtigungen vergeben",
         "step4Instruction": "fügen Sie unter Confluence API → Permissions diese OAuth-Berechtigungen hinzu:",
-        "scopeDescription1": "Seiten, Blogbeiträge und Anhänge lesen",
-        "scopeDescription2": "Zugängliche Bereiche auflisten",
-        "scopeDescription3": "Zusammenfassungen von Seiten und Blogbeiträgen lesen",
-        "scopeDescription4": "Namen der Autoren lesen",
-        "scopeDescription5": "Seiten und Änderungen suchen",
-        "scopeDescription6": "Anhänge herunterladen",
-        "scopeDescription7": "Zugriff ohne erneute Anmeldung verlängern",
+        "scopeDescription1": "Seiten lesen",
+        "scopeDescription2": "Seiten und Änderungen suchen",
+        "scopeDescription3": "Bereiche mit Namen auflisten",
+        "scopeDescription4": "Lesen, wer einen Bereich öffnen kann",
+        "scopeDescription5": "Lesen, welche Seiten und Ordner über einer Seite liegen",
+        "scopeDescription6": "Lesen, wer einen Ordner öffnen kann",
+        "scopeDescription7": "Mitglieder von Gruppen lesen",
+        "scopeDescription8": "Lesen, welche Konten aktiv sind",
+        "scopeDescription9": "Lesen, welches Konto sich angemeldet hat",
+        "scopeDescription10": "Zugriff ohne erneute Anmeldung verlängern",
         "required": "erforderlich",
         "recommended": "empfohlen",
         "step5Title": "Zugangsdaten in Ihrer Installation hinterlegen",
@@ -5500,8 +5498,8 @@
         "copyCallback": "Callback-URL kopieren",
         "step3Title": "Zugangsdaten in Ihrer Installation hinterlegen",
         "step3Instruction": "kopieren Sie OAuth client ID und secret und setzen Sie die Umgebungsvariable im Backend:",
-        "step4Title": "Umfang unten wählen",
-        "step4Instruction": "bei Bedarf nur bestimmte Seiten oder Datenbanken synchronisieren. Leer lassen, um alle zugänglichen Inhalte zu indexieren.",
+        "step4Title": "Inhalte auswählen",
+        "step4Instruction": "wählen Sie nach der Anmeldung Seiten und Datenbanken aus der Liste. Alles darunter wird ebenfalls synchronisiert.",
         "readOnlyNote": "Rudix fordert nur Leserechte an und kann keine Notion-Seiten, Datenbanken oder Kommentare anlegen, ändern oder löschen."
       },
       "microsoftGuide": {
