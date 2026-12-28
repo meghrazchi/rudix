@@ -10,12 +10,16 @@ from uuid import UUID
 from sqlalchemy import case, func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.auth.source_access import SourceAccessPolicy, count_readable_documents
+from app.auth.source_access import count_readable_documents
 from app.domains.admin.services.audit_service import AuditLogService
 from app.domains.connectors.audit import ConnectorAuditAction
 from app.domains.connectors.repositories.account_links import AccountLinkRepository
 from app.domains.connectors.repositories.connectors import ConnectorRepository
-from app.domains.connectors.schemas.access import AccessPrincipalKind, ItemAccessMode
+from app.domains.connectors.schemas.access import (
+    AccessPrincipalKind,
+    ItemAccessMode,
+    SourceAccessPolicy,
+)
 from app.domains.connectors.services.provider_registry import (
     ProviderRegistry,
     default_provider_registry,

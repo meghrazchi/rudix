@@ -11,6 +11,7 @@ from app.domains.connectors.providers.google_drive import adapter as drive_adapt
 from app.domains.connectors.providers.google_drive.adapter import GoogleDriveConnectorAdapter
 from app.domains.connectors.providers.google_drive.client import DriveClient
 from app.domains.connectors.providers.google_drive.normalizer import _parse_datetime
+from app.domains.connectors.providers.google_drive.readers import Readers
 from app.domains.graph.services import relation_extraction_service as relation_module
 from app.domains.graph.services.entity_extraction_service import EntityExtractionService
 from app.domains.graph.services.relation_extraction_service import RelationExtractionService
@@ -44,14 +45,13 @@ def _file(file_id: str, mime: str = "application/pdf") -> dict[str, Any]:
     }
 
 
-def test_normalize_files_maps_folders_and_files_separately() -> None:
-    from uuid import UUID
-
-    items = drive_adapter._normalize_files(
+async def test_normalize_files_maps_folders_and_files_separately() -> None:
+    items = await drive_adapter._normalize_files(
         [_file("d1", FOLDER), _file("f1")],
-        org_uuid=UUID(ORG),
-        conn_uuid=UUID(CONN),
-        ext_src_uuid=None,
+        Readers(DriveClient("t", timeout=1)),
+        organization_id=ORG,
+        connection_id=CONN,
+        external_source_id=None,
     )
     assert [i.provider_item_id for i in items] == ["d1", "f1"]
     assert items[0].item_type == ExternalItemType.folder

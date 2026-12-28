@@ -9,7 +9,7 @@ from uuid import UUID
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.auth.source_access import SourceAccessPolicy
+from app.domains.connectors.schemas.access import SourceAccessPolicy
 from app.models.authorization import SourceAclMapping
 from app.models.collection import Collection, CollectionDocument
 from app.models.connector import ConnectorConnection, ConnectorProvider, ExternalItem

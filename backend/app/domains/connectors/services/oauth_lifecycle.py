@@ -39,6 +39,7 @@ from app.domains.connectors.services.provider_registry import (
     ProviderRegistryError,
     default_provider_registry,
 )
+from app.domains.connectors.services.setup_schema import MUST_CHOOSE
 from app.domains.connectors.services.sync.common import FULL_PASS_NOW
 from app.models.connector import ConnectorConnection, ConnectorProvider
 from app.models.connector_credential import ConnectorCredential, ConnectorOAuthState
@@ -814,7 +815,7 @@ class ConnectorOAuthLifecycleService:
             scopes=scopes,
             metadata={
                 # Signing in again keeps the chosen sources unless the request changes them.
-                **(before or {}),
+                **(self._first_marks(oauth_state.provider_key) if before is None else before),
                 "provider_key": oauth_state.provider_key,
                 "oauth_flow": "callback",
                 "has_refresh_token": token_response.refresh_token is not None,
@@ -850,6 +851,11 @@ class ConnectorOAuthLifecycleService:
             },
         )
         return connection
+
+    def _first_marks(self, provider_key: str) -> dict[str, Any]:
+        """A new connection has to choose, also where older ones go on without a choice."""
+        is_optional = self.provider_registry.require(provider_key).source_optional
+        return {MUST_CHOOSE: True} if is_optional else {}
 
     async def _close_for_other_tenant(
         self,

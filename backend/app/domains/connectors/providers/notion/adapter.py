@@ -7,8 +7,9 @@ Credential dict shape (OAuth2, stored in decrypted_credential):
         "auth_type": "oauth2",
         "access_token": "<integration-token>",
         "workspace_id": "workspace-uuid",         # from OAuth callback; used as root_id
-        "page_ids": ["page-id"],                   # optional – scope to specific pages
-        "database_ids": ["db-id"],                 # optional – scope to specific databases
+        "page_ids": ["page:<id>", "database:<id>"],  # chosen, with everything below them
+                                                   # older ones without a prefix: only that page
+        "database_ids": ["db-id"],                 # older ones: a database and its pages
         "include_comments": false,                 # optional, default False
         "include_attachments": false,              # optional, default False
         "max_page_depth": 5,                       # optional, default 5 (block traversal)
@@ -17,7 +18,9 @@ Credential dict shape (OAuth2, stored in decrypted_credential):
 Every pass ends with a position {"since": "ISO-8601", "scope"}: when it began.
 Full-sync cursor:  {"start_cursor": str, "began": "ISO-8601"}
 Scoped cursor:     {"page_index": int, "db_index": int, "db_cursor": str | null, "began"}
-Delta-sync cursor: the same with "since"; "trash" marks the second list, of trashed pages
+Search below:      {"searching": true, "start_cursor": str, "began"}, after the scoped lists
+Delta-sync cursor: the same with "since"; "trash" marks the last list, of trashed pages
+Notion does not tell who may open a page, so the access of every item is unknown (closed).
 """
 
 from __future__ import annotations
@@ -27,9 +30,11 @@ from datetime import UTC, datetime
 from typing import Any, ClassVar, NamedTuple
 from uuid import UUID
 
+from app.domains.connectors.providers.notion.content import NotionContent
 from app.domains.connectors.providers.notion.http import (
+    DEFAULT_RETRIES,
+    DEFAULT_TIMEOUT,
     MAX_PAGE_SIZE,
-    NotionHttp,
     following_of,
     results_of,
 )
@@ -39,10 +44,20 @@ from app.domains.connectors.providers.notion.normalizer import (
     normalize_database,
     normalize_file_block,
     normalize_page,
-    render_blocks_to_text,
 )
 from app.domains.connectors.providers.notion.presence import NotionPresence, is_trashed
+from app.domains.connectors.providers.notion.sources import source_page
+from app.domains.connectors.providers.notion.tree import (
+    DATABASE,
+    PAGE,
+    Choice,
+    Parents,
+    Tree,
+    plain_id,
+    read_choice,
+)
 from app.domains.connectors.schemas.connectors import NormalizedExternalItem
+from app.domains.connectors.sdk.memory import ScopedMemory
 from app.domains.connectors.services.provider_adapter import (
     ConnectorAuthError,
     ConnectorContentError,
@@ -53,10 +68,16 @@ from app.domains.connectors.services.provider_adapter import (
     DeltaPage,
     ItemPage,
     MissingItem,
+    SourcePage,
 )
 
 _DEFAULT_MAX_DEPTH = 5
 _MAX_BLOCK_FETCH_DEPTH = 10
+# With chosen entries each result may need reads of what is above it, and most may lie elsewhere.
+_MAX_BELOW = 50
+_MAX_SEARCHES = 3
+# The first call of a pass has a cursor with nothing else.
+_STARTS_WITH = {"began", "since", "scope"}
 
 
 def _require_access_token(credential: dict[str, Any]) -> str:
@@ -70,30 +91,16 @@ def _workspace_id(credential: dict[str, Any]) -> str | None:
     return str(credential.get("workspace_id") or "").strip() or None
 
 
-def _scoped_page_ids(
-    credential: dict[str, Any],
-    provider_source_id: str | None,
-) -> list[str] | None:
-    if provider_source_id:
-        return [provider_source_id]
-    ids = credential.get("page_ids")
-    if isinstance(ids, list) and ids:
-        return [str(i).strip() for i in ids if str(i).strip()]
-    return None
-
-
-def _scoped_database_ids(credential: dict[str, Any]) -> list[str] | None:
-    ids = credential.get("database_ids")
-    if isinstance(ids, list) and ids:
-        return [str(i).strip() for i in ids if str(i).strip()]
-    return None
-
-
 def _scope_of(credential: dict[str, Any], provider_source_id: str | None) -> str:
     """What was chosen; a delta after another choice would keep what is not chosen any more."""
-    pages = sorted(_scoped_page_ids(credential, provider_source_id) or [])
-    databases = sorted(_scoped_database_ids(credential) or [])
-    return f"pages {','.join(pages)} databases {','.join(databases)}"
+    choice = read_choice(credential, provider_source_id)
+
+    def names(kind: str, ids: tuple[str, ...]) -> str:
+        """An entry with everything below it is another choice than the entry alone."""
+        marked = (f"{kind}:{one}" if plain_id(one) in choice.roots else one for one in ids)
+        return ",".join(sorted(marked))
+
+    return f"pages {names(PAGE, choice.pages)} databases {names(DATABASE, choice.databases)}"
 
 
 def _shared(
@@ -112,9 +119,11 @@ class _Reader(NamedTuple):
     include_comments: bool
     # Ids every item gets.
     shared: dict[str, Any]
+    choice: Choice
+    tree: Tree
 
 
-class NotionConnectorAdapter(NotionHttp, ConnectorProviderAdapter):
+class NotionConnectorAdapter(NotionContent, ConnectorProviderAdapter):
     """Notion adapter: full sync + delta sync via search API.
 
     Pages (including database items) are returned as cloud_file/text/plain items
@@ -123,6 +132,21 @@ class NotionConnectorAdapter(NotionHttp, ConnectorProviderAdapter):
     """
 
     listing_may_omit: ClassVar[bool] = True
+
+    def __init__(
+        self, *, timeout: float = DEFAULT_TIMEOUT, max_retries: int = DEFAULT_RETRIES
+    ) -> None:
+        super().__init__(timeout=timeout, max_retries=max_retries)
+        self._parents: ScopedMemory[Parents] = ScopedMemory()
+
+    def _tree(self, credential: dict[str, Any], choice: Choice, *, starts: bool = False) -> Tree:
+        """Parents are remembered for one pass; the next one sees what was moved."""
+        parents = Parents()
+        if choice.roots:
+            known = None if starts else self._parents.get(credential, "run")
+            parents = known or parents
+            self._parents.put(credential, "run", parents)
+        return Tree(self, _require_access_token(credential), choice.roots, parents)
 
     # ------------------------------------------------------------------
     # ConnectorProviderAdapter contract
@@ -206,9 +230,8 @@ class NotionConnectorAdapter(NotionHttp, ConnectorProviderAdapter):
         provider_source_id: str | None,
         decrypted_credential: dict,
     ) -> set[str]:
-        if _scoped_page_ids(decrypted_credential, provider_source_id) or _scoped_database_ids(
-            decrypted_credential
-        ):
+        choice = read_choice(decrypted_credential, provider_source_id)
+        if not choice.is_all and not choice.roots:
             # Chosen pages and databases are read one by one: the list is complete, and what is
             # not on it is gone or was taken out of the choice.
             return {item.provider_item_id for item in items}
@@ -216,8 +239,26 @@ class NotionConnectorAdapter(NotionHttp, ConnectorProviderAdapter):
             self,
             _require_access_token(decrypted_credential),
             include_comments=bool(decrypted_credential.get("include_comments", False)),
+            tree=self._tree(decrypted_credential, choice) if choice.roots else None,
         )
         return await presence.gone(items)
+
+    async def discover_sources(
+        self,
+        *,
+        decrypted_credential: dict,
+        query: str | None = None,
+        cursor: str | None = None,
+        page_size: int = 50,
+    ) -> SourcePage:
+        """Pages and databases, each standing for itself and everything below it."""
+        return await source_page(
+            self,
+            _require_access_token(decrypted_credential),
+            query=query,
+            cursor=cursor,
+            page_size=page_size,
+        )
 
     async def fetch_attachments(
         self,
@@ -306,27 +347,37 @@ class NotionConnectorAdapter(NotionHttp, ConnectorProviderAdapter):
         shared: dict[str, Any],
     ) -> tuple[list[NormalizedExternalItem], list[str], dict[str, Any] | None]:
         """Items, ids of trashed or lost pages, and the cursor of the next page of this pass."""
+        choice = read_choice(credential, provider_source_id)
         reader = _Reader(
             access_token=_require_access_token(credential),
             workspace_id=_workspace_id(credential),
             include_comments=bool(credential.get("include_comments", False)),
             shared=shared,
+            choice=choice,
+            tree=self._tree(credential, choice, starts=state.keys() <= _STARTS_WITH),
         )
         size = max(1, min(page_size, MAX_PAGE_SIZE))
-        pages = _scoped_page_ids(credential, provider_source_id)
-        databases = _scoped_database_ids(credential)
-        if pages or databases:
-            state["page_index"] = int(state.get("page_index", 0))
-            return await self._list_scoped_items(reader, state, pages or [], databases or [], size)
-        return await self._search_items(reader, state, size)
+        if choice.is_all:
+            return await self._search_items(reader, state, size)
+        if choice.roots and (state.get("searching") or state.get("trash")):
+            return await self._search_below(reader, state, min(size, _MAX_BELOW))
+        state["page_index"] = int(state.get("page_index", 0))
+        items, gone, following = await self._list_scoped_items(
+            reader, state, list(choice.pages), list(choice.databases), size
+        )
+        if following is None and choice.roots:
+            del state["page_index"]
+            following = {"searching": True, "began": state["began"]}
+        return items, gone, following
 
     @staticmethod
     def _is_scoped(state: dict[str, Any]) -> bool:
         return "page_index" in state
 
-    async def _search_items(
+    async def _search(
         self, reader: _Reader, state: dict[str, Any], page_size: int
-    ) -> tuple[list[NormalizedExternalItem], list[str], dict[str, Any] | None]:
+    ) -> tuple[list[dict[str, Any]], dict[str, Any] | None]:
+        """One page of the search, and the cursor of the next one."""
         body: dict[str, Any] = {
             "page_size": page_size,
             "sort": {"direction": "descending", "timestamp": "last_edited_time"},
@@ -338,12 +389,46 @@ class NotionConnectorAdapter(NotionHttp, ConnectorProviderAdapter):
         if asked:
             body["start_cursor"] = asked
         data = await self._post_json(access_token=reader.access_token, path="/search", body=body)
-        items, gone = await self._read(reader, results_of(data))
         following = following_of(data, asked)
         if following is None:
-            return items, gone, None
-        trash = {"trash": True} if state.get("trash") else {}
-        return items, gone, {"start_cursor": following, "began": state["began"], **trash}
+            return results_of(data), None
+        phase = {name: True for name in ("trash", "searching") if state.get(name)}
+        return results_of(data), {"start_cursor": following, "began": state["began"], **phase}
+
+    async def _search_items(
+        self, reader: _Reader, state: dict[str, Any], page_size: int
+    ) -> tuple[list[NormalizedExternalItem], list[str], dict[str, Any] | None]:
+        results, following = await self._search(reader, state, page_size)
+        return *await self._read(reader, results), following
+
+    async def _search_below(
+        self, reader: _Reader, state: dict[str, Any], page_size: int
+    ) -> tuple[list[NormalizedExternalItem], list[str], dict[str, Any] | None]:
+        """What the search finds below the chosen entries. An entry that is known to be somewhere
+        else is reported as gone: it may have been moved away."""
+        items: list[NormalizedExternalItem] = []
+        gone: list[str] = []
+        following: dict[str, Any] | None = state
+        for _ in range(_MAX_SEARCHES):
+            results, following = await self._search(reader, following or state, page_size)
+            below = []
+            for entry in results:
+                if is_trashed(entry):
+                    gone.append(entry["id"])
+                    continue
+                if entry.get("object") not in (PAGE, DATABASE) or (
+                    reader.choice.is_read_directly(entry)
+                ):
+                    continue
+                held = await reader.tree.holds(entry)
+                if held:
+                    below.append(entry)
+                elif held is False:
+                    gone.append(entry["id"])
+            items, _ = await self._read(reader, below)
+            if items or following is None:
+                break
+        return items, gone, following
 
     async def _read(
         self, reader: _Reader, results: list[dict[str, Any]]
@@ -470,100 +555,6 @@ class NotionConnectorAdapter(NotionHttp, ConnectorProviderAdapter):
             )
             for c in comments
         ]
-
-    async def _get_block_children(
-        self,
-        *,
-        access_token: str,
-        block_id: str,
-        max_results: int = 100,
-    ) -> list[dict[str, Any]]:
-        data = await self._get_json(
-            access_token=access_token,
-            path=f"/blocks/{block_id}/children",
-            params={"page_size": min(max_results, MAX_PAGE_SIZE)},
-        )
-        return [b for b in (data.get("results") or []) if isinstance(b, dict)]
-
-    async def _render_page_to_text(
-        self,
-        *,
-        access_token: str,
-        page_id: str,
-        max_depth: int,
-    ) -> tuple[bytes, str, str] | None:
-        blocks = await self._collect_blocks_recursive(
-            access_token=access_token,
-            block_id=page_id,
-            current_depth=0,
-            max_depth=max_depth,
-        )
-        if not blocks:
-            return None
-        text = render_blocks_to_text(blocks)
-        if not text.strip():
-            return None
-        return text.encode("utf-8"), f"{page_id}.txt", "text/plain"
-
-    async def _collect_blocks_recursive(
-        self,
-        *,
-        access_token: str,
-        block_id: str,
-        current_depth: int,
-        max_depth: int,
-    ) -> list[dict[str, Any]]:
-        if current_depth > max_depth:
-            return []
-
-        blocks = await self._all_results(
-            access_token=access_token,
-            path=f"/blocks/{block_id}/children",
-            params={"page_size": MAX_PAGE_SIZE},
-        )
-
-        # Recursively attach children for blocks that have them
-        if current_depth < max_depth:
-            for block in blocks:
-                if block.get("has_children"):
-                    block["_children"] = await self._collect_blocks_recursive(
-                        access_token=access_token,
-                        block_id=block["id"],
-                        current_depth=current_depth + 1,
-                        max_depth=max_depth,
-                    )
-
-        return blocks
-
-    async def _download_block_file(
-        self,
-        *,
-        access_token: str,
-        block_id: str,
-    ) -> tuple[bytes, str, str] | None:
-        block = await self._get_json(
-            access_token=access_token,
-            path=f"/blocks/{block_id}",
-        )
-        block_type = block.get("type", "")
-        if block_type not in NOTION_FILE_BLOCK_TYPES:
-            return None
-
-        file_obj = block.get(block_type) or {}
-        hosted_url = (file_obj.get("file") or {}).get("url", "")
-        external_url = (file_obj.get("external") or {}).get("url", "")
-        url = hosted_url or external_url
-        if not url.startswith("http"):
-            return None
-
-        file_name = file_obj.get("name") or f"{block_type}-{block_id}"
-        if "." not in file_name:
-            ext = ".pdf" if block_type == "pdf" else ".bin"
-            file_name = f"{file_name}{ext}"
-
-        mime_type = "application/pdf" if block_type == "pdf" else "application/octet-stream"
-        content = await self._download_bytes(url)
-        return content, file_name, mime_type
 
 
 __all__ = ["NotionConnectorAdapter"]

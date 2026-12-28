@@ -10,18 +10,10 @@ from __future__ import annotations
 from collections.abc import Awaitable, Callable
 from datetime import UTC, datetime, timedelta
 from typing import Any, NamedTuple
-from urllib.parse import parse_qs, urlsplit
 
 import httpx
 
-from app.domains.connectors.sdk.json_text import whole_characters
-from app.domains.connectors.sdk.rate_limits import raise_for_rate_limit
-from app.domains.connectors.services.provider_adapter import (
-    ConnectorAuthError,
-    ConnectorContentError,
-    ConnectorPermissionError,
-    ConnectorProviderUnavailableError,
-)
+from app.domains.connectors.providers.confluence.client import read_list, read_object
 
 PAGE_EXPAND = "body.storage,version,space,ancestors,metadata.labels,history"
 COMMENT_EXPAND = "body.storage,version,container"
@@ -62,42 +54,12 @@ def build_cql(
     return " AND ".join(parts) + " ORDER BY lastModified ASC"
 
 
-def raise_for_status(response: httpx.Response) -> None:
-    """Map Confluence HTTP errors to connector error types."""
-    status = response.status_code
-    if status == 200:
-        return
-    raise_for_rate_limit(status, dict(response.headers))
-    if status == 401:
-        raise ConnectorAuthError(
-            "Confluence returned 401: credential is invalid or has insufficient scope."
-        )
-    if status == 403:
-        raise ConnectorPermissionError("Confluence returned 403: no access to this content.")
-    if status >= 500:
-        raise ConnectorProviderUnavailableError(
-            f"Confluence returned {status}: provider unavailable."
-        )
-    raise ConnectorContentError(f"Confluence did not accept the request (HTTP {status}).")
-
-
-def read_page(response: httpx.Response, asked: str | None) -> tuple[list[dict[str, Any]], Any]:
+def read_page(
+    response: httpx.Response, asked: str | None
+) -> tuple[list[dict[str, Any]], str | None]:
     """The entries of a search answer and the cursor of the next page."""
-    try:
-        data = whole_characters(response.json())
-    except ValueError:
-        data = None
-    results = data.get("results") if isinstance(data, dict) else None
-    if not isinstance(data, dict) or not isinstance(results, list):
-        raise ConnectorProviderUnavailableError("Confluence sent an unreadable answer.")
-    link = (data.get("_links") or {}).get("next")
-    if not link:
-        following = None
-    else:
-        following = next(iter(parse_qs(urlsplit(str(link)).query).get("cursor", [])), None)
-        if following is None or following == asked:
-            raise ConnectorProviderUnavailableError("Confluence sent an unusable next page.")
-    return [entry for entry in results if isinstance(entry, dict) and entry.get("id")], following
+    entries, following = read_list(read_object(response), asked)
+    return [entry for entry in entries if entry.get("id")], following
 
 
 async def walk(
@@ -108,10 +70,15 @@ async def walk(
     cql_filter: str | None,
     include_comments: bool,
     size: int,
+    scope: str,
     since: str | None = None,
+    page_expand: str = PAGE_EXPAND,
 ) -> Found:
-    """One page of a pass: all pages first, then all comments."""
-    scope = scope_of(space_keys, cql_filter, include_comments)
+    """One page of a pass: all pages first, then all comments.
+
+    A pass that began with another ``scope`` keeps it, so that the next delta notices.
+    """
+    scope = cursor.get("scope", scope)
     began = cursor.get("began") or datetime.now(UTC).isoformat()
     comments_turn = cursor.get("list") == "comments"
     token = cursor.get("cursor")
@@ -123,7 +90,7 @@ async def walk(
         comments = await _on_synced_pages(search, found, cql_filter)
     else:
         cql = build_cql(space_keys, cql_filter, since=since)
-        pages, token = await search(cql, PAGE_EXPAND, token, size)
+        pages, token = await search(cql, page_expand, token, size)
         comments_turn = token is None and include_comments
     following = None
     if token or (comments_turn and not cursor.get("list")):
@@ -133,9 +100,16 @@ async def walk(
     return Found(pages, comments, following, {"since": began, "scope": scope})
 
 
-def scope_of(space_keys: list[str] | None, cql_filter: str | None, comments: bool) -> str:
-    """What was chosen; a delta after another choice would miss the content of new spaces."""
-    return build_cql(space_keys, cql_filter) + (" + comments" if comments else "")
+def scope_of(
+    space_keys: list[str] | None, cql_filter: str | None, comments: bool, readers_of: str = ""
+) -> str:
+    """What was chosen; a delta after another choice would miss the content of new spaces.
+
+    ``readers_of`` is the site when the readers are read too: a position from before that needs
+    one full pass, and so does a position of another site.
+    """
+    chosen = build_cql(space_keys, cql_filter) + (" + comments" if comments else "")
+    return f"{chosen} + readers {readers_of}" if readers_of else chosen
 
 
 async def _on_synced_pages(

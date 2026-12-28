@@ -18,7 +18,6 @@ signing in there (``connector_account_links``). A link counts in its own connect
 from __future__ import annotations
 
 from collections.abc import Collection, Sequence
-from enum import StrEnum
 from typing import Any
 from uuid import UUID
 
@@ -26,7 +25,11 @@ from sqlalchemy import Select, and_, func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.auth.policy_engine import SourceAccess
-from app.domains.connectors.schemas.access import AccessPrincipalKind, ItemAccessMode
+from app.domains.connectors.schemas.access import (
+    AccessPrincipalKind,
+    ItemAccessMode,
+    SourceAccessPolicy,
+)
 from app.models.connector import ConnectorConnection, ExternalItem
 from app.models.connector_access import (
     ExternalGroupMember,
@@ -40,15 +43,6 @@ from app.models.document import Document
 from app.models.enums import DocumentIngestionSource, DocumentStatus
 from app.models.organization_member import OrganizationMember
 from app.models.user import User
-
-
-class SourceAccessPolicy(StrEnum):
-    # Access is stored and reported; documents follow collections and roles only.
-    record_only = "record_only"
-    # People see what they can see in the source.
-    enforced = "enforced"
-    # An admin decided that everyone in the organization may see this source.
-    open = "open"
 
 
 async def source_access_by_document(

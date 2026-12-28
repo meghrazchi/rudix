@@ -53,28 +53,14 @@ class GraphDiscovery(GraphHttp):
         access_token: str,
         site_id: str,
     ) -> list[dict[str, Any]]:
-        data = await self._request_json(
-            access_token=access_token,
-            url=f"{GRAPH_BASE}/sites/{site_id}/drives",
+        drives = await self._all_rows(
+            access_token=access_token, url=f"{GRAPH_BASE}/sites/{site_id}/drives"
         )
-        values = data.get("value") or []
-        return [
-            normalize_discovered_drive(drive, site_id=site_id)
-            for drive in values
-            if isinstance(drive, dict)
-        ]
+        return [normalize_discovered_drive(drive, site_id=site_id) for drive in drives]
 
     async def discover_my_drives(self, *, access_token: str) -> list[dict[str, Any]]:
-        data = await self._request_json(
-            access_token=access_token,
-            url=f"{GRAPH_BASE}/me/drives",
-        )
-        values = data.get("value") or []
-        return [
-            normalize_discovered_drive(drive, site_id=None)
-            for drive in values
-            if isinstance(drive, dict)
-        ]
+        drives = await self._all_rows(access_token=access_token, url=f"{GRAPH_BASE}/me/drives")
+        return [normalize_discovered_drive(drive, site_id=None) for drive in drives]
 
     async def discover_drive_children(
         self,

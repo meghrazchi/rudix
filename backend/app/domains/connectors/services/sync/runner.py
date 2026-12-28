@@ -39,6 +39,7 @@ from app.domains.connectors.services.sync.fetcher import RateLimitDeferred, prov
 from app.domains.connectors.services.sync.pages import SyncPager, load_run
 from app.domains.connectors.services.sync.pending import PendingDownloads
 from app.domains.connectors.services.sync.pulse import Pulse
+from app.domains.connectors.services.sync.recheck import AccessRecheck
 from app.domains.connectors.services.sync.releases import SyncReleases
 from app.domains.connectors.services.sync.schedule import full_pass_requested
 from app.domains.connectors.services.sync.scope import SessionFactory, SyncScope, make_scope
@@ -102,9 +103,11 @@ async def _record_sync_status(session: AsyncSession, run: ConnectorSyncRun) -> N
     )
 
 
-def _missing_setup(registry: ProviderRegistry, provider_key: str, settings_: dict) -> list[str]:
+def _missing_setup(
+    registry: ProviderRegistry, provider_key: str | None, settings_: dict
+) -> list[str]:
     """What the admin has not chosen yet; only for connectors with a list to choose from."""
-    registration = registry.get(provider_key)
+    registration = registry.get(provider_key) if provider_key else None
     if registration is None or registration.source_field is None:
         return []
     return missing_settings(registration, settings_)
@@ -116,6 +119,7 @@ class SyncRunner:
         self.pager = SyncPager(engine)
         self.pending = PendingDownloads(engine, self.pager)
         self.deletions = SyncDeletions(engine, self.pager)
+        self.recheck = AccessRecheck(engine)
         self.releases = SyncReleases(engine)
 
     async def run_sync(
@@ -204,7 +208,10 @@ class SyncRunner:
                     "trigger_type": run.trigger_type,
                 },
             )
-        return await self._resolve(session, run, owner, resumed=not was_queued)
+        started = await self._resolve(session, run, owner, resumed=not was_queued)
+        if isinstance(started, SyncRunResult):
+            await engine.access.expire_without_reading(session, run)
+        return started
 
     async def _resolve(
         self, session: AsyncSession, run: ConnectorSyncRun, owner: str, *, resumed: bool
@@ -247,14 +254,6 @@ class SyncRunner:
         except ConnectorAdapterNotFoundError as exc:
             return await engine._fail_run(session, run, str(exc), error_code="adapter_not_found")
 
-        missing = _missing_setup(engine.provider_registry, connection.provider.key, decrypted)
-        if missing:
-            return await engine._fail_run(
-                session,
-                run,
-                f"Choose what to sync first ({', '.join(missing)}).",
-                error_code="setup_incomplete",
-            )
         cursor_before = dict(run.cursor_before_json or {})
         incremental = bool(cursor_before) and hasattr(adapter, "delta_sync")
         state = LoopState.from_run(run, start_cursor=cursor_before if incremental else {})
@@ -314,10 +313,18 @@ class SyncRunner:
 
     async def _work(self, scope: SyncScope, ctx: RunContext) -> bool:
         """Everything before the completion; False when the run was cancelled."""
+        missing = _missing_setup(self.engine.provider_registry, ctx.provider_key, ctx.decrypted)
+        if missing:
+            # Here, not before the run begins: a run that stops still ends rights that were lost.
+            raise SyncStoppedError(
+                "setup_incomplete", f"Choose what to sync first ({', '.join(missing)})."
+            )
         if not await self.pager.run_pages(scope, ctx):
             return False
         if not ctx.incremental and not await self.deletions.run(scope, ctx):
             return False
+        # Before the groups: a file can have a new group as its reader.
+        await self.recheck.run(scope, ctx)
         await self.engine.access.refresh_groups(scope, ctx)
         return await self.pending.run(scope, ctx)
 
@@ -336,6 +343,8 @@ class SyncRunner:
             exc = stopped
         code, message = describe(exc)
         details = {"reason": type(exc).__name__} if code == "permission_denied" else None
+        if code != "auth_error":
+            await self.recheck.after_failure(scope, ctx)
         await self.engine.access.after_failure(scope, ctx, signed_in=code != "auth_error")
         return await self._fail(
             scope, ctx, message, code, details=details, mark_connection=code == "auth_error"

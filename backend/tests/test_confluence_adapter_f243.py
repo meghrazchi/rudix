@@ -30,6 +30,7 @@ import pytest
 from app.domains.connectors.providers.confluence.adapter import (
     _ATLASSIAN_API_BASE,
     ConfluenceConnectorAdapter,
+    _Body,
     _resolve_space_keys,
 )
 from app.domains.connectors.providers.confluence.normalizer import (
@@ -1088,7 +1089,7 @@ async def test_download_file_content_uses_cache_no_http_call() -> None:
     adapter._page_body_cache.put(
         _BASE_CRED,
         "123456",
-        ("Welcome to the platform. Read carefully.", "Getting Started Guide"),
+        _Body("Welcome to the platform. Read carefully.", "Getting Started Guide"),
     )
 
     http_called = False
@@ -1181,7 +1182,7 @@ async def test_list_items_populates_page_body_cache() -> None:
 
     cached = adapter._page_body_cache.get(_BASE_CRED, "123456")
     assert cached is not None
-    body_text, title = cached
+    body_text, title, _ = cached
     assert "Welcome to the platform" in body_text
     assert title == "Getting Started Guide"
     # Page IDs repeat between sites: another connection must not get this text.

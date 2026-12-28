@@ -499,7 +499,7 @@ async def test_list_items_full_scan_single_file() -> None:
     assert page.items[0].item_type == ExternalItemType.cloud_file
     # One more, empty page follows: its cursor is where the next delta starts.
     assert page.has_more
-    assert page.next_cursor == {"changes": "start-1", "scope": "*", "done": True}
+    assert page.next_cursor == {"changes": "start-1", "drives": {}, "scope": "2:*", "done": True}
 
 
 @pytest.mark.asyncio
@@ -523,7 +523,7 @@ async def test_list_items_full_scan_empty() -> None:
     assert page.items == []
     # One more, empty page follows: its cursor is where the next delta starts.
     assert page.has_more
-    assert page.next_cursor == {"changes": "start-1", "scope": "*", "done": True}
+    assert page.next_cursor == {"changes": "start-1", "drives": {}, "scope": "2:*", "done": True}
 
 
 @pytest.mark.asyncio
@@ -636,15 +636,19 @@ async def test_list_items_include_shared_drives_sends_correct_params() -> None:
         mock_cls.return_value = mock_client
 
         cred = {**_BASE_CRED, "include_shared_drives": True}
-        await adapter.list_items(
-            organization_id=_ORG_ID,
-            connection_id=_CONN_ID,
-            external_source_id=None,
-            provider_source_id=None,
-            decrypted_credential=cred,
-            cursor={},
-            page_size=10,
-        )
+        # The first page looks up the shared drives, the second one lists files.
+        cursor: dict = {}
+        for _ in range(2):
+            page = await adapter.list_items(
+                organization_id=_ORG_ID,
+                connection_id=_CONN_ID,
+                external_source_id=None,
+                provider_source_id=None,
+                decrypted_credential=cred,
+                cursor=cursor,
+                page_size=10,
+            )
+            cursor = page.next_cursor or {}
 
     assert captured_params.get("corpora") == "allDrives"
     assert captured_params.get("includeItemsFromAllDrives") == "true"
@@ -902,7 +906,7 @@ async def test_list_items_folder_scoped_terminates_when_queue_empty() -> None:
             page_size=50,
         )
 
-    assert page.next_cursor == {"changes": "start-1", "scope": "*", "done": True}
+    assert page.next_cursor == {"changes": "start-1", "drives": {}, "scope": "2:*", "done": True}
 
 
 @pytest.mark.asyncio

@@ -86,11 +86,11 @@ const SETUP: ConnectorSetup = {
   ],
 };
 
-function show(setup: ConnectorSetup = SETUP) {
+function show(setup: ConnectorSetup = SETUP, providerKey = "demo") {
   return renderWithProviders(
     <ConnectionSetup
       connectionId="c1"
-      providerKey="demo"
+      providerKey={providerKey}
       providerName="Demo"
       setup={setup}
     />,
@@ -171,6 +171,58 @@ describe("ConnectionSetup", () => {
       archived: true,
       tags: ["a", "b"],
     });
+  });
+
+  it("takes IDs typed in under the advanced settings for a choice", async () => {
+    show(
+      {
+        ...SETUP,
+        values: { site_ids: [], drive_ids: ["drive:a"] },
+        fields: [
+          {
+            name: "site_ids",
+            step: "choose",
+            required: false,
+            definition: { type: "array", title: "Sites" },
+          },
+          {
+            name: "drive_ids",
+            step: "advanced",
+            required: false,
+            definition: { type: "array", title: "Drives" },
+          },
+        ],
+      },
+      "microsoft-sharepoint-onedrive",
+    );
+    // The label comes from the translations, not from the schema.
+    expect(
+      screen.getByRole("searchbox", {
+        name: "Search Sites, libraries, and OneDrive",
+      }),
+    ).toBeInTheDocument();
+    expect(start()).toBeEnabled();
+    // Before the first sync: what stays closed, and what to do about it.
+    expect(
+      screen.getByText(/own groups .* stay closed until .* AllSites\.Read/),
+    ).toBeInTheDocument();
+    const user = userEvent.setup();
+    await user.click(screen.getByRole("button", { name: /Advanced/ }));
+    await user.clear(screen.getByLabelText("Library or drive IDs"));
+    expect(start()).toBeDisabled();
+  });
+
+  it("lets a connection that syncs everything go on without a choice", async () => {
+    show({ ...SETUP, complete: true, confirmed: true, missing: [] });
+    expect(screen.getByText(/Demo goes on as before/)).toBeInTheDocument();
+    const user = userEvent.setup();
+    const save = screen.getByRole("button", { name: "Save and sync" });
+    await user.click(save);
+    // No choice is sent, so nothing changes.
+    expect(api.save).toHaveBeenLastCalledWith("c1", {});
+    await user.click(await screen.findByRole("checkbox", { name: "General" }));
+    await user.click(save);
+    expect(api.save).toHaveBeenLastCalledWith("c1", { rooms: ["R1"] });
   });
 
   it("offers one button when there is nothing to choose", async () => {

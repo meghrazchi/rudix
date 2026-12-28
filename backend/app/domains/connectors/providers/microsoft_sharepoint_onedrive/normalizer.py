@@ -6,6 +6,7 @@ from datetime import UTC, datetime
 from typing import Any
 from uuid import UUID
 
+from app.domains.connectors.schemas.access import ItemAccess
 from app.domains.connectors.schemas.connectors import NormalizedExternalItem
 from app.domains.connectors.sdk.content_hash import hash_dict
 from app.domains.connectors.sdk.metadata import build_metadata
@@ -14,7 +15,7 @@ from app.models.enums import ExternalItemType, ExternalItemVisibility
 _PROVIDER_KEY = "microsoft-sharepoint-onedrive"
 
 
-def _parse_datetime(value: str | None) -> datetime:
+def parse_datetime(value: str | None) -> datetime:
     if not value:
         return datetime.now(UTC)
     try:
@@ -82,8 +83,12 @@ def normalize_drive_item(
     site_id: str | None,
     drive_id: str,
     permissions: list[dict[str, Any]] | None = None,
+    access: ItemAccess | None = None,
 ) -> NormalizedExternalItem:
-    """Normalize a Microsoft Graph driveItem into Rudix's connector item model."""
+    """Normalize a Microsoft Graph driveItem into Rudix's connector item model.
+
+    ``permissions`` is a snapshot for display; ``access`` is who can find the item.
+    """
     item_id = str(item.get("id") or "").strip()
     if not item_id:
         raise ValueError("Microsoft Graph item is missing an id")
@@ -150,7 +155,7 @@ def normalize_drive_item(
         title=name,
         source_url=web_url or f"https://graph.microsoft.com/v1.0/drives/{drive_id}/items/{item_id}",
         content_hash=content_hash,
-        updated_at=_parse_datetime(last_modified or None),
+        updated_at=parse_datetime(last_modified or None),
         sync_version=sync_version,
         connection_id=connection_id,
         external_source_id=external_source_id,
@@ -161,6 +166,7 @@ def normalize_drive_item(
         acl_hash=hash_dict(item_permissions) if item_permissions else None,
         metadata=metadata,
         permissions=permissions_snapshot,
+        access=access,
     )
 
 

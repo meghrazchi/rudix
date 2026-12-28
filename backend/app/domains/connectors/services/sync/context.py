@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import time
 from dataclasses import dataclass, field, replace
+from datetime import datetime
 from typing import Any
 from uuid import UUID
 
@@ -122,8 +123,17 @@ class RunContext:
     downloads_until: float = 0.0
     download_error: Exception | None = None
     failed_downloads: int = 0
+    # When the page that is stored now was asked for.
+    page_asked_at: datetime | None = None
     # Items whose readers were fewer when the text was read than when they were listed.
     narrowed: dict[str, ItemAccess] = field(default_factory=dict)
+
+    def finalize_values(self, notes: dict[str, Any]) -> dict[str, Any]:
+        """The checkpoint of the finalize phase. A run that failed before its last page keeps
+        the one of its pages: continued, it must not take the missing pages for deleted items."""
+        if not self.state.paging_done:
+            return {}
+        return {"checkpoint_cursor": finalize_checkpoint(self.state.cursor_after, notes)}
 
     def advance(self) -> None:
         """Something was committed."""

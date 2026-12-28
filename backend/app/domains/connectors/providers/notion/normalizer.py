@@ -6,12 +6,15 @@ from datetime import UTC, datetime
 from typing import Any
 from uuid import UUID
 
+from app.domains.connectors.schemas.access import ItemAccess
 from app.domains.connectors.schemas.connectors import NormalizedExternalItem
 from app.domains.connectors.sdk.content_hash import hash_dict
 from app.domains.connectors.sdk.metadata import build_metadata
 from app.models.enums import ExternalItemType, ExternalItemVisibility
 
 _PROVIDER_KEY = "notion"
+# Notion has no call that names the people who may open a page.
+_ACCESS = ItemAccess.unknown()
 
 # Block types whose rich_text content renders to plain text
 _TEXT_BLOCK_TYPES = frozenset(
@@ -182,6 +185,7 @@ def normalize_page(
         provider_parent_id=parent_id,
         root_provider_item_id=workspace_id,
         visibility=ExternalItemVisibility.org_wide,
+        access=_ACCESS,
         metadata=metadata,
     )
 
@@ -233,6 +237,7 @@ def normalize_database(
         provider_parent_id=parent_id,
         root_provider_item_id=workspace_id,
         visibility=ExternalItemVisibility.org_wide,
+        access=_ACCESS,
         metadata=metadata,
     )
 
@@ -278,6 +283,7 @@ def normalize_comment(
         provider_parent_id=page_id,
         root_provider_item_id=page_id,
         visibility=ExternalItemVisibility.org_wide,
+        access=_ACCESS,
         metadata=metadata,
     )
 
@@ -336,6 +342,7 @@ def normalize_file_block(
         root_provider_item_id=page_id,
         mime_type=mime_type,
         visibility=ExternalItemVisibility.org_wide,
+        access=_ACCESS,
         metadata=metadata,
     )
 
