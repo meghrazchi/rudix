@@ -349,6 +349,9 @@ async def add_connection(
         provider_id=provider.id,
         display_name=name,
         status=status,
+        # Before NOW, whatever the clock of the computer says.
+        created_at=NOW - timedelta(days=1),
+        updated_at=NOW - timedelta(days=1),
     )
     world.session.add(connection)
     await world.session.commit()

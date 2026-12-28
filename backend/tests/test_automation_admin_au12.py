@@ -62,8 +62,15 @@ async def test_admins_see_names_and_cost_but_no_content(api: Api) -> None:
         next_run_at=None,
         created_at=NOW - timedelta(hours=1),
     )
+    # A fixed date for every row: SQLite writes its own default without fractions of a second,
+    # and then finds the last row of a page again on the next one.
     await add_automation(
-        world, name="D", status="paused", pause_reason="paused_by_user", next_run_at=None
+        world,
+        name="D",
+        status="paused",
+        pause_reason="paused_by_user",
+        next_run_at=None,
+        created_at=NOW - timedelta(hours=2),
     )
     await add_automation(world, name="Preview", status="draft", next_run_at=None)
     stranger = await make_world(world.session, "owner")
