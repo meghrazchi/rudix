@@ -149,11 +149,11 @@ class HelpScoutClient:
         """A value kept for this connection and these keys."""
         if not self._scoped():
             return None
-        return self.tokens.get(dict(self.credential), (name, self.keys.fingerprint))
+        return self.tokens.get(dict(self.credential), (name, self.keys.memory_key))
 
     def remember(self, name: str, value: str) -> None:
         if self._scoped():
-            self.tokens.put(dict(self.credential), (name, self.keys.fingerprint), value)
+            self.tokens.put(dict(self.credential), (name, self.keys.memory_key), value)
 
     def _scoped(self) -> bool:
         return bool(self.credential.get("connection_scope"))
@@ -161,14 +161,14 @@ class HelpScoutClient:
     def _forget_token(self) -> None:
         self._token = None
         if self._scoped():
-            self.tokens.pop(dict(self.credential), self.keys.fingerprint)
+            self.tokens.pop(dict(self.credential), self.keys.memory_key)
 
     async def _access_token(self) -> tuple[str, bool]:
         """The token, and whether it is one from before this request."""
         if self._token:
             return self._token, True
         if self._scoped():
-            stored = self.tokens.get(dict(self.credential), self.keys.fingerprint)
+            stored = self.tokens.get(dict(self.credential), self.keys.memory_key)
             if stored:
                 self._token = stored
                 return stored, True
@@ -198,7 +198,7 @@ class HelpScoutClient:
             raise ConnectorProviderUnavailableError("Help Scout sent no access token.")
         self._token = token
         if self._scoped():
-            self.tokens.put(dict(self.credential), self.keys.fingerprint, token)
+            self.tokens.put(dict(self.credential), self.keys.memory_key, token)
         return token, False
 
 
