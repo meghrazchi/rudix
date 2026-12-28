@@ -13,6 +13,7 @@ LANGUAGES: tuple[str, ...] = ("en", "de", "es", "fr", "ar", "fa")
 DEFAULT_LANGUAGE = "en"
 RIGHT_TO_LEFT: frozenset[str] = frozenset({"ar", "fa"})
 _LOCALES = Path(__file__).resolve().parent / "locales"
+_FILES: dict[str, Path] = {code: _LOCALES / f"{code}.json" for code in LANGUAGES}
 _DAY = 24 * 60
 
 
@@ -35,7 +36,7 @@ def language_of_preferences(preferences_json: str | None) -> str | None:
 
 @lru_cache(maxsize=len(LANGUAGES))
 def texts(language: str) -> dict[str, Any]:
-    loaded: dict[str, Any] = json.loads((_LOCALES / f"{language}.json").read_text("utf-8"))
+    loaded: dict[str, Any] = json.loads(_FILES[language].read_text("utf-8"))
     return loaded
 
 
