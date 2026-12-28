@@ -48,7 +48,7 @@ async def test_the_list_of_collections_fails(status: int, error: type[Exception]
     fake.on("/v1/collections", {}, status=status, location="https://evil.example.test/")
     with pytest.raises(error):
         await fake.full()
-    assert all(call.host.endswith("helpscout.net") for call in fake.calls)
+    assert {call.host for call in fake.calls} <= {"docsapi.helpscout.net", "api.helpscout.net"}
 
 
 @pytest.mark.parametrize(

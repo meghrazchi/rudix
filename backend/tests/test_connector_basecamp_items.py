@@ -120,7 +120,7 @@ async def test_a_file_that_is_not_handed_out(answer: httpx.Response) -> None:
     fake.answers["/buckets/77/uploads/4/download/a.txt"] = answer
     with pytest.raises(ConnectorContentError):
         await read(fake, "upload:900:77:4")
-    assert all(request.url.host.endswith("basecampapi.com") for request in fake.requests)
+    assert all(request.url.host == "3.basecampapi.com" for request in fake.requests)
 
 
 async def test_the_file_host_may_refuse_without_ending_the_sign_in() -> None:
