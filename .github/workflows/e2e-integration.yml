@@ -2,7 +2,8 @@ name: E2E integration
 
 # Critical-path Playwright suite (R03-04) against the integration stack plus the
 # deterministic LLM stub overlay. release.yml calls it with the built images
-# before deploy-staging; workflow_dispatch builds the backend images locally.
+# before deploy-staging; workflow_dispatch and pull requests into main build the backend
+# images locally.
 # No secrets are required: the model provider is the stub and the admin
 # credentials are generated per run.
 
@@ -18,6 +19,10 @@ on:
         required: true
         type: string
   workflow_dispatch:
+  # Before a release: a stale spec is found in the pull request into main, not in the deploy.
+  pull_request:
+    branches:
+      - main
 
 permissions:
   contents: read
