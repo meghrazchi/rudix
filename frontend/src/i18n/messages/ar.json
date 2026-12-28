@@ -10411,7 +10411,7 @@
         "redis_cache": "ذاكرة Redis المؤقتة",
         "rabbitmq": "RabbitMQ",
         "qdrant": "Qdrant",
-        "minio": "MinIO",
+        "minio": "SeaweedFS / S3",
         "neo4j": "Neo4j",
         "openai_config": "إعدادات نموذج الذكاء الاصطناعي"
       },

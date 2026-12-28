@@ -21,7 +21,7 @@ dev:
 
 # Stop the infrastructure containers started by `make dev` (data is kept).
 dev-down:
-	$(COMPOSE) --profile enterprise-graph stop postgres redis rabbitmq qdrant minio clamav matomo-db matomo neo4j
+	$(COMPOSE) --profile enterprise-graph --profile minio stop postgres redis rabbitmq qdrant seaweedfs minio clamav matomo-db matomo neo4j
 
 up:
 	$(COMPOSE) up --build
@@ -67,7 +67,7 @@ pull-local-model:
 ## Rust document-processing service (docproc) — 1.5.0, R15-02
 # Built with the toolchain in services/docproc/rust-toolchain.toml. DOCPROC_JOBS limits
 # parallel compile jobs (default 4). docproc-run needs DOCPROC_SHARED_SECRET (32+ bytes) in
-# the environment and uses the local MinIO from `make dev` unless DOCPROC_S3_* are set.
+# the environment and uses the local SeaweedFS from `make dev` unless DOCPROC_S3_* are set.
 DOCPROC_DIR := services/docproc
 DOCPROC_JOBS ?= 4
 DOCPROC_CARGO := cd $(DOCPROC_DIR) && CARGO_BUILD_JOBS=$(DOCPROC_JOBS) cargo
@@ -141,7 +141,7 @@ logs-mcp:
 	$(COMPOSE) --profile mcp logs -f mcp
 
 logs-infra:
-	$(COMPOSE) logs -f postgres qdrant minio rabbitmq redis
+	$(COMPOSE) logs -f postgres qdrant seaweedfs rabbitmq redis
 
 ## Prometheus & Grafana Observability
 up-observability:

@@ -240,7 +240,7 @@ flowchart TD
     Worker --> Metrics
     API -->|/metrics| Prom[Prometheus]
     Worker -->|:9808/metrics| Prom
-    Infra[Qdrant / RabbitMQ / MinIO / Postgres / Redis] -->|Exporters| Prom
+    Infra[Qdrant / RabbitMQ / SeaweedFS / Postgres / Redis] -->|Exporters| Prom
     Prom --> Grafana[Grafana Dashboards & Alertmanager]
     Metrics --> DB[(PostgreSQL usage_events)]
     Logs --> LogStore[Log Storage]
@@ -366,7 +366,7 @@ Create alerts for:
 - Celery task failure spike.
 - LLM API failures.
 - Qdrant connection errors.
-- MinIO upload failures.
+- Object storage upload failures.
 - Database connection pool exhaustion.
 - High latency.
 - High cost.
@@ -2164,7 +2164,7 @@ No baseline exists: these paths were exercised only by tests and fakes.
 checks as `GET /ready` and stores one compact result in Redis under `rudix:{env}:status:probe:v1`
 (dependency names, booleans, and a timestamp; no hosts, URLs, or error text) with a TTL of
 `STATUS_PAGE_PROBE_STALE_SECONDS` (default 300). No LLM, email, or payment provider is called.
-In a worker process that has not used MinIO yet, the task connects it first (the readiness
+In a worker process that has not used the object storage yet, the task connects it first (the readiness
 check reports object storage down without a client), and it closes any Redis client the
 readiness check opened so other worker code keeps its own clients.
 

@@ -98,6 +98,7 @@ markers = [
   "connector_contract: Connector provider adapter contract tests (F241)",
   "governance: Graph governance RBAC, audit, and tenant isolation tests (F290)",
   "requires_postgres: Tests requiring a migrated PostgreSQL database at TEST_DATABASE_URL (skipped when unset)",
+  "requires_object_storage: Tests against a real S3 store at TEST_OBJECT_STORAGE_URL (skipped when unset)",
   "requires_redis: Tests requiring a live Redis instance (skipped when unavailable)",
   "accuracy_smoke: Deterministic pipeline accuracy smoke over pinned fixtures (R03-03)",
   "slow: Long-running scale tests, skipped unless RUDIX_RUN_SLOW_TESTS=1 (R06-11)",

@@ -10,7 +10,6 @@ _BASE = "\n".join(
     [
         "REDIS_PASSWORD=abc",
         "QDRANT_IMAGE=qdrant/qdrant:v1.12.0",
-        "MINIO_IMAGE=minio/minio:RELEASE.2025-01-01T00-00-00Z",
         "RABBITMQ_IMAGE=rabbitmq:3.13-management",
         "CADDY_IMAGE=caddy:2.10.2",
     ]

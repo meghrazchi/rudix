@@ -368,7 +368,7 @@
     ],
     "htmlLang": "ar",
     "htmlDir": "rtl",
-    "mainTextSha256": "cd5e84948863ec19c05b470764c91691fbed143d1be3500c2c706d71e802b68a",
+    "mainTextSha256": "63e4886c580ad14010e9116bb96dbaddf9b318bf1c3c66659fd1263e0c8cbb91",
     "mainStructureSha256": "4a13bf09c7e856d113b4bb35f8bd7e803d0f481dacdb21c0617d347666976233"
   },
   "/ar/legal/security-disclosure": {
@@ -466,7 +466,7 @@
     ],
     "htmlLang": "ar",
     "htmlDir": "rtl",
-    "mainTextSha256": "8bff548ea85f774d62d27d2bf3a1addc8e4da265ceb0119912caff0c7e98946d",
+    "mainTextSha256": "ae3aff37fabe173b2c6463b94e854523b1f25cd14e04567278c005300574441e",
     "mainStructureSha256": "9626914d3f9b6ccc6ce96ffd40e3ebe25237111459ba1cc1a593f6576ef33b38"
   },
   "/ar/legal/terms": {
@@ -1773,7 +1773,7 @@
     ],
     "htmlLang": "de-DE",
     "htmlDir": "ltr",
-    "mainTextSha256": "f772ee378cc4f2c70a8f987e32dd8f76b0df367d00c6874f40b1081ea4f63170",
+    "mainTextSha256": "67d6a3f961157c2929392e169f5549ce5e4b022a2f1b5fc556659dd5b677714a",
     "mainStructureSha256": "4a13bf09c7e856d113b4bb35f8bd7e803d0f481dacdb21c0617d347666976233"
   },
   "/de/legal/security-disclosure": {
@@ -1871,7 +1871,7 @@
     ],
     "htmlLang": "de-DE",
     "htmlDir": "ltr",
-    "mainTextSha256": "a22c37794d92dfa03eb2698e94792259e23f5dc8d63970b65c28ca4053c3e0f1",
+    "mainTextSha256": "87261234e112a53d771205deffef0ad66045f588ab98f04f94463b86cde0955d",
     "mainStructureSha256": "9626914d3f9b6ccc6ce96ffd40e3ebe25237111459ba1cc1a593f6576ef33b38"
   },
   "/de/legal/terms": {
@@ -3220,7 +3220,7 @@
     ],
     "htmlLang": "en-US",
     "htmlDir": "ltr",
-    "mainTextSha256": "c4170babd49169f97550a0d38f23af90c34f878bfa53d6bb2c17a861c67ddb5b",
+    "mainTextSha256": "e3ee14a76bf5c8f4928ba33595bd8d53532646d5a2a9d19b14d5f8080b584068",
     "mainStructureSha256": "34052a37ed9a5f3ce82c904cd989a7a353029c4aae9d614a22b8ec6e1799e65b"
   },
   "/en/legal/security-disclosure": {
@@ -3318,7 +3318,7 @@
     ],
     "htmlLang": "en-US",
     "htmlDir": "ltr",
-    "mainTextSha256": "0db73344f8ab541394c1fdd84197f051b04c0f0d524761f64d92047261357c2a",
+    "mainTextSha256": "0356bc21f6aea59f586cc3754d602fe9ca431590558271670f4ca8a5895e7d3b",
     "mainStructureSha256": "c1c247eb1937a9304568cd1781d01b54133ca658a37b9f09af107e52a69c3fd2"
   },
   "/en/legal/terms": {
@@ -4661,7 +4661,7 @@
     ],
     "htmlLang": "es-ES",
     "htmlDir": "ltr",
-    "mainTextSha256": "9500d492a05318bf736aa58c2b80c115145a21f703d364a557b66cd045c533c2",
+    "mainTextSha256": "cae002c0814a07850f543f332d555269a545afdfca7ab43f517b00bb1ab146d4",
     "mainStructureSha256": "4a13bf09c7e856d113b4bb35f8bd7e803d0f481dacdb21c0617d347666976233"
   },
   "/es/legal/security-disclosure": {
@@ -4759,7 +4759,7 @@
     ],
     "htmlLang": "es-ES",
     "htmlDir": "ltr",
-    "mainTextSha256": "23ad91cbe764d48ff7e91e24070b5e233d973bc56a15bbf9bf4827f9f0b3aeee",
+    "mainTextSha256": "a742172ea4d91983b3eb40233d8797f0be18048e0b246a0ad2ecf075a61aa4e3",
     "mainStructureSha256": "9626914d3f9b6ccc6ce96ffd40e3ebe25237111459ba1cc1a593f6576ef33b38"
   },
   "/es/legal/terms": {
@@ -6126,7 +6126,7 @@
     ],
     "htmlLang": "fa",
     "htmlDir": "rtl",
-    "mainTextSha256": "dd28b6bd849d215cd2b6456ea6f3fda96b3c84f9cb0108b9cbac09e7fab0d4bc",
+    "mainTextSha256": "aeede5a4bd47e4cc6ad0e37f59b23c4c62604db65bd79317fb98d66c4c5fce18",
     "mainStructureSha256": "4a13bf09c7e856d113b4bb35f8bd7e803d0f481dacdb21c0617d347666976233"
   },
   "/fa/legal/security-disclosure": {
@@ -6224,7 +6224,7 @@
     ],
     "htmlLang": "fa",
     "htmlDir": "rtl",
-    "mainTextSha256": "fd7fc37192cd7033fa178554f1000f2d003c7803b656e8645b171ca3a4608477",
+    "mainTextSha256": "cbab117511530ad12d971a038fc7dbe44b74fc78d29f19b1ec2d7d34005fcbc7",
     "mainStructureSha256": "9626914d3f9b6ccc6ce96ffd40e3ebe25237111459ba1cc1a593f6576ef33b38"
   },
   "/fa/legal/terms": {
@@ -7555,7 +7555,7 @@
     ],
     "htmlLang": "fr-FR",
     "htmlDir": "ltr",
-    "mainTextSha256": "8b426b7eb75f1049caa10e24291d97aefd8fe7b015cc4a93e92ab3ed2194da1c",
+    "mainTextSha256": "5f92815995c281526a6f6a2eb4d96b737504d5afaa5cc7fb7b07a1cab0f69d2e",
     "mainStructureSha256": "4a13bf09c7e856d113b4bb35f8bd7e803d0f481dacdb21c0617d347666976233"
   },
   "/fr/legal/security-disclosure": {
@@ -7653,7 +7653,7 @@
     ],
     "htmlLang": "fr-FR",
     "htmlDir": "ltr",
-    "mainTextSha256": "8732f2207e9149f62b212394bf14a31d9ab618908dd1323f5229d89891d4db13",
+    "mainTextSha256": "e737185967ad916c86c7731f9e01fc544fbbeb06b52ee492df8580b70ebc7cd0",
     "mainStructureSha256": "9626914d3f9b6ccc6ce96ffd40e3ebe25237111459ba1cc1a593f6576ef33b38"
   },
   "/fr/legal/terms": {

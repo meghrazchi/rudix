@@ -22,7 +22,7 @@ flowchart LR
   D --> E[Domain Services]
   E --> F[(PostgreSQL)]
   E --> G[(Qdrant)]
-  E --> H[(MinIO)]
+  E --> H[(Object storage)]
   E --> I[(Redis/RabbitMQ)]
   C --> J[Audit + Structured Logs]
 

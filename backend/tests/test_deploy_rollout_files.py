@@ -177,7 +177,6 @@ _PINNED = "\n".join(
     [
         "REDIS_PASSWORD=abc",
         "QDRANT_IMAGE=qdrant/qdrant:v1.12.0",
-        "MINIO_IMAGE=minio/minio@sha256:" + "a" * 64,
         "RABBITMQ_IMAGE=rabbitmq:3.13-management",
         # The MFA key check has its own tests (test_check_deploy_env_mfa.py).
         "AUTH_MFA_ENABLED=false",

@@ -10415,7 +10415,7 @@
         "redis_cache": "نهانگاه Redis",
         "rabbitmq": "RabbitMQ",
         "qdrant": "Qdrant",
-        "minio": "MinIO",
+        "minio": "SeaweedFS / S3",
         "neo4j": "Neo4j",
         "openai_config": "تنظیمات مدل هوش مصنوعی"
       },

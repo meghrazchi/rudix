@@ -1,0 +1,45 @@
+# Object storage alerts for the bundled SeaweedFS (ADR 0002). Installations that use other
+# storage (OBJECT_STORAGE_ENDPOINT) remove the `seaweedfs` scrape job; no alert fires then.
+# What to do: docs/10_DEPLOYMENT_DOCKER.md, "Object storage".
+groups:
+  - name: rudix-storage
+    rules:
+      - alert: RudixStorageDown
+        expr: up{job="seaweedfs"} == 0
+        for: 5m
+        labels:
+          severity: critical
+        annotations:
+          summary: "Rudix object storage is down"
+          description: "SeaweedFS has not answered for 5 minutes. Uploads, downloads, and document processing fail."
+
+      - alert: RudixStorageDiskLow
+        expr: |
+          min(SeaweedFS_volumeServer_resource{type="avail"})
+            / min(SeaweedFS_volumeServer_resource{type="all"}) < 0.1
+        for: 15m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Rudix object storage has less than 10% free disk space"
+          description: "{{ $value | humanizePercentage }} of the disk is free. Uploads stop when it falls below SEAWEEDFS_MIN_FREE_SPACE."
+
+      - alert: RudixStorageReadOnly
+        expr: sum(SeaweedFS_volumeServer_read_only_volumes{type="isDiskSpaceLow"}) > 0
+        for: 1m
+        labels:
+          severity: critical
+        annotations:
+          summary: "Rudix object storage refuses uploads: the disk is full"
+          description: "SeaweedFS made its volumes read-only because free disk space is below SEAWEEDFS_MIN_FREE_SPACE."
+
+      - alert: RudixStorageErrors
+        expr: |
+          sum(rate(SeaweedFS_s3_request_total{code=~"5.."}[10m]))
+            / sum(rate(SeaweedFS_s3_request_total[10m])) > 0.05
+        for: 10m
+        labels:
+          severity: warning
+        annotations:
+          summary: "More than 5% of the Rudix object storage requests fail"
+          description: "{{ $value | humanizePercentage }} of the S3 requests ended with a server error. See the logs of the seaweedfs container."

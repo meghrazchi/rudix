@@ -22,7 +22,7 @@ operations"). The Python path stays the default and the fallback: workers call t
 | `docproc-ocr` | `crates/ocr` | PDFium rasterizer, Tesseract recognizer (`leptess`), the bounded page pipeline |
 | `docproc-pdf` | `crates/pdf` | PDFium page reader (glyphs, paths, images) and the bounded extraction pipeline |
 | `docproc-text` | `crates/text` | Pure text stages: normalization, language detection, DLP (generated patterns), tiktoken tokenizer, six chunking strategies, results and manifests |
-| `docproc-storage` | `crates/storage` | Object storage port, S3/MinIO client, prefix-scoped store |
+| `docproc-storage` | `crates/storage` | Object storage port, S3 client, prefix-scoped store |
 | `docproc-telemetry` | `crates/telemetry` | JSON logs and Prometheus metrics |
 | `docproc-fuzzing` | `crates/fuzzing` | Fuzz target bodies and hostile seeds (R15-07); runs on stable in `cargo test` |
 | `docproc-fuzz` | `fuzz` | cargo-fuzz targets over those bodies; its own workspace (nightly, libFuzzer), never in the image |
@@ -37,7 +37,7 @@ From the repository root:
 ```bash
 make docproc-test    # rustfmt --check, clippy -D warnings, cargo test
 make docproc-build   # release build of rudix-docproc
-DOCPROC_SHARED_SECRET=$(openssl rand -hex 32) make docproc-run   # against the local MinIO
+DOCPROC_SHARED_SECRET=$(openssl rand -hex 32) make docproc-run   # against the local SeaweedFS
 make up-docproc      # the Compose service (profile docproc)
 ```
 
@@ -387,7 +387,7 @@ The backend signs one token per attempt with `DOCPROC_SHARED_SECRET`
 | `DOCPROC_S3_BUCKET` | required | The documents bucket |
 | `DOCPROC_S3_ACCESS_KEY`, `DOCPROC_S3_SECRET_KEY` | required | The service's own credentials, limited to the bucket |
 | `DOCPROC_S3_REGION` | `us-east-1` | |
-| `DOCPROC_S3_PATH_STYLE` | `true` | MinIO needs path style |
+| `DOCPROC_S3_PATH_STYLE` | `true` | SeaweedFS and MinIO need path style |
 | `DOCPROC_S3_TIMEOUT_MS` | `10000` | One storage request |
 | `DOCPROC_BIND_ADDR` | `0.0.0.0:8091` | API listener |
 | `DOCPROC_METRICS_BIND_ADDR` | `0.0.0.0:9091` | Metrics listener |
