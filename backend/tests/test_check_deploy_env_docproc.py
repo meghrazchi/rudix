@@ -10,7 +10,6 @@ _BASE = "\n".join(
     [
         "REDIS_PASSWORD=abc",
         "QDRANT_IMAGE=qdrant/qdrant:v1.12.0",
-        "MINIO_IMAGE=minio/minio:RELEASE.2025-01-01T00-00-00Z",
         "RABBITMQ_IMAGE=rabbitmq:3.13-management",
         "CADDY_IMAGE=caddy:2.10.2",
         "AUTH_MFA_ENCRYPTION_KEY=mfa-key",
@@ -38,7 +37,7 @@ _CREDENTIALS_MESSAGE = (
     "is enabled"
 )
 _IMAGE_KEY = "RUDIX_DOCPROC_IMAGE"
-_ROOT_MESSAGE = "DOCPROC_S3_ACCESS_KEY must be a bucket-limited MinIO user, not MINIO_ROOT_USER"
+_ROOT_MESSAGE = "DOCPROC_S3_ACCESS_KEY must be a bucket-limited key, not MINIO_ROOT_USER"
 
 
 def test_profile_off_needs_no_docproc_settings() -> None:

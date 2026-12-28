@@ -1,11 +1,11 @@
 locals {
   compose_filename = "docker-compose.${var.environment_name}.yml"
-  # minio-init is deliberately excluded: it's a one-shot container (mc bucket
+  # seaweedfs-init is deliberately excluded: it's a one-shot container (bucket
   # setup) that exits 0 on success, but `docker compose up --wait` treats any
   # explicitly-targeted service transitioning to "exited" as a wait failure,
   # regardless of exit code (observed directly in a staging deploy run). It
   # still runs correctly on its own: api/worker declare
-  # `depends_on: minio-init: condition: service_completed_successfully`,
+  # `depends_on: seaweedfs-init: condition: service_completed_successfully`,
   # which Compose enforces via normal dependency resolution (unrelated to
   # `--wait`) the moment the migration step below starts the api container.
   # Per environment: neo4j sits behind the `graph` profile in both compose files
@@ -16,6 +16,10 @@ locals {
   # read-only from ./rabbitmq next to them. Without these files Docker creates empty
   # directories at the mount paths and RabbitMQ does not start.
   rabbitmq_config_dir = "${path.module}/../../infra/rabbitmq"
+  # SeaweedFS start, setup, and health scripts (ADR 0002), mounted read-only from
+  # ./seaweedfs next to the compose file.
+  seaweedfs_config_dir = "${path.module}/../../infra/seaweedfs"
+  seaweedfs_files      = ["common.sh", "start.sh", "init.sh", "healthcheck.sh"]
   # Edge proxy (R08-01): the Caddyfile and its snippets, mounted read-only from ./edge next to
   # the compose file. Operator TLS files (EDGE_TLS_MODE=files) stay on the host in ./edge/certs.
   edge_config_dir = "${path.module}/../compose/edge"
@@ -62,6 +66,7 @@ resource "null_resource" "compose_rollout" {
     rabbitmq_conf    = filesha256("${local.rabbitmq_config_dir}/rabbitmq.conf")
     rabbitmq_plugins = filesha256("${local.rabbitmq_config_dir}/enabled_plugins")
     edge_config      = sha256(join(",", [for name in local.edge_files : filesha256("${local.edge_config_dir}/${name}")]))
+    seaweedfs_config = sha256(join(",", [for name in local.seaweedfs_files : filesha256("${local.seaweedfs_config_dir}/${name}")]))
     compose_profiles = var.compose_profiles
     env_sha          = sha256(var.env_file_content)
     api_image        = var.api_image
@@ -89,6 +94,7 @@ resource "null_resource" "compose_rollout" {
   provisioner "remote-exec" {
     inline = [
       "mkdir -p '${var.app_path}/rabbitmq'",
+      "mkdir -p '${var.app_path}/seaweedfs'",
       "mkdir -p '${var.app_path}/edge'",
     ]
   }
@@ -106,6 +112,11 @@ resource "null_resource" "compose_rollout" {
   provisioner "file" {
     source      = "${local.rabbitmq_config_dir}/enabled_plugins"
     destination = "${var.app_path}/rabbitmq/enabled_plugins"
+  }
+
+  provisioner "file" {
+    source      = "${local.seaweedfs_config_dir}/"
+    destination = "${var.app_path}/seaweedfs"
   }
 
   # The whole edge directory in one upload (the trailing slash copies its contents): one
