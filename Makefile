@@ -2,7 +2,7 @@
 	up-observability down-observability logs-observability \
 	up-ollama up-vllm up-litellm down-local-llm logs-local-llm pull-local-model \
 	up-graph down-graph logs-graph reset-graph \
-	migrate test lint check-backend connector-check connector-coverage \
+	migrate test lint check-backend connector-check connector-coverage connector-catalog \
 	frontend-dev frontend-build frontend-lint frontend-typecheck frontend-test frontend-e2e frontend-format check-frontend \
 	api-types api-types-check api-types-update \
 	check-all install-hooks \
@@ -165,6 +165,9 @@ connector-check:
 
 connector-coverage:
 	$(BACKEND_MAKE) connector-coverage
+
+connector-catalog:
+	$(BACKEND_MAKE) connector-catalog
 
 lint:
 	$(BACKEND_MAKE) lint

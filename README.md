@@ -2,7 +2,7 @@
 
 **Self-hostable Retrieval-Augmented Generation (RAG) platform for AI document Q&A, enterprise knowledge search, and internal AI assistants.**
 
-Upload PDFs, Word documents, and text files, index them into searchable knowledge, and ask natural-language questions - Rudix answers with source-grounded citations, confidence scores, and full audit trails instead of guessing from general model knowledge. Built with **FastAPI** and **Next.js**, backed by **Qdrant** vector search, and works with **OpenAI** or fully local/offline LLMs (**Ollama**, **vLLM**, **LiteLLM**).
+Upload PDFs, Word documents, and text files, or [connect the tools your team already uses](#connectors), and ask questions in natural language. Rudix answers from your content, with citations that open the exact passage, confidence scores, and audit trails, instead of guessing from general model knowledge. Built with **FastAPI** and **Next.js**, backed by **Qdrant** vector search, and works with **OpenAI**, **Anthropic**, **Gemini**, or fully local/offline LLMs (**Ollama**, **vLLM**, **LiteLLM**).
 
 [![CI](https://github.com/meghrazchi/rudix/actions/workflows/ci.yml/badge.svg)](https://github.com/meghrazchi/rudix/actions/workflows/ci.yml)
 [![License: PolyForm Noncommercial 1.0.0](https://img.shields.io/badge/license-PolyForm%20Noncommercial%201.0.0-blue.svg)](LICENSE.md)
@@ -11,7 +11,7 @@ Upload PDFs, Word documents, and text files, index them into searchable knowledg
 [![Docker Compose](https://img.shields.io/badge/local%20dev-Docker%20Compose-2496ED?logo=docker&logoColor=white)](docker-compose.yml)
 [![Website](https://img.shields.io/badge/website-getrudix.com-4B32C3)](https://getrudix.com)
 
-If you're evaluating a **RAG framework**, an **open-source ChatGPT-for-your-documents** tool, or a **self-hosted enterprise search / knowledge assistant**, this repository contains everything needed to run, understand, and extend Rudix: the backend API, frontend application, background workers, infrastructure setup, and documentation.
+If you're evaluating a **RAG platform**, a **source-available ChatGPT-for-your-documents** tool, or a **self-hosted enterprise search / knowledge assistant**, this repository contains everything needed to run, understand, and extend Rudix: the backend API, frontend application, background workers, infrastructure setup, and documentation.
 
 ---
 
@@ -21,7 +21,8 @@ If you're evaluating a **RAG framework**, an **open-source ChatGPT-for-your-docu
 - [Business Use Cases](#business-use-cases)
 - [What Rudix Does](#what-rudix-does)
 - [Main Features](#main-features)
-- [RAG Pipeline Explorer UI](#rag-pipeline-explorer-ui-rag-pipeline)
+- [Connectors](#connectors)
+- [Processing Steps](#processing-steps)
 - [Tech Stack](#tech-stack)
 - [Repository Structure](#repository-structure)
 - [Getting Started](#getting-started)
@@ -42,10 +43,11 @@ If you're evaluating a **RAG framework**, an **open-source ChatGPT-for-your-docu
 
 ## Why Rudix
 
-- ✅ **Grounded, cited answers** - every response traces back to the exact document and passage it came from, with confidence scoring to cut down on hallucinations.
+- ✅ **Grounded, cited answers** - a citation names the file and page and opens the passage itself, with confidence scoring to cut down on hallucinations.
 - 🔐 **Self-hostable and organization-scoped** - run it on your own infrastructure with per-organization data isolation, roles, and permission-aware access control.
-- 🧠 **Bring your own model** - OpenAI-compatible out of the box, with first-class support for fully local/offline inference via Ollama, vLLM, or LiteLLM (no cloud dependency required).
-- 📊 **Built-in trust and observability** - confidence calibration, source-conflict detection, audit logs, and usage/cost analytics, not bolted on after the fact.
+- 🔌 **Works with the tools you have** - read-only [connectors](#connectors) for files, wikis, tickets, code, and messages.
+- 🧠 **Bring your own model** - OpenAI, Anthropic, Gemini, or fully local/offline inference via Ollama, vLLM, or LiteLLM (no cloud dependency required).
+- 📊 **Built-in trust and observability** - confidence calibration, audit logs, and usage/cost analytics, not bolted on after the fact.
 - 💬 **Meets people where they work** - native Slack and Microsoft Teams bot interfaces alongside the web app.
 
 ---
@@ -114,48 +116,89 @@ flowchart LR
   META --> APIC
 ```
 
-Supported document types include:
+You can upload:
 
-- PDF
-- TXT
+- PDF, also scanned pages (OCR), tables, and the printed text of charts
 - DOCX
+- TXT
+
+Content from [connectors](#connectors) goes through the same pipeline.
 
 ---
 
 ## Main Features
 
-- Document upload and storage
-- Text extraction and cleaning
-- Chunking and embedding generation
-- Vector search with Qdrant
-- Question answering with OpenAI models
-- Source-grounded responses
-- Safe product guidance for onboarding, UI, and source-scope help when no document evidence is needed
-- Citations and confidence scoring
-- Multilingual UI locales plus language-aware chat, OCR, and document controls
-- Slack and Microsoft Teams bot ask interface with mapped-user permissions
-- Audit logs for upload/delete/query/evaluation/admin actions (with sensitive metadata redaction)
-- Admin-controlled workspace data import/export for metadata, collections, chats, evaluations, audit records, and safe configuration portability
-- Standalone MCP server mode for read-only context tools (disabled by default)
-- Background processing with Celery
-- PostgreSQL metadata storage
-- MinIO object storage
-- Redis caching and rate-limit support
-- RabbitMQ task queue
-- Docker-based local development
-- Production-focused architecture documentation
+**Ask and check**
+
+- Chat with citations that open the exact passage, marked in the text and on the PDF page
+- Confidence and the searched sources of an answer on request; no answer when the documents do not support one
+- Relations between files: newer versions, replacements, amendments, copies, references, and attachments. Answers use the current version of a file
+- Six interface languages (English, German, French, Spanish, Persian, and Arabic) and answers in the language you choose
+- Slack and Microsoft Teams bots that answer with the permissions of the person who asks
+
+**Bring in content**
+
+- Upload with malware scan, OCR, and table and chart text extraction
+- [Read-only connectors](#connectors) with scheduled syncs that follow changes and deletions
+- Collections, metadata, and document versions
+
+**Run it safely**
+
+- Organizations separated from each other, roles, access rules, SAML single sign-on, and SCIM
+- Source permissions: where a connected source tells who may read an item, new connections follow it
+- Audit log, usage and cost reports, and quotas
+- Evaluation: question sets, quality checks, comparison of runs, and quality gates for releases
+- Processing with retries in the background, Prometheus metrics, and Grafana dashboards
+
+**Off until you turn it on**
+
+- Automations: repeat a question, follow a topic, or hear about changes and dates coming up
+- AI Protect: watch the use of the assistant and agents, find sensitive content, and handle security issues
+- Agents that use several tools for one task (see [Agentic Mode Notes](#agentic-mode-notes))
+- [MCP server](docs/15_MCP_SERVER_DEPLOYMENT_MODE.md) with read-only tools for other AI applications
+- Export of a whole organization and import into another installation
+- Warnings when sources contradict each other
+- Entities and relations in Neo4j ([graph extraction](docs/21_ENTERPRISE_GRAPH_EXTRACTION.md))
 
 ---
 
-## RAG Pipeline Explorer UI (`/rag-pipeline`)
+## Connectors
 
-The page shows what happened to one document, question or quality test:
+A connector brings the content of another service into Rudix. It only reads: it never changes anything at the source. An administrator signs in once and picks what to sync.
 
-- Choose a document (with search) or one of your recent questions; no run numbers to type
-- One row per step with its status and duration, refreshed while the run is in progress
-- The step that failed is named first, with its reason
-- Details of a step on request: measurements, inputs, results, settings and log lines
-- Permission-aware and error-safe behavior for protected run data
+<!-- connectors:start -->
+
+Rudix has 54 read-only connectors. Some popular ones are listed here;
+**[see all 54 connectors](docs/CONNECTORS.md)**.
+
+| Source | What can be searched |
+| --- | --- |
+| [Amazon S3](docs/connectors/amazon_s3.md) | Documents in one bucket or folder |
+| [Confluence](docs/connectors/confluence.md) | Pages of the chosen spaces |
+| [DocuSign](docs/connectors/docusign.md) | Completed envelopes and their documents |
+| [Dropbox](docs/connectors/dropbox.md) | Documents in the chosen folders |
+| [Figma](docs/connectors/figma.md) | Text and comments of design files |
+| [GitHub](docs/connectors/github.md) | Issues, pull requests, and documentation; source code optional |
+| [Google Drive](docs/connectors/google_drive.md) | Google Docs, Sheets, and Slides, and PDF, Word, and text files |
+| [HubSpot](docs/connectors/hubspot.md) | Companies, deals, and tickets with their notes |
+| [Jira](docs/connectors/jira.md) | Issues with comments of the chosen projects; attachments optional |
+| [Microsoft SharePoint / OneDrive](docs/connectors/microsoft_sharepoint_onedrive.md) | Word, Excel, PowerPoint, PDF, and text files of the chosen sites and folders |
+| [Microsoft Teams](docs/connectors/microsoft_teams.md) | Posts and replies in the chosen standard channels |
+| [Notion](docs/connectors/notion.md) | Pages, also those in databases |
+| [Salesforce](docs/connectors/salesforce.md) | Knowledge articles, cases, accounts, and opportunities |
+| [Slack](docs/connectors/slack.md) | Messages, threads, and files of the chosen channels |
+| [Zendesk](docs/connectors/zendesk.md) | Help center articles and tickets |
+| [Zoom](docs/connectors/zoom.md) | Transcripts of the cloud recordings of the person who signs in |
+
+<!-- connectors:end -->
+
+The page of each connector says how to set it up, what is synced, and who can find it. The connectors are tested against simulated services, not yet with real accounts, and the terms of some providers have to be checked before you offer a connector to customers. Read [Before you rely on a connector](docs/CONNECTORS.md#before-you-rely-on-a-connector).
+
+---
+
+## Processing Steps
+
+The page `/rag-pipeline` shows what happened to one document, question, or quality test: each step with its status and duration, the step that failed first with its reason, and the details on request. You pick a document or one of your recent questions; there are no run numbers to type.
 
 ---
 
@@ -182,10 +225,10 @@ The page shows what happened to one document, question or quality test:
 - SQLAlchemy Async
 - Alembic
 - Celery
-- OpenAI API
+- OpenAI, Anthropic, and Gemini APIs
 - PyMuPDF
 - python-docx
-- RAGAS
+- Tesseract (OCR)
 - Ruff
 - mypy
 - pytest
@@ -197,9 +240,11 @@ The page shows what happened to one document, question or quality test:
 - MinIO
 - RabbitMQ
 - Redis
-- Docker Compose
-- Sentry
-- Structured logging
+- Docker Compose, or Kubernetes with Helm
+- Neo4j (optional)
+- Rust document-processing service (optional)
+- Prometheus and Grafana (optional)
+- Sentry and structured logging
 
 ---
 
@@ -209,7 +254,10 @@ The page shows what happened to one document, question or quality test:
 .
 ├── backend/              # FastAPI API, services, models, workers, migrations, tests
 ├── frontend/             # Next.js frontend application
-├── docs/                 # Architecture, API, deployment, security, and workflow docs
+├── services/docproc/     # Optional Rust document-processing service
+├── deploy/               # Compose, Helm, and Terraform deployment files
+├── sdk/typescript/       # Types of the public API
+├── docs/                 # Architecture, API, connectors, deployment, and security docs
 ├── docker-compose.yml    # Local infrastructure and backend runtime
 ├── .env.example          # Example environment configuration
 ├── Makefile              # Common development commands
@@ -252,12 +300,20 @@ Or:
 make up
 ```
 
-This starts the API, worker, PostgreSQL, Qdrant, MinIO, RabbitMQ, Redis, and the optional Matomo analytics stack.
+This starts the API, worker, PostgreSQL, Qdrant, MinIO, RabbitMQ, Redis, the malware scanner ClamAV, and the Matomo analytics stack.
 
 ### 4. Run Database Migrations
 
 ```bash
 make migrate
+```
+
+There is no self-registration. For local development, create a sample organization with an admin account; its sign-in is in `backend/scripts/seed_dev.py`. Never do this on a server that others can reach.
+
+```bash
+cd backend
+make install
+make seed-dev
 ```
 
 ### 5. Start the Frontend
@@ -297,7 +353,9 @@ make dev-down    # Stop the infrastructure containers started by make dev (data 
 make test        # Run backend tests
 make lint        # Run backend lint checks
 make check-backend   # Run backend lint + tests
-make check-frontend  # Run frontend lint + typecheck + tests
+make check-frontend  # Run frontend lint + typecheck + tests (single steps: npm scripts below)
+make connector-check # Test every connector against its simulated service
+make connector-catalog # Write docs/CONNECTORS.md and the connector table of this page anew
 make check-all       # Run backend checks, frontend checks, and API type staleness check
 make api-types       # Regenerate frontend types from committed openapi.json
 make api-types-check # Verify generated types are up to date (used in CI)
@@ -306,13 +364,6 @@ make up-mcp          # Start standalone MCP server profile
 make logs-mcp        # Tail MCP service logs
 make up-observability # Start Prometheus & Grafana observability stack
 make logs-observability # Tail Prometheus & Grafana logs
-make frontend-dev    # Start frontend dev server from repo root
-make frontend-build  # Build frontend from repo root
-make frontend-lint   # Run frontend ESLint from repo root
-make frontend-typecheck # Run frontend TypeScript checks from repo root
-make frontend-test   # Run frontend unit tests from repo root
-make frontend-e2e    # Run frontend Playwright tests from repo root
-make frontend-format # Run frontend Prettier check from repo root
 ```
 
 ### Frontend Commands
@@ -437,30 +488,22 @@ If agentic mode is enabled in frontend but disabled in backend, requests can ret
 
 ## Documentation
 
-Detailed documentation is available in the `docs/` directory.
+[`docs/README.md`](docs/README.md) lists everything. Start here:
 
-Start here:
+| Topic | Document |
+| --- | --- |
+| Install and configure | [Installation](docs/INSTALL.md) |
+| Connect a source | [All connectors](docs/CONNECTORS.md), [operations runbook](docs/17_CONNECTOR_OPERATIONS_RUNBOOK.md), [build your own](docs/39_BUILDING_A_CONNECTOR.md) |
+| How it works | [Architecture](docs/01_ARCHITECTURE_OVERVIEW.md), [RAG workflow](docs/03_RAG_WORKFLOW.md), [citations](docs/24_CITATION_PREVIEW_ARCHITECTURE.md) |
+| Deploy | [Docker](docs/10_DEPLOYMENT_DOCKER.md), [Kubernetes](docs/28_KUBERNETES_HELM_DEPLOYMENT.md), [releases and rollback](DEPLOYMENT.md), [backup and recovery](docs/runbooks/README.md) |
+| Secure | [Security checklist](docs/11_SECURITY_AND_PRODUCTION_CHECKLIST.md), [authorization](docs/22_AUTHORIZATION_SYSTEM.md), [identity providers](docs/30_IDENTITY_PROVIDER_SUPPORT_MATRIX.md) |
+| Measure quality and cost | [Evaluation and monitoring](docs/12_EVALUATION_AND_MONITORING.md), [Prometheus and Grafana](docs/25_PROMETHEUS_GRAFANA_OBSERVABILITY_PLAN.md), [Langfuse](docs/18_LANGFUSE_OBSERVABILITY.md) |
+| Choose models | [Local models](docs/19_LOCAL_LLM_PROVIDER_INTEGRATION.md), [keys per organization](docs/36_ORGANIZATION_MODEL_KEYS.md) |
+| Integrate | [Public API](docs/29_PUBLIC_API_AND_DEPRECATION_POLICY.md), [MCP server](docs/15_MCP_SERVER_DEPLOYMENT_MODE.md), [Slack and Teams bots](docs/20_COLLABORATION_BOT_INTEGRATION.md), [agents](docs/13_AGENTIC_ARCHITECTURE_AND_CAPABILITY_MODEL.md) |
+| Move an organization | [Export and import](docs/38_ORGANIZATION_EXPORT_IMPORT.md) |
+| What changed | [Changelog](docs/CHANGELOG.md) |
 
-- [`docs/README.md`](docs/README.md) - Documentation index
-- [`docs/INSTALL.md`](docs/INSTALL.md) - Installation and configuration
-- [`docs/01_ARCHITECTURE_OVERVIEW.md`](docs/01_ARCHITECTURE_OVERVIEW.md) - System architecture
-- [`docs/02_PRODUCTION_STACK.md`](docs/02_PRODUCTION_STACK.md) - Stack details
-- [`docs/03_RAG_WORKFLOW.md`](docs/03_RAG_WORKFLOW.md) - RAG workflow
-- [`docs/07_API_DESIGN.md`](docs/07_API_DESIGN.md) - API design
-- [`docs/10_DEPLOYMENT_DOCKER.md`](docs/10_DEPLOYMENT_DOCKER.md) - Docker and deployment
-- [`docs/11_SECURITY_AND_PRODUCTION_CHECKLIST.md`](docs/11_SECURITY_AND_PRODUCTION_CHECKLIST.md) - Security checklist
-- [`docs/12_EVALUATION_AND_MONITORING.md`](docs/12_EVALUATION_AND_MONITORING.md) - Evaluation and monitoring
-- [`docs/13_AGENTIC_ARCHITECTURE_AND_CAPABILITY_MODEL.md`](docs/13_AGENTIC_ARCHITECTURE_AND_CAPABILITY_MODEL.md) - Agentic architecture and capability model
-- [`docs/14_GITHUB_ACTIONS_CI_CD_PIPELINE.md`](docs/14_GITHUB_ACTIONS_CI_CD_PIPELINE.md) - GitHub Actions CI and security flow
-- [`docs/15_MCP_SERVER_DEPLOYMENT_MODE.md`](docs/15_MCP_SERVER_DEPLOYMENT_MODE.md) - MCP architecture (Mermaid), tools/resources/prompts, deployment
-- [`docs/18_LANGFUSE_OBSERVABILITY.md`](docs/18_LANGFUSE_OBSERVABILITY.md) - Langfuse LLM observability: traces, redaction, sampling, production setup
-- [`docs/19_LOCAL_LLM_PROVIDER_INTEGRATION.md`](docs/19_LOCAL_LLM_PROVIDER_INTEGRATION.md) - Local LLM providers: Ollama/vLLM/LiteLLM setup, security, evaluation, runbooks
-- [`docs/25_PROMETHEUS_GRAFANA_OBSERVABILITY_PLAN.md`](docs/25_PROMETHEUS_GRAFANA_OBSERVABILITY_PLAN.md) - Prometheus and Grafana metrics, dashboards, exporters, and SLO alerts (development overlay and `0.8.0` deploy configuration implemented; staging verification is an operator step)
-- `ci/security/security_gate_allowlist.json` - tracked temporary allowlist for CI severity gate exceptions
-
-Frontend-specific details are available in:
-
-- [`frontend/README.md`](frontend/README.md)
+Pages and components of the web app: [`frontend/README.md`](frontend/README.md). API, workers, and development: [`backend/README.md`](backend/README.md).
 
 ---
 
@@ -477,10 +520,10 @@ See [`docs/SECURITY.md`](docs/SECURITY.md) and [`docs/11_SECURITY_AND_PRODUCTION
 ## FAQ
 
 **What is Rudix?**
-Rudix is a self-hostable Retrieval-Augmented Generation (RAG) platform for document Q&A. You upload PDFs, Word documents, and text files, and Rudix answers natural-language questions about them with source citations and confidence scores.
+Rudix is a self-hostable Retrieval-Augmented Generation (RAG) platform for document Q&A. You upload documents or connect other services, and Rudix answers natural-language questions about them with source citations and confidence scores.
 
 **Is Rudix open source?**
-Yes. The source code is public under the [PolyForm Noncommercial License 1.0.0](#license) - free to use, modify, and self-host for noncommercial purposes. Commercial use requires a separate license.
+The source code is public, but the license is not an open-source license in the strict sense: the [PolyForm Noncommercial License 1.0.0](#license) lets you use, modify, and self-host Rudix for noncommercial purposes. Commercial use requires a separate license.
 
 **Can Rudix run fully offline / without OpenAI?**
 Yes. Rudix supports fully local, offline inference through any OpenAI-compatible server - Ollama, vLLM, or LiteLLM - for both generation and embeddings, with no cloud dependency required. See [Local Model Support](#local-model-support).
@@ -492,7 +535,10 @@ LangChain and LlamaIndex are libraries/frameworks you build an application on to
 Yes. Rudix is organization-scoped by design, with per-organization data isolation, role-based access control, and permission-aware document retrieval.
 
 **What document types does Rudix support?**
-PDF, DOCX, and TXT out of the box, with OCR and multilingual document handling. See [What Rudix Does](#what-rudix-does).
+You can upload PDF, DOCX, and TXT files, with OCR for scanned pages. Connectors also bring in pages, tickets, messages, and records. See [What Rudix Does](#what-rudix-does).
+
+**Which services can I connect?**
+See [Connectors](#connectors) and the [full list](docs/CONNECTORS.md).
 
 **Can I use Rudix from Slack or Microsoft Teams?**
 Yes. Rudix includes native Slack and Microsoft Teams bot interfaces with mapped-user permissions, in addition to the web app.
@@ -501,9 +547,9 @@ Yes. Rudix includes native Slack and Microsoft Teams bot interfaces with mapped-
 
 ## Project Status
 
-Rudix currently includes a production-oriented architecture, backend scaffold, frontend application setup, Docker Compose infrastructure, worker setup, and detailed implementation documentation.
+The version in this repository is `1.0.0`. Newer work is under **Unreleased** in the [changelog](docs/CHANGELOG.md), among it the connectors, exact citations, relations between files, automations, evaluation runs, and AI Protect.
 
-Some features may still be under active development. Check the docs, issues, and changelog for the latest project status.
+What is not proven yet is said where it matters: the connectors have not been tried with real accounts, and the results that need a staging or production system are listed as open in the [release readiness record](docs/roadmap/V1_0_0_RELEASE_READINESS.md). The [roadmap](docs/26_VERSIONED_ROADMAP_AND_RELEASE_PLAN.md) shows what is planned.
 
 ---
 

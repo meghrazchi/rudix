@@ -131,6 +131,7 @@ All notable changes to Rudix, the product and its documentation, are recorded he
 - Connectors: Canva, Coda, Egnyte, Freshservice, Front, Guru, Microsoft Dynamics 365, Pipedrive, Stack Overflow Internal, and public web pages, all read-only. Each has a page in `docs/connectors/` with setup, access rules, limits, and what is not verified with a real account.
 - Connector setup: a source without a key (`needs_secret` false, web pages) asks for its address in plain sight.
 - Linked accounts: a member can sign in once at a connected source to show which account there is theirs, and then finds what that account may read. For thirteen sources; see "Linked accounts" in `docs/22_AUTHORIZATION_SYSTEM.md`. Migration `20261228_0009` adds one empty table.
+- Documentation: `docs/CONNECTORS.md` lists all connectors and is generated from the code (`make connector-catalog`; a test fails when the page, the table in `README.md`, or the page of a connector is missing or out of date). New pages for Google Drive and Microsoft SharePoint / OneDrive. The README has a section on connectors and matches the current features.
 
 ### Changed
 

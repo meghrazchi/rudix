@@ -48,60 +48,8 @@ Number 33 is not used.
 
 ## Connectors
 
-What each connector reads, who can see it, how to set it up, and what is not yet proven:
-
-- [Aha!](./connectors/aha.md)
-- [Airtable](./connectors/airtable.md)
-- [Amazon S3](./connectors/amazon_s3.md)
-- [Asana](./connectors/asana.md)
-- [Azure Blob Storage](./connectors/azure_blob_storage.md)
-- [Azure DevOps](./connectors/azure_devops.md)
-- [Basecamp](./connectors/basecamp.md)
-- [Bitbucket](./connectors/bitbucket.md)
-- [Box](./connectors/box.md)
-- [Canva](./connectors/canva.md)
-- [ClickUp](./connectors/clickup.md)
-- [Coda](./connectors/coda.md)
-- [Confluence](./connectors/confluence.md)
-- [Contentful](./connectors/contentful.md)
-- [Discourse](./connectors/discourse.md)
-- [DocuSign](./connectors/docusign.md)
-- [Dropbox](./connectors/dropbox.md)
-- [Egnyte](./connectors/egnyte.md)
-- [Figma](./connectors/figma.md)
-- [Freshdesk](./connectors/freshdesk.md)
-- [Freshservice](./connectors/freshservice.md)
-- [Front](./connectors/front.md)
-- [GitBook](./connectors/gitbook.md)
-- [GitHub](./connectors/github.md)
-- [GitLab](./connectors/gitlab.md)
-- [Gong](./connectors/gong.md)
-- [Google Cloud Storage](./connectors/google_cloud_storage.md)
-- [Guru](./connectors/guru.md)
-- [Help Scout](./connectors/help_scout.md)
-- [HubSpot](./connectors/hubspot.md)
-- [Intercom](./connectors/intercom.md)
-- [Jira](./connectors/jira.md)
-- [Linear](./connectors/linear.md)
-- [Microsoft Dynamics 365](./connectors/dynamics_365.md)
-- [Microsoft Teams](./connectors/microsoft_teams.md)
-- [Miro](./connectors/miro.md)
-- [monday.com](./connectors/monday.md)
-- [Notion](./connectors/notion.md)
-- [Pipedrive](./connectors/pipedrive.md)
-- [Productboard](./connectors/productboard.md)
-- [Salesforce](./connectors/salesforce.md)
-- [ServiceNow](./connectors/servicenow.md)
-- [Shortcut](./connectors/shortcut.md)
-- [Slack](./connectors/slack.md)
-- [Smartsheet](./connectors/smartsheet.md)
-- [Stack Overflow Internal](./connectors/stack_overflow.md)
-- [Trello](./connectors/trello.md)
-- [Web pages](./connectors/web_pages.md)
-- [Wrike](./connectors/wrike.md)
-- [Zendesk](./connectors/zendesk.md)
-- [Zoho CRM](./connectors/zoho_crm.md)
-- [Zoom](./connectors/zoom.md)
+[CONNECTORS.md](./CONNECTORS.md) lists every available connector with what can be searched, how to sign in,
+who may read, and a link to its page. It is generated from the code (`make connector-catalog`).
 
 Tests: [what is tested for each connector](./connectors/TEST_COVERAGE.md) without any account, and an
 [optional live check](./connectors/LIVE_CHECK.md) with a real one.
@@ -166,7 +114,7 @@ Tests: [what is tested for each connector](./connectors/TEST_COVERAGE.md) withou
 - [roadmap/V1_9_0_IMPLEMENTATION_PLAN.md](./roadmap/V1_9_0_IMPLEMENTATION_PLAN.md) - Implemented on `feat/v1.9.0-ai-protect`, all flags off: AI Protect (activity events, detection policies, security issues with threat timelines, agent insights, data scan policies and findings, outbound content checks)
 - [roadmap/V1_9_0_DETECTION_BASELINE.md](./roadmap/V1_9_0_DETECTION_BASELINE.md) - Precision, recall, and known errors of the AI Protect detectors on a small synthetic replay set, with the measured time of the outbound check
 - [roadmap/V1_9_0_ROLLOUT.md](./roadmap/V1_9_0_ROLLOUT.md) - AI Protect flags and defaults, rollout and rollback, privacy and works council notes, and what is not verified yet
-- [roadmap/CONNECTOR_EXPANSION_PLAN.md](./roadmap/CONNECTOR_EXPANSION_PLAN.md) - Proposed: source permissions, then Slack, GitHub, Jira, Microsoft Teams, and Salesforce connectors
+- [roadmap/CONNECTOR_EXPANSION_PLAN.md](./roadmap/CONNECTOR_EXPANSION_PLAN.md) - Source permissions and the five waves of connectors: priority, packages, decisions, risks
 - [roadmap/AGENT_AUTOMATIONS_PLAN.md](./roadmap/AGENT_AUTOMATIONS_PLAN.md) - Backend of the first release built (flag off), pages planned: ready-made automations for users and admins (jobs, catalogue, user experience, safety, cost, work packages, owner decisions)
 - [roadmap/AGENT_AUTOMATIONS_TECHNICAL_DESIGN.md](./roadmap/AGENT_AUTOMATIONS_TECHNICAL_DESIGN.md) - Engine, change list, data model, and API of the automations, with "API for the pages" (T10)
 

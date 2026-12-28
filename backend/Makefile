@@ -57,14 +57,18 @@ test:
 test-verbose:
 	$(PYTEST) -vv --timeout=60 --tb=short
 
-.PHONY: connector-check connector-coverage
+.PHONY: connector-check connector-coverage connector-catalog
 # Every connector against a simulated service of its provider: no account, key, or network.
-# -coverage writes docs/connectors/TEST_COVERAGE.md anew.
+# -coverage writes docs/connectors/TEST_COVERAGE.md anew, -catalog docs/CONNECTORS.md and the
+# table in README.md.
 connector-check:
 	CONNECTOR_CHECK_SUMMARY=1 $(PYTEST) -q --no-cov --tb=short tests/connector_simulation
 
 connector-coverage:
 	PYTHONPATH=. $(PYTHON_VENV) -W ignore -c "import tests.conftest; from tests.connector_simulation import coverage; coverage.write()"
+
+connector-catalog:
+	PYTHONPATH=. $(PYTHON_VENV) -W ignore -c "import tests.conftest; from tests.connector_simulation import catalog; catalog.write()"
 
 .PHONY: token-accounting token-accounting-update
 # Offline token counts per stage (docs/roadmap/TOKEN_EFFICIENCY_PLAN.md): canned answers, so
