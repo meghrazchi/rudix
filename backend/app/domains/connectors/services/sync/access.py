@@ -26,7 +26,7 @@ from app.domains.connectors.repositories.item_access import ItemAccessRepository
 from app.domains.connectors.schemas.access import GroupMembers, ItemAccess
 from app.domains.connectors.services.deadline import with_deadline
 from app.domains.connectors.services.sync import lease
-from app.domains.connectors.services.sync.context import RunContext, finalize_checkpoint
+from app.domains.connectors.services.sync.context import RunContext
 from app.domains.connectors.services.sync.scope import SyncScope
 from app.models.connector_access import ExternalItemAccess
 from app.models.connector_sync import ConnectorSyncRun
@@ -64,11 +64,13 @@ class SyncAccessWriter:
         run: ConnectorSyncRun,
         items: Sequence[Any],
         narrowed: Mapping[str, ItemAccess],
+        read_at: datetime | None = None,
     ) -> int:
         """Store the access of a page's items; returns how many changed. ``narrowed``: readers
-        found with the text of an item, when they were fewer."""
+        found with the text of an item, when they were fewer. ``read_at``: when the source was
+        asked, see ``_store``."""
         reported = {item.provider_item_id: item.access or ItemAccess.unknown() for item in items}
-        return await self._store(session, run, reported, narrowed)
+        return await self._store(session, run, reported, narrowed, read_at)
 
     async def record_checked(
         self,
@@ -78,12 +80,13 @@ class SyncAccessWriter:
         asked: Sequence[str],
         found: Mapping[str, ItemAccess],
         narrowed: Mapping[str, ItemAccess],
+        read_at: datetime,
         now: datetime,
     ) -> None:
         """Store the readers of items that were asked about again. Items without an answer keep
         theirs and also wait for their next turn, so that they do not hold up the others."""
         wanted = {item_id: found[item_id] for item_id in asked if item_id in found}
-        await self._store(session, run, wanted, narrowed)
+        await self._store(session, run, wanted, narrowed, read_at)
         scope = {"organization_id": run.organization_id, "connection_id": run.connection_id}
         ids = await self.repository.item_ids(session, **scope, provider_item_ids=asked)
         await self.repository.mark_checked(session, item_ids=ids.values(), now=now)
@@ -94,7 +97,10 @@ class SyncAccessWriter:
         run: ConnectorSyncRun,
         reported: dict[str, ItemAccess],
         narrowed: Mapping[str, ItemAccess],
+        read_at: datetime | None,
     ) -> int:
+        """When another sync job of the connection stored readers after ``read_at``, nobody knows
+        which answer is newer: only the readers of both stay until the next check."""
         for provider_item_id in reported.keys() & narrowed.keys():
             access = reported[provider_item_id].narrowed_by(narrowed[provider_item_id])
             reported[provider_item_id] = access
@@ -102,7 +108,16 @@ class SyncAccessWriter:
             return 0
         scope = {"organization_id": run.organization_id, "connection_id": run.connection_id}
         ids = await self.repository.item_ids(session, **scope, provider_item_ids=reported)
+        later: set[UUID] = set()
+        if read_at is not None:
+            later = await self.repository.written_since(
+                session, item_ids=ids.values(), since=read_at
+            )
         existing = await self.repository.access_rows(session, item_ids=ids.values())
+        for provider_item_id, item_id in ids.items():
+            if item_id in later:
+                stored = await self.repository.stored_access(session, existing[item_id])
+                reported[provider_item_id] = reported[provider_item_id].narrowed_by(stored)
         changed = {
             item_id: reported[provider_item_id]
             for provider_item_id, item_id in ids.items()
@@ -263,7 +278,7 @@ class SyncAccessWriter:
                 owner=ctx.owner,
                 values={
                     **lease.progress_values(now),
-                    "checkpoint_cursor": finalize_checkpoint(ctx.state.cursor_after, notes),
+                    **ctx.finalize_values(notes),
                 },
             )
         ctx.state.notes = notes

@@ -153,7 +153,8 @@ No run stays silent: it goes on, shows what it waits for, or ends with a code.
 - **A right that was taken away on a single SharePoint file still works.** Microsoft does not report
   it as a change. Each sync checks `CONNECTOR_ACCESS_CHECKS_PER_RUN` (200) files, longest unchecked
   first; a full sync checks all at once. Raise the value or sync more often for large libraries. The log
-  event `connector.sync.access_checks_failed` says that the checks of a sync ended early.
+  event `connector.sync.access_checks_failed` says that a part of the checks failed; one file that
+  breaks a call goes to the end of the line, the others are checked.
 - **Files shared with a SharePoint site group stay closed.** The log event
   `connector.sharepoint.site_groups_unreadable` counts groups that were refused: an administrator has
   to allow `AllSites.Read` (`docs/connectors/microsoft_sharepoint_onedrive.md`).

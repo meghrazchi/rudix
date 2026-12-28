@@ -102,6 +102,17 @@ async def test_the_address_of_a_deleted_account_opens_nothing(world: World) -> N
     assert (await world.held(tenant))[service.restricts()].readers == readers
 
 
+async def test_a_lost_right_ends_although_the_sync_fails(world: World) -> None:
+    service, tenant = await _connected(world)
+    await world.sync_ok(tenant)
+    await _change(world, tenant, site_ids=[])
+    service.grants[service.first] = [service.person_grant("olga", "owner")]
+    assert (await world.sync(tenant)).status == "failed"
+    held = await world.held(tenant)
+    assert held[service.restricts()].readers == {service.person("olga")}
+    assert set(held) == set(service.expected), "nothing is removed"
+
+
 async def test_a_library_that_is_closed_leaves(world: World) -> None:
     service, tenant = await _connected(world)
     await world.sync_ok(tenant)

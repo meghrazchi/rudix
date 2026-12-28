@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from collections.abc import Collection, Iterable, Mapping, Sequence
-from datetime import datetime
+from datetime import UTC, datetime
 from typing import Any
 from uuid import UUID, uuid4
 
@@ -73,6 +73,19 @@ class ItemAccessRepository:
             select(ExternalItemAccess).where(ExternalItemAccess.external_item_id.in_(item_ids))
         )
         return {row.external_item_id: row for row in rows.scalars()}
+
+    async def written_since(
+        self, session: AsyncSession, *, item_ids: Collection[UUID], since: datetime
+    ) -> set[UUID]:
+        """Items whose access was checked or changed after ``since``. All given rows are locked
+        until the transaction ends, so that two sync jobs do not write at the same time."""
+        rows = await session.execute(
+            select(ExternalItemAccess.external_item_id, ExternalItemAccess.updated_at > since)
+            .where(ExternalItemAccess.external_item_id.in_(item_ids))
+            .order_by(ExternalItemAccess.external_item_id)
+            .with_for_update()
+        )
+        return {item_id for item_id, is_later in rows if is_later}
 
     async def stored_access(
         self, session: AsyncSession, row: ExternalItemAccess | None
@@ -255,6 +268,8 @@ class ItemAccessRepository:
                 )
             else:
                 row.mode, row.access_hash = access.mode.value, access.digest()
+                # Not the start of the transaction, which can be minutes ago.
+                row.updated_at = datetime.now(UTC)
             readers.extend(
                 {
                     "id": uuid4(),

@@ -110,6 +110,8 @@ When the provider does not report a changed permission as a change of the item, 
 `rechecks_access = True` and implement `fetch_item_access`: who can read the given stored items now.
 Each incremental sync asks it about `CONNECTOR_ACCESS_CHECKS_PER_RUN` items, longest unchecked first.
 Return `unknown()` for a hidden, deleted, or unclear item, and leave out one without an answer.
+A run that failed for good checks too, except after a refused sign-in. When two sync jobs of one
+connection read an item at the same time, only the readers of both answers stay until its next turn.
 
 A missing `email` keeps the stored one. When the provider was asked and says that a person has no
 verified address (any more), for example because the account was deleted, pass `email_ended=True`:

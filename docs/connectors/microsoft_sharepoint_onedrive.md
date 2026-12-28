@@ -170,7 +170,12 @@ longest time first. A lost right on a single file ends after at most (files / 20
 | 10,000 | 50 hours | 10 hours |
 | 33,600 or more | 7 days, the full pass | 34 hours and more |
 
-This holds while Microsoft answers; a sync that is told to wait checks fewer files. 200 files are ten
+This holds while Microsoft answers; a sync that is told to wait checks fewer files. A sync that
+fails for another reason, for example without a choice of sites, still checks. When the sign-in of the
+connection is no longer valid, nothing can be checked: people named on a file keep it until somebody
+signs in again or disconnects the source, and members of groups keep it for at most
+`CONNECTOR_GROUP_MEMBERS_MAX_AGE_SECONDS` (7 days). The same time counts for a group whose members
+Microsoft refuses to show from now on. 200 files are ten
 [batches](https://learn.microsoft.com/en-us/graph/json-batching) and about 1,000 resource units, below
 the [1,250 a minute](https://learn.microsoft.com/en-us/sharepoint/dev/general-development/how-to-avoid-getting-throttled-or-blocked-in-sharepoint-online)
 of the smallest tenant. `0` turns the checks off.
