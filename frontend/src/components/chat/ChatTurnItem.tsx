@@ -16,6 +16,7 @@ import {
 import { NotFoundAnswer } from "@/components/chat/NotFoundAnswer";
 import { RelatedFilesNote } from "@/components/chat/RelatedFilesNote";
 import { citationDisplayTitle } from "@/components/chat/chat-citations";
+import { agentErrorText } from "@/components/chat/agent-error-text";
 import { answerWithSourceMarkers } from "@/components/chat/chat-sentence-links";
 import { agentRunStatusClass } from "@/components/chat/chat-session-utils";
 import type { ChatTurn } from "@/components/chat/chat-types";
@@ -61,7 +62,16 @@ export const ChatTurnItem = memo(function ChatTurnItem({
     response.citations,
     openCitationNumber,
   );
-  const answer = useMemo(() => answerWithSourceMarkers(response), [response]);
+  // Answers from before the sentence sources: matched by the verified claims.
+  const answer = useMemo(
+    () =>
+      response.sentence_sources
+        ? response.answer
+        : answerWithSourceMarkers(response),
+    [response],
+  );
+  // A failed run has no answer but its error, which is said below.
+  const onlyError = response.agent_run_error?.message === response.answer;
   const isGuidance =
     response.trust_metadata?.query_interpretation?.answer_mode === "guidance";
   const openCitation = useCallback(
@@ -128,7 +138,7 @@ export const ChatTurnItem = memo(function ChatTurnItem({
 
         <AnswerNotices response={response} onOpenCitation={openCitation} />
 
-        {response.not_found ? (
+        {onlyError ? null : response.not_found ? (
           <NotFoundAnswer
             onEditQuestion={() => handlers.editQuestion(turn.question)}
           />
@@ -144,6 +154,7 @@ export const ChatTurnItem = memo(function ChatTurnItem({
               text={answer}
               className="text-app-ink text-base leading-relaxed break-words"
               citationCount={response.citations.length}
+              sources={response.sentence_sources}
               renderCitation={renderCitation}
             />
             <ChatCitationChips turn={turn} handlers={handlers} />
@@ -155,7 +166,7 @@ export const ChatTurnItem = memo(function ChatTurnItem({
         {response.agent_run_error ? (
           <p className="text-app-danger mt-3 text-sm">
             {tc("agentStopReason", {
-              reason: response.agent_run_error.message,
+              reason: agentErrorText(response.agent_run_error, tc),
             })}
           </p>
         ) : null}

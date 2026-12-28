@@ -45,6 +45,7 @@ export type TrustPanelProps = {
   verificationFailed: boolean;
   sourceFreshnessWarning: boolean;
   sourceFreshnessWarningReason: string | null;
+  sourceFreshnessWarningCode?: string | null;
   policyApplied: boolean;
   policyOutcome: string | null;
   policyViolatedRules: string[];
@@ -76,6 +77,7 @@ export function AnswerTrustPanel({
   verificationFailed,
   sourceFreshnessWarning,
   sourceFreshnessWarningReason,
+  sourceFreshnessWarningCode,
   policyApplied,
   policyOutcome,
   policyViolatedRules,
@@ -178,6 +180,7 @@ export function AnswerTrustPanel({
     verificationFailed,
     sourceFreshnessWarning,
     sourceFreshnessWarningReason,
+    sourceFreshnessWarningCode,
     policyDisclaimer,
     trustMetadata,
     trustCitations,

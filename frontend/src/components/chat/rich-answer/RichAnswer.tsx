@@ -23,6 +23,8 @@ import {
   safeUrlTransform,
 } from "@/components/chat/rich-answer/markdown-components";
 import { splitMarkdownBlocks } from "@/components/chat/rich-answer/markdown-blocks";
+import { withSourceTokens } from "@/components/chat/rich-answer/source-tokens";
+import type { SentenceSourceResponse } from "@/lib/api/chat";
 
 export type RichAnswerProps = {
   text: string;
@@ -31,6 +33,11 @@ export type RichAnswerProps = {
   /** True while the answer is still arriving. */
   streaming?: boolean;
   citationCount?: number;
+  /**
+   * Which sentence rests on which citation. With a list, only it makes chips;
+   * without one (`null`, older answers) the "[n]" markers in the text do.
+   */
+  sources?: SentenceSourceResponse[] | null;
   /** Chip for a zero-based citation position; keep it stable (useCallback). */
   renderCitation?: (index: number) => ReactNode;
   /** Attributes for the container (test ids, aria-busy). */
@@ -43,12 +50,14 @@ export type RichAnswerProps = {
 type BlockProps = {
   source: string;
   citationCount: number;
+  tokens: boolean;
   renderCitation: RichAnswerProps["renderCitation"];
 };
 
 const MarkdownBlock = memo(function MarkdownBlock({
   source,
   citationCount,
+  tokens,
   renderCitation,
 }: BlockProps) {
   const components = useMemo(
@@ -56,8 +65,8 @@ const MarkdownBlock = memo(function MarkdownBlock({
     [renderCitation],
   );
   const rehypePlugins = useMemo(
-    () => [[rehypeRichAnswer, { citationCount }] as const],
-    [citationCount],
+    () => [[rehypeRichAnswer, { citationCount, tokens }] as const],
+    [citationCount, tokens],
   );
   return (
     <Markdown
@@ -87,11 +96,18 @@ export default function RichAnswer({
   className,
   streaming = false,
   citationCount = 0,
+  sources = null,
   renderCitation,
   containerProps,
   trailing,
 }: RichAnswerProps) {
-  const blocks = useMemo(() => splitMarkdownBlocks(text), [text]);
+  const blocks = useMemo(
+    () =>
+      splitMarkdownBlocks(
+        sources ? withSourceTokens(text, sources, citationCount) : text,
+      ),
+    [text, sources, citationCount],
+  );
 
   return (
     <div
@@ -113,6 +129,7 @@ export default function RichAnswer({
               <MarkdownBlock
                 source={block.source}
                 citationCount={citationCount}
+                tokens={sources !== null}
                 renderCitation={renderCitation}
               />
             )}

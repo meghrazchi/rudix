@@ -119,10 +119,19 @@ describe("useChatWebSocket streaming and resume", () => {
     expect(result.current.partialAnswer).toBe("Verified");
     emit(last(), {
       event: "generation.final",
-      payload: { answer: "Final answer.", not_found: false, citations: [] },
+      payload: {
+        answer: "Final answer.",
+        not_found: false,
+        citations: [{ document_id: "d", chunk_id: "c" }],
+        sentence_sources: [{ start: 0, end: 13, citation_numbers: [1] }],
+      },
     });
     expect(result.current.partialAnswer).toBe("Final answer.");
     await waitFor(() => expect(store.getSnapshot().final).toBe(true));
+    expect(store.getSnapshot()).toMatchObject({
+      sources: [{ start: 0, end: 13, citation_numbers: [1] }],
+      citations: [{ document_id: "d", chunk_id: "c" }],
+    });
 
     emit(last(), {
       event: "chat.completed",

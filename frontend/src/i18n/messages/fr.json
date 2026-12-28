@@ -3158,7 +3158,22 @@
       "citationCopied": "Copié",
       "citationTechnicalDetails": "Détails techniques",
       "answerReady": "{count, plural, =0 {La réponse est prête.} one {La réponse est prête, avec # source.} other {La réponse est prête, avec # sources.}}",
-      "waitingSlow": "C’est plus long que d’habitude. Vous pouvez attendre ou arrêter."
+      "waitingSlow": "C’est plus long que d’habitude. Vous pouvez attendre ou arrêter.",
+      "agentError": {
+        "approval_required": "une personne doit approuver l’étape suivante.",
+        "budget_exceeded": "la limite d’étapes, de temps ou de coût a été atteinte.",
+        "cancelled": "l’exécution a été annulée.",
+        "final_answer_failed": "la réponse finale n’a pas pu être rédigée.",
+        "internal_error": "une erreur inattendue s’est produite.",
+        "principal_revoked": "la personne qui l’a lancée n’a plus l’accès nécessaire.",
+        "provider_error": "le service d’IA n’a pas répondu correctement.",
+        "validation_failed": "la demande n’était pas valide.",
+        "worker_lost": "le serveur a été interrompu.",
+        "authorization_failed": "l’accès à un outil nécessaire n’était pas autorisé.",
+        "rate_limit_exceeded": "il y a eu trop de demandes. Réessayez plus tard.",
+        "rate_limiter_unavailable": "un service nécessaire n’est pas disponible pour le moment.",
+        "tool_unavailable": "un outil nécessaire n’est pas disponible pour le moment."
+      }
     },
     "composer": {
       "scopeCollection": "Collection",
@@ -3378,7 +3393,14 @@
         "unsupportedClaims": "{unsupported}/{total} affirmation(s) ne sont pas étayées par des citations.",
         "conflictSummary": "Conflit de sources : {summary}",
         "conflictDefault": "Les sources sont en désaccord sur une ou plusieurs affirmations. Privilégiez la source indiquée.",
-        "conflictPartial": "Les sources sont partiellement en désaccord. Vérifiez les affirmations avec les sources citées."
+        "conflictPartial": "Les sources sont partiellement en désaccord. Vérifiez les affirmations avec les sources citées.",
+        "freshness": {
+          "stale_sources": "{count, plural, one {# source citée est peut-être périmée. Son contenu n’a pas été examiné récemment.} other {# sources citées sont peut-être périmées. Leur contenu n’a pas été examiné récemment.}}",
+          "unreviewed_sources": "{count, plural, one {# source est en attente d’examen. Son exactitude n’est pas encore confirmée.} other {# sources sont en attente d’examen. Leur exactitude n’est pas encore confirmée.}}",
+          "draft_sources": "{count, plural, one {# brouillon a été cité avant la fin de son examen.} other {# brouillons ont été cités avant la fin de leur examen.}}",
+          "deprecated_sources": "{count, plural, one {# source dépréciée ou archivée a été utilisée, faute de source actuelle.} other {# sources dépréciées ou archivées ont été utilisées, faute de sources actuelles.}}",
+          "excluded_sources": "{count, plural, one {# source a été écartée, car elle est dépréciée ou expirée.} other {# sources ont été écartées, car elles sont dépréciées ou expirées.}}"
+        }
       },
       "header": {
         "modeAria": "Niveau de détail",

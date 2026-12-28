@@ -18,11 +18,19 @@ export type AnswerShareListResponse = Served<
   Schemas["AnswerShareListResponse"]
 >;
 
-export type SharedAnswerCitationResponse = Served<
-  Schemas["SharedAnswerCitationResponse"]
+// Fields added later stay optional, so an older server keeps working.
+export type SharedAnswerCitationResponse = WithOptional<
+  Served<Schemas["SharedAnswerCitationResponse"]>,
+  "source_freshness_warning_code"
 >;
 
-export type SharedAnswerResponse = Served<Schemas["SharedAnswerResponse"]>;
+export type SharedAnswerResponse = Omit<
+  WithOptional<
+    Served<Schemas["SharedAnswerResponse"]>,
+    "not_found" | "sentence_sources"
+  >,
+  "citations"
+> & { citations: SharedAnswerCitationResponse[] };
 
 export async function createAnswerShare(
   messageId: string,

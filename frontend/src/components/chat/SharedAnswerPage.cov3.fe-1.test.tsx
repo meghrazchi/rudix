@@ -297,7 +297,9 @@ describe("SharedAnswerPage content", () => {
     fireEvent.click(screen.getByRole("button", { name: "close preview" }));
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole("button", { name: "Source 1: Alpha" }));
+    fireEvent.click(
+      await screen.findByRole("button", { name: "Source 1: Alpha" }),
+    );
     expect(screen.getByText("first,second,other@0")).toBeInTheDocument();
   });
 
@@ -345,5 +347,22 @@ describe("SharedAnswerPage content", () => {
 
     expect(await screen.findByText(label)).toBeInTheDocument();
     expect(screen.queryByText("No longer valid")).not.toBeInTheDocument();
+  });
+
+  it("shows the numbers of the sentence sources in the answer", async () => {
+    mockedGetSharedAnswer.mockResolvedValue(
+      answer({
+        answer: "Twenty days. More later.",
+        citations: [citation(), citation({ chunk_id: "chunk-2" })],
+        sentence_sources: [{ start: 0, end: 12, citation_numbers: [2] }],
+      }),
+    );
+    renderPage();
+    const sentence = await screen.findByText(/Twenty days\./);
+    await vi.waitFor(() =>
+      expect(sentence.closest("p, div")!.textContent).toMatch(
+        /Twenty days\.\u00A02 More later\./,
+      ),
+    );
   });
 });

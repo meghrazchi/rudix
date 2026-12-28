@@ -378,6 +378,7 @@ export function SharedAnswerPage({ token }: Props) {
                   text={data.answer}
                   className="text-app-ink text-sm break-words"
                   citationCount={data.citations.length}
+                  sources={data.sentence_sources}
                   renderCitation={(index) => {
                     const citation = data.citations[index];
                     return (

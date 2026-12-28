@@ -319,6 +319,7 @@ export function SharedSessionPage({ token }: Props) {
                         text={turn.answer}
                         className="text-app-ink text-sm break-words"
                         citationCount={turn.citations.length}
+                        sources={turn.sentence_sources}
                         renderCitation={(index) => (
                           <CitationMarkerChip
                             number={index + 1}

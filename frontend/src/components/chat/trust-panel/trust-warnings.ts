@@ -6,6 +6,41 @@ import type {
   TrustT,
 } from "@/components/chat/trust-panel/trust-types";
 
+type WarningItem = { code: string; count?: number };
+
+const FRESHNESS_KEYS: Record<string, string> = {
+  all_excluded_fallback: "warn.allExcluded",
+  stale_sources: "warn.freshness.stale_sources",
+  unreviewed_sources: "warn.freshness.unreviewed_sources",
+  draft_sources: "warn.freshness.draft_sources",
+  deprecated_sources: "warn.freshness.deprecated_sources",
+  excluded_sources: "warn.freshness.excluded_sources",
+};
+
+const EVIDENCE_KEYS: Record<string, string> = {
+  table_low_confidence: "warn.tableLow",
+  extraction_quality_low: "warn.extractionPoor",
+  processing_incomplete: "warn.processingIncomplete",
+};
+
+/**
+ * The warnings in the reader's language. Snapshots from before the codes, and
+ * codes this version does not know, keep the English text of the server.
+ */
+function warningTexts(
+  items: WarningItem[] | undefined,
+  reasons: string[],
+  keys: Record<string, string>,
+  t: TrustT,
+): string[] {
+  if (items?.length !== reasons.length) return reasons;
+  return items.map(({ code, count }, index) =>
+    Object.hasOwn(keys, code)
+      ? t(keys[code], { count: count ?? 0 })
+      : reasons[index],
+  );
+}
+
 /** Builds the ordered list of warning banners shown at the top of the panel. */
 export function buildTrustWarnings({
   confidenceCategory,
@@ -13,6 +48,7 @@ export function buildTrustWarnings({
   verificationFailed,
   sourceFreshnessWarning,
   sourceFreshnessWarningReason,
+  sourceFreshnessWarningCode = null,
   policyDisclaimer,
   trustMetadata,
   trustCitations,
@@ -24,6 +60,7 @@ export function buildTrustWarnings({
   verificationFailed: boolean;
   sourceFreshnessWarning: boolean;
   sourceFreshnessWarningReason: string | null;
+  sourceFreshnessWarningCode?: string | null;
   policyDisclaimer: string | null;
   trustMetadata: AnswerTrustMetadataResponse | null | undefined;
   trustCitations: TrustPanelCitation[];
@@ -37,16 +74,24 @@ export function buildTrustWarnings({
   if (verificationFailed) warnings.push(t("warn.verificationFailed"));
   if (sourceFreshnessWarning) {
     const freshnessRecord = trustMetadata?.freshness;
-    if (
-      freshnessRecord?.warning_reasons &&
-      freshnessRecord.warning_reasons.length > 0
-    ) {
-      freshnessRecord.warning_reasons.forEach((r) => warnings.push(r));
+    const texts = warningTexts(
+      freshnessRecord?.warning_items,
+      freshnessRecord?.warning_reasons ?? [],
+      FRESHNESS_KEYS,
+      t,
+    );
+    if (texts.length > 0) {
+      warnings.push(...texts);
     } else {
-      warnings.push(sourceFreshnessWarningReason ?? t("warn.sourcesStale"));
+      warnings.push(
+        sourceFreshnessWarningCode
+          ? t("warn.sourcesStale")
+          : (sourceFreshnessWarningReason ?? t("warn.sourcesStale")),
+      );
     }
-    if (freshnessRecord?.all_excluded_fallback)
-      warnings.push(t("warn.allExcluded"));
+    const allExcluded = t("warn.allExcluded");
+    if (freshnessRecord?.all_excluded_fallback && !texts.includes(allExcluded))
+      warnings.push(allExcluded);
   }
   if (trustCitations.some((c) => c.doc_stale_warning || c.doc_expired_warning))
     warnings.push(t("warn.citedStale"));
@@ -67,7 +112,14 @@ export function buildTrustWarnings({
   // F315 — evidence quality warnings
   const evidenceQuality = trustMetadata?.evidence_quality ?? null;
   if (evidenceQuality) {
-    evidenceQuality.warning_reasons.forEach((r) => warnings.push(r));
+    warnings.push(
+      ...warningTexts(
+        evidenceQuality.warning_items,
+        evidenceQuality.warning_reasons,
+        EVIDENCE_KEYS,
+        t,
+      ),
+    );
   } else {
     if (
       trustCitations.some(
@@ -118,11 +170,15 @@ export function buildTrustWarnings({
   const conflictRecord = trustMetadata?.conflict ?? null;
   if (conflictRecord?.detected) {
     warnings.push(
-      conflictRecord.conflict_summary
-        ? t("warn.conflictSummary", {
-            summary: conflictRecord.conflict_summary,
-          })
-        : t("warn.conflictDefault"),
+      conflictRecord.conflict_summary_code === "sources_partly_disagree"
+        ? t("warn.conflictPartial")
+        : conflictRecord.conflict_summary_code === "sources_disagree"
+          ? t("warn.conflictDefault")
+          : conflictRecord.conflict_summary
+            ? t("warn.conflictSummary", {
+                summary: conflictRecord.conflict_summary,
+              })
+            : t("warn.conflictDefault"),
     );
   } else if (conflictRecord?.agreement_level === "partial") {
     warnings.push(t("warn.conflictPartial"));

@@ -3031,7 +3031,22 @@
       "citationCopied": "Copied",
       "citationTechnicalDetails": "Technical details",
       "answerReady": "{count, plural, =0 {The answer is ready.} one {The answer is ready, with # source.} other {The answer is ready, with # sources.}}",
-      "waitingSlow": "This takes longer than usual. You can keep waiting or stop."
+      "waitingSlow": "This takes longer than usual. You can keep waiting or stop.",
+      "agentError": {
+        "approval_required": "a person must approve the next step.",
+        "budget_exceeded": "the limit for steps, time or cost was reached.",
+        "cancelled": "the run was cancelled.",
+        "final_answer_failed": "the final answer could not be written.",
+        "internal_error": "an unexpected error occurred.",
+        "principal_revoked": "the person who started it no longer has the needed access.",
+        "provider_error": "the AI service did not respond correctly.",
+        "validation_failed": "the request was not valid.",
+        "worker_lost": "the server was interrupted.",
+        "authorization_failed": "access to a needed tool was not allowed.",
+        "rate_limit_exceeded": "there were too many requests. Try again later.",
+        "rate_limiter_unavailable": "a needed service is not available right now.",
+        "tool_unavailable": "a needed tool is not available right now."
+      }
     },
     "composer": {
       "selectScope": "select scope",
@@ -3251,7 +3266,14 @@
         "unsupportedClaims": "{unsupported}/{total} claim(s) are not supported by citations.",
         "conflictSummary": "Source conflict: {summary}",
         "conflictDefault": "Sources disagree on one or more claims. Prefer the marked source.",
-        "conflictPartial": "Sources partially disagree. Verify claims against cited sources."
+        "conflictPartial": "Sources partially disagree. Verify claims against cited sources.",
+        "freshness": {
+          "stale_sources": "{count, plural, one {# cited source may be outdated. Its content has not been reviewed recently.} other {# cited sources may be outdated. Their content has not been reviewed recently.}}",
+          "unreviewed_sources": "{count, plural, one {# source is waiting for review. Its accuracy is not confirmed yet.} other {# sources are waiting for review. Their accuracy is not confirmed yet.}}",
+          "draft_sources": "{count, plural, one {# draft source was cited before its review was completed.} other {# draft sources were cited before their review was completed.}}",
+          "deprecated_sources": "{count, plural, one {# deprecated or archived source was used because there was no current one.} other {# deprecated or archived sources were used because there were no current ones.}}",
+          "excluded_sources": "{count, plural, one {# source was left out because it is deprecated or expired.} other {# sources were left out because they are deprecated or expired.}}"
+        }
       },
       "header": {
         "modeAria": "How much detail to show",

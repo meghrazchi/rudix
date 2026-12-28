@@ -3158,7 +3158,22 @@
       "citationCopied": "Kopiert",
       "citationTechnicalDetails": "Technische Details",
       "answerReady": "{count, plural, =0 {Die Antwort ist da.} one {Die Antwort ist da, mit # Quelle.} other {Die Antwort ist da, mit # Quellen.}}",
-      "waitingSlow": "Das dauert länger als üblich. Sie können warten oder abbrechen."
+      "waitingSlow": "Das dauert länger als üblich. Sie können warten oder abbrechen.",
+      "agentError": {
+        "approval_required": "Eine Person muss den nächsten Schritt freigeben.",
+        "budget_exceeded": "Das Limit für Schritte, Zeit oder Kosten wurde erreicht.",
+        "cancelled": "Der Lauf wurde abgebrochen.",
+        "final_answer_failed": "Die endgültige Antwort konnte nicht erstellt werden.",
+        "internal_error": "Ein unerwarteter Fehler ist aufgetreten.",
+        "principal_revoked": "Die Person, die den Lauf gestartet hat, hat nicht mehr den nötigen Zugriff.",
+        "provider_error": "Der KI-Dienst hat nicht richtig geantwortet.",
+        "validation_failed": "Die Anfrage war ungültig.",
+        "worker_lost": "Der Server wurde unterbrochen.",
+        "authorization_failed": "Der Zugriff auf ein benötigtes Werkzeug war nicht erlaubt.",
+        "rate_limit_exceeded": "Es gab zu viele Anfragen. Versuchen Sie es später erneut.",
+        "rate_limiter_unavailable": "Ein benötigter Dienst ist derzeit nicht verfügbar.",
+        "tool_unavailable": "Ein benötigtes Werkzeug ist derzeit nicht verfügbar."
+      }
     },
     "composer": {
       "scopeCollection": "Sammlung",
@@ -3378,7 +3393,14 @@
         "unsupportedClaims": "{unsupported}/{total} Aussage(n) sind nicht durch Zitate belegt.",
         "conflictSummary": "Quellenkonflikt: {summary}",
         "conflictDefault": "Die Quellen widersprechen sich bei mindestens einer Aussage. Bevorzugen Sie die markierte Quelle.",
-        "conflictPartial": "Die Quellen widersprechen sich teilweise. Prüfen Sie die Aussagen anhand der zitierten Quellen."
+        "conflictPartial": "Die Quellen widersprechen sich teilweise. Prüfen Sie die Aussagen anhand der zitierten Quellen.",
+        "freshness": {
+          "stale_sources": "{count, plural, one {# zitierte Quelle ist möglicherweise veraltet. Ihr Inhalt wurde länger nicht geprüft.} other {# zitierte Quellen sind möglicherweise veraltet. Ihr Inhalt wurde länger nicht geprüft.}}",
+          "unreviewed_sources": "{count, plural, one {# Quelle wartet auf Prüfung. Ihre Richtigkeit ist noch nicht bestätigt.} other {# Quellen warten auf Prüfung. Ihre Richtigkeit ist noch nicht bestätigt.}}",
+          "draft_sources": "{count, plural, one {# Entwurf wurde vor Abschluss der Prüfung zitiert.} other {# Entwürfe wurden vor Abschluss der Prüfung zitiert.}}",
+          "deprecated_sources": "{count, plural, one {# veraltete oder archivierte Quelle wurde verwendet, weil es keine aktuelle gab.} other {# veraltete oder archivierte Quellen wurden verwendet, weil es keine aktuellen gab.}}",
+          "excluded_sources": "{count, plural, one {# Quelle wurde ausgelassen, weil sie veraltet oder abgelaufen ist.} other {# Quellen wurden ausgelassen, weil sie veraltet oder abgelaufen sind.}}"
+        }
       },
       "header": {
         "modeAria": "Wie viele Details angezeigt werden",

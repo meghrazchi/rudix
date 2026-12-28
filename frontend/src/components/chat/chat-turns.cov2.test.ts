@@ -222,6 +222,52 @@ describe("toTurnResponseFromHistoryMessage", () => {
     expect(quiet.conflict_pairs).toEqual([]);
   });
 
+  it("reads the flags of the message, and of its trust data before them", () => {
+    const flags = (message: Record<string, unknown>) => {
+      const turn = toTurnResponseFromHistoryMessage(
+        cast({ message_id: "m", content: "A", ...message }),
+      );
+      return [
+        turn.not_found,
+        turn.citation_validation_failed,
+        turn.verification_failed,
+      ];
+    };
+    const trust_metadata = {
+      not_found: true,
+      citation_validation_failed: true,
+      verification_failed: true,
+    };
+    expect(flags({ trust_metadata })).toEqual([true, true, true]);
+    expect(
+      flags({
+        not_found: false,
+        citation_validation_failed: false,
+        verification_failed: false,
+        trust_metadata,
+      }),
+    ).toEqual([false, false, false]);
+  });
+
+  it("takes the sentence sources over from every kind of answer", () => {
+    const sentence_sources = [{ start: 0, end: 1, citation_numbers: [1] }];
+    expect(
+      toTurnResponseFromHistoryMessage(
+        cast({ message_id: "m", content: "A", sentence_sources }),
+      ).sentence_sources,
+    ).toBe(sentence_sources);
+    expect(
+      toTurnResponseFromQuery(
+        cast({ answer: "A", citations: [], sentence_sources }),
+      ).sentence_sources,
+    ).toBe(sentence_sources);
+    expect(
+      toTurnResponseFromAgentRun(
+        cast({ run_id: "r", outcome: { answer: "A", sentence_sources } }),
+      ).sentence_sources,
+    ).toBe(sentence_sources);
+  });
+
   it("treats malformed conflict fields as empty", () => {
     const response = toTurnResponseFromHistoryMessage(
       cast({

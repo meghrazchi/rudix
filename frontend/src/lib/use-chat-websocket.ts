@@ -25,7 +25,12 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 
-import type { ChatQueryRequest, ChatQueryResponse } from "@/lib/api/chat";
+import type {
+  ChatCitationResponse,
+  ChatQueryRequest,
+  ChatQueryResponse,
+  SentenceSourceResponse,
+} from "@/lib/api/chat";
 import {
   buildChatWsUrl,
   ChatWSClient,
@@ -38,6 +43,11 @@ import {
   type StreamingTextStore,
 } from "@/lib/chat/streaming-text-store";
 import { StreamSequenceTracker } from "@/lib/chat/ws-reconnect";
+
+/** A list of an event payload; the server is the one that shapes its items. */
+function listOrNull<T>(value: unknown): T[] | null {
+  return Array.isArray(value) ? (value as T[]) : null;
+}
 
 export type ChatWSPhase =
   | "idle"
@@ -158,6 +168,11 @@ export function useChatWebSocket(): UseChatWebSocketResult {
           const answer = evt.payload?.answer;
           textStore.replace(typeof answer === "string" ? answer : "", {
             final: true,
+            sources: listOrNull<SentenceSourceResponse>(
+              evt.payload?.sentence_sources,
+            ),
+            citations:
+              listOrNull<ChatCitationResponse>(evt.payload?.citations) ?? [],
           });
           break;
         }

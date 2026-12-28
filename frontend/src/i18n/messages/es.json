@@ -3158,7 +3158,22 @@
       "citationCopied": "Copiado",
       "citationTechnicalDetails": "Detalles técnicos",
       "answerReady": "{count, plural, =0 {La respuesta está lista.} one {La respuesta está lista, con # fuente.} other {La respuesta está lista, con # fuentes.}}",
-      "waitingSlow": "Tarda más de lo habitual. Puede esperar o detenerla."
+      "waitingSlow": "Tarda más de lo habitual. Puede esperar o detenerla.",
+      "agentError": {
+        "approval_required": "una persona debe aprobar el siguiente paso.",
+        "budget_exceeded": "se alcanzó el límite de pasos, tiempo o coste.",
+        "cancelled": "se canceló la ejecución.",
+        "final_answer_failed": "no se pudo redactar la respuesta final.",
+        "internal_error": "se produjo un error inesperado.",
+        "principal_revoked": "la persona que la inició ya no tiene el acceso necesario.",
+        "provider_error": "el servicio de IA no respondió correctamente.",
+        "validation_failed": "la solicitud no era válida.",
+        "worker_lost": "el servidor se interrumpió.",
+        "authorization_failed": "no se permitió el acceso a una herramienta necesaria.",
+        "rate_limit_exceeded": "hubo demasiadas solicitudes. Inténtelo más tarde.",
+        "rate_limiter_unavailable": "un servicio necesario no está disponible ahora.",
+        "tool_unavailable": "una herramienta necesaria no está disponible ahora."
+      }
     },
     "composer": {
       "selectScope": "seleccionar alcance",
@@ -3378,7 +3393,14 @@
         "unsupportedClaims": "{unsupported}/{total} afirmación(es) no están respaldadas por citas.",
         "conflictSummary": "Conflicto entre fuentes: {summary}",
         "conflictDefault": "Las fuentes discrepan en una o más afirmaciones. Prefiera la fuente marcada.",
-        "conflictPartial": "Las fuentes discrepan parcialmente. Verifique las afirmaciones con las fuentes citadas."
+        "conflictPartial": "Las fuentes discrepan parcialmente. Verifique las afirmaciones con las fuentes citadas.",
+        "freshness": {
+          "stale_sources": "{count, plural, one {# fuente citada puede estar desactualizada. Su contenido no se ha revisado recientemente.} other {# fuentes citadas pueden estar desactualizadas. Su contenido no se ha revisado recientemente.}}",
+          "unreviewed_sources": "{count, plural, one {# fuente está pendiente de revisión. Su exactitud aún no está confirmada.} other {# fuentes están pendientes de revisión. Su exactitud aún no está confirmada.}}",
+          "draft_sources": "{count, plural, one {Se citó # borrador antes de completar su revisión.} other {Se citaron # borradores antes de completar su revisión.}}",
+          "deprecated_sources": "{count, plural, one {Se usó # fuente obsoleta o archivada porque no había ninguna vigente.} other {Se usaron # fuentes obsoletas o archivadas porque no había ninguna vigente.}}",
+          "excluded_sources": "{count, plural, one {Se omitió # fuente porque está obsoleta o caducada.} other {Se omitieron # fuentes porque están obsoletas o caducadas.}}"
+        }
       },
       "header": {
         "modeAria": "Cuánto detalle mostrar",

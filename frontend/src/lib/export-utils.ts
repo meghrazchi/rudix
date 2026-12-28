@@ -8,6 +8,8 @@ export type ExportTurn = {
   answer: string;
   citations: ChatCitationResponse[];
   created_at: string;
+  /** For the shared page only; an export has the plain answer. */
+  sentence_sources?: ChatSessionMessageResponse["sentence_sources"];
 };
 
 function citationBlock(citations: ChatCitationResponse[]): string {
@@ -90,6 +92,7 @@ export function turnsFromMessages(
         answer: msg.content,
         citations: msg.citations ?? [],
         created_at: msg.created_at,
+        sentence_sources: msg.sentence_sources,
       });
       lastQuestion = null;
     }

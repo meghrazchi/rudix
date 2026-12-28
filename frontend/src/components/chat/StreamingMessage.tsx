@@ -1,4 +1,5 @@
 import {
+  useCallback,
   useEffect,
   useLayoutEffect,
   useState,
@@ -7,11 +8,13 @@ import {
 
 import { useTranslations } from "next-intl";
 
+import { CitationMarkerChip } from "@/components/chat/ChatCitationChips";
 import { ChatQuestion } from "@/components/chat/ChatQuestion";
 import {
   ChatResponseLoadingState,
   StatusLine,
 } from "@/components/chat/ChatResponseLoadingState";
+import { citationDisplayTitle } from "@/components/chat/chat-citations";
 import { CHAT_WEBSOCKET_ENABLED } from "@/components/chat/chat-types";
 import type { ChatStreamController } from "@/components/chat/hooks/useChatStream";
 import {
@@ -27,8 +30,9 @@ const SLOW_AFTER_MS = 15_000;
  *
  * The only subscriber of the streamed-text store (R05-11): a token re-renders
  * this component and nothing else. Text before `generation.final` is
- * provisional and is shown without citation markers; the finished turn
- * (interactive citations) replaces it on `chat.completed`.
+ * provisional and is shown without citation numbers. The final text brings
+ * them, in the same place as in the finished turn, which replaces this one on
+ * `chat.completed` and makes them clickable.
  */
 export function StreamingMessage({
   pendingQuestion,
@@ -53,6 +57,16 @@ export function StreamingMessage({
   const [isSlow, setIsSlow] = useState(false);
   const partialAnswer = snapshot.text;
   const provisional = !snapshot.final;
+  const { sources, citations } = snapshot;
+  const renderCitation = useCallback(
+    (index: number) => (
+      <CitationMarkerChip
+        number={index + 1}
+        title={citationDisplayTitle(citations[index], tc("documentFallback"))}
+      />
+    ),
+    [citations, tc],
+  );
 
   useLayoutEffect(() => {
     if (snapshot.version > 0) onContentGrow?.();
@@ -76,6 +90,9 @@ export function StreamingMessage({
           <AnswerText
             text={partialAnswer}
             streaming={provisional}
+            citationCount={sources ? citations.length : 0}
+            sources={sources}
+            renderCitation={renderCitation}
             className="text-app-ink text-base leading-relaxed break-words"
             containerProps={{
               "data-testid": "streaming-answer",
