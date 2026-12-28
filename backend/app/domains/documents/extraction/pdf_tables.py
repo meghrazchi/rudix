@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import re
 from collections.abc import Sequence
 from dataclasses import replace
 from typing import Any
@@ -27,22 +28,88 @@ _ALIGNED_CONFIDENCE = 0.8
 _BOTTOM, _TOP = 0.8, 0.25
 _SAME_EDGE = 0.03
 _MIN_FILLED = 0.15
+_THIN = 3.0  # points; the tolerance and minimum line length of PyMuPDF's table finder
+MAX_REPEATED = 80
+# A word divided at the line end of a cell; "Ein- und Ausgang" keeps its hyphen.
+_DIVIDED = re.compile(r"(?<=[^\W\d_]{2})-\n(?!(?:und|oder|and|or|to|et|ou|y|o|u)\b)(?=[^\W\d_A-Z])")
 
 
 def page_fraction(page: Any, box: Sequence[float]) -> PageBox:
     """A box in page coordinates as fractions of the page as it is displayed."""
-    rect = fitz.Rect(box)
     if page.rotation:
-        rect = rect * page.rotation_matrix
+        rect = fitz.Rect(box) * page.rotation_matrix
         rect.normalize()
+        box = tuple(rect)
     width, height = max(1.0, page.rect.width), max(1.0, page.rect.height)
 
     def part(value: float, size: float) -> float:
         return round(min(1.0, max(0.0, value / size)), 5)
 
     return (
-        part(rect.x0, width), part(rect.y0, height), part(rect.x1, width), part(rect.y1, height),
+        part(box[0], width), part(box[1], height), part(box[2], width), part(box[3], height),
     )  # fmt: skip
+
+
+def may_hold_ruled_table(page: Any) -> bool:
+    """Whether the page draws both horizontal and vertical lines.
+
+    A cell needs both, and the table finder reads every character of a page in Python before
+    it looks for lines: on a full page of text that is most of the extraction time. The check
+    counts at least every line the finder does, so no table is missed.
+    """
+    across = down = False
+    for path in page.get_drawings():
+        for item in path["items"]:
+            if item[0] == "l":
+                wide, high = abs(item[1].x - item[2].x), abs(item[1].y - item[2].y)
+            elif item[0] in ("re", "qu"):
+                wide, high = item[1].width, item[1].height
+                if min(wide, high) > _THIN:
+                    return True
+            else:
+                continue
+            across = across or high <= _THIN
+            down = down or wide <= _THIN
+        # A closed path of lines gets one more line from its last to its first point.
+        if path["closePath"] and across != down and len(path["items"]) > 1:
+            return True
+        if across and down:
+            return True
+    return False
+
+
+Cells = Sequence[Sequence[float] | None]
+
+
+def merged_down(
+    rows: Sequence[Sequence[str | None]], cells: Sequence[Cells]
+) -> list[list[str | None]]:
+    """Cell texts on one line, and a label that spans several rows in each of them.
+
+    ``None`` is a place that a merged cell covers. A header cell stays in its first row,
+    where ``tidy`` joins the header rows; a long text is not repeated.
+    """
+    result = [
+        [None if text is None else " ".join(_DIVIDED.sub("", text).split()) for text in row]
+        for row in rows
+    ]
+    for r in range(2, len(result)):
+        for c, text in enumerate(result[r]):
+            if text is not None:
+                continue
+            start = next((up for up in range(r - 1, -1, -1) if _box_at(cells, up, c)), 0)
+            box, own = _box_at(cells, start, c), [cell for cell in cells[r] if cell]
+            if not start or box is None or not own:
+                continue
+            middle = (min(cell[1] for cell in own) + max(cell[3] for cell in own)) / 2
+            label = result[start][c] or ""
+            if box[3] > middle and len(label) <= MAX_REPEATED:
+                result[r][c] = label
+    return result
+
+
+def _box_at(cells: Sequence[Cells], row: int, column: int) -> Sequence[float] | None:
+    return cells[row][column] if row < len(cells) and column < len(cells[row]) else None
 
 
 def markdown(rows: Sequence[Sequence[str]]) -> str:
@@ -148,6 +215,9 @@ def _continues(last: TableBlock, first: TableBlock) -> bool:
     header, row, body = last.json_data[0], first.json_data[0], last.json_data[-1]
     if same_header(header, row) or any(map(is_number, header)):
         return False
-    # Its first row looks like data: numbers stand where the rows before have numbers.
-    numbers = [is_number(cell) for cell in body]
-    return any(numbers) and numbers == [is_number(cell) for cell in row]
+    # Its first row looks like data: numbers (or codes and dates, which hold digits) stand
+    # where the rows before have them, and the header has none there.
+    if any(map(is_number, body)):
+        return [is_number(cell) for cell in body] == [is_number(cell) for cell in row]
+    digits = [[any(map(str.isdigit, cell)) for cell in cells] for cells in (header, body, row)]
+    return digits[1] == digits[2] and digits[1] != digits[0]

@@ -6,154 +6,154 @@
     "chunks": [
      {
       "chars": 506,
-      "chunk_hash": "bbff02a39f7801f79058ee60a1ba8f0aafa6ae66765379318956d157d0c9d2d9",
+      "chunk_hash": "20af10abbf3fd45a398d4ec057164a3be9a0c540b7c99babdcaaf88048347629",
       "chunk_index": 0,
       "chunk_level": 0,
       "page_number": 1,
       "parent_chunk_index": null,
       "section_path": null,
-      "token_count": 149
+      "token_count": 138
      }
     ],
-    "total_tokens": 149
+    "total_tokens": 138
    },
    "heading_aware": {
     "chunk_count": 1,
     "chunks": [
      {
       "chars": 510,
-      "chunk_hash": "4af43781abe96c88d02035089fac6a52bf4af9add414c88d77039df4271fa13f",
+      "chunk_hash": "3e911d58a11aca2ce7af8534ec96ec1e7173fd3d8037a3dc961838b6cfbde923",
       "chunk_index": 0,
       "chunk_level": 0,
       "page_number": 1,
       "parent_chunk_index": null,
       "section_path": null,
-      "token_count": 149
+      "token_count": 138
      }
     ],
-    "total_tokens": 149
+    "total_tokens": 138
    },
    "hierarchical": {
     "chunk_count": 2,
     "chunks": [
      {
       "chars": 510,
-      "chunk_hash": "4af43781abe96c88d02035089fac6a52bf4af9add414c88d77039df4271fa13f",
+      "chunk_hash": "3e911d58a11aca2ce7af8534ec96ec1e7173fd3d8037a3dc961838b6cfbde923",
       "chunk_index": 0,
       "chunk_level": 0,
       "page_number": 1,
       "parent_chunk_index": null,
       "section_path": null,
-      "token_count": 149
+      "token_count": 138
      },
      {
       "chars": 510,
-      "chunk_hash": "4af43781abe96c88d02035089fac6a52bf4af9add414c88d77039df4271fa13f",
+      "chunk_hash": "3e911d58a11aca2ce7af8534ec96ec1e7173fd3d8037a3dc961838b6cfbde923",
       "chunk_index": 1,
       "chunk_level": 1,
       "page_number": 1,
       "parent_chunk_index": 0,
       "section_path": null,
-      "token_count": 149
+      "token_count": 138
      }
     ],
-    "total_tokens": 298
+    "total_tokens": 276
    },
    "page_aware": {
     "chunk_count": 1,
     "chunks": [
      {
       "chars": 510,
-      "chunk_hash": "4af43781abe96c88d02035089fac6a52bf4af9add414c88d77039df4271fa13f",
+      "chunk_hash": "3e911d58a11aca2ce7af8534ec96ec1e7173fd3d8037a3dc961838b6cfbde923",
       "chunk_index": 0,
       "chunk_level": 0,
       "page_number": 1,
       "parent_chunk_index": null,
       "section_path": "page:1",
-      "token_count": 149
+      "token_count": 138
      }
     ],
-    "total_tokens": 149
+    "total_tokens": 138
    },
    "paragraph_recursive": {
     "chunk_count": 1,
     "chunks": [
      {
       "chars": 506,
-      "chunk_hash": "bbff02a39f7801f79058ee60a1ba8f0aafa6ae66765379318956d157d0c9d2d9",
+      "chunk_hash": "20af10abbf3fd45a398d4ec057164a3be9a0c540b7c99babdcaaf88048347629",
       "chunk_index": 0,
       "chunk_level": 0,
       "page_number": 1,
       "parent_chunk_index": null,
       "section_path": null,
-      "token_count": 149
+      "token_count": 138
      }
     ],
-    "total_tokens": 149
+    "total_tokens": 138
    },
    "sentence_window": {
     "chunk_count": 1,
     "chunks": [
      {
       "chars": 508,
-      "chunk_hash": "d440fd3a4242e177c7c8a6c8dcc00b037ec39d7115c952dc6bb7de217ea07313",
+      "chunk_hash": "e0bc0a962a3d47138cd54a57fd73e1417bdcb30161189f1d9ae08bf0313a43a5",
       "chunk_index": 0,
       "chunk_level": 0,
       "page_number": 1,
       "parent_chunk_index": null,
       "section_path": null,
-      "token_count": 149
+      "token_count": 138
      }
     ],
-    "total_tokens": 149
+    "total_tokens": 138
    },
    "structured": {
     "chunk_count": 1,
     "chunks": [
      {
       "chars": 510,
-      "chunk_hash": "4af43781abe96c88d02035089fac6a52bf4af9add414c88d77039df4271fa13f",
+      "chunk_hash": "3e911d58a11aca2ce7af8534ec96ec1e7173fd3d8037a3dc961838b6cfbde923",
       "chunk_index": 0,
       "chunk_level": 0,
       "page_number": 1,
       "parent_chunk_index": null,
       "section_path": null,
-      "token_count": 149
+      "token_count": 138
      }
     ],
-    "total_tokens": 149
+    "total_tokens": 138
    },
    "token_fixed": {
     "chunk_count": 1,
     "chunks": [
      {
       "chars": 510,
-      "chunk_hash": "4af43781abe96c88d02035089fac6a52bf4af9add414c88d77039df4271fa13f",
+      "chunk_hash": "3e911d58a11aca2ce7af8534ec96ec1e7173fd3d8037a3dc961838b6cfbde923",
       "chunk_index": 0,
       "chunk_level": 0,
       "page_number": 1,
       "parent_chunk_index": null,
       "section_path": null,
-      "token_count": 149
+      "token_count": 138
      }
     ],
-    "total_tokens": 149
+    "total_tokens": 138
    },
    "token_recursive": {
     "chunk_count": 1,
     "chunks": [
      {
       "chars": 510,
-      "chunk_hash": "4af43781abe96c88d02035089fac6a52bf4af9add414c88d77039df4271fa13f",
+      "chunk_hash": "3e911d58a11aca2ce7af8534ec96ec1e7173fd3d8037a3dc961838b6cfbde923",
       "chunk_index": 0,
       "chunk_level": 0,
       "page_number": 1,
       "parent_chunk_index": null,
       "section_path": null,
-      "token_count": 149
+      "token_count": 138
      }
     ],
-    "total_tokens": 149
+    "total_tokens": 138
    }
   },
   "cleaning": {
@@ -173,21 +173,21 @@
    "total_findings": 0
   },
   "empty_after_cleaning": false,
-  "full_text_sha256": "4af43781abe96c88d02035089fac6a52bf4af9add414c88d77039df4271fa13f",
+  "full_text_sha256": "3e911d58a11aca2ce7af8534ec96ec1e7173fd3d8037a3dc961838b6cfbde923",
   "language": {
-   "code": "en",
-   "confidence": 0.89
+   "code": "de",
+   "confidence": 0.157
   },
   "pages": [
    {
     "char_count": 510,
     "page_number": 1,
-    "text": "Der Quartalsbericht beschreibt, wie das Lagerteam die Fehlerquote beim Kommissionieren durch ein neues Regalsystem und eine gr�ndliche Einweisung am Scanner gesenkt hat.\n\nKunden k�nnen jedes unge�ffnete Produkt innerhalb von drei�ig Tagen zur�ckgeben. Die Erstattung erfolgt �ber die urspr�ngliche Zahlungsart und dauert meist f�nf Werktage.\n\nWartungsfenster werden eine Woche im Voraus angek�ndigt. W�hrend der Wartung bleibt das Dashboard erreichbar, Exporte werden jedoch bis zum Ende der Wartung gesammelt.",
-    "text_sha256": "4af43781abe96c88d02035089fac6a52bf4af9add414c88d77039df4271fa13f"
+    "text": "Der Quartalsbericht beschreibt, wie das Lagerteam die Fehlerquote beim Kommissionieren durch ein neues Regalsystem und eine gründliche Einweisung am Scanner gesenkt hat.\n\nKunden können jedes ungeöffnete Produkt innerhalb von dreißig Tagen zurückgeben. Die Erstattung erfolgt über die ursprüngliche Zahlungsart und dauert meist fünf Werktage.\n\nWartungsfenster werden eine Woche im Voraus angekündigt. Während der Wartung bleibt das Dashboard erreichbar, Exporte werden jedoch bis zum Ende der Wartung gesammelt.",
+    "text_sha256": "3e911d58a11aca2ce7af8534ec96ec1e7173fd3d8037a3dc961838b6cfbde923"
    }
   ],
   "token_counts": [
-   149
+   138
   ]
  },
  "extraction": {
@@ -195,8 +195,8 @@
    {
     "char_count": 510,
     "page_number": 1,
-    "text": "Der Quartalsbericht beschreibt, wie das Lagerteam die Fehlerquote beim Kommissionieren durch ein neues Regalsystem und eine gr�ndliche Einweisung am Scanner gesenkt hat.\n\nKunden k�nnen jedes unge�ffnete Produkt innerhalb von drei�ig Tagen zur�ckgeben. Die Erstattung erfolgt �ber die urspr�ngliche Zahlungsart und dauert meist f�nf Werktage.\n\nWartungsfenster werden eine Woche im Voraus angek�ndigt. W�hrend der Wartung bleibt das Dashboard erreichbar, Exporte werden jedoch bis zum Ende der Wartung gesammelt.",
-    "text_sha256": "4af43781abe96c88d02035089fac6a52bf4af9add414c88d77039df4271fa13f"
+    "text": "Der Quartalsbericht beschreibt, wie das Lagerteam die Fehlerquote beim Kommissionieren durch ein neues Regalsystem und eine gründliche Einweisung am Scanner gesenkt hat.\n\nKunden können jedes ungeöffnete Produkt innerhalb von dreißig Tagen zurückgeben. Die Erstattung erfolgt über die ursprüngliche Zahlungsart und dauert meist fünf Werktage.\n\nWartungsfenster werden eine Woche im Voraus angekündigt. Während der Wartung bleibt das Dashboard erreichbar, Exporte werden jedoch bis zum Ende der Wartung gesammelt.",
+    "text_sha256": "3e911d58a11aca2ce7af8534ec96ec1e7173fd3d8037a3dc961838b6cfbde923"
    }
   ]
  },

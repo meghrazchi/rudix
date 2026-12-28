@@ -161,11 +161,21 @@ flowchart LR
 - Extract page by page.
 - Store page number.
 - Preserve text mapping for citations.
+- Text blocks and tables stand in reading order: a block waits for the blocks above it in its
+  column, a table stands where its words stood. Everywhere else the order of the file is kept.
+- Pieces of one printed line become one line (`1.` and its text, a form label and its value).
+  Raised note numbers and powers are stored as raised digits (`125²`, not `1252`).
+- Arabic, Persian, and Hebrew lines are read by the places of the letters, because browsers
+  store them from left to right. A right-to-left table starts with its right column.
+- `PDF_EXTRACTION_ALIGNED_TABLES=false` switches all of this off together with the tables
+  without ruling lines (the behavior of the docproc service).
 
 ### TXT
 
 - Treat as one document.
 - Use synthetic page number `1`.
+- The first MiB decides the encoding: byte order marks, UTF-16 without a mark, Windows-1252,
+  and Windows-1256 are recognized. Anything else is read as UTF-8, damaged bytes replaced.
 - A file longer than `INGEST_TEXT_SEGMENT_CHARS` (default 200 000) characters is decoded in
   segments, cut at a line (else word) boundary, numbered as pages `1..n` (R06-02).
 
@@ -175,7 +185,14 @@ limit.
 
 ### DOCX
 
-- Extract paragraphs and tables.
+- Extract paragraphs and tables in document order, with content controls, accepted
+  insertions, text boxes, and notes (`[Note 1] ...` after their paragraph). Deleted text and
+  the table of contents are left out.
+- List numbers and bullets are counted from the numbering part, as Word shows them.
+- A paragraph with a heading style or outline level carries `heading_level` (1 is the title)
+  to chunking, whatever its text looks like.
+- A table becomes Markdown rows: empty cells keep their column, a merged label is repeated in
+  its rows. A table of one row or one column is a frame and is read as text.
 - Store section or paragraph index.
 - If page numbers are unavailable, cite section or paragraph.
 
@@ -203,7 +220,9 @@ messages, and code from the page text, native or OCR, and packs them whole:
 
 - Text is repaired first: wrapped lines and words split at the line end are joined,
   ligatures and Arabic presentation forms become letters, running headers, footers, and page
-  numbers are left out. The stored page text is not changed.
+  numbers are left out. The stored page text is not changed. Headers may differ on left and
+  right pages, and the printed number may differ from the place in the file (a cover). A
+  running line needs three pages to be told from text.
 - A heading starts a chunk; short sections of one page share one. A paragraph longer than a
   chunk is cut between sentences, a longer sentence between words, never inside a word or
   number.
@@ -364,7 +383,8 @@ the page from words with places and confidence:
 - Columns are read one after the other, from the right in right-to-left text.
 - Tables with ruling lines, and tables whose cells are only aligned, become rows with a
   header. A header of two rows is joined (`2024 Plan`), and a table that goes on at the top of
-  the next page gets its header again in the table record. `PDF_EXTRACTION_ALIGNED_TABLES`
+  the next page gets its header again in the page text and the table record.
+  `PDF_EXTRACTION_ALIGNED_TABLES`
   (default on) does the same for the text layer.
 - A chart with a printed value axis is put together under
   `[Chart on page N, printed text only]`: title, axis labels, legend, printed values, and

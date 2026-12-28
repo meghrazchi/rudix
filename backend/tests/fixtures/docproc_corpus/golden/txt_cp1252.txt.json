@@ -6,154 +6,154 @@
     "chunks": [
      {
       "chars": 528,
-      "chunk_hash": "24bb3e5edab992f085c497165313d842c0739e8cf1e80d9f8780aaceb2aeef1e",
+      "chunk_hash": "00d4b2d3d6a32ac0d5583a0eb969554e34f961381665f8653ef2f7827ebe002b",
       "chunk_index": 0,
       "chunk_level": 0,
       "page_number": 1,
       "parent_chunk_index": null,
       "section_path": null,
-      "token_count": 161
+      "token_count": 150
      }
     ],
-    "total_tokens": 161
+    "total_tokens": 150
    },
    "heading_aware": {
     "chunk_count": 1,
     "chunks": [
      {
       "chars": 532,
-      "chunk_hash": "ebb734985c193e0d78d38850714ba11e1c21ca460a28513db268cd3d1b5902da",
+      "chunk_hash": "13a13b15379165d36d5605da68b7d9ed05b99e2507433998e3d831cc149a1b10",
       "chunk_index": 0,
       "chunk_level": 0,
       "page_number": 1,
       "parent_chunk_index": null,
       "section_path": null,
-      "token_count": 161
+      "token_count": 150
      }
     ],
-    "total_tokens": 161
+    "total_tokens": 150
    },
    "hierarchical": {
     "chunk_count": 2,
     "chunks": [
      {
       "chars": 532,
-      "chunk_hash": "ebb734985c193e0d78d38850714ba11e1c21ca460a28513db268cd3d1b5902da",
+      "chunk_hash": "13a13b15379165d36d5605da68b7d9ed05b99e2507433998e3d831cc149a1b10",
       "chunk_index": 0,
       "chunk_level": 0,
       "page_number": 1,
       "parent_chunk_index": null,
       "section_path": null,
-      "token_count": 161
+      "token_count": 150
      },
      {
       "chars": 532,
-      "chunk_hash": "ebb734985c193e0d78d38850714ba11e1c21ca460a28513db268cd3d1b5902da",
+      "chunk_hash": "13a13b15379165d36d5605da68b7d9ed05b99e2507433998e3d831cc149a1b10",
       "chunk_index": 1,
       "chunk_level": 1,
       "page_number": 1,
       "parent_chunk_index": 0,
       "section_path": null,
-      "token_count": 161
+      "token_count": 150
      }
     ],
-    "total_tokens": 322
+    "total_tokens": 300
    },
    "page_aware": {
     "chunk_count": 1,
     "chunks": [
      {
       "chars": 532,
-      "chunk_hash": "ebb734985c193e0d78d38850714ba11e1c21ca460a28513db268cd3d1b5902da",
+      "chunk_hash": "13a13b15379165d36d5605da68b7d9ed05b99e2507433998e3d831cc149a1b10",
       "chunk_index": 0,
       "chunk_level": 0,
       "page_number": 1,
       "parent_chunk_index": null,
       "section_path": "page:1",
-      "token_count": 161
+      "token_count": 150
      }
     ],
-    "total_tokens": 161
+    "total_tokens": 150
    },
    "paragraph_recursive": {
     "chunk_count": 1,
     "chunks": [
      {
       "chars": 528,
-      "chunk_hash": "24bb3e5edab992f085c497165313d842c0739e8cf1e80d9f8780aaceb2aeef1e",
+      "chunk_hash": "00d4b2d3d6a32ac0d5583a0eb969554e34f961381665f8653ef2f7827ebe002b",
       "chunk_index": 0,
       "chunk_level": 0,
       "page_number": 1,
       "parent_chunk_index": null,
       "section_path": null,
-      "token_count": 161
+      "token_count": 150
      }
     ],
-    "total_tokens": 161
+    "total_tokens": 150
    },
    "sentence_window": {
     "chunk_count": 1,
     "chunks": [
      {
       "chars": 530,
-      "chunk_hash": "3b842a6c756b09578117f26cbcf2cdaa556a24d1d2335c1661ad5c287a01c82f",
+      "chunk_hash": "75e2832004bacc9910abc1d9d982685bd9c99e149a4644ab043f6e527cee49a2",
       "chunk_index": 0,
       "chunk_level": 0,
       "page_number": 1,
       "parent_chunk_index": null,
       "section_path": null,
-      "token_count": 161
+      "token_count": 150
      }
     ],
-    "total_tokens": 161
+    "total_tokens": 150
    },
    "structured": {
     "chunk_count": 1,
     "chunks": [
      {
       "chars": 532,
-      "chunk_hash": "5c0de4439174e9f849241bd51a0f42b33e44b15079d57bbb6d931b970a7f7258",
+      "chunk_hash": "c0f53484977838c726c54020d46a555ac6f96bd67b000baa017d586564106341",
       "chunk_index": 0,
       "chunk_level": 0,
       "page_number": 1,
       "parent_chunk_index": null,
       "section_path": null,
-      "token_count": 160
+      "token_count": 149
      }
     ],
-    "total_tokens": 160
+    "total_tokens": 149
    },
    "token_fixed": {
     "chunk_count": 1,
     "chunks": [
      {
       "chars": 532,
-      "chunk_hash": "ebb734985c193e0d78d38850714ba11e1c21ca460a28513db268cd3d1b5902da",
+      "chunk_hash": "13a13b15379165d36d5605da68b7d9ed05b99e2507433998e3d831cc149a1b10",
       "chunk_index": 0,
       "chunk_level": 0,
       "page_number": 1,
       "parent_chunk_index": null,
       "section_path": null,
-      "token_count": 161
+      "token_count": 150
      }
     ],
-    "total_tokens": 161
+    "total_tokens": 150
    },
    "token_recursive": {
     "chunk_count": 1,
     "chunks": [
      {
       "chars": 532,
-      "chunk_hash": "ebb734985c193e0d78d38850714ba11e1c21ca460a28513db268cd3d1b5902da",
+      "chunk_hash": "13a13b15379165d36d5605da68b7d9ed05b99e2507433998e3d831cc149a1b10",
       "chunk_index": 0,
       "chunk_level": 0,
       "page_number": 1,
       "parent_chunk_index": null,
       "section_path": null,
-      "token_count": 161
+      "token_count": 150
      }
     ],
-    "total_tokens": 161
+    "total_tokens": 150
    }
   },
   "cleaning": {
@@ -173,21 +173,21 @@
    "total_findings": 0
   },
   "empty_after_cleaning": false,
-  "full_text_sha256": "ebb734985c193e0d78d38850714ba11e1c21ca460a28513db268cd3d1b5902da",
+  "full_text_sha256": "13a13b15379165d36d5605da68b7d9ed05b99e2507433998e3d831cc149a1b10",
   "language": {
-   "code": "en",
-   "confidence": 0.888
+   "code": "de",
+   "confidence": 0.15
   },
   "pages": [
    {
     "char_count": 532,
     "page_number": 1,
-    "text": "Der Quartalsbericht beschreibt, wie das Lagerteam die Fehlerquote beim Kommissionieren durch ein neues Regalsystem und eine gr�ndliche Einweisung am Scanner gesenkt hat.\n\nKunden k�nnen jedes unge�ffnete Produkt innerhalb von drei�ig Tagen zur�ckgeben. Die Erstattung erfolgt �ber die urspr�ngliche Zahlungsart und dauert meist f�nf Werktage.\n\nWartungsfenster werden eine Woche im Voraus angek�ndigt. W�hrend der Wartung bleibt das Dashboard erreichbar, Exporte werden jedoch bis zum Ende der Wartung gesammelt.\nPreis: 12�, �zitiert�",
-    "text_sha256": "ebb734985c193e0d78d38850714ba11e1c21ca460a28513db268cd3d1b5902da"
+    "text": "Der Quartalsbericht beschreibt, wie das Lagerteam die Fehlerquote beim Kommissionieren durch ein neues Regalsystem und eine gründliche Einweisung am Scanner gesenkt hat.\n\nKunden können jedes ungeöffnete Produkt innerhalb von dreißig Tagen zurückgeben. Die Erstattung erfolgt über die ursprüngliche Zahlungsart und dauert meist fünf Werktage.\n\nWartungsfenster werden eine Woche im Voraus angekündigt. Während der Wartung bleibt das Dashboard erreichbar, Exporte werden jedoch bis zum Ende der Wartung gesammelt.\nPreis: 12€, “zitiert”",
+    "text_sha256": "13a13b15379165d36d5605da68b7d9ed05b99e2507433998e3d831cc149a1b10"
    }
   ],
   "token_counts": [
-   161
+   150
   ]
  },
  "extraction": {
@@ -195,8 +195,8 @@
    {
     "char_count": 532,
     "page_number": 1,
-    "text": "Der Quartalsbericht beschreibt, wie das Lagerteam die Fehlerquote beim Kommissionieren durch ein neues Regalsystem und eine gr�ndliche Einweisung am Scanner gesenkt hat.\n\nKunden k�nnen jedes unge�ffnete Produkt innerhalb von drei�ig Tagen zur�ckgeben. Die Erstattung erfolgt �ber die urspr�ngliche Zahlungsart und dauert meist f�nf Werktage.\n\nWartungsfenster werden eine Woche im Voraus angek�ndigt. W�hrend der Wartung bleibt das Dashboard erreichbar, Exporte werden jedoch bis zum Ende der Wartung gesammelt.\nPreis: 12�, �zitiert�",
-    "text_sha256": "ebb734985c193e0d78d38850714ba11e1c21ca460a28513db268cd3d1b5902da"
+    "text": "Der Quartalsbericht beschreibt, wie das Lagerteam die Fehlerquote beim Kommissionieren durch ein neues Regalsystem und eine gründliche Einweisung am Scanner gesenkt hat.\n\nKunden können jedes ungeöffnete Produkt innerhalb von dreißig Tagen zurückgeben. Die Erstattung erfolgt über die ursprüngliche Zahlungsart und dauert meist fünf Werktage.\n\nWartungsfenster werden eine Woche im Voraus angekündigt. Während der Wartung bleibt das Dashboard erreichbar, Exporte werden jedoch bis zum Ende der Wartung gesammelt.\nPreis: 12€, “zitiert”",
+    "text_sha256": "13a13b15379165d36d5605da68b7d9ed05b99e2507433998e3d831cc149a1b10"
    }
   ]
  },

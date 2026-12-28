@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from typing import Any
 
 from app.core.config import settings
@@ -12,6 +12,7 @@ from app.domains.documents.extraction.page_content import (
     native_content,
     ocr_content,
     picture_content,
+    with_repeated_header,
 )
 from app.domains.documents.extraction.pdf_tables import ContinuedTables
 from app.domains.documents.ocr.need import OcrNeed, ocr_need
@@ -109,6 +110,9 @@ class PageSink:
             return _plain_letters(section, extras)
         number = section.page_number
         tables = self._continued.add(number, content.tables)
+        for before, table in zip(content.tables, tables, strict=True):
+            if table is not before:
+                with_repeated_header(content, before, table)
         values: dict[str, Any] = {}
         if content.blocks is not None:
             values["blocks"] = content.blocks
@@ -152,7 +156,7 @@ def _plain_letters(section: ExtractedSection, extras: dict[str, Any]) -> dict[st
     tables included, so that the blocks still match the page text."""
     text = expand_presentation_forms(section.text)
     count = section.char_count + len(text) - len(section.text)
-    return page_record(ExtractedSection(section.page_number, text, count), **_expanded(extras))
+    return page_record(replace(section, text=text, char_count=count), **_expanded(extras))
 
 
 def _expanded(value: Any) -> Any:

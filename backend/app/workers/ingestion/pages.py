@@ -125,10 +125,12 @@ async def read_pages(ctx: StageContext, stage: str) -> list[dict[str, Any]]:
 
 
 def page_record(section: Any, **extra: Any) -> dict[str, Any]:
+    level = getattr(section, "heading_level", None)
     return {
         "page_number": section.page_number,
         "text": section.text,
         "char_count": section.char_count,
+        **({"heading_level": level} if level else {}),
         **extra,
     }
 
@@ -152,6 +154,7 @@ class ChunkPage:
     text: str
     char_count: int
     blocks: tuple[dict[str, Any], ...] = ()
+    heading_level: int | None = None
 
 
 def to_chunk_pages(pages: list[dict[str, Any]]) -> list[ChunkPage]:
@@ -160,19 +163,22 @@ def to_chunk_pages(pages: list[dict[str, Any]]) -> list[ChunkPage]:
             page_number=int(page["page_number"]),
             text=str(page["text"]),
             char_count=int(page["char_count"]),
+            heading_level=page.get("heading_level"),
             blocks=tuple(page.get("blocks") or ()),
         )
         for page in pages
     ]
 
 
-def carried_blocks(page: dict[str, Any]) -> dict[str, Any]:
-    """The ``blocks`` (text and box) of an extract page record for the cleaned page. Boxes
-    are optional: they are left out when they would not fit beside the page text."""
+def carried_fields(page: dict[str, Any]) -> dict[str, Any]:
+    """The heading level and the ``blocks`` (text and box) of an extract page record for the
+    cleaned page. Boxes are optional: they are left out when they would not fit beside the
+    page text."""
+    carried = {"heading_level": page["heading_level"]} if page.get("heading_level") else {}
     blocks = page.get("blocks")
     if not blocks or len(encode_artifact(blocks)) > settings.ingest_artifact_max_part_bytes // 2:
-        return {}
-    return {"blocks": blocks}
+        return carried
+    return {**carried, "blocks": blocks}
 
 
 def table_to_dict(table: TableBlock) -> dict[str, Any]:

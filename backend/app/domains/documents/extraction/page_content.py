@@ -88,9 +88,15 @@ def _table_part(table: TableBlock, place: PageBox | None) -> Part:
     return [Piece(text, box) for text, box in zip(rows, boxes, strict=True)]
 
 
-def _text_parts(page: PageExtractionResult) -> list[Part]:
+def _layout_parts(page: PageExtractionResult) -> list[Part]:
+    """Text and tables in reading order."""
     parts: list[Part] = []
-    for block in page.text_blocks:
+    for block in page.reading_order():
+        if isinstance(block, TableBlock):
+            if block.markdown.strip():
+                place = block.page_box or _fraction(page, block.bbox)
+                parts.append(_table_part(block, place))
+            continue
         text = block.text.strip()
         if not text:
             continue
@@ -101,17 +107,9 @@ def _text_parts(page: PageExtractionResult) -> list[Part]:
     return parts
 
 
-def _table_parts(page: PageExtractionResult) -> list[Part]:
-    return [
-        _table_part(table, table.page_box or _fraction(page, table.bbox))
-        for table in page.table_blocks
-        if table.markdown.strip()
-    ]
-
-
 def _with_chart(parts: list[Part], page_number: int) -> list[Part] | None:
     """The text parts with the labels of a drawn chart together under a heading."""
-    pieces = [piece for part in parts for piece in part]
+    pieces = [piece for part in parts for piece in part if not piece.text.startswith("| ")]
     if any(piece.box is None for piece in pieces):
         return None
     lines = [Line(piece.text, piece.box or (0, 0, 0, 0), 1.0) for piece in pieces]
@@ -135,17 +133,33 @@ def _with_chart(parts: list[Part], page_number: int) -> list[Part] | None:
 
 def native_content(page: PageExtractionResult, *, charts: bool = True) -> PageContent:
     """The text layer alone; the text is exactly that of ``page_to_section``."""
-    parts = _text_parts(page)
+    parts = _layout_parts(page)
     rearranged = _with_chart(parts, page.page_number) if charts else None
     references: list[Part] = [
         [Piece(image_reference(image), _fraction(page, image.bbox))] for image in page.image_blocks
     ]
-    everything = [*(rearranged or parts), *_table_parts(page), *references]
+    everything = [*(rearranged or parts), *references]
     text = None if rearranged is not None else page_to_section(page).text
     content = _content(everything, page.table_blocks, text=text)
     context = " ".join(b.text.strip() for b in page.text_blocks if b.text.strip())
     content.table_context = context[:_CONTEXT_CHARS] or None
     return content
+
+
+def with_repeated_header(content: PageContent, table: TableBlock, whole: TableBlock) -> None:
+    """The text of a page whose first ``table`` goes on from the page before: its rows stand
+    under the header of ``whole``, not under a data row that looks like one."""
+    old, new = table.markdown.strip(), whole.markdown.strip()
+    if old not in content.text:
+        return
+    content.text = content.text.replace(old, new, 1)
+    first = "\n".join(old.split("\n")[:2])
+    lines = new.split("\n")
+    for index, block in enumerate(content.blocks or ()):
+        if block["text"] == first and content.blocks is not None:
+            header = {**block, "text": "\n".join(lines[:2])}
+            content.blocks[index : index + 1] = [header, {**block, "text": lines[2]}]
+            return
 
 
 def _ocr_tables(
@@ -201,7 +215,8 @@ def picture_content(page: PageExtractionResult, result: Any | None) -> PageConte
     pictures = result.pictures if result is not None else []
     if not pictures or (page.char_count and native.blocks is None):
         return native
-    parts = _with_chart(_text_parts(page), page.page_number) or _text_parts(page)
+    parts = _layout_parts(page)
+    parts = _with_chart(parts, page.page_number) or parts
     tables = list(page.table_blocks)
     for picture in sorted(pictures, key=lambda item: item["bbox"][1]):
         read = [_pieces(blocks) for blocks in picture["parts"]]
@@ -224,7 +239,7 @@ def picture_content(page: PageExtractionResult, result: Any | None) -> PageConte
     references: list[Part] = [
         [Piece(image_reference(image), _fraction(page, image.bbox))] for image in rest
     ]
-    content = _content([*parts, *_table_parts(page), *references], tables)
+    content = _content([*parts, *references], tables)
     content.table_context = native.table_context
     content.ocr_tables = len(tables) - len(page.table_blocks)
     return content

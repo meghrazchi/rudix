@@ -217,6 +217,46 @@ async def test_sections_keep_their_heading_and_path() -> None:
     assert all(chunk.text.endswith(".") for chunk in chunks)
 
 
+def _kept(*pages: str) -> str:
+    return " ".join(" ".join(block.text for block in _parsed(*pages)).split())
+
+
+def test_printed_page_numbers_need_not_be_the_place_in_the_file() -> None:
+    words = ["alpha", "beta", "gamma", "delta"]
+    top = [f"{number + 5}\nThe {word} pump runs." for number, word in enumerate(words)]
+    assert _kept(*top) == " ".join(f"The {word} pump runs." for word in words)
+    low = [f"The {word} pump runs.\nPage {number + 5}" for number, word in enumerate(words)]
+    assert _kept(*low, "The last pump runs.\n77").endswith("The last pump runs. 77")
+    assert "Page" not in _kept(*low)
+    # A number that does not follow the others is text.
+    assert _kept(*top, "44\nThe last pump runs.").endswith("44 The last pump runs.")
+
+
+def test_running_lines_of_left_and_right_pages() -> None:
+    names = ["alpha", "beta", "gamma", "delta", "epsilon", "zeta"]
+    pages = [
+        f"{'Pump manual' if index % 2 else 'Chapter on seals'}\nThe {name} pump runs.\n"
+        "[Image on page 1]"
+        for index, name in enumerate(names)
+    ]
+    text = _kept(*pages)
+    assert text.count("Pump manual") == 1 and text.count("Chapter on seals") == 1
+    assert all(name in text for name in names)
+
+
+def test_a_heading_style_decides_over_the_text() -> None:
+    texts = ["exceptions.", "Opened software is\nexcluded."]
+    pages = [
+        ChunkPage(number, text, len(text), (), level)
+        for number, (text, level) in enumerate(zip(texts, (3, None), strict=True), start=1)
+    ]
+    blocks = StructureParser(pages, paged=False).parse()
+    assert [(b.kind, b.text, b.level) for b in blocks] == [
+        ("heading", "exceptions.", 3),
+        ("paragraph", "Opened software is excluded.", 0),
+    ]
+
+
 @pytest.mark.asyncio
 async def test_long_table_repeats_its_header() -> None:
     rows = "\n".join(f"| P-{number} | {number}.50 EUR |" for number in range(30))
