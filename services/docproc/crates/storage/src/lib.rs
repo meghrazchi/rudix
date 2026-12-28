@@ -1,6 +1,6 @@
 //! Object storage for rudix-docproc.
 //!
-//! [`ObjectStore`] is the storage port; [`S3Store`] talks to MinIO or S3 with the service's own
+//! [`ObjectStore`] is the storage port; [`S3Store`] talks to SeaweedFS or any S3 store with the service's own
 //! credentials (limited to the documents bucket), and [`MemoryStore`] backs tests. Operations
 //! never use a store directly: they get a [`ScopedStore`] that refuses every key outside the
 //! prefix signed into the request token and every object larger than the file limit.
@@ -62,9 +62,9 @@ pub trait ObjectStore: Send + Sync + fmt::Debug {
 /// S3 connection settings (`DOCPROC_S3_*`). `Debug` never prints the secret key.
 #[derive(Clone)]
 pub struct S3Config {
-    /// Endpoint URL, for example `http://minio:9000`.
+    /// Endpoint URL, for example `http://seaweedfs:8333`.
     pub endpoint: String,
-    /// Region name; MinIO accepts any (default `us-east-1`).
+    /// Region name; SeaweedFS and MinIO accept any (default `us-east-1`).
     pub region: String,
     /// The documents bucket.
     pub bucket: String,
@@ -72,7 +72,7 @@ pub struct S3Config {
     pub access_key: String,
     /// Secret key of those credentials.
     pub secret_key: String,
-    /// Path-style addressing (MinIO); virtual-host style when false.
+    /// Path-style addressing (SeaweedFS, MinIO); virtual-host style when false.
     pub path_style: bool,
     /// Timeout of one storage request.
     pub request_timeout: Duration,
@@ -96,7 +96,7 @@ impl fmt::Debug for S3Config {
 /// accepted credentials. Nothing is ever written there.
 pub const READINESS_PROBE_KEY: &str = "docproc-readiness-probe";
 
-/// MinIO / S3 store.
+/// S3 store (SeaweedFS, MinIO, AWS).
 #[derive(Debug)]
 pub struct S3Store {
     bucket: Box<Bucket>,

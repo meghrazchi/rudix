@@ -71,6 +71,19 @@ done
 ssh $ssh_opts "$DEPLOY_SSH_USER@$DEPLOY_SSH_HOST" "mkdir -p '$DEPLOY_APP_PATH/rabbitmq'"
 # shellcheck disable=SC2086
 scp $scp_opts infra/rabbitmq/rabbitmq.conf infra/rabbitmq/enabled_plugins "$DEPLOY_SSH_USER@$DEPLOY_SSH_HOST:$DEPLOY_APP_PATH/rabbitmq/"
+# SeaweedFS start, setup, and health scripts, mounted read-only from ./seaweedfs (ADR 0002).
+seaweedfs_sources=""
+for seaweedfs_file in common.sh start.sh init.sh healthcheck.sh; do
+  if [ ! -f "infra/seaweedfs/$seaweedfs_file" ]; then
+    echo "SeaweedFS script not found: infra/seaweedfs/$seaweedfs_file" >&2
+    exit 1
+  fi
+  seaweedfs_sources="$seaweedfs_sources infra/seaweedfs/$seaweedfs_file"
+done
+# shellcheck disable=SC2086
+ssh $ssh_opts "$DEPLOY_SSH_USER@$DEPLOY_SSH_HOST" "mkdir -p '$DEPLOY_APP_PATH/seaweedfs'"
+# shellcheck disable=SC2086
+scp $scp_opts $seaweedfs_sources "$DEPLOY_SSH_USER@$DEPLOY_SSH_HOST:$DEPLOY_APP_PATH/seaweedfs/"
 # Edge proxy configuration (R08-01), mounted read-only from ./edge. Operator TLS files
 # (EDGE_TLS_MODE=files) live in ./edge/certs on the host and are not copied from here.
 edge_files="Caddyfile tls_acme tls_files tls_internal noindex_true noindex_false matomo_on matomo_off"

@@ -5,7 +5,7 @@
 # timestamped backups. The gate requires the path to exist on the remote host
 # and to contain at least one regular file modified within
 # DEPLOY_BACKUP_MAX_AGE_HOURS (default 26). Only the failing path's label
-# (postgres, minio, qdrant) is reported; paths and file listings are never printed.
+# (postgres, minio for the object storage, qdrant) is reported; paths and file listings are never printed.
 set -eu
 
 required_vars="DEPLOY_SSH_HOST DEPLOY_SSH_USER DEPLOY_SSH_PRIVATE_KEY DEPLOY_POSTGRES_BACKUP_PATH DEPLOY_MINIO_BACKUP_PATH DEPLOY_QDRANT_BACKUP_PATH"

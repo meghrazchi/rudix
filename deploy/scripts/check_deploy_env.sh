@@ -10,8 +10,12 @@
 # Checks:
 #   - REDIS_PASSWORD is set and URL-safe ([A-Za-z0-9._~-]), because compose
 #     embeds it in REDIS_URL without escaping.
-#   - QDRANT_IMAGE, MINIO_IMAGE, RABBITMQ_IMAGE are set and pinned (an explicit
+#   - QDRANT_IMAGE, RABBITMQ_IMAGE are set and pinned (an explicit
 #     tag other than "latest", or a digest).
+#   - Object storage (ADR 0002): SEAWEEDFS_IMAGE is pinned when it is set (the compose files
+#     pin a tested version). MINIO_ROOT_PASSWORD, MINIO_SECRET_KEY, and
+#     OBJECT_STORAGE_READONLY_SECRET_KEY are not the development default. MINIO_IMAGE must be
+#     set and pinned when COMPOSE_PROFILES includes `minio`.
 #   - CADDY_IMAGE (the edge proxy, 0.8.0) is set and pinned the same way.
 #   - PGBOUNCER_IMAGE is pinned when it is set, and must be set when COMPOSE_PROFILES in the
 #     env file (or the environment) includes `pooler`.
@@ -108,7 +112,7 @@ unset redis_password
 # only when set.
 compose_profiles="$(env_value COMPOSE_PROFILES)"
 compose_profiles="${compose_profiles:-${COMPOSE_PROFILES:-}}"
-image_keys="QDRANT_IMAGE MINIO_IMAGE RABBITMQ_IMAGE CADDY_IMAGE"
+image_keys="QDRANT_IMAGE RABBITMQ_IMAGE CADDY_IMAGE"
 profile_enabled() {
   printf '%s' "$compose_profiles" | tr ', ' '\n\n' | grep -qx "$1"
 }
@@ -120,6 +124,18 @@ fi
 if profile_enabled docproc; then
   image_keys="$image_keys RUDIX_DOCPROC_IMAGE"
 fi
+if profile_enabled minio; then
+  image_keys="$image_keys MINIO_IMAGE"
+fi
+if [ -n "$(env_value SEAWEEDFS_IMAGE)" ]; then
+  image_keys="$image_keys SEAWEEDFS_IMAGE"
+fi
+
+for key in MINIO_ROOT_PASSWORD MINIO_SECRET_KEY OBJECT_STORAGE_READONLY_SECRET_KEY; do
+  if [ "$(env_value "$key")" = "minioadmin" ]; then
+    report "$(severity_for storage)" "${key} is the development default; set a random value"
+  fi
+done
 
 for key in $image_keys; do
   image="$(env_value "$key")"
@@ -155,7 +171,7 @@ esac
 unset mfa_enabled
 
 # The docproc service (R15-02) runs only with the `docproc` profile: it then needs its token
-# secret (at least 32 characters) and its own MinIO credentials, never the root user.
+# secret (at least 32 characters) and its own storage credentials, never the administrator.
 if profile_enabled docproc; then
   docproc_secret="$(env_value DOCPROC_SHARED_SECRET)"
   if [ "${#docproc_secret}" -lt 32 ]; then
@@ -166,7 +182,7 @@ if profile_enabled docproc; then
   if [ -z "$docproc_access" ] || [ -z "$(env_value DOCPROC_S3_SECRET_KEY)" ]; then
     report "$(severity_for docproc)" "DOCPROC_S3_ACCESS_KEY and DOCPROC_S3_SECRET_KEY must be set when the docproc profile is enabled"
   elif [ "$docproc_access" = "$(env_value MINIO_ROOT_USER)" ]; then
-    report "$(severity_for docproc)" "DOCPROC_S3_ACCESS_KEY must be a bucket-limited MinIO user, not MINIO_ROOT_USER"
+    report "$(severity_for docproc)" "DOCPROC_S3_ACCESS_KEY must be a bucket-limited key, not MINIO_ROOT_USER"
   fi
   unset docproc_access
 fi

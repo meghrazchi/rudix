@@ -139,7 +139,7 @@ Supported document types include:
 - Standalone MCP server mode for read-only context tools (disabled by default)
 - Background processing with Celery
 - PostgreSQL metadata storage
-- MinIO object storage
+- S3 object storage (SeaweedFS included; AWS S3 and others work too)
 - Redis caching and rate-limit support
 - RabbitMQ task queue
 - Docker-based local development
@@ -194,7 +194,7 @@ The page shows what happened to one document, question or quality test:
 
 - PostgreSQL
 - Qdrant
-- MinIO
+- SeaweedFS
 - RabbitMQ
 - Redis
 - Docker Compose
@@ -252,7 +252,7 @@ Or:
 make up
 ```
 
-This starts the API, worker, PostgreSQL, Qdrant, MinIO, RabbitMQ, Redis, and the optional Matomo analytics stack.
+This starts the API, worker, PostgreSQL, Qdrant, SeaweedFS, RabbitMQ, Redis, and the optional Matomo analytics stack.
 
 ### 4. Run Database Migrations
 
@@ -354,7 +354,7 @@ make lint         # Run lint and type checks
 | Swagger UI                    | `http://localhost:8000/docs`          |
 | ReDoc                         | `http://localhost:8000/redoc`         |
 | OpenAPI Schema                | `http://localhost:8000/openapi.json`  |
-| MinIO Console                 | `http://localhost:9001`               |
+| Object storage (S3)           | `http://localhost:9000`               |
 | RabbitMQ UI                   | `http://localhost:15672`              |
 | Qdrant                        | `http://localhost:6333`               |
 | PostgreSQL                    | `localhost:5432`                      |

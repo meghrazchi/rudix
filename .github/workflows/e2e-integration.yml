@@ -75,7 +75,7 @@ jobs:
           QDRANT_COLLECTION=documents
           QDRANT_VECTOR_SIZE=1536
           QDRANT_BOOTSTRAP_COLLECTION=true
-          MINIO_ENDPOINT=http://minio:9000
+          MINIO_ENDPOINT=http://seaweedfs:8333
           MINIO_ROOT_USER=minioadmin
           MINIO_ROOT_PASSWORD=minioadmin
           MINIO_ACCESS_KEY=minioadmin
