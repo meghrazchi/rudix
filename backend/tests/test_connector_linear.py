@@ -279,6 +279,7 @@ async def test_download_uses_the_listed_text_once_and_then_reads_again(desk: Des
 
 
 async def test_long_texts_are_not_kept(desk: Desk, monkeypatch: pytest.MonkeyPatch) -> None:
+    await desk.full()  # now it is kept, and the next listing must not leave it behind
     monkeypatch.setattr(adapter_module, "MAX_KEPT_CHARS", 10)
     await desk.full()
     desk.asked.clear()

@@ -78,7 +78,8 @@ but must not be offered to customers before its API terms are cleared (see
 - Groups are stored once and expanded to people at sync time, so one membership change does not
   touch every item.
 - Readers are matched by the provider's verified email. Jira and GitHub can hide emails, so a
-  person can also link their own account in their profile. No match means no access.
+  person can also link their own account in their profile (built, `docs/22`, "Linked accounts"). No
+  match means no access.
 - `unknown` is closed: only organization admins and the person who connected the source see it.
 - Every path uses the same check: search filter, citations, document pages, graph, agents, MCP,
   exports, and cached answers. The permission fingerprint includes item access, so a revoke

@@ -299,9 +299,17 @@ async def test_groups_continue_after_the_last_saved_batch(
 ) -> None:
     monkeypatch.setattr(settings, "connector_sync_run_budget_seconds", 0)
     engine = make_engine(scale_adapter(tenant, 1))
-    ids = {f"g{number:02d}" for number in range(45)}
-    monkeypatch.setattr(engine.access.repository, "group_ids", AsyncMock(return_value=ids))
-    monkeypatch.setattr(engine.access.repository, "save_group_members", AsyncMock())
+    ids = [f"g{number:02d}" for number in range(45)]
+    saved: set[str] = set()
+
+    async def waiting(*_: Any, **__: Any) -> list[str]:
+        return [group_id for group_id in ids if group_id not in saved]
+
+    async def save(*_: Any, group_id: str, **__: Any) -> None:
+        saved.add(group_id)
+
+    monkeypatch.setattr(engine.access.repository, "group_ids", waiting)
+    monkeypatch.setattr(engine.access.repository, "save_group_members", save)
     asked: list[str] = []
 
     async def members(*, group_ids: list[str], **_: Any) -> list[GroupMembers]:
@@ -313,7 +321,7 @@ async def test_groups_continue_after_the_last_saved_batch(
     for number in range(12):
         if (await run_once(db, engine, tenant, run_id, f"t{number}")).status == "completed":
             break
-    assert asked == sorted(ids)
+    assert asked == ids
     assert (await load_run_row(db.factory, run_id)).status == "completed"
 
 

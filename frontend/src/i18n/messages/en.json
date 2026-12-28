@@ -4738,10 +4738,40 @@
         "connected": "Connected",
         "addAnother": "Add another",
         "connect": "Connect",
-        "genericDesc": "Sync content from {name} into Rudix.",
         "empty": "No connectors are available in this environment.",
         "connectTo": "Connect {name}",
-        "addAnotherOf": "Add another {name}"
+        "addAnotherOf": "Add another {name}",
+        "airtableDesc": "Search the records of the bases you choose.",
+        "azureBlobStorageDesc": "Search documents in the containers you choose.",
+        "bitbucketDesc": "Search pull requests and documentation in your repositories.",
+        "clickupDesc": "Search tasks, comments, and docs in the spaces you choose.",
+        "freshdeskDesc": "Search help articles and, if you turn them on, support tickets.",
+        "gongDesc": "Find answers in the transcripts of your recorded calls.",
+        "intercomDesc": "Search help center articles and, if you turn them on, conversations.",
+        "miroDesc": "Search the text and files on the boards you choose.",
+        "smartsheetDesc": "Search the rows and comments of the sheets you choose.",
+        "trelloDesc": "Search cards, comments, and files on the boards you choose.",
+        "canvaDesc": "Search the text in the designs of the folders you choose.",
+        "codaDesc": "Search pages and table rows of the docs you choose.",
+        "dynamics365Desc": "Search help articles and, if you like, cases and accounts.",
+        "egnyteDesc": "Search documents in the shared folders you choose.",
+        "freshserviceDesc": "Search help articles and, if you like, IT tickets.",
+        "frontDesc": "Search help articles and, if you like, shared inboxes.",
+        "guruDesc": "Search the cards of the collections you choose.",
+        "pipedriveDesc": "Search deals, organizations and leads with their notes.",
+        "stackOverflowDesc": "Search the questions, answers and articles of your team.",
+        "webPagesDesc": "Search the pages of a public website.",
+        "ahaDesc": "Search features, epics, releases and goals of the workspaces you choose.",
+        "basecampDesc": "Search messages, documents, to-dos and files of the projects you choose.",
+        "contentfulDesc": "Search the published entries of the content types you choose.",
+        "discourseDesc": "Search the topics of the forum categories you choose.",
+        "gitbookDesc": "Search the pages of the spaces and collections you choose.",
+        "helpScoutDesc": "Search help articles and, if you like, shared inboxes.",
+        "productboardDesc": "Search products, features, objectives and releases.",
+        "shortcutDesc": "Search stories, epics, iterations and objectives of your workspace.",
+        "wrikeDesc": "Search tasks, projects and files in the locations you choose.",
+        "zohoCrmDesc": "Search deals, accounts, leads and solutions with their notes.",
+        "genericDesc": "Sync content from {name} into Rudix."
       },
       "attention": "{count, plural, one {# source needs attention} other {# sources need attention}}"
     },
@@ -4943,7 +4973,8 @@
         "disconnectTitle": "Disconnect {name}?",
         "disconnect": "Syncing stops and the stored access is revoked. The source stays in the list.",
         "stopSyncTitle": "Stop this sync?",
-        "stopSync": "What was saved so far stays. The schedule is not changed."
+        "stopSync": "What was saved so far stays. The schedule is not changed.",
+        "revokeFailed": "The source is disconnected from Rudix, but the provider did not answer. Please also remove Rudix from the connected apps in the provider's settings."
       },
       "setup": {
         "chooseTitle": "Choose what to sync",
@@ -5024,6 +5055,11 @@
           "item_not_readable": "The first item has no text.",
           "rate_limit": "The source is busy. Try again later."
         }
+      },
+      "linkedPeople": {
+        "title": "Linked accounts",
+        "count": "{count, plural, =0 {Nobody has linked an account yet.} one {# member linked their account.} other {# members linked their accounts.}}",
+        "hint": "Members can link their own account of this source in their profile, under Linked accounts. It helps those the source does not know by email address."
       }
     },
     "setup": {
@@ -5130,6 +5166,150 @@
             "label": "Folder (optional)",
             "description": "Only sync this folder, for example handbook/2026. Leave blank for the whole bucket."
           }
+        },
+        "azure_blob_storage": {
+          "sas_url": {
+            "label": "SAS URL",
+            "description": "Azure shows it once as Blob SAS URL. Never enter an account key."
+          }
+        },
+        "freshdesk": {
+          "subdomain": {
+            "label": "Freshdesk subdomain",
+            "description": "For acme.freshdesk.com, enter acme."
+          },
+          "api_key": {
+            "label": "API key",
+            "description": "In your Freshdesk profile settings, under View API key."
+          }
+        },
+        "trello": {
+          "api_key": {
+            "label": "API key",
+            "description": "Of your own Power-Up, under API key."
+          },
+          "api_token": {
+            "label": "Token",
+            "description": "Made with scope=read for the account that opens the boards."
+          }
+        },
+        "freshservice": {
+          "subdomain": {
+            "label": "Freshservice subdomain",
+            "description": "For acme.freshservice.com, enter acme."
+          },
+          "api_key": {
+            "label": "API key",
+            "description": "In your Freshservice profile settings."
+          }
+        },
+        "guru": {
+          "email": {
+            "label": "Guru email address",
+            "description": "The address of the person who created the token."
+          },
+          "user_token": {
+            "label": "User token",
+            "description": "In Guru under Apps and integrations, API access."
+          }
+        },
+        "dynamics_365": {
+          "environment": {
+            "label": "Environment address",
+            "description": "For example acme.crm4.dynamics.com."
+          },
+          "tenant_id": {
+            "label": "Directory (tenant) ID",
+            "description": "On the overview page of the app registration."
+          },
+          "client_id": {
+            "label": "Application (client) ID",
+            "description": "On the overview page of the app registration."
+          },
+          "client_secret": {
+            "label": "Client secret",
+            "description": "The value of the secret, not its ID."
+          }
+        },
+        "stack_overflow": {
+          "address": {
+            "label": "Team address",
+            "description": "Copy it from your browser, for example https://stackoverflowteams.com/c/acme."
+          },
+          "token": {
+            "label": "Access token",
+            "description": "A personal access token without write access."
+          }
+        },
+        "coda": {
+          "api_token": {
+            "label": "API token",
+            "description": "Limit it to reading when you create it."
+          }
+        },
+        "web_pages": {
+          "address": {
+            "label": "Website address",
+            "description": "A website such as https://www.example.com/docs, or its sitemap."
+          }
+        },
+        "help_scout": {
+          "docs_api_key": {
+            "label": "Docs API key",
+            "description": "In your Help Scout profile under Authentication, API Keys."
+          },
+          "app_id": {
+            "label": "App ID",
+            "description": "In your Help Scout profile under My Apps, Create My App."
+          },
+          "app_secret": {
+            "label": "App secret",
+            "description": "Shown next to the App ID."
+          }
+        },
+        "contentful": {
+          "space_id": {
+            "label": "Space ID",
+            "description": "In Contentful under Settings, General settings."
+          },
+          "environment_id": {
+            "label": "Environment ID",
+            "description": "Usually master."
+          },
+          "region": {
+            "label": "Data region",
+            "description": "Enter us, or eu if your data is kept in the EU."
+          },
+          "access_token": {
+            "label": "Content Delivery API access token",
+            "description": "Not the preview token and not a management token."
+          }
+        },
+        "discourse": {
+          "address": {
+            "label": "Forum address",
+            "description": "For example https://forum.example.com."
+          },
+          "api_username": {
+            "label": "API user",
+            "description": "The username of the administrator the key was made for."
+          },
+          "api_key": {
+            "label": "API key",
+            "description": "A key with the scope Read-only. It is shown only once."
+          }
+        },
+        "shortcut": {
+          "api_token": {
+            "label": "Read-only API token",
+            "description": "In Shortcut under Settings, API Tokens. Choose read-only."
+          }
+        },
+        "gitbook": {
+          "api_token": {
+            "label": "API token",
+            "description": "In your GitBook developer settings. Choose read-only."
+          }
         }
       },
       "confluenceGuide": {
@@ -5232,6 +5412,62 @@
         "amazon_s3": {
           "description": "Read the documents of one Amazon S3 bucket or folder.",
           "instruction": "Create an IAM user without console access, give it the policy below with the name of your bucket, and create an access key for it."
+        },
+        "azure_blob_storage": {
+          "description": "Read the documents of chosen Azure Blob Storage containers.",
+          "instruction": "In the Azure portal, open the container and choose Generate SAS. Allow only Read and List, set an expiry date, and copy the Blob SAS URL. A new one is needed when it expires."
+        },
+        "freshdesk": {
+          "description": "Read the help articles and, if you turn them on, the tickets of one Freshdesk account.",
+          "instruction": "Sign in to Freshdesk as an administrator who can see all tickets, open your profile settings, and copy the API key."
+        },
+        "trello": {
+          "description": "Read the open cards of chosen Trello boards.",
+          "instruction": "Create a Power-Up and its API key. Then open https://trello.com/1/authorize?expiration=never&scope=read&response_type=token&name=Rudix&key=YOUR_API_KEY with your key in place of YOUR_API_KEY, allow access, and copy the token."
+        },
+        "freshservice": {
+          "description": "Read the help articles and, if you turn them on, the tickets of one Freshservice workspace.",
+          "instruction": "Sign in to Freshservice as an account administrator, open your profile settings, and copy the API key."
+        },
+        "guru": {
+          "description": "Read the published cards of chosen Guru collections.",
+          "instruction": "In Guru, sign in as a person who can open every collection to be synced, create a user token, and enter it with that person's email address."
+        },
+        "dynamics_365": {
+          "description": "Read the help articles and, if you turn them on, cases, accounts and opportunities of one Dynamics 365 environment.",
+          "instruction": "Register an app in Microsoft Entra and give it a client secret. Then add it as an application user of the environment in the Power Platform admin center, with a security role that can only read."
+        },
+        "stack_overflow": {
+          "description": "Read the questions, answers and articles of one Stack Overflow Internal team.",
+          "instruction": "As an administrator, create a personal access token without write access under Account settings, and enter it with the address of your team."
+        },
+        "coda": {
+          "description": "Read the pages and table rows of chosen Coda docs.",
+          "instruction": "In your Coda account settings, create an API token that is limited to reading but not to a single doc, and copy it."
+        },
+        "web_pages": {
+          "description": "Read the pages of one public website. Everyone in your organization can find them.",
+          "instruction": "Enter the address of a public website. Only add websites whose content you may use. A sitemap finds the most pages."
+        },
+        "help_scout": {
+          "description": "Read the published help articles and, if you choose them, the conversations of shared inboxes in Help Scout.",
+          "instruction": "Sign in to Help Scout as an owner or administrator. Generate a Docs API key and create an app in your profile, then enter all three values. If a redirect address is asked for, any address of yours will do."
+        },
+        "contentful": {
+          "description": "Read the published entries of chosen content types in one Contentful space.",
+          "instruction": "In Contentful, open Settings, API keys, add a key, give it access to the environment, and copy its Content Delivery API access token. If your pages are built from sections, choose the section types too."
+        },
+        "discourse": {
+          "description": "Read the topics of chosen categories in one Discourse forum.",
+          "instruction": "In the Discourse admin area under API Keys, create a key for a single administrator with the scope Read-only, and enter it with that administrator's username."
+        },
+        "shortcut": {
+          "description": "Read the stories, epics, iterations and objectives of one Shortcut workspace.",
+          "instruction": "In Shortcut, open Settings, API Tokens, and create a read-only token for the workspace to sync. Tokens that can write are refused."
+        },
+        "gitbook": {
+          "description": "Read the pages of chosen GitBook spaces and collections.",
+          "instruction": "As an organization administrator, create a read-only API token in your GitBook developer settings and enter it here."
         }
       },
       "connect": {
@@ -5278,7 +5514,8 @@
           "key_check_failed": "The key could not be checked.",
           "source_unavailable": "The source did not answer. Try again later.",
           "source_busy": "The source is busy. Try again in a minute."
-        }
+        },
+        "nextNoSecret": "The address is tried once before anything is read."
       }
     }
   },
@@ -5379,6 +5616,37 @@
         "tooLong": "Use at most {max} characters.",
         "mismatch": "The two passwords are different.",
         "changed": "Password changed. Your other devices are signed out."
+      },
+      "linkedAccounts": {
+        "title": "Linked accounts",
+        "description": "Some sources do not say who their people are. Sign in there once, and Rudix finds what your account may read. Only the account ID is kept.",
+        "empty": "No connected source needs this.",
+        "seesEverything": "You see all documents as an owner or admin, so you do not need a link.",
+        "linked": "Linked <when></when>",
+        "known": "This source already knows you by your email address.",
+        "notLinked": "Not linked",
+        "link": "Link my account",
+        "linkOf": "Link my account: {name}",
+        "unlink": "Unlink",
+        "unlinkOf": "Unlink: {name}",
+        "finishing": "Linking your account…",
+        "done": "Account linked.",
+        "removed": "Account unlinked.",
+        "confirmTitle": "Unlink your account?",
+        "confirmBody": "You no longer find what only your account of {name} may read. You can link it again at any time.",
+        "errors": {
+          "invalid_state": "This sign-in is no longer valid. Start again.",
+          "sign_in_cancelled": "The sign-in was not finished. Nothing was linked.",
+          "sign_in_failed": "The source did not accept the sign-in. Start again.",
+          "account_not_usable": "This account cannot be linked. Use your own account of the connected workspace.",
+          "account_taken": "Another member already linked this account.",
+          "already_linked": "You already linked an account of this source. Unlink it first.",
+          "not_offered": "Accounts of this source cannot be linked right now.",
+          "not_needed": "You do not need a link for this source.",
+          "connection_not_found": "This source is no longer connected.",
+          "source_busy": "The source is busy. Try again later.",
+          "source_unavailable": "The source did not answer. Try again later."
+        }
       }
     },
     "organization": {

@@ -18,7 +18,7 @@ from uuid import UUID
 import httpx
 
 from app.domains.connectors.providers.box import delta
-from app.domains.connectors.providers.box.access import parse_time
+from app.domains.connectors.providers.box.access import own_account, parse_time
 from app.domains.connectors.providers.box.client import BoxClient, BoxRequestError
 from app.domains.connectors.providers.box.collaborations import read_group
 from app.domains.connectors.providers.box.config import (
@@ -223,6 +223,10 @@ class BoxConnectorAdapter(ConnectorProviderAdapter):
         async with self._client(decrypted_credential) as client:
             groups = [await read_group(client, group_id) for group_id in group_ids]
         return [group for group in groups if group is not None]
+
+    async def read_own_account(self, *, decrypted_credential: dict, sign_in: dict) -> str | None:
+        async with self._client(decrypted_credential) as client:
+            return own_account(await client.get("/users/me", {"fields": "type,id,status"}))
 
     async def discover_sources(
         self,

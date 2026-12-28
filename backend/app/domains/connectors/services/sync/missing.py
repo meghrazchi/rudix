@@ -2,9 +2,10 @@
 
 A search is not an inventory: an item it did not return may be there all the same. Such an
 adapter sets ``listing_may_omit``, and after a full pass every missing item is read by id. Only
-what is really gone is removed; the rest counts as seen by this run. One run asks about at most
-``CONNECTOR_SYNC_MISSING_CHECKS_PER_RUN`` items, those that were not looked at for the longest
-time first. What is left stays as it is until the next full pass.
+what is really gone is removed; the rest counts as seen by this run. One run asks about items
+until ``CONNECTOR_SYNC_MISSING_CHECKS_PER_RUN`` of them turned out to be still there, those that
+were not looked at for the longest time first. What is gone does not count, so the many items of
+a deleted table leave in one run. What is left stays as it is until the next full pass.
 """
 
 from __future__ import annotations
@@ -78,15 +79,13 @@ class MissingItems:
         self, scope: SyncScope, ctx: RunContext, asked: Sequence[MissingItem], gone: set[str]
     ) -> None:
         differ = self.engine.differ
-        notes = {
-            **ctx.state.notes,
-            _CHECKED: int(ctx.state.notes.get(_CHECKED, 0)) + len(asked),
-        }
         there = [item.provider_item_id for item in asked if item.provider_item_id not in gone]
         async with scope.transaction() as session:
             run = await load_run(session, ctx)
             removed = await differ.tombstone_gone(session, run=run, provider_item_ids=gone)
             await differ.mark_seen(session, run, there)
+            still_there = int(ctx.state.notes.get(_CHECKED, 0)) + len(there)
+            notes = {**ctx.state.notes, _CHECKED: still_there}
             deleted = ctx.state.items_deleted + removed
             await lease.owned_update(
                 session,

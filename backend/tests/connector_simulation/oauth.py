@@ -26,8 +26,8 @@ class Revoke:
     method: str
     url: str
     # Where the token is: the RFC 7009 form, the bearer header, JSON with basic auth, a form
-    # with basic auth, or the fields of the RFC 7009 form as JSON.
-    style: Literal["form", "bearer", "basic_json", "basic_form", "json"]
+    # with basic auth, the fields of the RFC 7009 form as JSON, or JSON with accessToken.
+    style: Literal["form", "bearer", "basic_json", "basic_form", "json", "access_json"]
     _: KW_ONLY
     # Name of the token in the JSON body.
     json_field: str = "access_token"
@@ -256,6 +256,11 @@ class SignInServer:
             hint = fields.pop("token_type_hint", "access_token")
             check(hint in ("access_token", "refresh_token"), "an unknown token type")
             client = {"client_id": CLIENT_ID, "client_secret": CLIENT_SECRET}
+            check(fields == client, "client login is missing")
+        elif spec.style == "access_json":
+            fields = dict(call.json or {})
+            token = fields.pop("accessToken", "")
+            client = {"clientId": CLIENT_ID, "clientSecret": CLIENT_SECRET}
             check(fields == client, "client login is missing")
         else:
             token = call.form.get("token", "")

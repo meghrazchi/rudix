@@ -140,6 +140,11 @@ class DropboxAdapter(ConnectorProviderAdapter):
             pass
         return found
 
+    async def read_own_account(self, *, decrypted_credential: dict, sign_in: dict) -> str | None:
+        async with signed_in(decrypted_credential, self._transport, team=False) as client:
+            me = await client.rpc("users/get_current_account", None)
+        return None if me.get("disabled") is True else require(me, "account_id")
+
     async def discover_sources(
         self,
         *,

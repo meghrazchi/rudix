@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import json
 import re
 from datetime import datetime
 from types import TracebackType
@@ -11,6 +10,7 @@ from typing import Any, Self
 import httpx
 
 from app.domains.connectors.providers.salesforce.config import SalesforceConfig
+from app.domains.connectors.sdk.json_text import read_json
 from app.domains.connectors.sdk.rate_limits import raise_for_rate_limit
 from app.domains.connectors.services.provider_adapter import (
     ConnectorAuthError,
@@ -122,7 +122,7 @@ class SalesforceClient:
                 f"Salesforce is not reachable ({exc.__class__.__name__})"
             ) from None
         try:
-            data = json.loads(bytes(body))
+            data = read_json(bytes(body))
         except ValueError:
             data = None
         if response.status_code != httpx.codes.OK:

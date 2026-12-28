@@ -31,7 +31,7 @@ Zendesk [ends the Incremental APIs for third-party integrations](https://support
 
 1. In Admin Center, open Apps and integrations, APIs,
    [OAuth clients](https://support.zendesk.com/hc/en-us/articles/4408845965210), and add a
-   confidential client with the Rudix redirect URL and the scope `read`.
+   confidential client with the Rudix redirect URL and the scopes `read` and `users:read`.
 2. Put its id and secret into `CONNECTOR_OAUTH_CLIENTS` for `zendesk`.
 3. Connect with an admin account, giving the subdomain (`acme` for `acme.zendesk.com`).
 
@@ -42,6 +42,7 @@ signs in; there is nothing to pick.
 **Scope.** `read`: search export requires it
 ([reference](https://developer.zendesk.com/api-reference/ticketing/ticket-management/search/#export-search-results));
 `tickets:read` and `hc:read` alone are not enough. It grants no write access.
+`users:read` is asked for only when a member links their own account.
 See also [grant type tokens](https://developer.zendesk.com/api-reference/ticketing/oauth/grant_type_tokens/).
 
 ## Settings
@@ -67,7 +68,8 @@ admin should switch them on knowingly.
 
 End users of the help desk are never readers and are never matched to Rudix users. A person's
 email is given only when it is their primary identity and Zendesk verified it
-(`full`, `sso`, or `embed`).
+(`full`, `sso`, or `embed`). Agents and admins without such an address can link their account
+(Profile, Linked accounts); end users cannot.
 
 Articles ([user segments](https://developer.zendesk.com/api-reference/help_center/help-center-api/user_segments/),
 [view permissions](https://support.zendesk.com/hc/en-us/articles/4408824005914)):

@@ -48,3 +48,11 @@ def readers(collaborators: Iterable[Mapping[str, Any]]) -> tuple[AccessPrincipal
         ):
             people[user_id] = AccessPrincipal.user(str(user_id))
     return tuple(people[key] for key in sorted(people))
+
+
+def own_account(user: Mapping[str, Any]) -> str | None:
+    """The id readers have, for a person; apps and organizations are other types."""
+    user_id = user.get("id")
+    if user.get("type") != "User" or type(user_id) is not int or user_id <= 0:
+        return None
+    return str(user_id)

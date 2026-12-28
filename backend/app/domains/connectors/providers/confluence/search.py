@@ -14,6 +14,7 @@ from urllib.parse import parse_qs, urlsplit
 
 import httpx
 
+from app.domains.connectors.sdk.json_text import whole_characters
 from app.domains.connectors.sdk.rate_limits import raise_for_rate_limit
 from app.domains.connectors.services.provider_adapter import (
     ConnectorAuthError,
@@ -83,7 +84,7 @@ def raise_for_status(response: httpx.Response) -> None:
 def read_page(response: httpx.Response, asked: str | None) -> tuple[list[dict[str, Any]], Any]:
     """The entries of a search answer and the cursor of the next page."""
     try:
-        data = response.json()
+        data = whole_characters(response.json())
     except ValueError:
         data = None
     results = data.get("results") if isinstance(data, dict) else None

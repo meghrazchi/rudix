@@ -50,6 +50,9 @@ optional scopes are wider than reading, so an admin has to ask for them.
 - Emails are the Box login of the user, and Rudix matches people by them. Box's documentation
   does not say that every login is verified; an enterprise admin controls the logins of managed
   users.
+- People whose Box login differs from their address in Rudix can link their Box account (Profile, Linked
+  accounts). Box has no scope for the account alone, so the consent page shows `root_readonly`; Rudix
+  makes one call for the user id and gives the token back.
 - A deactivated Box user who is still listed as a collaborator or group member is only left out
   when Box says so in that listing.
 - Folder collaborations are remembered in memory for at most 10 minutes, per connection.

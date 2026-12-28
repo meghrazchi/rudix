@@ -6,7 +6,6 @@ never followed: only its paging value is taken, after a look at its host.
 
 from __future__ import annotations
 
-import json
 import re
 import time
 from dataclasses import dataclass
@@ -16,6 +15,7 @@ from urllib.parse import parse_qs, quote, urlsplit
 
 import httpx
 
+from app.domains.connectors.sdk.json_text import read_json
 from app.domains.connectors.sdk.rate_limits import parse_retry_after
 from app.domains.connectors.services.provider_adapter import (
     ConnectorAuthError,
@@ -168,7 +168,7 @@ class GitLabClient:
     async def _get_json(self, path: str, params: Params | None) -> tuple[Any, httpx.Headers]:
         body, headers = await self.get_raw(path, params, max_bytes=MAX_JSON_BYTES)
         try:
-            return json.loads(body), headers
+            return read_json(body), headers
         except ValueError:
             raise ConnectorProviderUnavailableError("GitLab sent an unreadable answer") from None
 

@@ -95,6 +95,8 @@ class MicrosoftTeamsAdapter(ConnectorProviderAdapter):
                 continue
             if len(rendered[1]) <= _MAX_KEPT_TEXT_LENGTH:
                 self._texts.put(credential, thread.item_id, rendered[1])
+            else:  # an older text must not be taken for this one
+                self._texts.pop(credential, thread.item_id)
             items.append(build_item(thread, rendered, context=context, channel_name=channel_name))
         return items, empty
 
@@ -222,6 +224,19 @@ class MicrosoftTeamsAdapter(ConnectorProviderAdapter):
             _logger.warning("connector.teams.organization_unreadable")
             return None
         return found[0]
+
+    async def account_link_values(self, *, decrypted_credential: dict) -> dict[str, str]:
+        """The tenant: only there does a guest have the id that the teams list."""
+        async with self._client.session(decrypted_credential) as graph:
+            organization = await self._organization(graph)
+        if organization is None:
+            raise ConnectorProviderUnavailableError("Microsoft Graph did not name the tenant")
+        return {"tenant": str(organization.get("id") or "")}
+
+    async def read_own_account(self, *, decrypted_credential: dict, sign_in: dict) -> str | None:
+        async with self._client.session(decrypted_credential) as graph:
+            user = await graph.get(f"{GRAPH_BASE}/me?$select=id")
+        return str(user.get("id") or "") or None
 
     async def discover_sources(
         self,

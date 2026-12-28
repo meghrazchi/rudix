@@ -8,6 +8,7 @@ from urllib.parse import urlsplit
 
 import httpx
 
+from app.domains.connectors.sdk.json_text import whole_characters
 from app.domains.connectors.sdk.rate_limits import parse_retry_after
 from app.domains.connectors.services.provider_adapter import (
     ConnectorAuthError,
@@ -104,7 +105,7 @@ class BoxClient:
             raise ConnectorProviderUnavailableError("Box could not be reached") from exc
         raise_for_status(response)
         try:
-            data = response.json()
+            data = whole_characters(response.json())
         except ValueError as exc:
             raise ConnectorProviderUnavailableError("Box answer is not JSON") from exc
         if not isinstance(data, dict):

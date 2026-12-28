@@ -103,6 +103,25 @@ describe("ConnectorSetupPage", () => {
     expect(assign).not.toHaveBeenCalled();
   });
 
+  it("starts with the usual choice of an address setting", async () => {
+    const region = {
+      type: "string" as const,
+      enum: ["com", "eu"],
+      default: "com",
+    };
+    api.getProvider.mockResolvedValue(
+      provider({
+        connect_fields: ["region"],
+        config_schema: { type: "object", properties: { region } },
+      }),
+    );
+    renderWithProviders(<ConnectorSetupPage providerKey="demo" />);
+    await userEvent.click(await signIn());
+    await waitFor(() =>
+      expect(api.connect.mock.calls[0][0].config).toEqual({ region: "com" }),
+    );
+  });
+
   it("asks for a name when the source is connected already", async () => {
     api.list.mockResolvedValue({ items: [{ provider_key: "demo" }], total: 1 });
     renderWithProviders(<ConnectorSetupPage providerKey="demo" />);

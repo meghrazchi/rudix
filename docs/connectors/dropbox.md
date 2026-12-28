@@ -76,7 +76,8 @@ default scopes, so such a connection has to request the three team scopes itself
 
 - Nothing is `public_in_source`. A shared link does not make a file public.
 - Pending invitees are not readers. `traverse` is not read access. Disabled accounts are
-  left out. An address is used only when Dropbox says it is verified.
+  left out. An address is used only when Dropbox says it is verified. Others can link their account
+  (Profile, Linked accounts); that sign-in asks only for `account_info.read`, without offline access.
 - Groups are sent by id. Their members can be read only by a team admin connection; with a
   personal connection group members have no access in Rudix.
 - Permission changes do not appear in file listings. Each later run first re-reads the list

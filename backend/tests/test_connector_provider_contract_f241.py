@@ -440,6 +440,11 @@ def test_get_provider_google_drive_max_page_size(provider_client) -> None:
     assert response.json()["capabilities"]["max_page_size"] == 1000
 
 
+def test_permissions_are_shown_when_the_provider_has_no_scope_parameter(provider_client) -> None:
+    body = provider_client.get("/connectors/providers/intercom").json()
+    assert body["app_scopes"] == ["read_articles_scope", "read_content", "read_admins"]
+
+
 def test_provider_says_what_setup_needs(provider_client, monkeypatch: pytest.MonkeyPatch) -> None:
     from app.core.config import ConnectorOAuthClientSettings, settings
 

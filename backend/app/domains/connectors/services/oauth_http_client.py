@@ -7,7 +7,7 @@ from urllib.parse import quote
 import httpx
 
 from app.core.config import ConnectorOAuthClientSettings, settings
-from app.domains.connectors.schemas.connectors import ProviderOAuthConfig
+from app.domains.connectors.schemas.connectors import ConnectedAccountRequest, ProviderOAuthConfig
 from app.domains.connectors.schemas.credentials import OAuthTokenResponse
 from app.domains.connectors.services.oauth_lifecycle import (
     OAuthLifecycleError,
@@ -46,12 +46,14 @@ class HttpOAuthTokenClient:
         config: dict[str, Any] | None = None,
         code_verifier: str | None = None,
         state: str | None = None,
+        oauth: ProviderOAuthConfig | None = None,
     ) -> OAuthTokenResponse:
+        """``oauth`` replaces the sign-in of the connection (a member links an account)."""
         client_config = self._require_client(provider_key)
-        provider = self.provider_registry.require(provider_key)
-        if provider.oauth is None:
+        oauth = oauth or self.provider_registry.require(provider_key).oauth
+        if oauth is None:
             raise OAuthLifecycleError("connector provider does not support OAuth")
-        use_basic_auth = provider.oauth.token_endpoint_auth_method == "client_secret_basic"
+        use_basic_auth = oauth.token_endpoint_auth_method == "client_secret_basic"
         payload: dict[str, str] = {
             "grant_type": "authorization_code",
             "code": code,
@@ -59,16 +61,16 @@ class HttpOAuthTokenClient:
         }
         if code_verifier is not None:
             payload["code_verifier"] = code_verifier
-        if "scope" in provider.oauth.exchange_sends:
-            payload["scope"] = provider.oauth.scope_separator.join(scopes)
-        if "state" in provider.oauth.exchange_sends and state is not None:
+        if "scope" in oauth.exchange_sends:
+            payload["scope"] = oauth.scope_separator.join(scopes)
+        if "state" in oauth.exchange_sends and state is not None:
             payload["state"] = state
         if not use_basic_auth:
             payload["client_id"] = client_config.client_id or ""
             payload["client_secret"] = client_config.client_secret.get_secret_value()
         return await self._post_token(
-            provider.oauth,
-            _endpoint(provider.oauth, provider.oauth.token_endpoint, config),
+            oauth,
+            _endpoint(oauth, oauth.token_endpoint, config),
             payload,
             basic_auth=_basic_auth_header(client_config) if use_basic_auth else None,
         )
@@ -134,6 +136,25 @@ class HttpOAuthTokenClient:
             )
         return data
 
+    async def fetch_connected_account(
+        self, *, access_token: str, request: ConnectedAccountRequest
+    ) -> dict[str, str]:
+        """The values of the account a new token is for, such as its id."""
+        try:
+            async with httpx.AsyncClient(timeout=self.timeout_seconds) as client:
+                response = await client.request(
+                    "GET" if request.body is None else "POST",
+                    request.endpoint,
+                    json=request.body,
+                    headers={**request.headers, "Authorization": f"Bearer {access_token}"},
+                )
+                response.raise_for_status()
+                data = response.json()
+        except (httpx.HTTPError, ValueError) as exc:
+            raise OAuthLifecycleError("the account of the sign-in could not be read") from exc
+        found = {name: _at_path(data, path) for name, path in request.fields.items()}
+        return {name: value for name, value in found.items() if value}
+
     async def revoke(
         self,
         *,
@@ -148,20 +169,24 @@ class HttpOAuthTokenClient:
             return
         endpoint = _endpoint(provider.oauth, provider.oauth.revoke_endpoint, config)
         async with httpx.AsyncClient(timeout=self.timeout_seconds) as client:
-            response = await client.send(
-                _revoke_request(
-                    client,
-                    provider.oauth,
-                    endpoint,
-                    client_config,
-                    token=token,
-                    token_type_hint=token_type_hint,
+            try:
+                response = await client.send(
+                    _revoke_request(
+                        client,
+                        provider.oauth,
+                        endpoint,
+                        client_config,
+                        token=token,
+                        token_type_hint=token_type_hint,
+                    )
                 )
+            except httpx.RequestError as exc:
+                raise OAuthUnavailableError("OAuth revoke endpoint is unreachable") from exc
+        # 4xx: the token is already invalid or expired, which is fine.
+        if response.is_server_error:
+            raise OAuthUnavailableError(
+                f"OAuth revoke endpoint is unavailable (HTTP {response.status_code})"
             )
-            # Revocation is best-effort: 4xx means the token is already invalid/expired,
-            # which is fine. Only surface 5xx server errors.
-            if response.is_server_error:
-                response.raise_for_status()
 
     def _require_client(self, provider_key: str) -> ConnectorOAuthClientSettings:
         client_config = find_oauth_client(self.client_settings, provider_key)
@@ -194,7 +219,8 @@ class HttpOAuthTokenClient:
                 )
                 if status_code is None:
                     raise OAuthLifecycleError("OAuth token endpoint rejected the request") from exc
-                if status_code >= 500 or status_code in (408, 429):
+                # 409: the same token is being refreshed right now (Airtable).
+                if status_code >= 500 or status_code in (408, 409, 429):
                     raise OAuthUnavailableError(
                         f"OAuth token endpoint is unavailable (HTTP {status_code})"
                     ) from exc
@@ -252,6 +278,16 @@ def _revoke_request(
             endpoint,
             headers={"Authorization": f"Basic {_basic_auth_header(client_config)}"},
             data={"token": token},
+        )
+    if style == "access_json":
+        return client.build_request(
+            "POST",
+            endpoint,
+            json={
+                "accessToken": token,
+                "clientId": client_id,
+                "clientSecret": client_config.client_secret.get_secret_value(),
+            },
         )
     fields = {
         "token": token,

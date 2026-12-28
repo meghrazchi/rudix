@@ -858,7 +858,11 @@ async def list_documents(
             user_id=user_id,
             rows=[
                 DocumentAccessRow(
-                    d.id, d.uploaded_by_user_id, d.connector_external_item_id, d.status
+                    d.id,
+                    d.uploaded_by_user_id,
+                    d.connector_external_item_id,
+                    d.ingestion_source,
+                    d.status,
                 )
                 for d in documents
             ],

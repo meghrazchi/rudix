@@ -27,6 +27,7 @@ from app.domains.connectors.services.oauth_lifecycle import (
     OAuthLifecycleError,
     OAuthRefreshError,
     OAuthStateValidationError,
+    OAuthUnavailableError,
 )
 from app.domains.connectors.services.provider_registry import (
     ProviderRegistryError,
@@ -76,6 +77,7 @@ class _FakeOAuthTokenClient:
             provider_account_id="confluence-site-1",
         )
         self.refresh_error: Exception | None = None
+        self.revoke_errors: dict[str, Exception] = {}
 
     async def exchange_code(
         self,
@@ -111,6 +113,8 @@ class _FakeOAuthTokenClient:
     ) -> None:
         del provider_key
         self.revoke_calls.append((token_type_hint, token))
+        if token_type_hint in self.revoke_errors:
+            raise self.revoke_errors[token_type_hint]
 
 
 @pytest.mark.asyncio
@@ -351,6 +355,37 @@ async def test_disconnect_revokes_credential_disables_sync_and_blocks_future_syn
 
     audit_logs = list((await db_session.execute(select(AuditLog))).scalars().all())
     assert "connector.connection.revoked" in {log.action for log in audit_logs}
+
+
+@pytest.mark.asyncio
+async def test_disconnect_succeeds_when_the_provider_does_not_answer(
+    db_session: AsyncSession,
+) -> None:
+    context = await _seed_connector_context(db_session)
+    token_client = _FakeOAuthTokenClient()
+    token_client.revoke_errors = {"refresh_token": OAuthUnavailableError("down")}
+    service = _service(token_client)
+    connection = await _connected_confluence(
+        db_session,
+        service=service,
+        context=context,
+        now=datetime(2026, 6, 5, 12, 0, tzinfo=UTC),
+    )
+
+    result = await service.disconnect(
+        db_session, organization_id=context.organization_id, connection_id=connection.id
+    )
+
+    # The access token is still given back, and the connection is closed either way.
+    assert [hint for hint, _ in token_client.revoke_calls] == ["refresh_token", "access_token"]
+    assert (result["remote_revoked_token_count"], result["remote_revoke_failed"]) == (1, True)
+    assert connection.status == ConnectorConnectionStatus.revoked.value
+    credential = await _current_credential(db_session, connection.id)
+    assert credential is not None
+    assert credential.status == ConnectorCredentialStatus.revoked.value
+    audit_logs = list((await db_session.execute(select(AuditLog))).scalars().all())
+    revoked = [log for log in audit_logs if log.action == "connector.connection.revoked"]
+    assert [log.metadata_json["remote_revoke_failed"] for log in revoked] == [True]
 
 
 @pytest.mark.asyncio

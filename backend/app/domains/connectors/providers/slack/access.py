@@ -44,3 +44,11 @@ def channel_readers(
             if person.reader and (person.id in inside or not (private or person.guest))
         ),
     )
+
+
+def own_account(answer: dict[str, Any], *, team_id: str | None) -> str | None:
+    """The member id of the account that signed in, only in the connected workspace."""
+    user_id = answer.get("https://slack.com/user_id")
+    if not team_id or answer.get("https://slack.com/team_id") != team_id:
+        return None
+    return user_id if isinstance(user_id, str) and user_id else None

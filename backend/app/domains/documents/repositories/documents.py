@@ -23,6 +23,7 @@ class DocumentAccessRow:
     id: UUID
     uploaded_by_user_id: UUID | None
     connector_external_item_id: UUID | None
+    ingestion_source: str | None
     status: str
 
 
@@ -30,6 +31,7 @@ ACCESS_COLUMNS = (
     Document.id,
     Document.uploaded_by_user_id,
     Document.connector_external_item_id,
+    Document.ingestion_source,
     Document.status,
 )
 

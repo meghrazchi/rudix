@@ -218,3 +218,11 @@ def issue_access(
     if not readers and (project.partial or inner.partial):
         return ItemAccess.unknown()
     return ItemAccess.restricted(readers)
+
+
+def own_account(user: Mapping[str, Any]) -> str | None:
+    """The account id readers have; apps and portal customers are other account types."""
+    account = user.get("accountId")
+    if user.get("accountType") != "atlassian" or user.get("active") is not True:
+        return None
+    return account if isinstance(account, str) and account else None

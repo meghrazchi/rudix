@@ -34,7 +34,15 @@ def microsoft_sign_in(tenant: str, scopes: tuple[str, ...], **extra: str) -> Sig
 
 def stable_id(*names: object) -> str:
     """An id in Microsoft's form that is the same in every run and differs per customer."""
-    return str(uuid5(NAMESPACE_DNS, "/".join(str(name) for name in names)))
+    return str(
+        uuid5(
+            NAMESPACE_DNS,
+            "/".join(
+                ascii(name)[1:-1] if isinstance(name, str) and not name.isascii() else str(name)
+                for name in names
+            ),
+        )
+    )
 
 
 def graph_error(status: int, code: str, **headers: str) -> Answer:

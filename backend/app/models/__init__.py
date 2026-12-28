@@ -88,6 +88,7 @@ from app.models.connector_access import (
     ExternalItemReader,
     ExternalPrincipal,
 )
+from app.models.connector_account_link import ConnectorAccountLink
 from app.models.connector_credential import ConnectorCredential, ConnectorOAuthState
 from app.models.connector_source import ExternalItemTombstone, SourceDocument, SourceReference
 from app.models.connector_sync import ConnectorSyncJob, ConnectorSyncRun, SyncConflict
@@ -223,6 +224,7 @@ __all__ = [
     "CollectionAccessGrant",
     "CollectionAiResponsePolicyOverride",
     "CollectionDocument",
+    "ConnectorAccountLink",
     "ConnectorConnection",
     "ConnectorCredential",
     "ConnectorOAuthState",

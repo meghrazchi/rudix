@@ -26,6 +26,7 @@ from app.domains.connectors.providers.jira.access import (
     issue_access,
     issue_level,
     needs_levels,
+    own_account,
 )
 from app.domains.connectors.providers.jira.client import JiraClient, JiraNotFoundError
 from app.domains.connectors.providers.jira.config import (
@@ -323,6 +324,12 @@ class JiraConnectorAdapter(ConnectorProviderAdapter):
         async with self._client(decrypted_credential, site.cloud_id) as client:
             reader = PermissionReader(client, decrypted_credential, self._groups)
             return await reader.members(group_ids, site.cloud_id)
+
+    async def read_own_account(self, *, decrypted_credential: dict, sign_in: dict) -> str | None:
+        # Asked at the chosen site: an account without access to it is refused there.
+        site, _ = chosen_projects(decrypted_credential)
+        async with self._client(decrypted_credential, site.cloud_id) as client:
+            return own_account(await client.get("myself"))
 
     async def discover_sources(
         self,
