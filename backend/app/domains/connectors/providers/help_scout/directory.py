@@ -6,9 +6,9 @@ from collections.abc import Mapping, Sequence
 from typing import Any
 
 from app.domains.connectors.providers.help_scout.access import (
-    INBOX_GROUP_PREFIX,
-    USERS_GROUP,
+    inbox_of,
     people,
+    users_group,
 )
 from app.domains.connectors.providers.help_scout.client import (
     CLOSED,
@@ -50,14 +50,18 @@ async def every(
     raise ConnectorProviderUnavailableError("The Help Scout list has too many pages.")
 
 
-async def company(client: HelpScoutClient) -> str:
-    """The account the app belongs to."""
+async def company(client: HelpScoutClient, *, fresh: bool = False) -> str:
+    """The account the app belongs to. An app never changes its account, so it is remembered;
+    ``fresh`` asks again, which also tries the keys."""
+    if not fresh and (stored := client.remembered("company")):
+        return stored
     try:
         number = (await client.inbox("/v2/users/me")).get("companyId")
     except ConnectorContentError as exc:
         raise ConnectorPermissionError(_REFUSED) from exc
     if type(number) is not int:
         raise ConnectorProviderUnavailableError("Help Scout did not say which account this is.")
+    client.remember("company", str(number))
     return str(number)
 
 
@@ -92,22 +96,25 @@ async def account_ids(
 async def group_members(
     client: HelpScoutClient, group_ids: Sequence[str], since: str
 ) -> list[GroupMembers]:
-    """An inbox that is gone, or whose conversations may not be read, gives nobody anything."""
+    """An inbox that is gone, or whose conversations may not be read, gives nobody anything,
+    and neither does a group of another account."""
+    account = await company(client)
     result: list[GroupMembers] = []
     for group_id in group_ids:
         params: dict[str, str | int] = {}
         try:
-            if group_id != USERS_GROUP:
-                number = group_id.removeprefix(INBOX_GROUP_PREFIX)
-                if number == group_id or not (number.isascii() and number.isdigit()):
+            if group_id != users_group(account):
+                number = inbox_of(group_id, account)
+                if number is None:
+                    result.append(GroupMembers(group_id=group_id))
                     continue
                 try:
-                    await client.inbox(f"/v2/mailboxes/{int(number)}")
-                    await conversation_page(client, int(number), since, None)
+                    await client.inbox(f"/v2/mailboxes/{number}")
+                    await conversation_page(client, number, since, None)
                 except CLOSED:
                     result.append(GroupMembers(group_id=group_id))
                     continue
-                params = {"mailbox": int(number)}
+                params = {"mailbox": number}
             rows = await every(client, "/v2/users", "users", params)
         except (ConnectorContentError, ConnectorPermissionError):
             continue  # cannot be read: the stored members stay, for a while

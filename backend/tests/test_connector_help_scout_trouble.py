@@ -16,7 +16,7 @@ from app.domains.connectors.services.provider_adapter import (
     ConnectorProviderUnavailableError,
     ConnectorRateLimitError,
 )
-from tests.test_connector_help_scout_support import Fake
+from tests.test_connector_help_scout_support import USERS, Fake
 
 PUBLIC = ItemAccessMode.public_in_source
 
@@ -207,7 +207,7 @@ async def test_the_inbox_of_the_site_shows_the_account() -> None:
     fake = Fake()
     fake.sim.users = {70: ("zed", "owner")}
     items, _ = await fake.full(fake.credential(sources=["docs"]))
-    assert modes(items)["Refund rules alpha"] == "users"
+    assert modes(items)["Refund rules alpha"] == USERS
 
 
 async def test_a_visibility_that_is_not_known_is_closed() -> None:
@@ -222,7 +222,7 @@ async def test_a_site_that_cannot_be_read_is_not_public(path: str) -> None:
     fake = Fake()
     fake.on(path, {}, status=403)
     items, _ = await fake.full()
-    assert modes(items)["Opening hours alpha"] == "users"
+    assert modes(items)["Opening hours alpha"] == USERS
 
 
 @pytest.mark.parametrize(
@@ -235,14 +235,14 @@ async def test_categories_that_cannot_be_checked_close_the_collection(path: str)
     fake.on(path, {}, status=403)
     items, _ = await fake.full()
     found = modes(items)
-    assert found["Opening hours alpha"] == found["Partner prices alpha"] == "users"
+    assert found["Opening hours alpha"] == found["Partner prices alpha"] == USERS
 
 
 async def test_a_category_that_cannot_be_read_closes_its_articles() -> None:
     fake = Fake()
     fake.on("/v1/categories/k1", {}, status=404)
     items, _ = await fake.full()
-    assert modes(items)["Opening hours alpha"] == "users"
+    assert modes(items)["Opening hours alpha"] == USERS
     found = await fake.download(fake.sim.first)
     assert found.access.mode is not PUBLIC  # type: ignore[union-attr]
 
@@ -290,7 +290,7 @@ async def test_broken_categories_close_the_collection(answer: dict[str, Any]) ->
     fake = Fake()
     fake.on("/v1/collections/c1/categories", {"categories": answer})
     items, _ = await fake.full()
-    assert modes(items)["Opening hours alpha"] == "users"
+    assert modes(items)["Opening hours alpha"] == USERS
 
 
 async def test_a_category_over_several_pages() -> None:
@@ -298,7 +298,7 @@ async def test_a_category_over_several_pages() -> None:
     fake.sim.paging.cap = 1000
     extra = [fake.sim._article("c1", f"Hidden {n}", "x", category="k2") for n in range(120)]
     items, _ = await fake.full()
-    assert len(extra) == 120 and modes(items)["Hidden 119"] == "users"
+    assert len(extra) == 120 and modes(items)["Hidden 119"] == USERS
 
 
 async def test_an_answer_over_the_limit_is_asked_in_smaller_pages(
@@ -422,3 +422,47 @@ async def test_a_new_token_that_is_refused_is_not_asked_for_again() -> None:
     with pytest.raises(ConnectorAuthError):
         await fake.full()
     assert fake.sim.auth.issued == 1
+
+
+@pytest.mark.parametrize("what", ["an article left", "no count", "a broken entry"])
+async def test_a_private_category_that_changes_while_it_is_read(what: str) -> None:
+    """An article can have moved to a page that was read already, so nothing is public."""
+    fake = Fake()
+    fake.sim.paging.cap = 1000
+    for number in range(120):
+        fake.sim._article("c1", f"Hidden {number}", "x", category="k2")
+
+    def second_page(call: Any) -> httpx.Response | None:
+        if call.path != "/v1/categories/k2/articles" or call.query["page"] != "2":
+            return None
+        body: dict[str, Any] = {"items": [], "pages": 2, "count": 120}
+        if what == "no count":
+            del body["count"]
+        if what == "a broken entry":
+            body |= {"items": [{"id": "a b"}], "count": 121}
+        return httpx.Response(200, json={"articles": body})
+
+    fake.replace.append(second_page)
+    items, _ = await fake.full()
+    assert modes(items)["Opening hours alpha"] == USERS
+    assert "public_in_source" not in modes(items).values()
+
+
+async def test_a_list_of_categories_that_changes_while_it_is_read() -> None:
+    fake = Fake()
+    for number in range(60):
+        fake.sim.categories[f"x{number}"] = {"collection": "c1", "visibility": "public"}
+    items, _ = await fake.full()
+    assert modes(items)["Opening hours alpha"] == "public_in_source"
+    rows = [{"id": f"x{number}"} for number in range(50)]
+
+    def page(call: Any) -> httpx.Response | None:
+        if call.path != "/v1/collections/c1/categories":
+            return None
+        shown = rows if call.query["page"] == "1" else rows[-1:]
+        body = {"items": shown, "pages": 2, "count": 62}
+        return httpx.Response(200, json={"categories": body})
+
+    fake.replace.append(page)
+    items, _ = await fake.full()
+    assert modes(items)["Opening hours alpha"] == USERS

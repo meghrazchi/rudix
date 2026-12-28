@@ -16,6 +16,11 @@ from tests.connector_simulation.wire import Call
 ORG = "00000000-0000-0000-0000-00000000000a"
 CONNECTION = "00000000-0000-0000-0000-00000000000b"
 
+# The account of the simulated service "alpha", and its groups.
+ACCOUNT = str(sum(b"alpha"))
+USERS = f"users:{ACCOUNT}"
+INBOX = f"inbox:{ACCOUNT}:"
+
 Replace = Callable[[Call], httpx.Response | None]
 
 
