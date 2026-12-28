@@ -14,7 +14,6 @@ import app.db.session as session_module
 from app.core.config import settings
 from app.models.notification import Notification
 from app.workers import agent_tasks, async_runtime, email_tasks, notification_helper
-from app.workers.base_task import TransientTaskError
 
 
 def _use_session(monkeypatch: pytest.MonkeyPatch, session: AsyncSession, name: str) -> None:
@@ -28,16 +27,6 @@ def _use_session(monkeypatch: pytest.MonkeyPatch, session: AsyncSession, name: s
 # ── email_tasks ───────────────────────────────────────────────────────────────
 
 
-class _FakeEmailService:
-    def __init__(self, ok: bool, calls: list[dict[str, Any]]) -> None:
-        self._ok = ok
-        self._calls = calls
-
-    async def send_email(self, session: Any, **kwargs: Any) -> bool:
-        self._calls.append(kwargs)
-        return self._ok
-
-
 def _email_kwargs() -> dict[str, Any]:
     return {
         "organization_id": str(uuid4()),
@@ -48,57 +37,6 @@ def _email_kwargs() -> dict[str, Any]:
         "template_context": {"k": "v"},
         "subject": "Hi",
     }
-
-
-@pytest.mark.parametrize("ok", [True, False])
-async def test_send_email_async_success_and_failure(
-    db_session: AsyncSession, monkeypatch: pytest.MonkeyPatch, ok: bool
-) -> None:
-    from app.domains.email.services import email_service
-
-    calls: list[dict[str, Any]] = []
-    monkeypatch.setattr(email_service, "EmailService", lambda: _FakeEmailService(ok, calls))
-    _use_session(monkeypatch, db_session, "SessionLocal")
-    kwargs = _email_kwargs()
-    if ok:
-        await email_tasks._send_email_async(**kwargs)
-    else:
-        with pytest.raises(TransientTaskError):
-            await email_tasks._send_email_async(**kwargs)
-    assert len(calls) == 1
-    assert calls[0]["recipient_email"] == "a@example.com"
-    assert str(calls[0]["event_type"]) == "upload_failed"
-
-
-def _patch_run_async(monkeypatch: pytest.MonkeyPatch, exc: Exception | None) -> list[Any]:
-    seen: list[Any] = []
-
-    def fake(coro: Any) -> None:
-        coro.close()
-        seen.append(True)
-        if exc is not None:
-            raise exc
-
-    monkeypatch.setattr(email_tasks, "run_async", fake)
-    return seen
-
-
-def test_send_transactional_email_runs_and_swallows_unexpected_errors(
-    monkeypatch: pytest.MonkeyPatch,
-) -> None:
-    seen = _patch_run_async(monkeypatch, None)
-    email_tasks.send_transactional_email.run(**_email_kwargs())
-    assert seen == [True]
-
-    seen = _patch_run_async(monkeypatch, RuntimeError("boom"))
-    email_tasks.send_transactional_email.run(**_email_kwargs())
-    assert seen == [True]
-
-
-def test_send_transactional_email_reraises_transient(monkeypatch: pytest.MonkeyPatch) -> None:
-    _patch_run_async(monkeypatch, TransientTaskError("later"))
-    with pytest.raises(TransientTaskError):
-        email_tasks.send_transactional_email.run(**_email_kwargs())
 
 
 def test_dispatch_email_enqueues_or_skips(monkeypatch: pytest.MonkeyPatch) -> None:

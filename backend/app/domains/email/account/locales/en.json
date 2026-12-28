@@ -1,0 +1,210 @@
+{
+  "greeting": "Hello {name},",
+  "greeting_plain": "Hello,",
+  "link_help": "If the button does not work, open this link:",
+  "expiry": "The link works once and is valid for {duration}.",
+  "fallback": {
+    "organization": "your organization",
+    "actor": "An administrator",
+    "member": "A new member"
+  },
+  "duration": {
+    "minutes": { "one": "{n} minute", "other": "{n} minutes" },
+    "hours": { "one": "{n} hour", "other": "{n} hours" },
+    "days": { "one": "{n} day", "other": "{n} days" }
+  },
+  "facts": {
+    "organization": "Organization",
+    "actor": "Changed by",
+    "member": "Member",
+    "role": "Role",
+    "old_role": "Previous role",
+    "new_role": "New role",
+    "key_name": "Name",
+    "time": "Time"
+  },
+  "roles": {
+    "owner": "Owner",
+    "admin": "Admin",
+    "member": "Member",
+    "viewer": "Viewer",
+    "reviewer": "Reviewer",
+    "developer": "Developer",
+    "security_admin": "Security Admin",
+    "billing_admin": "Billing Admin"
+  },
+  "notes": {
+    "ignore": "If you did not expect this email, you can ignore it. Nothing changes.",
+    "unexpected": "If you did not expect this, contact an administrator of your organization.",
+    "not_you": "If this was not you, choose a new password right away with \"Forgot password?\" on the sign-in page, and tell an administrator of your organization.",
+    "locked": "If this was not you, someone may be trying to guess your password. Choose a new one that you use nowhere else."
+  },
+  "reasons": {
+    "account": "You receive this email because it concerns your Rudix account. Emails like this cannot be turned off.",
+    "optional": "You can turn off emails like this in Rudix, in the preferences of your notifications.",
+    "invitation": "You receive this email because someone invited this address to Rudix."
+  },
+  "messages": {
+    "invite": {
+      "subject": "You are invited to join {organization} on Rudix",
+      "title": "Join {organization}",
+      "body": [
+        "{actor} invited you to join {organization} on Rudix.",
+        "Accept the invitation to get access. If you are new to Rudix, you choose a password on the next page."
+      ],
+      "action": "Accept invitation"
+    },
+    "invitation_accepted": {
+      "subject": "{member} joined {organization}",
+      "title": "Your invitation was accepted",
+      "body": ["{member} accepted your invitation to {organization}."],
+      "action": "Open members"
+    },
+    "account_welcome": {
+      "subject": "Welcome to {organization} on Rudix",
+      "title": "Welcome to {organization}",
+      "body": [
+        "Your account is ready.",
+        "Ask questions about the documents of your organization, and check every answer against its sources."
+      ],
+      "action": "Open Rudix"
+    },
+    "password_reset": {
+      "subject": "Reset your Rudix password",
+      "title": "Reset your password",
+      "body": [
+        "We received a request to reset the password of your Rudix account. Your current password stays valid until you choose a new one."
+      ],
+      "action": "Choose a new password"
+    },
+    "verify_email": {
+      "subject": "Confirm your email address",
+      "title": "Confirm your email address",
+      "body": ["Please confirm that this is the email address of your Rudix account."],
+      "action": "Confirm email address"
+    },
+    "password_changed": {
+      "subject": "Your Rudix password was changed",
+      "title": "Your password was changed",
+      "body": [
+        "The password of your Rudix account was changed. You were signed out on all devices.",
+        "If this was you, there is nothing else to do."
+      ],
+      "action": "Sign in"
+    },
+    "password_set_by_admin": {
+      "subject": "An administrator set a new password for you",
+      "title": "You have a new password",
+      "body": [
+        "{actor} set a new password for your Rudix account. For your security, it is not in this email.",
+        "Ask for the password in person or by phone, and change it in your settings after you sign in."
+      ],
+      "action": "Sign in"
+    },
+    "role_changed": {
+      "subject": "Your role in {organization} changed",
+      "title": "Your role changed",
+      "body": [
+        "{actor} changed your role in {organization}.",
+        "What you can see and do in Rudix now follows your new role. You may have to sign in again."
+      ],
+      "action": "Open Rudix"
+    },
+    "account_deactivated": {
+      "subject": "Your Rudix account was deactivated",
+      "title": "Your account was deactivated",
+      "body": [
+        "{actor} deactivated your account in {organization}. You can no longer sign in.",
+        "Your documents and chats are kept, and an administrator can activate the account again."
+      ]
+    },
+    "account_reactivated": {
+      "subject": "Your Rudix account is active again",
+      "title": "Your account is active again",
+      "body": [
+        "{actor} activated your account in {organization} again. You can sign in as before.",
+        "Automations that were paused stay paused until you start them again."
+      ],
+      "action": "Sign in"
+    },
+    "member_removed": {
+      "subject": "You no longer have access to {organization}",
+      "title": "Your access ended",
+      "body": [
+        "{actor} removed you from {organization} on Rudix. You can no longer open its documents and chats."
+      ]
+    },
+    "account_deleted": {
+      "subject": "Your Rudix account was deleted",
+      "title": "Your account was deleted",
+      "body": [
+        "Your Rudix account was deleted, as requested in your settings. You can no longer sign in with it.",
+        "This is the last email about this account."
+      ]
+    },
+    "account_locked": {
+      "subject": "Your Rudix account is locked for a short time",
+      "title": "Too many failed sign-in attempts",
+      "body": [
+        "Your account is locked for {locked_for} because of several failed sign-in attempts. After that you can sign in as usual.",
+        "If you forgot your password, you can choose a new one now."
+      ],
+      "action": "Choose a new password"
+    },
+    "mfa_enabled": {
+      "subject": "Two-step verification was turned on",
+      "title": "Two-step verification is on",
+      "body": [
+        "Your Rudix account now asks for a code from your authenticator app when you sign in.",
+        "Keep your recovery codes in a safe place. You need them if you lose your phone."
+      ],
+      "action": "Review security settings"
+    },
+    "mfa_disabled": {
+      "subject": "Two-step verification was turned off",
+      "title": "Two-step verification is off",
+      "body": ["Your Rudix account is now protected by your password only."],
+      "action": "Review security settings"
+    },
+    "recovery_codes_regenerated": {
+      "subject": "New recovery codes were created",
+      "title": "You have new recovery codes",
+      "body": ["New recovery codes were created for your Rudix account. The old codes no longer work."],
+      "action": "Review security settings"
+    },
+    "mfa_reset": {
+      "subject": "Your two-step verification was reset",
+      "title": "Two-step verification was reset",
+      "body": [
+        "{actor} reset the two-step verification of your Rudix account. You were signed out on all devices.",
+        "Sign in with your password and set up two-step verification again."
+      ],
+      "action": "Sign in"
+    },
+    "email_changed": {
+      "subject": "This is now the address of your Rudix account",
+      "title": "Your email address was changed",
+      "body": ["Your Rudix account now uses this email address. Use it from now on to sign in."],
+      "action": "Sign in"
+    },
+    "email_changed_old": {
+      "subject": "The email address of your Rudix account was changed",
+      "title": "Your email address was changed",
+      "body": ["Your Rudix account now uses another email address. You can no longer sign in with this one."]
+    },
+    "api_key_created": {
+      "subject": "A new API key was created",
+      "title": "A new API key was created",
+      "body": ["A new API key was created with your Rudix account. The key itself is never sent by email."],
+      "action": "Review API keys"
+    },
+    "service_token_created": {
+      "subject": "A new service account token was created",
+      "title": "A new service account token was created",
+      "body": [
+        "A new token for a service account was created with your Rudix account. The token itself is never sent by email."
+      ],
+      "action": "Review service accounts"
+    }
+  }
+}

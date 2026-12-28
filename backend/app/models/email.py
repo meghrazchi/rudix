@@ -32,10 +32,12 @@ class EmailDeliveryLog(UUIDPrimaryKeyMixin, TimestampMixin, Base):
         ForeignKey("organizations.id", ondelete="CASCADE"),
         nullable=False,
     )
-    user_id: Mapped[UUID] = mapped_column(
+    # NULL only for the confirmation sent after an account was deleted: no user is left to
+    # point at, and the row keeps no address either.
+    user_id: Mapped[UUID | None] = mapped_column(
         Uuid(as_uuid=True),
         ForeignKey("users.id", ondelete="CASCADE"),
-        nullable=False,
+        nullable=True,
     )
     event_type: Mapped[str] = mapped_column(String(64), nullable=False)
     recipient_email: Mapped[str] = mapped_column(String(255), nullable=False)
