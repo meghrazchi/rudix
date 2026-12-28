@@ -580,7 +580,7 @@ async def test_text_that_cannot_be_stored_is_cleaned() -> None:
     # As JSON escapes, which is how such text arrives.
     api = Api({path: httpx.Response(200, text=json.dumps(body)) for path, body in answers.items()})
     assert (await api.page()).items[0].title == "Half \N{REPLACEMENT CHARACTER}"
-    assert "zero and ?" in await api.text(f"story:{WS}:1")
+    assert "zero and \N{REPLACEMENT CHARACTER}" in await api.text(f"story:{WS}:1")
 
 
 # -- readers -------------------------------------------------------------------------
