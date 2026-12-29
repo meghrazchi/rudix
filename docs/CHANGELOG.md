@@ -4,6 +4,10 @@ All notable changes to Rudix, the product and its documentation, are recorded he
 
 ## [Unreleased]
 
+### Fixed
+
+- CI: the release check of the metrics page no longer fails by chance when the text is found before the download ends, and a hung image build stops after 150 minutes instead of six hours.
+
 ## [1.10.0-rc.2] - 2026-12-28
 
 ### Fixed

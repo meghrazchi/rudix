@@ -109,6 +109,9 @@ jobs:
   build-images:
     name: Build and push images
     runs-on: ubuntu-latest
+    # Normally about an hour. An emulated arm64 step can hang; stop it well before
+    # the six-hour limit of GitHub.
+    timeout-minutes: 150
     # Never on tags (a tag promotes what staging already tested) and never for a
     # production or rollback dispatch.
     if: >-
@@ -417,7 +420,10 @@ jobs:
       - name: Check readiness and auth boundary
         run: |
           curl -fsS http://localhost:8000/api/v1/ready >/dev/null
-          curl -fsS http://localhost:8000/metrics | grep -q "rudix_http_requests_total"
+          # Download first, then search: `curl | grep -q` fails with curl error 23
+          # when grep finds the text and closes the pipe before curl is done.
+          metrics="$(curl -fsS http://localhost:8000/metrics)"
+          grep -q "rudix_http_requests_total" <<<"${metrics}"
           auth_status="$(curl -s -o /dev/null -w "%{http_code}" http://localhost:8000/api/v1/documents)"
           test "${auth_status}" = "401"
 
