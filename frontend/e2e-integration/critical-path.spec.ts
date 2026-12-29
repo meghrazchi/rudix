@@ -60,7 +60,7 @@ async function waitForIndexed(page: Page): Promise<void> {
     await page.waitForTimeout(3_000);
     await page.reload();
     await expect(
-      page.getByRole("heading", { name: "Upload Documents" }),
+      page.getByRole("heading", { name: "Documents", exact: true }),
     ).toBeVisible();
   }
   throw new Error(
@@ -120,13 +120,13 @@ test.describe("integration critical path", () => {
     await test.step("upload the fixture", async () => {
       await page.goto("/documents");
       await expect(
-        page.getByRole("heading", { name: "Upload Documents" }),
+        page.getByRole("heading", { name: "Documents", exact: true }),
       ).toBeVisible();
       await page
         .getByRole("button", { name: /Upload document(s)?/i })
         .first()
         .click();
-      const dialog = page.getByRole("dialog", { name: "Upload Center" });
+      const dialog = page.getByRole("dialog", { name: "Upload documents" });
       await expect(dialog).toBeVisible();
 
       // A per-run line keeps the checksum unique, so reruns on a reused stack
@@ -143,7 +143,7 @@ test.describe("integration critical path", () => {
         buffer: Buffer.from(content, "utf8"),
       });
       expect((await uploadResponse).status()).toBeLessThan(300);
-      await dialog.getByRole("button", { name: "Close upload center" }).click();
+      await dialog.getByRole("button", { name: "Close", exact: true }).click();
     });
 
     await test.step("wait until indexed", async () => {
@@ -152,12 +152,10 @@ test.describe("integration critical path", () => {
 
     await test.step("ask in chat", async () => {
       await page.goto("/chat");
-      const composer = page.getByPlaceholder(
-        "Type a message or use '/' for commands...",
-      );
+      const composer = page.getByPlaceholder(/Ask about your documents/);
       await expect(composer).toBeEnabled({ timeout: 30_000 });
       await composer.fill(QUESTION);
-      await composer.press("ControlOrMeta+Enter");
+      await composer.press("Enter");
 
       const answer = page.locator("p", { hasText: FACT_CODE }).first();
       await expect(answer).toBeVisible({ timeout: 60_000 });
