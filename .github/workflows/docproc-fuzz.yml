@@ -131,22 +131,36 @@ jobs:
           if [ "$TARGET" = "pdf" ]; then
             extra=(-fork=1 -ignore_timeouts=1 -ignore_ooms=1 -ignore_crashes=0)
           fi
+          # The job's own run defaults drop pipefail: without it tee would hide a failure.
+          set -o pipefail
+          log="$(mktemp)"
           status=0
+          contained=0
           cargo +nightly fuzz run --target x86_64-unknown-linux-gnu --sanitizer address \
             "$TARGET" "fuzz/corpus/$TARGET" -- \
             -max_total_time="$seconds" -timeout=30 -rss_limit_mb=2048 -max_len=524288 \
-            "${extra[@]}" || status=$?
+            "${extra[@]}" 2>&1 | tee "$log" || status=$?
           if [ "$TARGET" = "pdf" ] && [ -d "fuzz/artifacts/$TARGET" ]; then
             for kind in timeout oom; do
               limit="deadline"
               if [ "$kind" = "oom" ]; then limit="memory limit"; fi
               count=$(find "fuzz/artifacts/$TARGET" -maxdepth 1 -type f -name "$kind-*" | wc -l)
               count=$((count + 0))
+              contained=$((contained + count))
               if [ "$count" -gt 0 ]; then
                 find "fuzz/artifacts/$TARGET" -maxdepth 1 -type f -name "$kind-*" -delete
                 echo "::warning::fuzz target $TARGET: $count PDFium $kind input(s) ignored (contained by the worker $limit) and not uploaded"
               fi
             done
+            # Fork mode ends with the status of its last job, also when that job stopped at an
+            # ignored timeout (70) or OOM (71). Only that case passes: a crash or a leak has
+            # another status and leaves its input behind.
+            if [ "$status" -ne 0 ] && [ "$contained" -gt 0 ] \
+              && grep -qE 'exited with exit status: (70|71)$' "$log" \
+              && [ -z "$(find "fuzz/artifacts/$TARGET" -maxdepth 1 -type f ! -name 'slow-unit-*')" ]; then
+              echo "The run ended at an ignored PDFium input; no crash and no leak was found."
+              status=0
+            fi
           fi
           exit "$status"
 

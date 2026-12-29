@@ -85,11 +85,13 @@ test.describe("account recovery (integration)", () => {
       invited,
       /https?:\/\/[^"\s]+\/accept-invite#token=[A-Za-z0-9_-]+/,
     );
-    await page.goto(new URL(acceptLink).pathname + new URL(acceptLink).search);
+    // The token is in the fragment, so it never reaches a server log.
+    const acceptUrl = new URL(acceptLink);
+    await page.goto(acceptUrl.pathname + acceptUrl.hash);
     await page.getByPlaceholder("Min 8 characters").fill(FIRST_PASSWORD);
     await page.getByPlaceholder("Repeat password").fill(FIRST_PASSWORD);
     await page.getByRole("button", { name: "Accept & set password" }).click();
-    await expect(page).toHaveURL(/\/dashboard/, { timeout: 30_000 });
+    await expect(page).toHaveURL(/\/chat/, { timeout: 30_000 });
 
     const login = await request.post(`${API_URL}/auth/login`, {
       data: { email: invited, password: FIRST_PASSWORD },

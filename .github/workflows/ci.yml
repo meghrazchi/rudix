@@ -75,8 +75,25 @@ jobs:
 
       - name: Validate rendered manifests
         run: |
-          docker run --rm -v "$RUNNER_TEMP/helm:/m:ro" ghcr.io/yannh/kubeconform:v0.6.7 \
-            -strict -summary -ignore-missing-schemas -kubernetes-version 1.30.0 /m
+          # The schemas come from the network. Only a failed download is tried again (the cache
+          # keeps the ones already loaded); an invalid manifest fails at once.
+          cache="$RUNNER_TEMP/kubeconform"
+          log="$RUNNER_TEMP/kubeconform.log"
+          mkdir -p "$cache"
+          chmod 777 "$cache"
+          for attempt in 1 2 3; do
+            status=0
+            docker run --rm -v "$RUNNER_TEMP/helm:/m:ro" -v "$cache:/cache" \
+              ghcr.io/yannh/kubeconform:v0.6.7 -cache /cache \
+              -strict -summary -ignore-missing-schemas -kubernetes-version 1.30.0 /m \
+              > "$log" 2>&1 || status=$?
+            cat "$log"
+            [ "$status" -ne 0 ] || exit 0
+            if grep 'failed validation' "$log" | grep -qv 'failed downloading schema'; then break; fi
+            grep -q 'failed downloading schema' "$log" || break
+            [ "$attempt" -eq 3 ] || { echo "Schema download failed, trying again"; sleep $((attempt * 15)); }
+          done
+          exit "$status"
 
       # R08-09: rule syntax, promtool unit tests (prometheus/tests/*.yml), and both scrape
       # configs, on a copy with a placeholder token file at the path the deploy config reads.

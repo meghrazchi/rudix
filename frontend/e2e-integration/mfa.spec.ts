@@ -125,7 +125,8 @@ test.describe("multi-factor authentication (integration)", () => {
       await page.getByLabel("Recovery code").fill(recoveryCode);
       await page.getByRole("button", { name: "Verify" }).click();
       if (expected === "ok") {
-        await expect(page).toHaveURL(/\/dashboard/, { timeout: 30_000 });
+        // `/dashboard` is the former home: signing in opens the chat instead.
+        await expect(page).toHaveURL(/\/chat/, { timeout: 30_000 });
         await page.context().clearCookies();
       } else {
         await expect(page.getByText("That code did not work.")).toBeVisible();

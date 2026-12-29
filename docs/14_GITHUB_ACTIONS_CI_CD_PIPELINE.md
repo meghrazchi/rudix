@@ -85,7 +85,8 @@ without deploying anything: "Set up Helm" installs Helm `v3.19.0` (`azure/setup-
 and `helm template` of `deploy/helm/rudix` with the defaults, `values-staging.yaml`,
 `values-production.yaml`, and every `ci/*-values.yaml`) and writes the manifests to
 `$RUNNER_TEMP/helm`, "Validate rendered manifests" runs `kubeconform` `v0.6.7` (strict,
-Kubernetes `1.30.0` schemas, unknown kinds such as CRDs skipped) on them, and "Check compose
+Kubernetes `1.30.0` schemas, unknown kinds such as CRDs skipped; a failed schema download is tried up to three times, an
+invalid manifest fails at once) on them, and "Check compose
 files" runs `deploy/scripts/check_compose_config.sh` (`docker compose config` of every Compose
 file with placeholder env). The `backend` job also installs Helm before "Run backend tests" so
 the chart tests (`tests/test_helm_chart_*.py`) run instead of skipping. `kubeconform` and this
@@ -320,7 +321,8 @@ Job `E2E against integration stack` (R03-04). It is a reusable workflow:
   GHCR with `github.token` (`packages: read`) and tests those exact images. `release.yml`
   calls it as job `e2e-integration` (`needs: build-images`) and lists it in
   `deploy-staging.needs`.
-- `workflow_dispatch` (no inputs) builds `docker build --target api` and `--target worker` from
+- `workflow_dispatch` (no inputs) and pull requests into `main` build
+  `docker build --target api` and `--target worker` from
   `backend/` as `rudix-local-*:e2e`, and falls back to an untargeted build if a target is missing.
 
 Steps: write `.env.ci.integration` (the `integration-smoke` keys, with
