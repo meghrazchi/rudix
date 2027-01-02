@@ -18,10 +18,10 @@ _SENSITIVE_KEYS = frozenset(
 )
 _MAX_DEPTH = 6
 STEP_RAW_CONTENT_KEYS = frozenset(
-    {"raw_content", "document_text", "page_text", "chunk_text", "passage"}
+    {"raw_content", "document_text", "page_text", "chunk_text", "passage", "body"}
 )
 TOOL_RAW_CONTENT_KEYS = frozenset(
-    {"content", "text", "raw_text", "document_content", "chunk_text", "passage"}
+    {"content", "text", "raw_text", "document_content", "chunk_text", "passage", "body"}
 )
 
 

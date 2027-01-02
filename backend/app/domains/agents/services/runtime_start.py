@@ -116,19 +116,24 @@ async def prepare(
                 ],
             }
         )
-    engine = await resolve_engine(
-        rt,
-        session=session,
-        organization_id=organization_id,
-        principal=principal,
-        request=effective_request,
-        scoped_document_count=len(effective_request.document_ids),
-    )
-    budget = (
-        rt._resolve_budget(request.budget, tool_loop=True)
-        if engine.is_tool_loop
-        else rt._resolve_budget(request.budget)
-    )
+    if request.workflow_type is not None:
+        # The steps of a workflow are fixed; no model chooses tools.
+        engine = EngineSetup()
+        budget = rt._resolve_budget(request.budget, workflow=True)
+    else:
+        engine = await resolve_engine(
+            rt,
+            session=session,
+            organization_id=organization_id,
+            principal=principal,
+            request=effective_request,
+            scoped_document_count=len(effective_request.document_ids),
+        )
+        budget = (
+            rt._resolve_budget(request.budget, tool_loop=True)
+            if engine.is_tool_loop
+            else rt._resolve_budget(request.budget)
+        )
     return Prepared(
         budget=budget,
         effective_request=effective_request,

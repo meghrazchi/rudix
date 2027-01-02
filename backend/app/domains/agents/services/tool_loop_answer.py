@@ -164,17 +164,50 @@ class ToolLoopFinalAnswer:
             result.citations = await with_places(
                 session, organization_id=organization_id, citations=result.citations
             )
-            return _final(mode, result, SOURCE_TOOL_ANSWER, debug=draft.output.get("debug"))
+            return final_output(mode, result, SOURCE_TOOL_ANSWER, debug=draft.output.get("debug"))
         result = await self._generator.generate(request)
         result.citations = await with_places(
             session, organization_id=organization_id, citations=result.citations
         )
-        return _final(
+        return final_output(
             mode,
             result,
             SOURCE_FINAL_GENERATION,
             debug=_generation_debug(result, config.answer_profile),
         )
+
+    @property
+    def generator(self) -> GroundedAnswerGenerator:
+        return self._generator
+
+    async def grounded_request(
+        self,
+        session: AsyncSession,
+        *,
+        principal: AuthenticatedPrincipal,
+        organization_id: UUID,
+        question: str,
+        wanted: list[EvidenceChunk],
+        checked: bool,
+    ) -> GroundedAnswerRequest:
+        """A request on the ``wanted`` chunks the principal may cite now (agent workflows).
+
+        ``checked=False`` is for a draft whose claims and policy are checked in a later step.
+        """
+        chunks = await self._load_chunks(
+            session, principal=principal, organization_id=organization_id, wanted=wanted
+        )
+        config = await self._config(session, organization_id=organization_id)
+        request = self._request(
+            question=question, chunks=chunks, organization_id=organization_id, config=config
+        )
+        request.topic_guard = await load_answer_guard(
+            session, organization_id, user_id=as_uuid(principal.user_id)
+        )
+        if not checked:
+            request.verification = None
+            request.effective_policy = None
+        return request
 
     async def _load_chunks(
         self,
@@ -292,7 +325,7 @@ def _citation_payload(citation: ChatCitationResponse) -> dict[str, Any]:
 
 def _generation_debug(result: GroundedAnswer, profile: ResolvedTaskProfile) -> dict[str, Any]:
     llm = result.llm_result
-    tokens, cost = _usage(result)
+    tokens, cost = answer_usage(result)
     return {
         "llm_model": llm.model_name if llm is not None else None,
         "provider_key": llm.provider_key if llm is not None else None,
@@ -301,7 +334,7 @@ def _generation_debug(result: GroundedAnswer, profile: ResolvedTaskProfile) -> d
     }
 
 
-def _usage(result: GroundedAnswer) -> tuple[int, Decimal]:
+def answer_usage(result: GroundedAnswer) -> tuple[int, Decimal]:
     tokens = 0
     cost = Decimal("0")
     llm = result.llm_result
@@ -317,10 +350,10 @@ def _usage(result: GroundedAnswer) -> tuple[int, Decimal]:
     return tokens, cost
 
 
-def _final(
+def final_output(
     mode: AgentRuntimeMode, result: GroundedAnswer, source: str, *, debug: Any
 ) -> FinalAnswer:
-    tokens, cost = _usage(result)
+    tokens, cost = answer_usage(result)
     failure = result.verifier_result.failure if result.verifier_result is not None else None
     sentence_sources = numbered(
         result.source_ranges, [citation.chunk_id for citation in result.citations]

@@ -12,7 +12,12 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm.attributes import set_committed_value
 
 from app.application import outbox
-from app.application.agents import approval_decision, run_stream_http, run_submission
+from app.application.agents import (
+    approval_decision,
+    run_retry,
+    run_stream_http,
+    run_submission,
+)
 from app.application.agents.run_access import visible_run_or_404
 from app.application.ai_security.activity_sources import SharedContent, emit_share
 from app.application.ai_security.outbound_points import check_share
@@ -187,6 +192,9 @@ class AgentRunDetailResponse(BaseModel):
     policy_snapshot: dict[str, Any] | None = None
     # R13-09: per-step usage (tokens, cached tokens, cost, cache hits) of a tool_loop run.
     usage: AgentRunUsage | None = None
+    # Set for a run with fixed steps and a report; ``can_retry``: for the person who asks.
+    workflow_type: str | None = None
+    can_retry: bool = False
     started_at: datetime | None = None
     completed_at: datetime | None = None
     cancelled_at: datetime | None = None
@@ -201,6 +209,7 @@ class AgentRunListItem(BaseModel):
     run_id: str
     status: str
     objective: str | None = None
+    workflow_type: str | None = None
     total_cost_usd: Decimal | None = None
     trace_request_id: str | None = None
     error_message: str | None = None
@@ -424,7 +433,7 @@ async def create_agent_run(
         resource="agent runs",
         guidance="Upgrade your plan or reduce agent usage.",
     )
-    if run_submission.worker_mode():
+    if run_submission.worker_mode() or payload.request.workflow_type is not None:
         # R06-13: store the run as queued and return at once; agents.run.execute runs it.
         run = await run_submission.create_queued_run(
             db_session,
@@ -545,6 +554,8 @@ async def get_agent_run(
         error_details=run.error_details_json or {},
         policy_snapshot=run.policy_snapshot_json or None,
         usage=run_usage_from_ledger(run.usage_ledger_json),
+        workflow_type=run_retry.workflow_type_of(run),
+        can_retry=run_retry.can_retry(run, principal),
         started_at=run.started_at,
         completed_at=run.completed_at,
         cancelled_at=run.cancelled_at,
@@ -589,6 +600,7 @@ async def list_agent_runs(
                 run_id=str(run.id),
                 status=run.status,
                 objective=run.objective,
+                workflow_type=run_retry.workflow_type_of(run),
                 total_cost_usd=run.total_cost_usd,
                 trace_request_id=run.trace_request_id,
                 error_message=run.error_message,
@@ -692,6 +704,7 @@ async def cancel_agent_run(
         error_details=updated.error_details_json or {},
         policy_snapshot=updated.policy_snapshot_json or None,
         usage=run_usage_from_ledger(updated.usage_ledger_json),
+        workflow_type=run_retry.workflow_type_of(updated),
         started_at=updated.started_at,
         completed_at=updated.completed_at,
         cancelled_at=updated.cancelled_at,

@@ -2,11 +2,21 @@ from __future__ import annotations
 
 from decimal import Decimal
 from enum import StrEnum
-from typing import Any
+from typing import Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 from app.domains.chat.schemas.chat import SentenceSourceResponse, SourceScopeRequest
+
+# The kinds of agent tasks with fixed steps and a report (``services/workflows``).
+WorkflowType = Literal[
+    "audit_evidence_pack",
+    "policy_comparison",
+    "contract_obligation_analysis",
+    "onboarding_faq_preparation",
+    "connector_content_summarization",
+    "low_confidence_answer_investigation",
+]
 
 
 class AgentRuntimeMode(StrEnum):
@@ -36,6 +46,9 @@ class AgentRuntimeRequest(BaseModel):
 
     objective: str = Field(min_length=3, max_length=4000)
     mode: AgentRuntimeMode = AgentRuntimeMode.auto
+    # Set: the run takes the fixed steps of this kind of task, in the worker, and ends with
+    # ``outcome.report``. ``mode`` then follows from the kind of task.
+    workflow_type: WorkflowType | None = None
     question: str | None = Field(default=None, max_length=4000)
     document_query: str | None = Field(default=None, max_length=512)
     document_ids: list[str] = Field(default_factory=list, max_length=200)
@@ -119,6 +132,34 @@ class AgentRuntimeError(BaseModel):
     details: dict[str, Any] = Field(default_factory=dict)
 
 
+class WorkflowReportDocument(BaseModel):
+    document_id: str
+    filename: str
+    passages: int
+
+
+class WorkflowReportSection(BaseModel):
+    """``sources`` and the numbers in the text are 1-based positions in ``citations`` of the
+    outcome; ``sentence_sources`` positions count in ``body``."""
+
+    key: str
+    title: str
+    body: str
+    not_found: bool
+    reason: str | None = None
+    sources: list[int] = Field(default_factory=list)
+    sentence_sources: list[SentenceSourceResponse] | None = None
+    confidence: dict[str, Any] = Field(default_factory=dict)
+
+
+class WorkflowReport(BaseModel):
+    workflow_type: WorkflowType
+    sections: list[WorkflowReportSection]
+    documents: list[WorkflowReportDocument]
+    # Chosen documents that were not read: no access, not ready, or over the limit.
+    left_out: int = 0
+
+
 class AgentRuntimeOutcome(BaseModel):
     answer: str
     citations: list[dict[str, Any]] = Field(default_factory=list)
@@ -130,6 +171,8 @@ class AgentRuntimeOutcome(BaseModel):
     # R13-01: set when a ``tool_loop`` run stopped at a budget (``steps``, ``tool_calls``,
     # ``runtime``, ``tokens``, ``cost``) and answered with the evidence it had.
     budget_reached: str | None = None
+    # The result of a run with a ``workflow_type``.
+    report: WorkflowReport | None = None
 
 
 class AgentRuntimeResult(BaseModel):

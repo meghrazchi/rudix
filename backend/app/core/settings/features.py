@@ -50,6 +50,10 @@ class FeaturesSettings(BaseModel):
     agent_history_keep_recent_results: int = Field(default=4, ge=1, le=50)
     # R13-04: most retrieved chunks a ``tool_loop`` final answer is generated from.
     agent_final_answer_max_chunks: int = Field(default=12, ge=1, le=50)
+    # Agent tasks with a ``workflow_type``: most documents one task reads (the best matches
+    # when more were chosen), and passages it gives the model in total.
+    agent_workflow_max_documents: int = Field(default=10, ge=2, le=50)
+    agent_workflow_max_passages: int = Field(default=24, ge=4, le=100)
     # R13-05: identical tool calls a ``tool_loop`` run may repeat (answered from the run's
     # own results) before the run ends with ``budget_reached`` ``repeated_calls``.
     agent_tool_loop_max_repeated_calls: int = Field(default=3, ge=1, le=50)

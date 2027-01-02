@@ -47,6 +47,7 @@ from app.domains.agents.services.runtime_approval_wait import _wait_for_approval
 from app.domains.agents.services.runtime_context import _RuntimeContext
 from app.domains.agents.services.usage_ledger import payload as ledger_payload
 from app.domains.agents.services.usage_ledger import record_tool_result
+from app.domains.agents.services.workflows.plan import stored_arguments
 from app.models.agent import AgentStep
 from app.models.enums import AgentRunStatus, AgentStepStatus
 
@@ -359,7 +360,7 @@ async def _start_step(
 ) -> AgentStep:
     inputs = {
         "tool_name": selection.tool_name,
-        "arguments": arguments,
+        "arguments": stored_arguments(selection.tool_name, arguments),
         "rationale": selection.rationale,
     }
     existing = loop.existing_steps.pop(sequence, None)

@@ -218,6 +218,16 @@ def place_links(answer: str, links: Sequence[SentenceLink]) -> tuple[SourceRange
     return tuple(ranges)
 
 
+def links_from_ranges(answer: str, ranges: Sequence[SourceRange]) -> tuple[SentenceLink, ...]:
+    """The links behind ``place_links(answer, links)``, for a later stage that checks the same
+    text again."""
+    chunks = {item.start: item.chunk_ids for item in ranges}
+    return tuple(
+        SentenceLink(key, chunks.get(utf16_length(answer[: segment.start]), ()))
+        for segment, key in _keyed(answer)
+    )
+
+
 def stored_ranges(answer: str, ranges: Sequence[SourceRange]) -> dict[str, Any]:
     """What is kept with the message. The length tells later whether it is still this text."""
     return {

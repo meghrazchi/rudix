@@ -78,7 +78,7 @@ async def create_queued_run(
     request: AgentRuntimeRequest,
     request_id: str | None,
 ) -> AgentRun:
-    budget = resolve_budget(request.budget)
+    budget = resolve_budget(request.budget, workflow=request.workflow_type is not None)
     return await _repository.create_agent_run(
         session,
         organization_id=organization_id,
