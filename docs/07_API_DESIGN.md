@@ -3457,11 +3457,64 @@ Feature-gated behavior:
 
 - If `FEATURE_ENABLE_AGENTS=false`, endpoints return `404` with `feature_not_available`.
 
+### Workflow runs
+
+`request.workflow_type` on `POST /agent/runs` starts a run with fixed steps that ends with a
+report. Kinds: `policy_comparison` (at least two documents), `contract_obligation_analysis`,
+`audit_evidence_pack`, `onboarding_faq_preparation`, `connector_content_summarization`,
+`low_confidence_answer_investigation`. The run is always queued (`status: "queued"`), also
+with `AGENT_RUN_EXECUTION=inline`. Leave `budget` out: workflow runs have their own defaults.
+
+`outcome.report` (additive, `null` for other runs):
+
+| Field | Meaning |
+|---|---|
+| `workflow_type` | The kind of task |
+| `sections[]` | `key`, `title`, `body` (Markdown), `not_found`, `reason` (`nothing_found`, `no_source`, or a refusal code), `sources`, `sentence_sources`, `confidence` |
+| `documents[]` | `document_id`, `filename`, `passages` (number of passages read) |
+| `left_out` | Chosen documents that were not read: no access, not ready, or over the limit |
+| `removed` | Statements that were left out because no passage supports them |
+
+Source numbers count in `outcome.citations` and are the same in every section. The detail and
+list responses also have `workflow_type`, and the detail has `can_retry`.
+
+### POST `/agent/workflows/documents`
+
+Finds indexed documents that fit a task, among those the person may read and cite. Same
+permission, rate limit, and feature flag as `POST /agent/runs`. Costs one embedding.
+
+Request: `{"question": "Compare our remote work policies", "limit": 10}` (`limit` 1 to 20).
+
+Response, the best match first:
+
+```json
+{
+  "documents": [
+    {
+      "document_id": "uuid",
+      "filename": "policy-2025.pdf",
+      "file_type": "pdf",
+      "suggested": true
+    }
+  ]
+}
+```
+
+`suggested` marks the documents to preselect: the first two, and others that match almost as
+well as the best one.
+
+### POST `/agent/runs/{run_id}/retry`
+
+Goes on with a failed workflow run at the step that failed. Returns the queued run in the shape
+of `POST /agent/runs`. Only the person who started the run can do this, at most three times.
+`409 run_not_retryable` when the run cannot go on (see `can_retry`), `404` for a run the caller
+cannot see.
+
 ### POST `/agent/workflows/preview`
 
-Returns a deterministic workflow plan before execution. The preview is used by
-the workspace UI to show step order, planner metadata, and approval-sensitive
-actions before the user starts the run.
+Returns a deterministic workflow plan before execution: step order, planner metadata, and
+approval-sensitive actions. The workspace no longer uses it, because the steps of a workflow
+run are fixed; the endpoint stays for API clients.
 
 Request:
 
@@ -3499,9 +3552,9 @@ Response:
       "arguments": { "query": "Compare the policies" }
     },
     {
-      "step_name": "document_comparison",
-      "tool_name": "compare_documents",
-      "rationale": "Compare grounded evidence across selected documents.",
+      "step_name": "read_documents",
+      "tool_name": "workflow_read_documents",
+      "rationale": "Read the passages of each document that matter for the task.",
       "arguments": { "question": "Compare the policies" }
     }
   ]

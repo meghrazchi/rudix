@@ -90,6 +90,11 @@ DEFAULT_TOOL_SURFACES = [
     ("read_chunks", ("api",), "read_only"),
     ("search_documents", ("api", "mcp"), "read_only"),
     ("summarize_document", ("api", "mcp"), "read_only"),
+    # The fixed steps of workflow runs, API only.
+    ("workflow_build_report", ("api",), "read_only"),
+    ("workflow_check_sources", ("api",), "read_only"),
+    ("workflow_draft_sections", ("api",), "read_only"),
+    ("workflow_read_documents", ("api",), "read_only"),
 ]
 
 

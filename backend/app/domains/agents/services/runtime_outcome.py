@@ -61,7 +61,8 @@ def _costs(context: _RuntimeContext) -> dict[str, Any]:
 
 def build_outcome(*, context: _RuntimeContext) -> AgentRuntimeOutcome:
     output = context.latest_output or {}
-    if context.mode is AgentRuntimeMode.answer:
+    report = output.get("report")
+    if report is not None or context.mode is AgentRuntimeMode.answer:
         answer_key = "response"
     elif context.mode is AgentRuntimeMode.summarize:
         answer_key = "summary"
@@ -77,6 +78,7 @@ def build_outcome(*, context: _RuntimeContext) -> AgentRuntimeOutcome:
         sentence_sources=output.get("sentence_sources"),
         mode=context.mode,
         budget_reached=context.budget_reached,
+        report=report,
     )
 
 

@@ -7000,20 +7000,15 @@
       "workflowPreset": "Kind of task",
       "objective": "What should be done?",
       "objectivePlaceholder": "Describe the result you need…",
-      "executionMode": "Way of working",
-      "maxSteps": "Max steps",
-      "maxToolCalls": "Max tool calls",
-      "maxCost": "Max cost (USD)",
-      "estimateSummary": "Likely about {steps} steps and up to {cost} based on current caps.",
-      "planPreview": "Plan",
-      "approvalGated": "Some steps of this plan need an approval.",
-      "buildingPlan": "Building plan…",
-      "previewPlan": "Show the plan",
       "startingRun": "Starting…",
       "executeWorkflow": "Start the task",
       "useExample": "Use an example text",
-      "moreSettings": "Way of working and limits",
-      "strategy": "Strategy: {strategy}"
+      "findingDocuments": "Finding documents…",
+      "findDocuments": "Find documents",
+      "documentsFound": "{count, plural, one {# document fits} other {# documents fit}}",
+      "documentsHint": "Only the selected documents are read. Fewer documents give a more exact result.",
+      "noDocumentsFound": "No documents fit this text. Describe the task differently, or choose the sources yourself.",
+      "tooFewDocuments": "{count, plural, one {Select at least one document.} other {Select at least # documents.}}"
     },
     "scope": {
       "title": "Sources",
@@ -7022,7 +7017,6 @@
       "collection": "Collection",
       "collections": "Collections",
       "connectors": "Connectors",
-      "noRag": "Without documents",
       "files": "Files",
       "searchDocuments": "Search indexed documents…",
       "loadingDocuments": "Loading documents…",
@@ -7038,54 +7032,36 @@
       "selectedCollections": "{count, plural, one {# selected collection} other {# selected collections}}",
       "selectedConnectors": "{count, plural, one {# selected connector} other {# selected connectors}}"
     },
-    "modes": {
-      "auto": {
-        "label": "Auto",
-        "description": "Let the agent decide"
-      },
-      "answer": {
-        "label": "Answer",
-        "description": "Grounded answer from sources"
-      },
-      "summarize": {
-        "label": "Summarize",
-        "description": "Condense source material"
-      },
-      "compare": {
-        "label": "Compare",
-        "description": "Side-by-side comparison"
-      }
-    },
     "presets": {
-      "audit_evidence_pack": {
-        "label": "Audit evidence pack",
-        "description": "Collect evidence and ground it in the selected sources.",
-        "objective": "Build an audit evidence pack from the selected sources with citations."
-      },
       "policy_comparison": {
         "label": "Policy comparison",
-        "description": "Compare policies and surface the material differences.",
-        "objective": "Compare the relevant policies and surface the material differences with citations."
+        "description": "Shows what differs between policies, what they share, and where they contradict each other.",
+        "objective": "Compare our remote work policies. What changed?"
       },
       "contract_obligation_analysis": {
         "label": "Contract analysis",
-        "description": "Analyse obligations and cite the controlling clauses.",
-        "objective": "Analyse contract obligations across the available agreements and cite the source clauses."
+        "description": "Lists obligations, dates and deadlines, penalties, and liability.",
+        "objective": "Which obligations and deadlines do our supplier contracts contain?"
+      },
+      "audit_evidence_pack": {
+        "label": "Audit evidence",
+        "description": "Lists requirements and the evidence that they are met.",
+        "objective": "Collect the evidence that access rights are reviewed regularly."
       },
       "onboarding_faq_preparation": {
         "label": "Onboarding FAQ",
-        "description": "Prepare a grounded FAQ from onboarding material.",
-        "objective": "Prepare an onboarding FAQ from the selected onboarding sources with grounded citations."
+        "description": "Writes questions and answers, and the first steps for new colleagues.",
+        "objective": "Prepare the most important questions and answers for a new colleague."
       },
       "connector_content_summarization": {
-        "label": "Connector summary",
-        "description": "Summarise connector content into a reusable workflow output.",
-        "objective": "Summarise the selected connector content into a reusable workflow output with citations."
+        "label": "Summary",
+        "description": "Sums up the key points, decisions, and open tasks.",
+        "objective": "Summarize the decisions and open tasks of the last project meetings."
       },
       "low_confidence_answer_investigation": {
-        "label": "Confidence review",
-        "description": "Verify a weak answer and explain the trust gap.",
-        "objective": "Investigate the low-confidence answer, verify the evidence, and explain the trust gaps."
+        "label": "Check an answer",
+        "description": "Checks what the documents really say, and where they disagree.",
+        "objective": "Is it true that customers can cancel at any time?"
       }
     },
     "progress": {
@@ -7132,7 +7108,11 @@
         "read_chunks": "Read specific passages",
         "fallback": "Used {tool}",
         "get_related_documents": "Listed related documents",
-        "explain_relation": "Explained how two documents are related"
+        "explain_relation": "Explained how two documents are related",
+        "workflow_read_documents": "Read the selected documents",
+        "workflow_draft_sections": "Wrote the report",
+        "workflow_check_sources": "Checked the sources",
+        "workflow_build_report": "Put the report together"
       },
       "outcome": {
         "success": "Succeeded",
@@ -7197,6 +7177,57 @@
         "copy": "Copy link",
         "copied": "Copied",
         "done": "Done"
+      }
+    },
+    "tryAgain": "Try again",
+    "tryAgainHint": "Finished steps are kept. The task goes on where it stopped.",
+    "workflowSteps": {
+      "title": "Progress",
+      "names": {
+        "discover_documents": "Find documents",
+        "read_documents": "Read documents",
+        "draft_sections": "Write the report",
+        "check_sources": "Check the sources",
+        "build_report": "Put the report together"
+      },
+      "states": {
+        "waiting": "not started",
+        "running": "in progress",
+        "done": "done",
+        "failed": "failed"
+      }
+    },
+    "report": {
+      "title": "Report",
+      "sources": "Sources",
+      "source": "Source {number}",
+      "sourcePage": "{name}, page {page}",
+      "noSource": "The documents give no reliable source for this.",
+      "nothingFound": "The documents say nothing about this.",
+      "lowConfidence": "Low confidence. Please check the sources.",
+      "copy": "Copy",
+      "copied": "Copied",
+      "copyFailed": "Copying did not work.",
+      "download": "Download",
+      "documentsRead": "{count, plural, one {# document was read:} other {# documents were read:}}",
+      "leftOut": "{count, plural, one {# selected document was not read: it is not available, or the limit was reached.} other {# selected documents were not read: they are not available, or the limit was reached.}}",
+      "removed": "{count, plural, one {# statement without a source was left out.} other {# statements without a source were left out.}}",
+      "sections": {
+        "differences": "Differences",
+        "similarities": "In common",
+        "conflicts": "Contradictions",
+        "requirements": "Requirements",
+        "evidence": "Evidence",
+        "obligations": "Obligations",
+        "deadlines": "Dates and deadlines",
+        "risks": "Penalties and liability",
+        "questions": "Questions and answers",
+        "first_steps": "First steps",
+        "key_points": "Key points",
+        "decisions": "Decisions and tasks",
+        "supported": "What the documents say",
+        "uncertain": "Where the documents disagree",
+        "overview": "Result"
       }
     }
   },

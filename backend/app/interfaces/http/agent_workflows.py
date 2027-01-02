@@ -9,12 +9,13 @@ from pydantic import BaseModel, Field
 
 from app.auth.dependencies import require_permission
 from app.core.config import settings
-from app.domains.agents.schemas import AgentPlanPreviewResponse, AgentRuntimeRequest
-from app.domains.agents.services import WorkflowPlannerService
-from app.domains.agents.services.workflow_planner_service import (
-    WorkflowAction,
+from app.domains.agents.schemas import (
+    AgentPlanPreviewResponse,
+    AgentRuntimeRequest,
     WorkflowType,
 )
+from app.domains.agents.services import WorkflowPlannerService
+from app.domains.agents.services.workflow_planner_service import WorkflowAction
 from app.models.permissions import PermissionType
 
 router = APIRouter(prefix="/agent/workflows", tags=["agent-workflows"])

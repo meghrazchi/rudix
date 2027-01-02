@@ -17,6 +17,11 @@ from app.domains.agents.schemas import (
     AgentRuntimeMode,
     AgentRuntimeRequest,
 )
+from app.domains.agents.services.workflows.definitions import WORKFLOWS
+from app.domains.agents.services.workflows.plan import WorkflowState
+
+# Steps of a workflow run that may take as long as a model call, with room for the others.
+_WORKFLOW_MODEL_TIMEOUTS = 5
 
 
 @dataclass
@@ -39,6 +44,8 @@ class _RuntimeContext:
     # already counted.
     ledger: list[dict[str, Any]] = field(default_factory=list)
     ledger_recorded: int = 0
+    # Results the steps of a workflow run hand on (``workflows/plan``).
+    workflow: WorkflowState = field(default_factory=WorkflowState)
 
 
 def _lowest(requested: Any, default: Any) -> Any:
@@ -50,24 +57,30 @@ def _lowest(requested: Any, default: Any) -> Any:
 
 
 def resolve_budget(
-    requested_budget: AgentBudgetConfig | None, *, tool_loop: bool = False
+    requested_budget: AgentBudgetConfig | None,
+    *,
+    tool_loop: bool = False,
+    workflow: bool = False,
 ) -> AgentBudgetConfig:
     """The run's budget: the request's limits, never above the settings.
 
     ``tool_loop`` runs (R13-01) also get default token and cost caps
     (``AGENT_RUN_MAX_TOTAL_TOKENS``, ``AGENT_RUN_MAX_COST_USD``); ``plan`` runs keep none
-    unless the request sets them, as before.
+    unless the request sets them, as before. Workflow runs get the same caps, and time for
+    their model steps (they always run in the worker).
     """
+    capped = tool_loop or workflow
+    model_steps = _WORKFLOW_MODEL_TIMEOUTS if workflow else 1
     defaults = AgentBudgetConfig(
         max_steps=settings.agent_max_steps,
         max_runtime_ms=max(
             settings.agent_max_steps * settings.agent_tool_timeout_ms,
-            settings.agent_model_tool_timeout_ms,
+            settings.agent_model_tool_timeout_ms * model_steps,
             5_000,
         ),
         max_tool_calls=settings.agent_tool_max_calls_per_run,
-        max_total_tokens=settings.agent_run_max_total_tokens if tool_loop else None,
-        max_total_cost_usd=settings.agent_run_max_cost_usd if tool_loop else None,
+        max_total_tokens=settings.agent_run_max_total_tokens if capped else None,
+        max_total_cost_usd=settings.agent_run_max_cost_usd if capped else None,
     )
     if requested_budget is None:
         return defaults
@@ -96,6 +109,8 @@ def budget_payload(budget: AgentBudgetConfig) -> dict[str, Any]:
 
 
 def select_mode(request: AgentRuntimeRequest) -> AgentRuntimeMode:
+    if request.workflow_type is not None:
+        return WORKFLOWS[request.workflow_type].mode
     if request.mode is not AgentRuntimeMode.auto:
         return request.mode
     objective = request.objective.lower()

@@ -38,7 +38,8 @@ export type ScopeLabels = {
   scopeAllDocuments: string;
   scopeCollection: string;
   scopeConnectors: string;
-  scopeNoRag: string;
+  /** Leave out when the answer always needs documents. */
+  scopeNoRag?: string;
   selectDocuments: string;
   documentSearchPlaceholder: string;
   selectCollections: string;

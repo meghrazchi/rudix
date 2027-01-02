@@ -17,6 +17,12 @@ from app.domains.agents.schemas import (
 )
 from app.domains.agents.services.runtime_context import _RuntimeContext, select_mode
 from app.domains.agents.services.safety_guardrails import PromptInjectionGuard
+from app.domains.agents.services.workflows.plan import (
+    WORKFLOW_TOOLS,
+    build_workflow_plan,
+    observe_workflow_step,
+    resolve_workflow_arguments,
+)
 
 _SELECTED_DOCUMENT_IDS = "__selected_document_ids__"
 _SELECTED_DOCUMENT_ID = "__selected_document_id__"
@@ -30,21 +36,20 @@ def build_plan(*, request: AgentRuntimeRequest) -> list[PlannedToolSelection]:
     top_k = request.top_k or settings.retrieval_final_top_k
     rerank = request.rerank if request.rerank is not None else True
 
-    selections: list[PlannedToolSelection] = []
-    if not request.document_ids:
-        selections.append(
-            PlannedToolSelection(
-                step_name="discover_documents",
-                tool_name="search_documents",
-                arguments={
-                    "question": question,
-                    "query": request.document_query or None,
-                    "status": "indexed",
-                    "limit": MAX_SELECTED_DOCUMENTS,
-                },
-                rationale="Find the accessible documents that match the task best.",
-            )
-        )
+    find = PlannedToolSelection(
+        step_name="discover_documents",
+        tool_name="search_documents",
+        arguments={
+            "question": question,
+            "query": request.document_query or None,
+            "status": "indexed",
+            "limit": MAX_SELECTED_DOCUMENTS,
+        },
+        rationale="Find the accessible documents that match the task best.",
+    )
+    if request.workflow_type is not None:
+        return build_workflow_plan(request, find=find)
+    selections: list[PlannedToolSelection] = [] if request.document_ids else [find]
 
     if mode is AgentRuntimeMode.answer:
         selections.append(
@@ -112,7 +117,17 @@ def resolve_selection_arguments(
     selection: PlannedToolSelection,
     context: _RuntimeContext,
 ) -> dict[str, Any]:
+    if selection.tool_name in WORKFLOW_TOOLS:
+        return resolve_workflow_arguments(
+            selection,
+            question=context.question,
+            state=context.workflow,
+            document_ids=context.selected_document_ids,
+        )
     arguments = dict(selection.arguments)
+    if "question" in arguments:
+        # The stored plan of a run that continues holds no question text (it is redacted).
+        arguments["question"] = context.question
     if arguments.get("document_ids") == _SELECTED_DOCUMENT_IDS:
         if not context.selected_document_ids:
             raise ValueError("No accessible indexed documents were found for this request")
@@ -133,6 +148,9 @@ def observe_after_step(
     context: _RuntimeContext,
     safety_guard: PromptInjectionGuard,
 ) -> None:
+    if selection.tool_name in WORKFLOW_TOOLS:
+        observe_workflow_step(selection.tool_name, output, state=context.workflow)
+        return
     if selection.tool_name != "search_documents":
         return
     items = output.get("items")

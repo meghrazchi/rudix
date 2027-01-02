@@ -1,89 +1,74 @@
 "use client";
 
 import { useState } from "react";
-import { useMutation } from "@tanstack/react-query";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
 
 import { useTaskScope } from "@/components/workspace/tasks/use-task-scope";
-import { createAgentRun, type AgentRuntimeMode } from "@/lib/api/agent";
+import { createAgentRun } from "@/lib/api/agent";
 import { getApiErrorMessage } from "@/lib/api/errors";
+import { queryKeys } from "@/lib/api/query";
 import {
-  previewWorkflowPlan,
-  type WorkflowPlanPreviewResponse,
+  findWorkflowDocuments,
+  type WorkflowDocument,
   type WorkflowType,
 } from "@/lib/api/workflow-planner";
 
-export const TASK_PRESETS: Record<
-  WorkflowType,
-  { mode: AgentRuntimeMode; rerank: boolean }
-> = {
-  audit_evidence_pack: { mode: "compare", rerank: true },
-  policy_comparison: { mode: "compare", rerank: true },
-  contract_obligation_analysis: { mode: "compare", rerank: true },
-  onboarding_faq_preparation: { mode: "summarize", rerank: false },
-  connector_content_summarization: { mode: "summarize", rerank: true },
-  low_confidence_answer_investigation: { mode: "answer", rerank: true },
+/** Kinds of task, and how many documents each one needs. */
+export const TASK_TYPES: Record<WorkflowType, { minDocuments: number }> = {
+  policy_comparison: { minDocuments: 2 },
+  contract_obligation_analysis: { minDocuments: 1 },
+  audit_evidence_pack: { minDocuments: 1 },
+  onboarding_faq_preparation: { minDocuments: 1 },
+  connector_content_summarization: { minDocuments: 1 },
+  low_confidence_answer_investigation: { minDocuments: 1 },
 };
 
-/** Rough size of the task, from the length of its text and the limits. */
-export function estimateBudget(
-  objective: string,
-  maxSteps: number,
-  maxCostUsd: number,
-): { steps: number; costUsd: number } {
-  const length = objective.trim().length;
-  const steps = Math.min(
-    maxSteps,
-    Math.max(4, length > 0 ? Math.ceil(length / 80) : 4),
-  );
-  const cost = Math.round(Math.max(0.4, steps * 0.15) * 100) / 100;
-  return { steps, costUsd: Math.min(maxCostUsd, cost) };
-}
+const MIN_TEXT = 3;
 
-/** State of the "new task" form: any edit makes the shown plan stale. */
+/**
+ * State of the "new task" form. Without chosen sources it first offers the
+ * documents that fit the text: what a person leaves out is not read, which
+ * makes the result better and cheaper.
+ */
 export function useTaskForm(onCreated: (runId: string) => void) {
   const t = useTranslations("agentWorkspace.presets");
-  const [workflowType, setWorkflowType] = useState<WorkflowType>(
-    "audit_evidence_pack",
-  );
+  const queryClient = useQueryClient();
+  const [workflowType, setWorkflowType] =
+    useState<WorkflowType>("policy_comparison");
   const [objective, setObjective] = useState("");
-  const [mode, setMode] = useState<AgentRuntimeMode>("compare");
-  const [limits, setLimits] = useState({
-    max_steps: 12,
-    max_tool_calls: 30,
-    max_total_cost_usd: 2.5,
-  });
-  const [plan, setPlan] = useState<WorkflowPlanPreviewResponse | null>(null);
+  /** Offered documents, `null` as long as nothing was searched. */
+  const [offered, setOffered] = useState<WorkflowDocument[] | null>(null);
+  const [chosen, setChosen] = useState<string[]>([]);
   const [error, setError] = useState<string | null>(null);
 
   function edited() {
-    setPlan(null);
+    setOffered(null);
     setError(null);
   }
   const scope = useTaskScope(edited);
 
-  const exampleObjective = t(`${workflowType}.objective`);
-  const text = objective.trim() || exampleObjective;
-  const buildRequest = () => ({
-    objective: text,
-    mode,
-    question: text,
-    document_query: text,
-    document_ids: scope.payload.document_ids,
-    source_scope: scope.payload.source_scope,
-    rerank: TASK_PRESETS[workflowType].rerank,
-    budget: limits,
-  });
+  const text = objective.trim();
+  const { document_ids: picked, source_scope: sourceScope } = scope.payload;
+  const hasScope = Boolean(picked || sourceScope);
+  const documentIds = picked ?? (sourceScope ? [] : chosen);
+  const { minDocuments } = TASK_TYPES[workflowType];
+  // How many documents a collection or connector has is known to the server.
+  const tooFew =
+    !sourceScope &&
+    (hasScope || Boolean(offered?.length)) &&
+    documentIds.length < minDocuments;
+  const needsSearch = !hasScope && !offered?.length;
 
-  const preview = useMutation({
-    mutationFn: () =>
-      previewWorkflowPlan({
-        workflow_type: workflowType,
-        request: buildRequest(),
-      }),
-    onSuccess: (data) => {
-      setPlan(data);
-      setError(null);
+  const find = useMutation({
+    mutationFn: () => findWorkflowDocuments(text),
+    onSuccess: (documents) => {
+      setOffered(documents);
+      setChosen(
+        documents
+          .filter(({ suggested }) => suggested)
+          .map(({ document_id }) => document_id),
+      );
     },
     onError: (failure) => setError(getApiErrorMessage(failure)),
   });
@@ -92,49 +77,55 @@ export function useTaskForm(onCreated: (runId: string) => void) {
     mutationFn: () =>
       createAgentRun({
         agentic_mode: true,
-        request: plan?.request ?? buildRequest(),
+        request: {
+          objective: text,
+          question: text,
+          workflow_type: workflowType,
+          document_ids: documentIds,
+          source_scope: sourceScope,
+        },
       }),
-    onSuccess: (data) => onCreated(data.run.run_id),
+    onSuccess: async (data) => {
+      onCreated(data.run.run_id);
+      await queryClient.invalidateQueries({ queryKey: queryKeys.agent.all });
+    },
     onError: (failure) => setError(getApiErrorMessage(failure)),
   });
 
+  const isBusy = find.isPending || start.isPending;
   return {
     scope,
     workflowType,
+    setWorkflowType,
     objective,
-    mode,
-    limits,
-    plan,
+    offered,
+    chosen,
     error,
-    preview,
+    find,
     start,
-    exampleObjective,
-    estimate: estimateBudget(
-      objective || exampleObjective,
-      limits.max_steps,
-      limits.max_total_cost_usd,
-    ),
-    canPreview:
-      (objective.trim().length >= 3 || Boolean(plan?.request.objective)) &&
-      !preview.isPending,
+    isBusy,
+    tooFew,
+    minDocuments,
+    needsSearch,
+    canSubmit: text.length >= MIN_TEXT && !isBusy && !tooFew,
+    submit: () => {
+      setError(null);
+      (needsSearch ? find : start).mutate();
+    },
+    useExample: () => {
+      setObjective(t(`${workflowType}.objective`));
+      edited();
+    },
     setObjective: (value: string) => {
       setObjective(value);
       edited();
     },
-    setMode: (value: AgentRuntimeMode) => {
-      setMode(value);
-      edited();
-    },
-    setLimit: (name: keyof typeof limits, value: number) => {
-      setLimits((previous) => ({ ...previous, [name]: value }));
-      edited();
-    },
-    choosePreset: (type: WorkflowType) => {
-      setWorkflowType(type);
-      setMode(TASK_PRESETS[type].mode);
-      setObjective(t(`${type}.objective`));
-      edited();
-    },
+    toggleDocument: (id: string) =>
+      setChosen((previous) =>
+        previous.includes(id)
+          ? previous.filter((other) => other !== id)
+          : [...previous, id],
+      ),
   };
 }
 

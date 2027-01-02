@@ -16,7 +16,7 @@ everything the principal may read:
 from __future__ import annotations
 
 from collections.abc import Callable, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import Any
 from uuid import UUID
 
@@ -47,6 +47,8 @@ _INDEXED = DocumentStatus.indexed.value
 class RelevantDocuments:
     documents: list[Document]
     embedding_tokens: int
+    # Score of the best passage of each document that was found.
+    scores: dict[UUID, float] = field(default_factory=dict)
 
 
 @dataclass
@@ -79,6 +81,7 @@ class DocumentRelevanceSearch:
 
         found: list[Document] = []
         seen: list[UUID] = []
+        scores: dict[UUID, float] = {}
         vector: Sequence[float] | None = None
         tokens = 0
         top_k = max(settings.retrieval_initial_top_k, limit)
@@ -97,6 +100,10 @@ class DocumentRelevanceSearch:
                     candidates = first.candidates
                 else:
                     candidates = await self._search_again(vector, organization_id, scope, top_k)
+            for hit in candidates:
+                scores[hit.document_id] = max(
+                    hit.similarity_score, scores.get(hit.document_id, 0.0)
+                )
             ranked = [
                 document_id
                 for document_id in dict.fromkeys(hit.document_id for hit in candidates)
@@ -107,7 +114,7 @@ class DocumentRelevanceSearch:
                 found.extend(await self._readable(session, principal, organization_id, ranked))
             if len(found) >= limit or len(candidates) < top_k or not ranked:
                 break
-        return RelevantDocuments(documents=found[:limit], embedding_tokens=tokens)
+        return RelevantDocuments(documents=found[:limit], embedding_tokens=tokens, scores=scores)
 
     async def _search_again(
         self,

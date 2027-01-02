@@ -44,6 +44,7 @@ from app.interfaces.http import (
     admin_vector_index,
     admin_webhooks,
     agent_runs,
+    agent_workflow_runs,
     agent_workflows,
     ai_security_insights,
     ai_security_issues,
@@ -268,6 +269,7 @@ protected_router.include_router(admin_troubleshooting_bundle.router)
 protected_router.include_router(admin_chat_tools.router)
 protected_router.include_router(admin_org_memory.router)
 protected_router.include_router(agent_workflows.router)
+protected_router.include_router(agent_workflow_runs.router)
 protected_router.include_router(org_memory.router)
 protected_router.include_router(events.router)
 # Product completeness (0.9.0): protected routers, one anchor per task.

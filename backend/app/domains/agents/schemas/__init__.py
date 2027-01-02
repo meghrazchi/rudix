@@ -24,6 +24,8 @@ from app.domains.agents.schemas.runtime import (
     AgentRuntimeRequest,
     AgentRuntimeResult,
     PlannedToolSelection,
+    WorkflowReport,
+    WorkflowType,
 )
 
 __all__ = [
@@ -45,6 +47,8 @@ __all__ = [
     "ToolResult",
     "ToolSpec",
     "ToolSurface",
+    "WorkflowReport",
+    "WorkflowType",
     "authorize_tool_call",
     "build_safe_tool_error_result",
     "build_tool_success_result",

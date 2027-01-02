@@ -8,20 +8,12 @@ from app.domains.agents.schemas import (
     AgentPlanPreviewResponse,
     AgentRuntimeMode,
     AgentRuntimeRequest,
+    WorkflowType,
 )
 from app.domains.agents.schemas.agent_tools import ToolEffectPolicy
 from app.domains.agents.services.runtime import AgentRuntime
 from app.domains.agents.services.tool_registry import ToolRegistry, build_default_tool_specs
 from app.domains.chat.services.answer_planner_service import AnswerPlannerService
-
-WorkflowType = Literal[
-    "audit_evidence_pack",
-    "policy_comparison",
-    "contract_obligation_analysis",
-    "onboarding_faq_preparation",
-    "connector_content_summarization",
-    "low_confidence_answer_investigation",
-]
 
 WorkflowAction = Literal[
     "export",
@@ -101,21 +93,10 @@ class WorkflowPlannerService:
             mode=defaults["mode"],
             rerank=bool(defaults["rerank"]),
         )
-        if not workflow_request.objective.strip():
-            workflow_request = AgentRuntimeRequest(
-                objective=str(defaults["objective"]),
-                mode=workflow_request.mode,
-                question=workflow_request.question,
-                document_query=workflow_request.document_query,
-                document_ids=workflow_request.document_ids,
-                source_scope=workflow_request.source_scope,
-                top_k=workflow_request.top_k,
-                rerank=workflow_request.rerank,
-                approval_ids=workflow_request.approval_ids,
-                budget=workflow_request.budget,
-                metadata=workflow_request.metadata,
-            )
-
+        objective = workflow_request.objective.strip() or str(defaults["objective"])
+        workflow_request = workflow_request.model_copy(
+            update={"workflow_type": workflow_type, "objective": objective}
+        )
         plan = self._runtime.preview_plan(request=workflow_request)
         planner_result = self._answer_planner.classify(
             question=workflow_request.question or workflow_request.objective,

@@ -9,7 +9,9 @@ from app.domains.chat.services.answer_output import ParsedCitation
 from app.domains.chat.services.sentence_sources import (
     ClaimVerdict,
     SentenceLink,
+    SourceRange,
     link_sentences,
+    links_from_ranges,
     marked_sentences,
 )
 from app.domains.chat.services.sentence_support import SourceText, SupportIndex
@@ -43,6 +45,10 @@ class AnswerSources:
         named = dict.fromkeys(chunk for link in self._marked for chunk in link.chunk_ids)
         missing = [ParsedCitation(chunk_id=chunk) for chunk in named if chunk not in listed]
         return [*citations, *missing]
+
+    def carry(self, answer: str, ranges: Sequence[SourceRange]) -> None:
+        """Take over what an earlier stage already found for the same text."""
+        self._marked = links_from_ranges(answer, ranges)
 
     def link(
         self, answer: str, *, claims: Sequence[ClaimVerdict], cited: Sequence[str]

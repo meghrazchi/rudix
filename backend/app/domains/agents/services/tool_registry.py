@@ -18,6 +18,7 @@ from app.domains.agents.services.tool_model_texts import (
     MODEL_DESCRIPTIONS,
     RESULT_SUMMARY_SCHEMAS,
 )
+from app.domains.agents.services.workflow_tool_specs import workflow_tool_specs
 from app.models.enums import OrganizationRole
 
 ToolHandler = Callable[
@@ -83,7 +84,14 @@ class ToolRegistry:
 
 # Tools whose handler waits for a chat model: they get AGENT_MODEL_TOOL_TIMEOUT_MS.
 MODEL_TOOL_NAMES = frozenset(
-    {"answer_from_context", "summarize_document", "compare_documents", "chat.answer"}
+    {
+        "answer_from_context",
+        "summarize_document",
+        "compare_documents",
+        "chat.answer",
+        "workflow_draft_sections",
+        "workflow_check_sources",
+    }
 )
 
 
@@ -350,7 +358,8 @@ def build_default_tool_specs(
             redaction=default_redaction,
         ),
     )
-    return tuple(_with_model_texts(spec) for spec in specs)
+    steps = workflow_tool_specs(read_budget=read_budget, model_budget=model_read_budget)
+    return tuple(_with_model_texts(spec) for spec in (*specs, *steps))
 
 
 def _with_model_texts(spec: ToolSpec) -> ToolSpec:

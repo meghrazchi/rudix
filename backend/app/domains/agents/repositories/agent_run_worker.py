@@ -207,6 +207,52 @@ class AgentRunWorkerRepository:
         )
         return int(getattr(result, "rowcount", 0) or 0)
 
+    async def requeue_failed(
+        self,
+        session: AsyncSession,
+        *,
+        run_id: UUID,
+        organization_id: UUID,
+        snapshot: dict[str, Any],
+        now: datetime,
+    ) -> bool:
+        """Put a failed run back in the queue, in one conditional ``UPDATE``, so that two
+        requests never queue it twice. The time of failed steps stops counting."""
+        result = await session.execute(
+            update(AgentRun)
+            .where(
+                AgentRun.id == run_id,
+                AgentRun.organization_id == organization_id,
+                AgentRun.status == AgentRunStatus.failed.value,
+            )
+            .values(
+                status=AgentRunStatus.queued.value,
+                completed_at=None,
+                error_message=None,
+                error_details_json={},
+                lease_owner=None,
+                lease_expires_at=None,
+                resume_count=0,
+                request_snapshot=snapshot,
+                updated_at=now,
+            )
+            .returning(AgentRun.id)
+            .execution_options(synchronize_session=False)
+        )
+        if result.scalar_one_or_none() is None:
+            return False
+        await session.execute(
+            update(AgentStep)
+            .where(
+                AgentStep.agent_run_id == run_id,
+                AgentStep.organization_id == organization_id,
+                AgentStep.status != AgentStepStatus.completed.value,
+            )
+            .values(duration_ms=None)
+            .execution_options(synchronize_session=False)
+        )
+        return True
+
     async def set_request_snapshot(
         self,
         session: AsyncSession,

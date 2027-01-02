@@ -46,6 +46,7 @@ from app.domains.agents.services.tool_policy_overrides import (
 )
 from app.domains.agents.services.tool_registry import ToolHandler, ToolRegistry
 from app.domains.agents.services.tool_result_cache import open_slot
+from app.domains.agents.services.workflows.plan import stored_arguments
 from app.models.enums import AgentApprovalStatus, AgentToolCallStatus
 
 _logger = get_logger("services.agent.tools")
@@ -577,7 +578,7 @@ class AgentToolExecutor:
             status=AgentToolCallStatus.running.value,
             call_id=call.call_id,
             idempotency_key=call.idempotency_key,
-            arguments=call.arguments,
+            arguments=stored_arguments(call.tool_name, call.arguments),
             started_at=started_at,
         )
         await self._audit_tool_event(

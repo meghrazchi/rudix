@@ -1,6 +1,8 @@
 import type { StatusTextTone } from "@/components/documents/StatusText";
 
 export const POLL_INTERVAL_MS = 3_000;
+/** A workflow step takes seconds, so the open task is read more often. */
+export const WORKFLOW_POLL_INTERVAL_MS = 1_500;
 
 const TERMINAL_STATUSES = new Set(["completed", "failed", "cancelled"]);
 

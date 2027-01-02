@@ -4,8 +4,24 @@ All notable changes to Rudix, the product and its documentation, are recorded he
 
 ## [Unreleased]
 
+### Added
+
+- Agent tasks run as workflows with fixed steps: find the documents, read them, write the report, check the sources, put the report together. There are six kinds: policy comparison, contract analysis, audit evidence, onboarding FAQ, summary, and checking an answer.
+- The report of a task has sections, and every statement opens its source. Statements without a source are left out and counted. The report can be copied or downloaded.
+- New tasks: Rudix offers the documents that fit the text, with the best ones ticked. Only ticked documents are read.
+- "Try again" on a failed task goes on at the step that failed. Finished steps are not repeated or paid for twice.
+- API: `request.workflow_type` on `POST /agent/runs`, `POST /agent/workflows/documents`, `POST /agent/runs/{run_id}/retry`, `outcome.report`, `workflow_type`, and `can_retry`.
+- Settings `AGENT_WORKFLOW_MAX_DOCUMENTS` (10) and `AGENT_WORKFLOW_MAX_PASSAGES` (24).
+
+### Changed
+
+- The task form no longer shows a plan, a way of working, or limits. `POST /agent/workflows/preview` stays for API clients.
+- A task report needs one model call, whatever its number of sections.
+
 ### Fixed
 
+- The page of an agent task shows the answer again instead of a placeholder.
+- An agent run that continues after a worker restart uses the full question.
 - CI: the release check of the metrics page no longer fails by chance when the text is found before the download ends, and a hung image build stops after 150 minutes instead of six hours.
 
 ## [1.10.0-rc.2] - 2026-12-28

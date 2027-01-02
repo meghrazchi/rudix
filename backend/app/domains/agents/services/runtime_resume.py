@@ -141,7 +141,9 @@ async def resume_steps(
         user_id=rt._user_uuid(principal),
         request=request,
         plan=plan,
-        budget=rt._resolve_budget(request.budget),
+        budget=rt._resolve_budget(request.budget, workflow=True)
+        if request.workflow_type is not None
+        else rt._resolve_budget(request.budget),
         context=context,
         request_id=request_id,
         started_perf=perf_counter(),

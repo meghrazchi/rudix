@@ -25,6 +25,10 @@ export type AgentRuntimeError = Schemas["AgentRuntimeError"];
 
 export type AgentRuntimeOutcome = Schemas["AgentRuntimeOutcome"];
 
+export type WorkflowReport = Schemas["WorkflowReport"];
+
+export type WorkflowReportSection = Schemas["WorkflowReportSection"];
+
 export type AgentRuntimeResult = Schemas["AgentRuntimeResult"];
 
 export type AgentRunCreateRequest = Overlay<
@@ -48,7 +52,7 @@ export type AgentApprovalDecisionRequest =
   Schemas["AgentApprovalDecisionRequest"];
 
 export type AgentRunDetailResponse = WithRequired<
-  Schemas["AgentRunDetailResponse"],
+  WithOptional<Schemas["AgentRunDetailResponse"], "can_retry">,
   "steps" | "tool_calls" | "approvals"
 >;
 
@@ -93,6 +97,16 @@ export async function cancelAgentRun(
 ): Promise<AgentRunDetailResponse> {
   return apiRequest<AgentRunDetailResponse>(
     `/agent/runs/${encodeURIComponent(runId)}/cancel`,
+    { method: "POST", authRetry: "safe" },
+  );
+}
+
+/** Goes on with a failed workflow run at the step that failed. */
+export async function retryAgentRun(
+  runId: string,
+): Promise<AgentRunCreateResponse> {
+  return apiRequest<AgentRunCreateResponse>(
+    `/agent/runs/${encodeURIComponent(runId)}/retry`,
     { method: "POST", authRetry: "safe" },
   );
 }

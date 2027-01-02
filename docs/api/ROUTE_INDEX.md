@@ -15,7 +15,7 @@ cd backend && .venv/bin/python scripts/export_route_index.py
 
 CI runs it with `--check` (job `OpenAPI contract`, step "Check route index").
 
-685 routes: 21 public, 265 internal, 399 admin.
+687 routes: 21 public, 267 internal, 399 admin.
 
 | Method | Path | Audience | Tag | Deprecated |
 |---|---|---|---|---|
@@ -283,11 +283,13 @@ CI runs it with `--check` (job `OpenAPI contract`, step "Check route index").
 | POST | `/api/v1/agent/runs/{run_id}/approvals/{approval_id}/comment` | internal | agent |  |
 | POST | `/api/v1/agent/runs/{run_id}/approvals/{approval_id}/decision` | internal | agent |  |
 | POST | `/api/v1/agent/runs/{run_id}/cancel` | internal | agent |  |
+| POST | `/api/v1/agent/runs/{run_id}/retry` | internal | agent-workflows |  |
 | GET | `/api/v1/agent/runs/{run_id}/stream` | internal | agent |  |
 | GET | `/api/v1/agent/runs/{run_id}/trace` | internal | agent |  |
 | GET | `/api/v1/agent/runs/{run_id}/trace/export` | internal | agent |  |
 | POST | `/api/v1/agent/runs/{run_id}/trace/share` | internal | agent |  |
 | GET | `/api/v1/agent/traces/shared/{token}` | internal | agent |  |
+| POST | `/api/v1/agent/workflows/documents` | internal | agent-workflows |  |
 | POST | `/api/v1/agent/workflows/preview` | internal | agent-workflows |  |
 | GET | `/api/v1/ai-security/insights/agents` | admin | ai-security |  |
 | GET | `/api/v1/ai-security/insights/topics` | admin | ai-security |  |

@@ -137,7 +137,7 @@ async def test_workflow_preview_returns_plan_and_flags_approval(
     assert payload["requested_actions"] == ["share"]
     assert len(payload["plan"]) >= 2
     assert payload["plan"][0]["tool_name"] == "search_documents"
-    assert payload["plan"][-1]["tool_name"] == "compare_documents"
+    assert payload["plan"][-1]["tool_name"] == "workflow_build_report"
 
 
 @pytest.mark.asyncio

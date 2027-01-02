@@ -30932,6 +30932,87 @@
         }
       }
     },
+    "/api/v1/agent/workflows/documents": {
+      "post": {
+        "tags": ["agent-workflows"],
+        "summary": "Find Workflow Documents",
+        "description": "Indexed documents that fit a task, among those the person may read and cite.",
+        "operationId": "find_workflow_documents_api_v1_agent_workflows_documents_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WorkflowDocumentsRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WorkflowDocumentsResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/agent/runs/{run_id}/retry": {
+      "post": {
+        "tags": ["agent-workflows"],
+        "summary": "Retry Agent Run",
+        "description": "Go on with a failed workflow run at the step that failed; finished steps are kept.",
+        "operationId": "retry_agent_run_api_v1_agent_runs__run_id__retry_post",
+        "parameters": [
+          {
+            "name": "run_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Run Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AgentRunCreateResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/memory/workflows": {
       "post": {
         "tags": ["memory"],
@@ -35846,6 +35927,22 @@
               }
             ]
           },
+          "workflow_type": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Workflow Type"
+          },
+          "can_retry": {
+            "type": "boolean",
+            "title": "Can Retry",
+            "default": false
+          },
           "started_at": {
             "anyOf": [
               {
@@ -35945,6 +36042,17 @@
               }
             ],
             "title": "Objective"
+          },
+          "workflow_type": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Workflow Type"
           },
           "total_cost_usd": {
             "anyOf": [
@@ -36309,6 +36417,16 @@
               }
             ],
             "title": "Budget Reached"
+          },
+          "report": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/WorkflowReport"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "type": "object",
@@ -36326,6 +36444,25 @@
           "mode": {
             "$ref": "#/components/schemas/AgentRuntimeMode",
             "default": "auto"
+          },
+          "workflow_type": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "audit_evidence_pack",
+                  "policy_comparison",
+                  "contract_obligation_analysis",
+                  "onboarding_faq_preparation",
+                  "connector_content_summarization",
+                  "low_confidence_answer_investigation"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Workflow Type"
           },
           "question": {
             "anyOf": [
@@ -36432,6 +36569,25 @@
           "mode": {
             "$ref": "#/components/schemas/AgentRuntimeMode",
             "default": "auto"
+          },
+          "workflow_type": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "audit_evidence_pack",
+                  "policy_comparison",
+                  "contract_obligation_analysis",
+                  "onboarding_faq_preparation",
+                  "connector_content_summarization",
+                  "low_confidence_answer_investigation"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Workflow Type"
           },
           "question": {
             "anyOf": [
@@ -90940,6 +91096,72 @@
         ],
         "title": "WebhookResponse"
       },
+      "WorkflowDocument": {
+        "properties": {
+          "document_id": {
+            "type": "string",
+            "title": "Document Id"
+          },
+          "filename": {
+            "type": "string",
+            "title": "Filename"
+          },
+          "file_type": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "File Type"
+          },
+          "suggested": {
+            "type": "boolean",
+            "title": "Suggested",
+            "default": false
+          }
+        },
+        "type": "object",
+        "required": ["document_id", "filename"],
+        "title": "WorkflowDocument"
+      },
+      "WorkflowDocumentsRequest": {
+        "properties": {
+          "question": {
+            "type": "string",
+            "maxLength": 4000,
+            "minLength": 3,
+            "title": "Question"
+          },
+          "limit": {
+            "type": "integer",
+            "maximum": 20.0,
+            "minimum": 1.0,
+            "title": "Limit",
+            "default": 10
+          }
+        },
+        "type": "object",
+        "required": ["question"],
+        "title": "WorkflowDocumentsRequest"
+      },
+      "WorkflowDocumentsResponse": {
+        "properties": {
+          "documents": {
+            "items": {
+              "$ref": "#/components/schemas/WorkflowDocument"
+            },
+            "type": "array",
+            "title": "Documents"
+          }
+        },
+        "type": "object",
+        "required": ["documents"],
+        "title": "WorkflowDocumentsResponse",
+        "description": "The best match first."
+      },
       "WorkflowListResponse": {
         "properties": {
           "items": {
@@ -91008,6 +91230,129 @@
         "type": "object",
         "required": ["workflow_type"],
         "title": "WorkflowPlanRequest"
+      },
+      "WorkflowReport": {
+        "properties": {
+          "workflow_type": {
+            "type": "string",
+            "enum": [
+              "audit_evidence_pack",
+              "policy_comparison",
+              "contract_obligation_analysis",
+              "onboarding_faq_preparation",
+              "connector_content_summarization",
+              "low_confidence_answer_investigation"
+            ],
+            "title": "Workflow Type"
+          },
+          "sections": {
+            "items": {
+              "$ref": "#/components/schemas/WorkflowReportSection"
+            },
+            "type": "array",
+            "title": "Sections"
+          },
+          "documents": {
+            "items": {
+              "$ref": "#/components/schemas/WorkflowReportDocument"
+            },
+            "type": "array",
+            "title": "Documents"
+          },
+          "left_out": {
+            "type": "integer",
+            "title": "Left Out",
+            "default": 0
+          },
+          "removed": {
+            "type": "integer",
+            "title": "Removed",
+            "default": 0
+          }
+        },
+        "type": "object",
+        "required": ["workflow_type", "sections", "documents"],
+        "title": "WorkflowReport"
+      },
+      "WorkflowReportDocument": {
+        "properties": {
+          "document_id": {
+            "type": "string",
+            "title": "Document Id"
+          },
+          "filename": {
+            "type": "string",
+            "title": "Filename"
+          },
+          "passages": {
+            "type": "integer",
+            "title": "Passages"
+          }
+        },
+        "type": "object",
+        "required": ["document_id", "filename", "passages"],
+        "title": "WorkflowReportDocument"
+      },
+      "WorkflowReportSection": {
+        "properties": {
+          "key": {
+            "type": "string",
+            "title": "Key"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "body": {
+            "type": "string",
+            "title": "Body"
+          },
+          "not_found": {
+            "type": "boolean",
+            "title": "Not Found"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason"
+          },
+          "sources": {
+            "items": {
+              "type": "integer"
+            },
+            "type": "array",
+            "title": "Sources"
+          },
+          "sentence_sources": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/SentenceSourceResponse"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sentence Sources"
+          },
+          "confidence": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Confidence"
+          }
+        },
+        "type": "object",
+        "required": ["key", "title", "body", "not_found"],
+        "title": "WorkflowReportSection",
+        "description": "``sources`` and the numbers in the text are 1-based positions in ``citations`` of the\noutcome; ``sentence_sources`` positions count in ``body``."
       },
       "WorkflowResponse": {
         "properties": {

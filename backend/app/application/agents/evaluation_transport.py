@@ -61,6 +61,7 @@ from app.domains.agents.services.tool_registry import (
     build_default_tool_specs,
 )
 from app.domains.agents.services.usage_ledger import KIND_MODEL, KIND_TOOL, totals
+from app.domains.agents.services.workflows.tools import register_workflow_handlers
 from app.domains.evaluations.services.agent_task_metrics import AgentTaskObservation
 from app.models.agent import AgentRun, AgentStep
 from app.models.enums import AgentRunStatus
@@ -90,6 +91,7 @@ def default_registry() -> ToolRegistry:
     register_document_intelligence_handlers(registry=registry)
     register_document_navigation_handlers(registry=registry)
     register_document_relation_handlers(registry=registry)
+    register_workflow_handlers(registry=registry)
     return registry
 
 

@@ -7121,20 +7121,15 @@
       "workflowPreset": "نوع المهمة",
       "objective": "ما المطلوب إنجازه؟",
       "objectivePlaceholder": "صف النتيجة التي تحتاجها…",
-      "executionMode": "طريقة العمل",
-      "maxSteps": "الحد الأقصى للخطوات",
-      "maxToolCalls": "الحد الأقصى لاستدعاءات الأدوات",
-      "maxCost": "الحد الأقصى للتكلفة (USD)",
-      "estimateSummary": "نحو {steps} خطوات وبتكلفة تصل إلى {cost} وفق الحدود الحالية.",
-      "planPreview": "الخطة",
-      "approvalGated": "تتطلب بعض خطوات هذه الخطة موافقة.",
-      "buildingPlan": "جارٍ بناء الخطة…",
-      "previewPlan": "عرض الخطة",
       "startingRun": "جارٍ البدء…",
       "executeWorkflow": "بدء المهمة",
       "useExample": "استخدام نص نموذجي",
-      "moreSettings": "طريقة العمل والحدود",
-      "strategy": "الاستراتيجية: {strategy}"
+      "findingDocuments": "جارٍ البحث عن المستندات…",
+      "findDocuments": "البحث عن المستندات",
+      "documentsFound": "{count, plural, zero {لا مستندات مناسبة} one {مستند واحد مناسب} two {مستندان مناسبان} few {# مستندات مناسبة} many {# مستندًا مناسبًا} other {# مستند مناسب}}",
+      "documentsHint": "تُقرأ المستندات المحددة فقط. كلما قلّت المستندات كانت النتيجة أدق.",
+      "noDocumentsFound": "لا توجد مستندات تناسب هذا النص. صِف المهمة بطريقة أخرى أو اختر المصادر بنفسك.",
+      "tooFewDocuments": "{count, plural, one {حدد مستندًا واحدًا على الأقل.} two {حدد مستندين على الأقل.} few {حدد # مستندات على الأقل.} many {حدد # مستندًا على الأقل.} other {حدد # مستند على الأقل.}}"
     },
     "scope": {
       "title": "المصادر",
@@ -7143,7 +7138,6 @@
       "collection": "مجموعة",
       "collections": "المجموعات",
       "connectors": "الموصلات",
-      "noRag": "من دون مستندات",
       "files": "الملفات",
       "searchDocuments": "البحث في المستندات المفهرسة…",
       "loadingDocuments": "جارٍ تحميل المستندات…",
@@ -7159,54 +7153,36 @@
       "selectedCollections": "{count} مجموعة محددة",
       "selectedConnectors": "{count} موصل محدد"
     },
-    "modes": {
-      "auto": {
-        "label": "تلقائي",
-        "description": "دع الوكيل يقرر"
-      },
-      "answer": {
-        "label": "إجابة",
-        "description": "إجابة مستندة إلى المصادر"
-      },
-      "summarize": {
-        "label": "تلخيص",
-        "description": "اختصار محتوى المصادر"
-      },
-      "compare": {
-        "label": "مقارنة",
-        "description": "مقارنة جنبًا إلى جنب"
-      }
-    },
     "presets": {
-      "audit_evidence_pack": {
-        "label": "حزمة أدلة التدقيق",
-        "description": "مصدر المعرفة - حزمة أدلة التدقيق",
-        "objective": "الهدف: حزمة أدلة التدقيق"
-      },
       "policy_comparison": {
         "label": "مقارنة السياسات",
-        "description": "مصدر المعرفة - مقارنة السياسات",
-        "objective": "الهدف: مقارنة السياسات"
+        "description": "يعرض الفروق بين السياسات وما تشترك فيه وأين يناقض بعضها بعضًا.",
+        "objective": "قارن سياسات العمل عن بُعد لدينا. ما الذي تغيّر؟"
       },
       "contract_obligation_analysis": {
         "label": "تحليل العقود",
-        "description": "مصدر المعرفة - تحليل العقود",
-        "objective": "الهدف: تحليل العقود"
+        "description": "يسرد الالتزامات والمواعيد والمهل والغرامات والمسؤولية.",
+        "objective": "ما الالتزامات والمهل الواردة في عقود الموردين لدينا؟"
+      },
+      "audit_evidence_pack": {
+        "label": "أدلة التدقيق",
+        "description": "يسرد المتطلبات والأدلة على استيفائها.",
+        "objective": "اجمع الأدلة على مراجعة حقوق الوصول بانتظام."
       },
       "onboarding_faq_preparation": {
-        "label": "أسئلة الإعداد الشائعة",
-        "description": "مصدر المعرفة - أسئلة الإعداد الشائعة",
-        "objective": "الهدف: أسئلة الإعداد الشائعة"
+        "label": "أسئلة الموظفين الجدد",
+        "description": "يكتب الأسئلة والأجوبة والخطوات الأولى للزملاء الجدد.",
+        "objective": "جهّز أهم الأسئلة والأجوبة لزميل جديد."
       },
       "connector_content_summarization": {
-        "label": "ملخص الموصل",
-        "description": "مصدر المعرفة - ملخص الموصل",
-        "objective": "الهدف: ملخص الموصل"
+        "label": "ملخص",
+        "description": "يلخص النقاط الرئيسية والقرارات والمهام المفتوحة.",
+        "objective": "لخّص القرارات والمهام المفتوحة في اجتماعات المشروع الأخيرة."
       },
       "low_confidence_answer_investigation": {
-        "label": "مراجعة الثقة",
-        "description": "مصدر المعرفة - مراجعة الثقة",
-        "objective": "الهدف: مراجعة الثقة"
+        "label": "التحقق من إجابة",
+        "description": "يتحقق مما تقوله المستندات فعلًا وأين تختلف.",
+        "objective": "هل صحيح أن العملاء يمكنهم الإلغاء في أي وقت؟"
       }
     },
     "progress": {
@@ -7253,7 +7229,11 @@
         "read_chunks": "قرأ مقاطع محددة",
         "fallback": "استخدم {tool}",
         "get_related_documents": "سرد المستندات ذات الصلة",
-        "explain_relation": "شرح العلاقة بين مستندين"
+        "explain_relation": "شرح العلاقة بين مستندين",
+        "workflow_read_documents": "قرأ المستندات المحددة",
+        "workflow_draft_sections": "كتب التقرير",
+        "workflow_check_sources": "تحقق من المصادر",
+        "workflow_build_report": "جمّع التقرير"
       },
       "outcome": {
         "success": "نجح",
@@ -7318,6 +7298,57 @@
         "copy": "نسخ الرابط",
         "copied": "تم النسخ",
         "done": "تم"
+      }
+    },
+    "tryAgain": "إعادة المحاولة",
+    "tryAgainHint": "تُحفظ الخطوات المكتملة، وتستمر المهمة من حيث توقفت.",
+    "workflowSteps": {
+      "title": "التقدم",
+      "names": {
+        "discover_documents": "البحث عن المستندات",
+        "read_documents": "قراءة المستندات",
+        "draft_sections": "كتابة التقرير",
+        "check_sources": "التحقق من المصادر",
+        "build_report": "تجميع التقرير"
+      },
+      "states": {
+        "waiting": "لم تبدأ",
+        "running": "قيد التنفيذ",
+        "done": "تمت",
+        "failed": "فشلت"
+      }
+    },
+    "report": {
+      "title": "التقرير",
+      "sources": "المصادر",
+      "source": "المصدر {number}",
+      "sourcePage": "{name}، صفحة {page}",
+      "noSource": "لا تقدم المستندات مصدرًا موثوقًا لهذا.",
+      "nothingFound": "لا تذكر المستندات شيئًا عن هذا.",
+      "lowConfidence": "الثقة منخفضة. يُرجى التحقق من المصادر.",
+      "copy": "نسخ",
+      "copied": "تم النسخ",
+      "copyFailed": "تعذّر النسخ.",
+      "download": "تنزيل",
+      "documentsRead": "{count, plural, zero {لم يُقرأ أي مستند.} one {قُرئ مستند واحد:} two {قُرئ مستندان:} few {قُرئت # مستندات:} many {قُرئ # مستندًا:} other {قُرئ # مستند:}}",
+      "leftOut": "{count, plural, one {لم يُقرأ مستند محدد واحد: غير متاح أو تم بلوغ الحد.} two {لم يُقرأ مستندان محددان: غير متاحين أو تم بلوغ الحد.} few {لم تُقرأ # مستندات محددة: غير متاحة أو تم بلوغ الحد.} many {لم يُقرأ # مستندًا محددًا: غير متاحة أو تم بلوغ الحد.} other {لم يُقرأ # مستند محدد: غير متاحة أو تم بلوغ الحد.}}",
+      "removed": "{count, plural, one {استُبعدت عبارة واحدة بلا مصدر.} two {استُبعدت عبارتان بلا مصدر.} few {استُبعدت # عبارات بلا مصدر.} many {استُبعدت # عبارة بلا مصدر.} other {استُبعدت # عبارة بلا مصدر.}}",
+      "sections": {
+        "differences": "الفروق",
+        "similarities": "القواسم المشتركة",
+        "conflicts": "التناقضات",
+        "requirements": "المتطلبات",
+        "evidence": "الأدلة",
+        "obligations": "الالتزامات",
+        "deadlines": "المواعيد والمهل",
+        "risks": "الغرامات والمسؤولية",
+        "questions": "الأسئلة والأجوبة",
+        "first_steps": "الخطوات الأولى",
+        "key_points": "النقاط الرئيسية",
+        "decisions": "القرارات والمهام",
+        "supported": "ما تقوله المستندات",
+        "uncertain": "أين تختلف المستندات",
+        "overview": "النتيجة"
       }
     }
   },

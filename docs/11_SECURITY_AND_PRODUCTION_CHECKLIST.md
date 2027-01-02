@@ -729,7 +729,16 @@ When agent/tool execution is enabled, enforce the same security boundary as API 
     the same rows in their transaction, so a denied call leaves a record. Tests:
     `tests/test_agent_observability_r13_07.py`,
     `tests/test_agent_observability_units_r13_07.py`.
-16. Agent evaluation (R13-08): agent-task evaluation runs execute tasks as the user who
+16. Workflow runs (`workflow_type`): fixed steps with four read-only tools that only the API
+    runtime can call. Documents are cut to what the caller may `cite` before the search, and
+    passages are loaded again by ID with the same check when the report is written and when it
+    is checked. An empty choice of sources never widens to all documents. Passages stay inside
+    the untrusted-context boundary of the chat answer prompt. Steps store IDs, scores, and the
+    report; the question and the text handed between steps are not stored a second time, and
+    section texts are raw content for the trace redaction. Trying again keeps the identity and
+    access of the person who started the run. Tests: `tests/test_agent_workflow_runs.py`,
+    `tests/test_agent_workflow_quality.py`.
+17. Agent evaluation (R13-08): agent-task evaluation runs execute tasks as the user who
     started the run (still `owner` or `admin` of the set's organization; service-account
     runs fail), through the same executor authorization, tool policy, guards, and
     organization scoping as a workspace run, and only while `FEATURE_ENABLE_AGENTS` is on

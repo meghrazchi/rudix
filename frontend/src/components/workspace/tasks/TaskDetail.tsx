@@ -12,6 +12,7 @@ import { AgentRunProgress } from "@/components/workspace/AgentRunProgress";
 import {
   isTerminal,
   POLL_INTERVAL_MS,
+  WORKFLOW_POLL_INTERVAL_MS,
 } from "@/components/workspace/tasks/task-format";
 import { TaskAnswer } from "@/components/workspace/tasks/TaskAnswer";
 import {
@@ -19,10 +20,13 @@ import {
   PendingApprovals,
 } from "@/components/workspace/tasks/TaskApprovals";
 import { TaskStatus } from "@/components/workspace/tasks/TaskParts";
+import { reportOf, TaskReport } from "@/components/workspace/tasks/TaskReport";
 import { StepList, ToolCallList } from "@/components/workspace/tasks/TaskSteps";
+import { WorkflowSteps } from "@/components/workspace/tasks/WorkflowSteps";
 import {
   cancelAgentRun,
   getAgentRun,
+  retryAgentRun,
   type AgentRunDetailResponse,
 } from "@/lib/api/agent";
 import { getApiErrorMessage } from "@/lib/api/errors";
@@ -47,6 +51,12 @@ function TaskHeader({
       });
     },
   });
+  const retry = useMutation({
+    mutationFn: () => retryAgentRun(runId),
+    onSuccess: () =>
+      queryClient.invalidateQueries({ queryKey: queryKeys.agent.all }),
+  });
+  const failure = cancel.error ?? retry.error;
 
   return (
     <header>
@@ -55,6 +65,16 @@ function TaskHeader({
           <bdi>{run.objective ?? t("untitledRun")}</bdi>
         </h2>
         <div className="flex flex-wrap gap-2">
+          {run.can_retry ? (
+            <Button
+              size="sm"
+              variant="primary"
+              loading={retry.isPending}
+              onClick={() => retry.mutate()}
+            >
+              {t("tryAgain")}
+            </Button>
+          ) : null}
           <Button
             size="sm"
             href={`/workspace/agent/${encodeURIComponent(runId)}/trace`}
@@ -85,15 +105,18 @@ function TaskHeader({
           </span>
         ) : null}
       </div>
-      {cancel.isError ? (
+      {failure ? (
         <p role="alert" className="text-app-danger mt-2 text-sm">
-          {getApiErrorMessage(cancel.error)}
+          {getApiErrorMessage(failure)}
         </p>
       ) : null}
       {run.status === "failed" && run.error_message ? (
         <div role="alert" className="text-app-danger mt-3 text-sm">
           <p className="font-medium">{t("runFailed")}</p>
           <p>{run.error_message}</p>
+          {run.can_retry ? (
+            <p className="text-app-ink-muted mt-1">{t("tryAgainHint")}</p>
+          ) : null}
         </div>
       ) : null}
     </header>
@@ -108,13 +131,21 @@ function TaskBody({
   runId: string;
 }) {
   const t = useTranslations("agentWorkspace");
+  const report = reportOf(run);
   const pending = run.approvals.filter(({ status }) => status === "pending");
   const decided = run.approvals.filter(({ status }) => status !== "pending");
   return (
     <div className="space-y-6">
       <TaskHeader run={run} runId={runId} />
       <PendingApprovals approvals={pending} runId={runId} />
-      <TaskAnswer run={run} />
+      {run.workflow_type && run.status !== "completed" ? (
+        <WorkflowSteps run={run} />
+      ) : null}
+      {report ? (
+        <TaskReport run={run} report={report} />
+      ) : (
+        <TaskAnswer run={run} />
+      )}
       <Tabs
         label={t("detailTabs")}
         param="view"
@@ -165,10 +196,13 @@ function TaskBody({
 export function TaskDetail({ runId }: { runId: string }) {
   // Step progress has no realtime event (only run-level status): keep polling.
   const interval = useRealtimeAwareInterval(
-    (query: { state: { data?: { status: string } } }) => {
+    (query: {
+      state: { data?: { status: string; workflow_type?: string | null } };
+    }) => {
       const data = query.state.data;
       if (!data) return POLL_INTERVAL_MS;
-      return isTerminal(data.status) ? false : POLL_INTERVAL_MS;
+      if (isTerminal(data.status)) return false;
+      return data.workflow_type ? WORKFLOW_POLL_INTERVAL_MS : POLL_INTERVAL_MS;
     },
     { covered: false },
   );

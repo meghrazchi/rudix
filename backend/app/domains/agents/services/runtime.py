@@ -88,6 +88,7 @@ from app.domains.agents.services.tool_executor import AgentToolExecutor
 from app.domains.agents.services.tool_loop import ProviderFactory
 from app.domains.agents.services.tool_loop_answer import ToolLoopFinalAnswer
 from app.domains.agents.services.tool_registry import ToolRegistry, build_default_tool_specs
+from app.domains.agents.services.workflows.tools import register_workflow_handlers
 from app.domains.chat.services.source_scope_service import (
     ResolvedSourceScope,
     SourceScopeService,
@@ -121,6 +122,7 @@ class AgentRuntime:
             register_document_intelligence_handlers(registry=resolved_registry)
             register_document_navigation_handlers(registry=resolved_registry)
             register_document_relation_handlers(registry=resolved_registry)
+            register_workflow_handlers(registry=resolved_registry)
 
         self._registry = resolved_registry
         self._repository = repository or AgentRunRepository()
