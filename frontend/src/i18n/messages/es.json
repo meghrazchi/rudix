@@ -7127,20 +7127,15 @@
       "workflowPreset": "Tipo de tarea",
       "objective": "¿Qué hay que hacer?",
       "objectivePlaceholder": "Describa el resultado que necesita…",
-      "executionMode": "Modo de trabajo",
-      "maxSteps": "Pasos máximos",
-      "maxToolCalls": "Llamadas máximas",
-      "maxCost": "Coste máximo (USD)",
-      "estimateSummary": "Unos {steps} pasos y hasta {cost} según los límites actuales.",
-      "planPreview": "Plan",
-      "approvalGated": "Algunos pasos de este plan requieren aprobación.",
-      "buildingPlan": "Creando plan…",
-      "previewPlan": "Ver el plan",
       "startingRun": "Iniciando…",
       "executeWorkflow": "Iniciar la tarea",
       "useExample": "Usar un texto de ejemplo",
-      "moreSettings": "Modo de trabajo y límites",
-      "strategy": "Estrategia: {strategy}"
+      "findingDocuments": "Buscando documentos…",
+      "findDocuments": "Buscar documentos",
+      "documentsFound": "{count, plural, one {# documento coincide} other {# documentos coinciden}}",
+      "documentsHint": "Solo se leen los documentos seleccionados. Con menos documentos, el resultado es más exacto.",
+      "noDocumentsFound": "Ningún documento coincide con este texto. Describa la tarea de otra forma o elija usted las fuentes.",
+      "tooFewDocuments": "{count, plural, one {Seleccione al menos un documento.} other {Seleccione al menos # documentos.}}"
     },
     "scope": {
       "title": "Fuentes",
@@ -7149,7 +7144,6 @@
       "collection": "Colección",
       "collections": "Colecciones",
       "connectors": "Conectores",
-      "noRag": "Sin documentos",
       "files": "Archivos",
       "searchDocuments": "Buscar documentos indexados…",
       "loadingDocuments": "Cargando documentos…",
@@ -7165,54 +7159,36 @@
       "selectedCollections": "{count} colecciones seleccionadas",
       "selectedConnectors": "{count} conectores seleccionados"
     },
-    "modes": {
-      "auto": {
-        "label": "Auto",
-        "description": "Dejar que el agente decida"
-      },
-      "answer": {
-        "label": "Respuesta",
-        "description": "Respuesta basada en fuentes"
-      },
-      "summarize": {
-        "label": "Resumir",
-        "description": "Condensar material de origen"
-      },
-      "compare": {
-        "label": "Comparar",
-        "description": "Comparación en paralelo"
-      }
-    },
     "presets": {
-      "audit_evidence_pack": {
-        "label": "Paquete de evidencias",
-        "description": "Fuente de conocimiento - Paquete de evidencias",
-        "objective": "Objetivo: Paquete de evidencias"
-      },
       "policy_comparison": {
         "label": "Comparación de políticas",
-        "description": "Fuente de conocimiento - Comparación de políticas",
-        "objective": "Objetivo: Comparación de políticas"
+        "description": "Muestra en qué se diferencian las políticas, qué tienen en común y dónde se contradicen.",
+        "objective": "Compara nuestras políticas de teletrabajo. ¿Qué ha cambiado?"
       },
       "contract_obligation_analysis": {
-        "label": "Análisis contractual",
-        "description": "Fuente de conocimiento - Análisis contractual",
-        "objective": "Objetivo: Análisis contractual"
+        "label": "Análisis de contratos",
+        "description": "Enumera obligaciones, fechas y plazos, penalizaciones y responsabilidad.",
+        "objective": "¿Qué obligaciones y plazos contienen nuestros contratos con proveedores?"
+      },
+      "audit_evidence_pack": {
+        "label": "Evidencias de auditoría",
+        "description": "Enumera los requisitos y las evidencias de que se cumplen.",
+        "objective": "Reúne las evidencias de que los derechos de acceso se revisan con regularidad."
       },
       "onboarding_faq_preparation": {
         "label": "Preguntas de incorporación",
-        "description": "Fuente de conocimiento - Preguntas de incorporación",
-        "objective": "Objetivo: Preguntas de incorporación"
+        "description": "Escribe preguntas y respuestas, y los primeros pasos para las nuevas incorporaciones.",
+        "objective": "Prepara las preguntas y respuestas más importantes para una nueva incorporación."
       },
       "connector_content_summarization": {
-        "label": "Resumen de conectores",
-        "description": "Fuente de conocimiento - Resumen de conectores",
-        "objective": "Objetivo: Resumen de conectores"
+        "label": "Resumen",
+        "description": "Resume los puntos clave, las decisiones y las tareas pendientes.",
+        "objective": "Resume las decisiones y las tareas pendientes de las últimas reuniones de proyecto."
       },
       "low_confidence_answer_investigation": {
-        "label": "Revisión de confianza",
-        "description": "Fuente de conocimiento - Revisión de confianza",
-        "objective": "Objetivo: Revisión de confianza"
+        "label": "Comprobar una respuesta",
+        "description": "Comprueba qué dicen realmente los documentos y dónde no coinciden.",
+        "objective": "¿Es cierto que los clientes pueden cancelar en cualquier momento?"
       }
     },
     "progress": {
@@ -7259,7 +7235,11 @@
         "read_chunks": "Leyó pasajes concretos",
         "fallback": "Usó {tool}",
         "get_related_documents": "Listó documentos relacionados",
-        "explain_relation": "Explicó cómo se relacionan dos documentos"
+        "explain_relation": "Explicó cómo se relacionan dos documentos",
+        "workflow_read_documents": "Leyó los documentos seleccionados",
+        "workflow_draft_sections": "Escribió el informe",
+        "workflow_check_sources": "Comprobó las fuentes",
+        "workflow_build_report": "Compuso el informe"
       },
       "outcome": {
         "success": "Correcto",
@@ -7324,6 +7304,56 @@
         "copy": "Copiar enlace",
         "copied": "Copiado",
         "done": "Listo"
+      }
+    },
+    "tryAgain": "Reintentar",
+    "tryAgainHint": "Los pasos terminados se conservan. La tarea continúa donde se detuvo.",
+    "workflowSteps": {
+      "title": "Progreso",
+      "names": {
+        "discover_documents": "Buscar documentos",
+        "read_documents": "Leer documentos",
+        "draft_sections": "Escribir el informe",
+        "check_sources": "Comprobar las fuentes",
+        "build_report": "Componer el informe"
+      },
+      "states": {
+        "waiting": "sin empezar",
+        "running": "en curso",
+        "done": "hecho",
+        "failed": "fallido"
+      }
+    },
+    "report": {
+      "title": "Informe",
+      "sources": "Fuentes",
+      "source": "Fuente {number}",
+      "sourcePage": "{name}, página {page}",
+      "noSource": "Los documentos no ofrecen una fuente fiable para esto.",
+      "nothingFound": "Los documentos no dicen nada sobre esto.",
+      "lowConfidence": "Confianza baja. Compruebe las fuentes.",
+      "copy": "Copiar",
+      "copied": "Copiado",
+      "copyFailed": "No se ha podido copiar.",
+      "download": "Descargar",
+      "documentsRead": "{count, plural, one {Se ha leído # documento:} other {Se han leído # documentos:}}",
+      "leftOut": "{count, plural, one {No se ha leído # documento seleccionado: no está disponible o se ha alcanzado el límite.} other {No se han leído # documentos seleccionados: no están disponibles o se ha alcanzado el límite.}}",
+      "sections": {
+        "differences": "Diferencias",
+        "similarities": "En común",
+        "conflicts": "Contradicciones",
+        "requirements": "Requisitos",
+        "evidence": "Evidencias",
+        "obligations": "Obligaciones",
+        "deadlines": "Fechas y plazos",
+        "risks": "Penalizaciones y responsabilidad",
+        "questions": "Preguntas y respuestas",
+        "first_steps": "Primeros pasos",
+        "key_points": "Puntos clave",
+        "decisions": "Decisiones y tareas",
+        "supported": "Lo que dicen los documentos",
+        "uncertain": "Dónde no coinciden los documentos",
+        "overview": "Resultado"
       }
     }
   },

@@ -9,11 +9,18 @@ function text(value: unknown): string | null {
   return typeof value === "string" ? value : null;
 }
 
+/** The stored outcome holds only a placeholder; the last step has the text. */
+function answerText(run: AgentRunDetailResponse): string | null {
+  const answer = text((run.outcome as Record<string, unknown> | null)?.answer);
+  if (!answer?.startsWith("<redacted:")) return answer;
+  return text(run.steps.at(-1)?.outputs?.response);
+}
+
 /** The answer with its sources; nothing as long as there is none. */
 export function TaskAnswer({ run }: { run: AgentRunDetailResponse }) {
   const t = useTranslations("agentWorkspace");
   const outcome = (run.outcome ?? {}) as Record<string, unknown>;
-  const answer = text(outcome.answer);
+  const answer = answerText(run);
   const citations = (
     Array.isArray(outcome.citations) ? outcome.citations : []
   ) as Record<string, unknown>[];

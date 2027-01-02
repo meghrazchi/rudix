@@ -3,7 +3,7 @@
 ======================  ============================  =====================================
 Step                    Tool                          What it does
 ======================  ============================  =====================================
-``find_documents``      ``search_documents``          only when no documents were chosen
+``discover_documents``  ``search_documents``          only when no documents were chosen
 ``read_documents``      ``workflow_read_documents``   best passages of every document
 ``draft_sections``      ``workflow_draft_sections``   one model call, all sections
 ``check_sources``       ``workflow_check_sources``    keeps only what a source supports
@@ -49,7 +49,7 @@ def build_workflow_plan(
         "workflow_type": request.workflow_type,
         "question": request.question or request.objective,
     }
-    steps = [] if request.document_ids else [find]
+    steps = [] if request.document_ids or _is_narrowed(request) else [find]
     steps += [
         PlannedToolSelection(
             step_name="read_documents",
@@ -77,6 +77,13 @@ def build_workflow_plan(
         ),
     ]
     return steps
+
+
+def _is_narrowed(request: AgentRuntimeRequest) -> bool:
+    """The person chose where to look. Without a readable document there, the run ends with a
+    clear message; it never looks elsewhere instead."""
+    scope = request.source_scope
+    return scope is not None and bool(scope.model_dump(exclude_defaults=True))
 
 
 def resolve_workflow_arguments(

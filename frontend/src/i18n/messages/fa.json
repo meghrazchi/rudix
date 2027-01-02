@@ -7125,20 +7125,15 @@
       "workflowPreset": "نوع کار",
       "objective": "چه کاری باید انجام شود؟",
       "objectivePlaceholder": "نتیجه‌ای را که لازم دارید شرح دهید…",
-      "executionMode": "شیوه کار",
-      "maxSteps": "حداکثر گام‌ها",
-      "maxToolCalls": "حداکثر فراخوانی ابزار",
-      "maxCost": "حداکثر هزینه (دلار)",
-      "estimateSummary": "حدود {steps} گام و تا {cost} بر اساس سقف‌های فعلی.",
-      "planPreview": "برنامه",
-      "approvalGated": "برخی گام‌های این برنامه نیاز به تأیید دارند.",
-      "buildingPlan": "در حال ساخت برنامه…",
-      "previewPlan": "نمایش برنامه",
       "startingRun": "در حال آغاز…",
       "executeWorkflow": "آغاز کار",
       "useExample": "استفاده از متن نمونه",
-      "moreSettings": "شیوه کار و سقف‌ها",
-      "strategy": "راهبرد: {strategy}"
+      "findingDocuments": "در حال یافتن اسناد…",
+      "findDocuments": "یافتن اسناد",
+      "documentsFound": "{count, plural, one {# سند مناسب است} other {# سند مناسب است}}",
+      "documentsHint": "فقط اسناد انتخاب‌شده خوانده می‌شوند. اسناد کمتر نتیجه دقیق‌تری می‌دهند.",
+      "noDocumentsFound": "هیچ سندی با این متن جور نیست. کار را طور دیگری شرح دهید یا منابع را خودتان انتخاب کنید.",
+      "tooFewDocuments": "{count, plural, one {دست‌کم یک سند انتخاب کنید.} other {دست‌کم # سند انتخاب کنید.}}"
     },
     "scope": {
       "title": "منابع",
@@ -7147,7 +7142,6 @@
       "collection": "مجموعه",
       "collections": "مجموعه‌ها",
       "connectors": "اتصال‌دهنده‌ها",
-      "noRag": "بدون اسناد",
       "files": "فایل‌ها",
       "searchDocuments": "جست‌وجوی اسناد نمایه‌شده…",
       "loadingDocuments": "در حال بارگذاری اسناد…",
@@ -7163,54 +7157,36 @@
       "selectedCollections": "{count} مجموعه انتخاب‌شده",
       "selectedConnectors": "{count} اتصال‌دهنده انتخاب‌شده"
     },
-    "modes": {
-      "auto": {
-        "label": "خودکار",
-        "description": "عامل تصمیم بگیرد"
-      },
-      "answer": {
-        "label": "پاسخ",
-        "description": "پاسخ مبتنی بر منابع"
-      },
-      "summarize": {
-        "label": "خلاصه‌سازی",
-        "description": "فشرده‌سازی محتوای منابع"
-      },
-      "compare": {
-        "label": "مقایسه",
-        "description": "مقایسه کنار هم"
-      }
-    },
     "presets": {
-      "audit_evidence_pack": {
-        "label": "بسته شواهد ممیزی",
-        "description": "منبع دانش - بسته شواهد ممیزی",
-        "objective": "هدف: بسته شواهد ممیزی"
-      },
       "policy_comparison": {
         "label": "مقایسه سیاست‌ها",
-        "description": "منبع دانش - مقایسه سیاست‌ها",
-        "objective": "هدف: مقایسه سیاست‌ها"
+        "description": "نشان می‌دهد سیاست‌ها چه تفاوت‌ها و چه اشتراک‌هایی دارند و کجا با هم در تناقض‌اند.",
+        "objective": "سیاست‌های دورکاری ما را مقایسه کن. چه چیزی تغییر کرده است؟"
       },
       "contract_obligation_analysis": {
         "label": "تحلیل قرارداد",
-        "description": "منبع دانش - تحلیل قرارداد",
-        "objective": "هدف: تحلیل قرارداد"
+        "description": "تعهدها، تاریخ‌ها و مهلت‌ها، جریمه‌ها و مسئولیت‌ها را فهرست می‌کند.",
+        "objective": "قراردادهای تأمین‌کنندگان ما چه تعهدها و مهلت‌هایی دارند؟"
+      },
+      "audit_evidence_pack": {
+        "label": "شواهد ممیزی",
+        "description": "الزام‌ها و شواهد برآورده شدن آن‌ها را فهرست می‌کند.",
+        "objective": "شواهدی را گردآوری کن که نشان دهد حقوق دسترسی به‌طور منظم بازبینی می‌شود."
       },
       "onboarding_faq_preparation": {
-        "label": "پرسش‌های متداول ورود",
-        "description": "منبع دانش - پرسش‌های متداول ورود",
-        "objective": "هدف: پرسش‌های متداول ورود"
+        "label": "پرسش‌های همکاران جدید",
+        "description": "پرسش‌ها و پاسخ‌ها و نخستین گام‌های همکاران جدید را می‌نویسد.",
+        "objective": "مهم‌ترین پرسش‌ها و پاسخ‌ها را برای یک همکار جدید آماده کن."
       },
       "connector_content_summarization": {
-        "label": "خلاصه اتصال‌دهنده",
-        "description": "منبع دانش - خلاصه اتصال‌دهنده",
-        "objective": "هدف: خلاصه اتصال‌دهنده"
+        "label": "خلاصه",
+        "description": "نکته‌های کلیدی، تصمیم‌ها و کارهای باز را خلاصه می‌کند.",
+        "objective": "تصمیم‌ها و کارهای باز جلسه‌های اخیر پروژه را خلاصه کن."
       },
       "low_confidence_answer_investigation": {
-        "label": "بررسی اطمینان",
-        "description": "منبع دانش - بررسی اطمینان",
-        "objective": "هدف: بررسی اطمینان"
+        "label": "بررسی یک پاسخ",
+        "description": "بررسی می‌کند اسناد واقعاً چه می‌گویند و کجا با هم اختلاف دارند.",
+        "objective": "آیا درست است که مشتریان هر زمان می‌توانند لغو کنند؟"
       }
     },
     "progress": {
@@ -7257,7 +7233,11 @@
         "read_chunks": "بخش‌های مشخصی را خواند",
         "fallback": "از {tool} استفاده کرد",
         "get_related_documents": "اسناد مرتبط را فهرست کرد",
-        "explain_relation": "توضیح داد دو سند چگونه به هم مرتبط‌اند"
+        "explain_relation": "توضیح داد دو سند چگونه به هم مرتبط‌اند",
+        "workflow_read_documents": "اسناد انتخاب‌شده را خواند",
+        "workflow_draft_sections": "گزارش را نوشت",
+        "workflow_check_sources": "منابع را بررسی کرد",
+        "workflow_build_report": "گزارش را تنظیم کرد"
       },
       "outcome": {
         "success": "موفق",
@@ -7322,6 +7302,56 @@
         "copy": "کپی پیوند",
         "copied": "کپی شد",
         "done": "انجام شد"
+      }
+    },
+    "tryAgain": "تلاش دوباره",
+    "tryAgainHint": "گام‌های انجام‌شده حفظ می‌شوند و کار از همان جایی که متوقف شد ادامه می‌یابد.",
+    "workflowSteps": {
+      "title": "پیشرفت",
+      "names": {
+        "discover_documents": "یافتن اسناد",
+        "read_documents": "خواندن اسناد",
+        "draft_sections": "نوشتن گزارش",
+        "check_sources": "بررسی منابع",
+        "build_report": "تنظیم گزارش"
+      },
+      "states": {
+        "waiting": "آغاز نشده",
+        "running": "در حال انجام",
+        "done": "انجام شد",
+        "failed": "ناموفق"
+      }
+    },
+    "report": {
+      "title": "گزارش",
+      "sources": "منابع",
+      "source": "منبع {number}",
+      "sourcePage": "{name}، صفحه {page}",
+      "noSource": "اسناد منبع قابل اعتمادی برای این موضوع ندارند.",
+      "nothingFound": "اسناد چیزی در این باره نمی‌گویند.",
+      "lowConfidence": "اطمینان کم است. لطفاً منابع را بررسی کنید.",
+      "copy": "کپی",
+      "copied": "کپی شد",
+      "copyFailed": "کپی انجام نشد.",
+      "download": "دانلود",
+      "documentsRead": "{count, plural, one {# سند خوانده شد:} other {# سند خوانده شد:}}",
+      "leftOut": "{count, plural, one {# سند انتخاب‌شده خوانده نشد: در دسترس نیست یا به سقف رسیده‌اید.} other {# سند انتخاب‌شده خوانده نشد: در دسترس نیستند یا به سقف رسیده‌اید.}}",
+      "sections": {
+        "differences": "تفاوت‌ها",
+        "similarities": "اشتراک‌ها",
+        "conflicts": "تناقض‌ها",
+        "requirements": "الزام‌ها",
+        "evidence": "شواهد",
+        "obligations": "تعهدها",
+        "deadlines": "تاریخ‌ها و مهلت‌ها",
+        "risks": "جریمه‌ها و مسئولیت",
+        "questions": "پرسش‌ها و پاسخ‌ها",
+        "first_steps": "نخستین گام‌ها",
+        "key_points": "نکته‌های کلیدی",
+        "decisions": "تصمیم‌ها و کارها",
+        "supported": "آنچه اسناد می‌گویند",
+        "uncertain": "جایی که اسناد اختلاف دارند",
+        "overview": "نتیجه"
       }
     }
   },

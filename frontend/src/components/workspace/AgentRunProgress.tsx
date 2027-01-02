@@ -34,6 +34,10 @@ const KNOWN_TOOLS = new Set([
   "read_chunks",
   "get_related_documents",
   "explain_relation",
+  "workflow_read_documents",
+  "workflow_draft_sections",
+  "workflow_check_sources",
+  "workflow_build_report",
 ]);
 
 const OUTCOME_TONE: Record<OutcomeTone, StatusTextTone> = {

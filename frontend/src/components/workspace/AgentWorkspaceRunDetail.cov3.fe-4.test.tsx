@@ -14,7 +14,7 @@ const mockApi = vi.hoisted(() => ({
   decideAgentRunApproval: vi.fn(),
   listAgentApprovals: vi.fn(),
   commentAgentRunApproval: vi.fn(),
-  previewWorkflowPlan: vi.fn(),
+  findWorkflowDocuments: vi.fn(),
   listCollections: vi.fn(),
   listAvailableConnectorConnections: vi.fn(),
   listDocuments: vi.fn(),
@@ -38,8 +38,8 @@ vi.mock("@/lib/api/agent", () => ({
 }));
 
 vi.mock("@/lib/api/workflow-planner", () => ({
-  previewWorkflowPlan: (...args: unknown[]) =>
-    mockApi.previewWorkflowPlan(...args),
+  findWorkflowDocuments: (...args: unknown[]) =>
+    mockApi.findWorkflowDocuments(...args),
 }));
 
 vi.mock("@/lib/api/collections", () => ({

@@ -287,3 +287,10 @@ def test_a_task_without_documents_stops_with_a_clear_message() -> None:
     )
     with pytest.raises(ValueError, match="No accessible indexed documents"):
         resolve_workflow_arguments(read, question="q", state=WorkflowState(), document_ids=[])
+
+
+def test_weak_matches_are_offered_but_not_chosen_in_advance() -> None:
+    from app.interfaces.http.agent_workflow_runs import suggested
+
+    assert suggested([0.9, 0.3, 0.75, 0.5]) == [True, True, True, False]
+    assert suggested([]) == []

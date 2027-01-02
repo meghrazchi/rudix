@@ -320,12 +320,14 @@ export function SourceScopeSelector({
                 disabled={connectorConnections.length === 0}
                 onSelect={() => draft("connectors")}
               />
-              <ScopeModeButton
-                label={labels.scopeNoRag}
-                icon={CircleOff}
-                active={draftScopeMode === "none"}
-                onSelect={() => draft("none")}
-              />
+              {labels.scopeNoRag ? (
+                <ScopeModeButton
+                  label={labels.scopeNoRag}
+                  icon={CircleOff}
+                  active={draftScopeMode === "none"}
+                  onSelect={() => draft("none")}
+                />
+              ) : null}
             </div>
 
             <div className="min-h-0 flex-1 overflow-y-auto p-3">

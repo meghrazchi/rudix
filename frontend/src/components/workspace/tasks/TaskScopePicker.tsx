@@ -11,8 +11,6 @@ function useScopeSummary({ mode, selection }: TaskScope): string {
   const connectors =
     selection.connections.length + selection.providerSources.length;
   switch (mode) {
-    case "none":
-      return t("noRag");
     case "collection":
       return selection.collections.length > 0
         ? t("selectedCollections", { count: selection.collections.length })
@@ -41,7 +39,6 @@ export function TaskScopePicker({ scope }: { scope: TaskScope }) {
         scopeAllDocuments: t("scope.allDocuments"),
         scopeCollection: t("scope.collection"),
         scopeConnectors: t("scope.connectors"),
-        scopeNoRag: t("scope.noRag"),
         selectDocuments: t("scope.files"),
         documentSearchPlaceholder: t("scope.searchDocuments"),
         selectCollections: t("scope.collections"),

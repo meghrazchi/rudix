@@ -14,7 +14,8 @@ import { getProviderObservabilitySnapshot } from "@/lib/api/provider-observabili
 import { getPublicStatusSnapshot } from "@/lib/api/public-status";
 import { exportTroubleshootingBundle } from "@/lib/api/troubleshooting-bundle";
 import { exportUsageAdoption } from "@/lib/api/usage-adoption";
-import { previewWorkflowPlan } from "@/lib/api/workflow-planner";
+import { findWorkflowDocuments } from "@/lib/api/workflow-planner";
+import { retryAgentRun } from "@/lib/api/agent";
 
 function lastCall(): [string, Record<string, unknown> | undefined] {
   return apiRequest.mock.calls.at(-1) as [
@@ -80,12 +81,22 @@ describe("small API clients", () => {
     expect(lastCall()[1]?.query).toBeDefined();
   });
 
-  it("previews a workflow plan with safe auth retry", async () => {
-    const payload = { request: { goal: "g" } } as never;
-    await previewWorkflowPlan(payload);
+  it("finds the documents of a task with safe auth retry", async () => {
+    apiRequest.mockResolvedValue({ documents: [{ document_id: "d-1" }] });
+    expect(await findWorkflowDocuments("Compare")).toEqual([
+      { document_id: "d-1" },
+    ]);
     expect(lastCall()).toEqual([
-      "/agent/workflows/preview",
-      { method: "POST", json: payload, authRetry: "safe" },
+      "/agent/workflows/documents",
+      { method: "POST", json: { question: "Compare" }, authRetry: "safe" },
+    ]);
+  });
+
+  it("tries a failed agent run again", async () => {
+    await retryAgentRun("run/1");
+    expect(lastCall()).toEqual([
+      "/agent/runs/run%2F1/retry",
+      { method: "POST", authRetry: "safe" },
     ]);
   });
 

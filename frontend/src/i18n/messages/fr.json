@@ -7127,20 +7127,15 @@
       "workflowPreset": "Type de tâche",
       "objective": "Que faut-il faire ?",
       "objectivePlaceholder": "Décrivez le résultat attendu…",
-      "executionMode": "Mode de travail",
-      "maxSteps": "Étapes max.",
-      "maxToolCalls": "Appels d’outils max.",
-      "maxCost": "Coût max. (USD)",
-      "estimateSummary": "Environ {steps} étapes et jusqu’à {cost} selon les limites actuelles.",
-      "planPreview": "Plan",
-      "approvalGated": "Certaines étapes de ce plan nécessitent une approbation.",
-      "buildingPlan": "Création du plan…",
-      "previewPlan": "Afficher le plan",
       "startingRun": "Démarrage…",
       "executeWorkflow": "Démarrer la tâche",
       "useExample": "Utiliser un texte d’exemple",
-      "moreSettings": "Mode de travail et limites",
-      "strategy": "Stratégie : {strategy}"
+      "findingDocuments": "Recherche de documents…",
+      "findDocuments": "Trouver les documents",
+      "documentsFound": "{count, plural, one {# document correspond} other {# documents correspondent}}",
+      "documentsHint": "Seuls les documents sélectionnés sont lus. Moins de documents donnent un résultat plus précis.",
+      "noDocumentsFound": "Aucun document ne correspond à ce texte. Décrivez la tâche autrement ou choisissez vous-même les sources.",
+      "tooFewDocuments": "{count, plural, one {Sélectionnez au moins un document.} other {Sélectionnez au moins # documents.}}"
     },
     "scope": {
       "title": "Sources",
@@ -7149,7 +7144,6 @@
       "collection": "Collection",
       "collections": "Collections",
       "connectors": "Connecteurs",
-      "noRag": "Sans documents",
       "files": "Fichiers",
       "searchDocuments": "Rechercher des documents indexés…",
       "loadingDocuments": "Chargement des documents…",
@@ -7165,54 +7159,36 @@
       "selectedCollections": "{count} collections sélectionnées",
       "selectedConnectors": "{count} connecteurs sélectionnés"
     },
-    "modes": {
-      "auto": {
-        "label": "Auto",
-        "description": "Laisser l’agent décider"
-      },
-      "answer": {
-        "label": "Réponse",
-        "description": "Réponse fondée sur les sources"
-      },
-      "summarize": {
-        "label": "Résumer",
-        "description": "Condenser les sources"
-      },
-      "compare": {
-        "label": "Comparer",
-        "description": "Comparaison côte à côte"
-      }
-    },
     "presets": {
-      "audit_evidence_pack": {
-        "label": "Dossier de preuves d’audit",
-        "description": "Source de connaissances - Dossier de preuves d’audit",
-        "objective": "Objectif: Dossier de preuves d’audit"
-      },
       "policy_comparison": {
-        "label": "Comparaison des politiques",
-        "description": "Source de connaissances - Comparaison des politiques",
-        "objective": "Objectif: Comparaison des politiques"
+        "label": "Comparaison de politiques",
+        "description": "Montre ce qui diffère entre les politiques, ce qu'elles ont en commun et où elles se contredisent.",
+        "objective": "Compare nos politiques de télétravail. Qu'est-ce qui a changé ?"
       },
       "contract_obligation_analysis": {
-        "label": "Analyse contractuelle",
-        "description": "Source de connaissances - Analyse contractuelle",
-        "objective": "Objectif: Analyse contractuelle"
+        "label": "Analyse de contrats",
+        "description": "Liste les obligations, les dates et délais, les pénalités et la responsabilité.",
+        "objective": "Quelles obligations et quels délais nos contrats fournisseurs contiennent-ils ?"
+      },
+      "audit_evidence_pack": {
+        "label": "Preuves d'audit",
+        "description": "Liste les exigences et les preuves qu'elles sont respectées.",
+        "objective": "Rassemble les preuves que les droits d'accès sont vérifiés régulièrement."
       },
       "onboarding_faq_preparation": {
-        "label": "FAQ d’intégration",
-        "description": "Source de connaissances - FAQ d’intégration",
-        "objective": "Objectif: FAQ d’intégration"
+        "label": "FAQ d'intégration",
+        "description": "Rédige des questions et réponses, et les premières étapes pour les nouveaux collègues.",
+        "objective": "Prépare les questions et réponses les plus importantes pour un nouveau collègue."
       },
       "connector_content_summarization": {
-        "label": "Résumé des connecteurs",
-        "description": "Source de connaissances - Résumé des connecteurs",
-        "objective": "Objectif: Résumé des connecteurs"
+        "label": "Résumé",
+        "description": "Résume les points clés, les décisions et les tâches en cours.",
+        "objective": "Résume les décisions et les tâches en cours des dernières réunions de projet."
       },
       "low_confidence_answer_investigation": {
-        "label": "Examen de confiance",
-        "description": "Source de connaissances - Examen de confiance",
-        "objective": "Objectif: Examen de confiance"
+        "label": "Vérifier une réponse",
+        "description": "Vérifie ce que disent vraiment les documents et où ils divergent.",
+        "objective": "Est-il vrai que les clients peuvent résilier à tout moment ?"
       }
     },
     "progress": {
@@ -7259,7 +7235,11 @@
         "read_chunks": "A lu des passages précis",
         "fallback": "A utilisé {tool}",
         "get_related_documents": "A listé des documents liés",
-        "explain_relation": "A expliqué le lien entre deux documents"
+        "explain_relation": "A expliqué le lien entre deux documents",
+        "workflow_read_documents": "A lu les documents sélectionnés",
+        "workflow_draft_sections": "A rédigé le rapport",
+        "workflow_check_sources": "A vérifié les sources",
+        "workflow_build_report": "A assemblé le rapport"
       },
       "outcome": {
         "success": "Réussi",
@@ -7324,6 +7304,56 @@
         "copy": "Copier le lien",
         "copied": "Copié",
         "done": "Terminé"
+      }
+    },
+    "tryAgain": "Réessayer",
+    "tryAgainHint": "Les étapes terminées sont conservées. La tâche reprend là où elle s'est arrêtée.",
+    "workflowSteps": {
+      "title": "Progression",
+      "names": {
+        "discover_documents": "Trouver les documents",
+        "read_documents": "Lire les documents",
+        "draft_sections": "Rédiger le rapport",
+        "check_sources": "Vérifier les sources",
+        "build_report": "Assembler le rapport"
+      },
+      "states": {
+        "waiting": "pas commencé",
+        "running": "en cours",
+        "done": "terminé",
+        "failed": "échoué"
+      }
+    },
+    "report": {
+      "title": "Rapport",
+      "sources": "Sources",
+      "source": "Source {number}",
+      "sourcePage": "{name}, page {page}",
+      "noSource": "Les documents ne donnent pas de source fiable à ce sujet.",
+      "nothingFound": "Les documents ne disent rien à ce sujet.",
+      "lowConfidence": "Confiance faible. Veuillez vérifier les sources.",
+      "copy": "Copier",
+      "copied": "Copié",
+      "copyFailed": "La copie n'a pas fonctionné.",
+      "download": "Télécharger",
+      "documentsRead": "{count, plural, one {# document a été lu :} other {# documents ont été lus :}}",
+      "leftOut": "{count, plural, one {# document sélectionné n'a pas été lu : il n'est pas disponible ou la limite est atteinte.} other {# documents sélectionnés n'ont pas été lus : ils ne sont pas disponibles ou la limite est atteinte.}}",
+      "sections": {
+        "differences": "Différences",
+        "similarities": "Points communs",
+        "conflicts": "Contradictions",
+        "requirements": "Exigences",
+        "evidence": "Preuves",
+        "obligations": "Obligations",
+        "deadlines": "Dates et délais",
+        "risks": "Pénalités et responsabilité",
+        "questions": "Questions et réponses",
+        "first_steps": "Premières étapes",
+        "key_points": "Points clés",
+        "decisions": "Décisions et tâches",
+        "supported": "Ce que disent les documents",
+        "uncertain": "Où les documents divergent",
+        "overview": "Résultat"
       }
     }
   },

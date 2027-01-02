@@ -39,7 +39,7 @@ class FakeRetrieval:
         self.scopes.append(scope)
         hidden = set(search_exclusions())
         return [
-            SimpleNamespace(document_id=hit)
+            SimpleNamespace(document_id=hit, similarity_score=0.5)
             for hit in self.hits
             if str(hit) not in hidden and (scope is None or hit in scope)
         ][:top_k]

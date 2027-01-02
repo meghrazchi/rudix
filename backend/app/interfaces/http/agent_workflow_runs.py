@@ -41,6 +41,12 @@ document_search = DocumentRelevanceSearch(
 )
 
 
+# Documents whose best passage is at least this close to the best one of all are suggested, and
+# always the first two. A weak match costs tokens and blurs the result; the person can add it.
+SUGGESTED_SHARE = 0.8
+MIN_SUGGESTED = 2
+
+
 class WorkflowDocumentsRequest(BaseModel):
     question: str = Field(min_length=3, max_length=4000)
     limit: int = Field(default=10, ge=1, le=20)
@@ -58,12 +64,20 @@ class WorkflowDocument(BaseModel):
     document_id: str
     filename: str
     file_type: str | None = None
+    # Chosen for the person in advance.
+    suggested: bool = False
 
 
 class WorkflowDocumentsResponse(BaseModel):
     """The best match first."""
 
     documents: list[WorkflowDocument]
+
+
+def suggested(scores: list[float]) -> list[bool]:
+    """Which documents, the best match first, are chosen in advance."""
+    floor = max(scores, default=0.0) * SUGGESTED_SHARE
+    return [position < MIN_SUGGESTED or score >= floor for position, score in enumerate(scores)]
 
 
 @router.post("/workflows/documents", response_model=WorkflowDocumentsResponse)
@@ -89,12 +103,16 @@ async def find_workflow_documents(
         document_count=len(found.documents),
         embedding_tokens=found.embedding_tokens,
     )
+    marks = suggested([found.scores.get(item.id, 0.0) for item in found.documents])
     return WorkflowDocumentsResponse(
         documents=[
             WorkflowDocument(
-                document_id=str(item.id), filename=item.filename, file_type=item.file_type
+                document_id=str(item.id),
+                filename=item.filename,
+                file_type=item.file_type,
+                suggested=mark,
             )
-            for item in found.documents
+            for item, mark in zip(found.documents, marks, strict=True)
         ]
     )
 

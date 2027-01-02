@@ -135,6 +135,19 @@ def test_a_comparison_needs_two_documents(agent_env: AgentWorkerEnv) -> None:  #
     assert workflow.llm.prompts == []
 
 
+def test_an_empty_choice_of_sources_never_becomes_all_documents(
+    agent_env: AgentWorkerEnv,  # noqa: F811
+) -> None:
+    seeded, workflow = _start(agent_env)
+    scope = {"mode": "collections", "collection_ids": [str(uuid4())]}
+    run_id = _submit(agent_env, seeded, document_ids=[], source_scope=scope)
+    agent_env.execute(run_id, seeded.organization_id)
+    run = agent_env.run(run_id)
+    assert run.status == "failed"
+    assert run.error_details_json["code"] == "validation_failed"
+    assert workflow.search.questions == [] and workflow.llm.prompts == []
+
+
 def test_documents_of_another_organization_are_never_read(
     agent_env: AgentWorkerEnv,  # noqa: F811
 ) -> None:
@@ -168,6 +181,20 @@ def test_the_verifier_reads_only_what_a_section_cites(
     # Two sections had something to check, the third had no sourced sentence.
     assert verifier.calls == 2 and seen == [[CHUNK_OLD, CHUNK_NEW]] * 2
     assert "three days" not in str(run.outcome_json["report"]["sections"])
+
+
+def test_a_section_the_verifier_empties_is_reported_as_not_found(
+    agent_env: AgentWorkerEnv,  # noqa: F811
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setattr(settings, "feature_enable_grounded_answer_verification", True)
+    seeded, _ = _start(agent_env, verifier=_Verifier("", 2))
+    run_id = _submit(agent_env, seeded)
+    agent_env.execute(run_id, seeded.organization_id)
+    run = agent_env.run(run_id)
+    assert run.status == "completed" and run.outcome_json["not_found"] is True
+    assert all(section["not_found"] for section in run.outcome_json["report"]["sections"])
+    assert "two days" not in str(run.outcome_json)
 
 
 def test_a_killed_worker_goes_on_without_paying_twice(
@@ -348,6 +375,7 @@ async def test_suggested_documents(
         documents = found.json()["documents"]
         assert [item["document_id"] for item in documents] == [DOC_OLD, DOC_NEW]
         assert documents[0]["filename"] == "Policy.pdf" and documents[0]["file_type"] == "pdf"
+        assert all(item["suggested"] for item in documents)
         assert workflow.search.questions == [TASK]
         blank = await client.post(url, headers=headers, json={"question": "a    "})
         assert blank.status_code == 422

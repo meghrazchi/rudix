@@ -9314,6 +9314,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/agent/workflows/documents": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Find Workflow Documents
+         * @description Indexed documents that fit a task, among those the person may read and cite.
+         */
+        post: operations["find_workflow_documents_api_v1_agent_workflows_documents_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/agent/runs/{run_id}/retry": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Retry Agent Run
+         * @description Go on with a failed workflow run at the step that failed; finished steps are kept.
+         */
+        post: operations["retry_agent_run_api_v1_agent_runs__run_id__retry_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/memory/workflows": {
         parameters: {
             query?: never;
@@ -10824,6 +10864,13 @@ export interface components {
                 [key: string]: unknown;
             } | null;
             usage?: components["schemas"]["AgentRunUsage"] | null;
+            /** Workflow Type */
+            workflow_type?: string | null;
+            /**
+             * Can Retry
+             * @default false
+             */
+            can_retry: boolean;
             /** Started At */
             started_at?: string | null;
             /** Completed At */
@@ -10855,6 +10902,8 @@ export interface components {
             status: string;
             /** Objective */
             objective?: string | null;
+            /** Workflow Type */
+            workflow_type?: string | null;
             /** Total Cost Usd */
             total_cost_usd?: string | null;
             /** Trace Request Id */
@@ -11044,6 +11093,7 @@ export interface components {
             mode: components["schemas"]["AgentRuntimeMode"];
             /** Budget Reached */
             budget_reached?: string | null;
+            report?: components["schemas"]["WorkflowReport"] | null;
         };
         /** AgentRuntimeRequest */
         "AgentRuntimeRequest-Input": {
@@ -11051,6 +11101,8 @@ export interface components {
             objective: string;
             /** @default auto */
             mode: components["schemas"]["AgentRuntimeMode"];
+            /** Workflow Type */
+            workflow_type?: ("audit_evidence_pack" | "policy_comparison" | "contract_obligation_analysis" | "onboarding_faq_preparation" | "connector_content_summarization" | "low_confidence_answer_investigation") | null;
             /** Question */
             question?: string | null;
             /** Document Query */
@@ -11078,6 +11130,8 @@ export interface components {
             objective: string;
             /** @default auto */
             mode: components["schemas"]["AgentRuntimeMode"];
+            /** Workflow Type */
+            workflow_type?: ("audit_evidence_pack" | "policy_comparison" | "contract_obligation_analysis" | "onboarding_faq_preparation" | "connector_content_summarization" | "low_confidence_answer_investigation") | null;
             /** Question */
             question?: string | null;
             /** Document Query */
@@ -30474,6 +30528,38 @@ export interface components {
              */
             updated_at: string;
         };
+        /** WorkflowDocument */
+        WorkflowDocument: {
+            /** Document Id */
+            document_id: string;
+            /** Filename */
+            filename: string;
+            /** File Type */
+            file_type?: string | null;
+            /**
+             * Suggested
+             * @default false
+             */
+            suggested: boolean;
+        };
+        /** WorkflowDocumentsRequest */
+        WorkflowDocumentsRequest: {
+            /** Question */
+            question: string;
+            /**
+             * Limit
+             * @default 10
+             */
+            limit: number;
+        };
+        /**
+         * WorkflowDocumentsResponse
+         * @description The best match first.
+         */
+        WorkflowDocumentsResponse: {
+            /** Documents */
+            documents: components["schemas"]["WorkflowDocument"][];
+        };
         /** WorkflowListResponse */
         WorkflowListResponse: {
             /** Items */
@@ -30495,6 +30581,57 @@ export interface components {
             request?: components["schemas"]["AgentRuntimeRequest-Input"] | null;
             /** Requested Actions */
             requested_actions?: ("export" | "share" | "connector_sync" | "public_link" | "permission_change")[];
+        };
+        /** WorkflowReport */
+        WorkflowReport: {
+            /**
+             * Workflow Type
+             * @enum {string}
+             */
+            workflow_type: "audit_evidence_pack" | "policy_comparison" | "contract_obligation_analysis" | "onboarding_faq_preparation" | "connector_content_summarization" | "low_confidence_answer_investigation";
+            /** Sections */
+            sections: components["schemas"]["WorkflowReportSection"][];
+            /** Documents */
+            documents: components["schemas"]["WorkflowReportDocument"][];
+            /**
+             * Left Out
+             * @default 0
+             */
+            left_out: number;
+        };
+        /** WorkflowReportDocument */
+        WorkflowReportDocument: {
+            /** Document Id */
+            document_id: string;
+            /** Filename */
+            filename: string;
+            /** Passages */
+            passages: number;
+        };
+        /**
+         * WorkflowReportSection
+         * @description ``sources`` and the numbers in the text are 1-based positions in ``citations`` of the
+         *     outcome; ``sentence_sources`` positions count in ``body``.
+         */
+        WorkflowReportSection: {
+            /** Key */
+            key: string;
+            /** Title */
+            title: string;
+            /** Body */
+            body: string;
+            /** Not Found */
+            not_found: boolean;
+            /** Reason */
+            reason?: string | null;
+            /** Sources */
+            sources?: number[];
+            /** Sentence Sources */
+            sentence_sources?: components["schemas"]["SentenceSourceResponse"][] | null;
+            /** Confidence */
+            confidence?: {
+                [key: string]: unknown;
+            };
         };
         /** WorkflowResponse */
         WorkflowResponse: {
@@ -50376,6 +50513,70 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["AgentPlanPreviewResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    find_workflow_documents_api_v1_agent_workflows_documents_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["WorkflowDocumentsRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorkflowDocumentsResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    retry_agent_run_api_v1_agent_runs__run_id__retry_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                run_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AgentRunCreateResponse"];
                 };
             };
             /** @description Validation Error */
