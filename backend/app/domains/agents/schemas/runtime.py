@@ -158,6 +158,8 @@ class WorkflowReport(BaseModel):
     documents: list[WorkflowReportDocument]
     # Chosen documents that were not read: no access, not ready, or over the limit.
     left_out: int = 0
+    # Statements that were written but had no source, and so are not in the sections.
+    removed: int = 0
 
 
 class AgentRuntimeOutcome(BaseModel):

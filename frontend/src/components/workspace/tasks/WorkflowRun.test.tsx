@@ -135,6 +135,7 @@ function setReport(
           { document_id: "d-2", filename: "new.pdf", passages: 2 },
         ],
         left_out: 1,
+        removed: 2,
         ...report,
       },
       ...outcome,
@@ -254,6 +255,9 @@ describe("report of a workflow run", () => {
     expect(
       screen.getByText(/1 selected document was not read/),
     ).toBeInTheDocument();
+    expect(
+      screen.getByText("2 statements without a source were left out."),
+    ).toBeInTheDocument();
     expect(screen.queryByText(/redacted/)).not.toBeInTheDocument();
     expect(
       screen.queryByRole("list", { name: "Progress" }),
@@ -308,7 +312,10 @@ Plain text.
   });
 
   it("offers no copy of a report without findings", async () => {
-    setReport({ sections: [SECTIONS[1]], left_out: 0 }, { citations: [] });
+    setReport(
+      { sections: [SECTIONS[1]], left_out: 0, removed: 0 },
+      { citations: [] },
+    );
     renderTask();
     expect(
       await screen.findByText("The documents say nothing about this."),

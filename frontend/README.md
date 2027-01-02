@@ -732,6 +732,16 @@ from the shared state components). Strings live in `agentWorkspace.progress` and
 `agentWorkspace.policy` in all six locale files. The Playwright spec
 `e2e/agent-run-progress.spec.ts` covers an approval pause and resume.
 
+### Agent workflows
+
+`components/workspace/tasks/` holds the task page. `NewTaskForm` with `use-task-form.ts` asks
+for the kind of task, the text, and the sources, and offers fitting documents
+(`POST /agent/workflows/documents`) when no source was chosen. `WorkflowSteps` lists the steps
+of a run, `TaskReport` shows `outcome.report` with the source numbers and the preview of the
+chat, and `report-text.ts` writes the Markdown for copy and download. Strings live in
+`agentWorkspace.workflowSteps` and `agentWorkspace.report` in all six locale files.
+`e2e/agent-workflow.spec.ts` covers the way from the form to the report.
+
 ### AI Protect (R19-10, 1.9.0)
 
 The `/protect` area shows what the assistant, agents, and MCP clients did with the data of the

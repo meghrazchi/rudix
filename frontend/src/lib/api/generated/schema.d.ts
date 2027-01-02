@@ -30598,6 +30598,11 @@ export interface components {
              * @default 0
              */
             left_out: number;
+            /**
+             * Removed
+             * @default 0
+             */
+            removed: number;
         };
         /** WorkflowReportDocument */
         WorkflowReportDocument: {

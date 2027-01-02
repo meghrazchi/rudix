@@ -7338,6 +7338,7 @@
       "download": "Descargar",
       "documentsRead": "{count, plural, one {Se ha leído # documento:} other {Se han leído # documentos:}}",
       "leftOut": "{count, plural, one {No se ha leído # documento seleccionado: no está disponible o se ha alcanzado el límite.} other {No se han leído # documentos seleccionados: no están disponibles o se ha alcanzado el límite.}}",
+      "removed": "{count, plural, one {Se ha omitido # afirmación sin fuente.} other {Se han omitido # afirmaciones sin fuente.}}",
       "sections": {
         "differences": "Diferencias",
         "similarities": "En común",

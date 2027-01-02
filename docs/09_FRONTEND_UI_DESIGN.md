@@ -248,10 +248,16 @@ state in words, a dot only for a problem), `RelativeDate` (full date on hover) a
 
 - `/workspace/agent` starts with what waits for a decision (approve, request changes, reject,
   comment), then the recent tasks next to the open one. A phone shows the list first.
-- A task shows its state, open approvals and answer before the tabs: steps (with tokens and
+- A task shows its state, open approvals and result before the tabs: steps (with tokens and
   cost), tool calls and policy. Rows open to show inputs and outputs.
-- "New task" asks what should be done, the kind of task and the sources. Way of working and
-  limits are behind one row. The plan is always shown before the task can be started.
+- A running task lists all its steps, also those still to come. A failed one offers "Try again"
+  and goes on at the step that failed.
+- The result is a report with sections. A number behind a statement opens its source. The page
+  says which documents were read, and how many documents or statements were left out. The
+  report can be copied or downloaded as Markdown with the same numbers.
+- "New task" asks for the kind of task, what should be done, and the sources. Without chosen
+  sources the page first offers the documents that fit, with the best ones ticked. Only ticked
+  documents are read.
 - `/workspace/agent/[runId]/trace` is the full record of a task, to export or to share with a
   link that expires.
 

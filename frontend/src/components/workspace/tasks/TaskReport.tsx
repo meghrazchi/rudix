@@ -198,6 +198,11 @@ export function TaskReport({
             {t("leftOut", { count: report.left_out })}
           </span>
         ) : null}
+        {report.removed > 0 ? (
+          <span className="block">
+            {t("removed", { count: report.removed })}
+          </span>
+        ) : null}
       </p>
       {opened === null ? null : (
         <CitationPreviewDrawer

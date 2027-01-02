@@ -7211,6 +7211,7 @@
       "download": "Download",
       "documentsRead": "{count, plural, one {# document was read:} other {# documents were read:}}",
       "leftOut": "{count, plural, one {# selected document was not read: it is not available, or the limit was reached.} other {# selected documents were not read: they are not available, or the limit was reached.}}",
+      "removed": "{count, plural, one {# statement without a source was left out.} other {# statements without a source were left out.}}",
       "sections": {
         "differences": "Differences",
         "similarities": "In common",

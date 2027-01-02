@@ -229,7 +229,10 @@ describe("chosen sources", () => {
     await user.click(button("Files"));
     const doc = await screen.findByRole("button", { name: /policy\.pdf/ });
     await user.click(doc);
-    await user.click(doc);
+    await user.click(button("Apply"));
+    expect(scope()).toHaveTextContent("1 selected document");
+    await user.click(scope());
+    await user.click(screen.getByRole("button", { name: /policy\.pdf/ }));
     await user.click(button("Cancel"));
     expect(scope()).toHaveTextContent("All accessible documents");
     expect(button("Find documents")).toBeEnabled();

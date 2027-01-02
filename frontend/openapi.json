@@ -91263,6 +91263,11 @@
             "type": "integer",
             "title": "Left Out",
             "default": 0
+          },
+          "removed": {
+            "type": "integer",
+            "title": "Removed",
+            "default": 0
           }
         },
         "type": "object",

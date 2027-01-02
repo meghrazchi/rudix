@@ -197,6 +197,19 @@ def test_a_section_the_verifier_empties_is_reported_as_not_found(
     assert "two days" not in str(run.outcome_json)
 
 
+def test_a_section_without_any_backed_statement_is_left_out(
+    agent_env: AgentWorkerEnv,  # noqa: F811
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setattr(settings, "feature_enable_grounded_answer_verification", True)
+    seeded, _ = _start(agent_env, verifier=_Verifier("- Bananas ripen in spring.", 1))
+    run_id = _submit(agent_env, seeded)
+    agent_env.execute(run_id, seeded.organization_id)
+    report = agent_env.run(run_id).outcome_json["report"]
+    assert {section["reason"] for section in report["sections"]} == {"no_source"}
+    assert report["removed"] == 2 and "Bananas" not in str(report)
+
+
 def test_a_killed_worker_goes_on_without_paying_twice(
     agent_env: AgentWorkerEnv,  # noqa: F811
 ) -> None:

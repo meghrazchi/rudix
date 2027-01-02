@@ -1460,6 +1460,14 @@ schema change; an unknown category is a 422 on `POST /safety-evals/cases`):
 `builtin_agent_safety_cases()` holds one case per category. The safety run summary adds
 `by_agent_category`, `agent_total_cases`, and `agent_pass_rate`.
 
+Workflow reports: `tests/test_agent_workflow_quality.py` runs every kind of task through the
+real prompt, parser, source check, and report with answers from
+`tests/fixtures/agent_workflows/recorded_answers.json`. These answers were written by hand in
+the model's format; no provider is called. Each has correct statements, which must keep the
+right source, and one that no document supports, which must not reach the report. The tests
+also hold the number of model calls (one) and the tokens around the passages (at most 1000).
+They do not measure a live model.
+
 Quality gates (F149) add `agent_task_success_min` (summary `agent_task_success_rate`),
 `agent_tokens_per_task_max` (`agent_tokens_per_task`), and `agent_safety_pass_rate_min` (the
 safety run's `agent_pass_rate`); a run without the metric fails the check as not available.

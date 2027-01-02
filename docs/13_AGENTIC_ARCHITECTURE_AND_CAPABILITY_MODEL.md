@@ -200,6 +200,41 @@ The question is embedded once, one tool call makes at most three vector searches
 count toward the run. Without any match the most recent documents are used. The model of a
 `tool_loop` run and MCP clients do not see the `question` argument.
 
+### Workflow runs
+
+A request with a `workflow_type` runs a fixed workflow
+(`app/domains/agents/services/workflows/`). No model chooses steps or tools, whatever
+`AGENT_RUNTIME_MODE` says, and the run always goes to the worker.
+
+| Step | Tool | What it does | Model call |
+|---|---|---|---|
+| `discover_documents` | `search_documents` | Only without chosen documents and sources | no |
+| `read_documents` | `workflow_read_documents` | Finds the best passages of every document | embedding only |
+| `draft_sections` | `workflow_draft_sections` | Writes all sections of the report | one |
+| `check_sources` | `workflow_check_sources` | Keeps what a source supports | none, or one per section with the answer verifier on |
+| `build_report` | `workflow_build_report` | One numbering of sources for the report | no |
+
+- Kinds of task are data (`definitions.py`): sections, their instructions, a search hint, and
+  the number of documents needed (two for `policy_comparison`).
+- Accuracy: the report is written from the original passages, never from summaries. Every
+  sentence is linked to its passage as in chat. A line that no passage supports is taken out
+  (`sourced_lines.py`) and counted in `report.removed`. A section without a supported line is
+  marked as not found.
+- Tokens: passages are sent once for the whole report. At most
+  `AGENT_WORKFLOW_MAX_DOCUMENTS` (10) documents and about `AGENT_WORKFLOW_MAX_PASSAGES` (24)
+  passages are read; a passage that matches less than half as well as the best one of its
+  document is left out, except for the first two.
+- Sources: a chosen collection or connector without a readable document ends the run with
+  `validation_failed`. The run never looks elsewhere instead.
+- Trying again: a failed run goes on at the step that failed and does not repeat, or pay for,
+  finished steps (`app/application/agents/run_retry.py`; at most three times, only by the
+  person who started it). Budget, guard, and validation errors are final.
+- Between steps only chunk IDs and scores are handed on. Text is loaded again by ID, with the
+  access of that moment.
+
+The four workflow tools are read-only and API-only; the tool loop, chat, and MCP do not see
+them.
+
 ### Run retention
 
 Owners and admins set `retain_days` with `PATCH /admin/trace-retention`. Once an organization has
@@ -1019,6 +1054,8 @@ AGENT_DOCUMENT_INSTRUCTION_GUARD_ENABLED=true
 AGENT_RUNTIME_MODE=plan
 AGENT_RUN_MAX_TOTAL_TOKENS=200000
 AGENT_RUN_MAX_COST_USD=1.00
+AGENT_WORKFLOW_MAX_DOCUMENTS=10
+AGENT_WORKFLOW_MAX_PASSAGES=24
 FEATURE_ENABLE_EXTERNAL_MCP_CONNECTORS=false
 MCP_EXTERNAL_SERVERS=[]
 ```

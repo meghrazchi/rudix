@@ -44,7 +44,12 @@ from app.domains.agents.services.workflows.plan import (
 )
 from app.domains.agents.services.workflows.reading import DocumentReader
 from app.domains.agents.services.workflows.report import build_report
-from app.domains.agents.services.workflows.sections import empty_draft, split_report
+from app.domains.agents.services.workflows.sections import (
+    REASON_NO_SOURCE,
+    empty_draft,
+    split_report,
+)
+from app.domains.agents.services.workflows.sourced_lines import keep_sourced
 from app.domains.chat.services.answer_output import ParsedCitation
 from app.domains.chat.services.grounded_generation import (
     GroundedAnswer,
@@ -239,14 +244,20 @@ def _section(key: str, result: GroundedAnswer) -> dict[str, Any]:
     ).output
     if result.not_found:
         return _empty(key, result.reason)
+    body, sources, removed = output["response"], output["sentence_sources"], 0
+    if sources is not None:
+        body, sources, removed = keep_sourced(body, sources)
+        if not body:
+            return {**_empty(key, REASON_NO_SOURCE), "removed": removed}
     return {
         "key": key,
-        "body": output["response"],
+        "body": body,
         "not_found": False,
         "reason": None,
         "citations": output["citations"],
-        "sentence_sources": output["sentence_sources"],
+        "sentence_sources": sources,
         "confidence": output["confidence"],
+        "removed": removed,
     }
 
 
@@ -259,6 +270,7 @@ def _empty(key: str, reason: str | None) -> dict[str, Any]:
         "citations": [],
         "sentence_sources": None,
         "confidence": {},
+        "removed": 0,
     }
 
 

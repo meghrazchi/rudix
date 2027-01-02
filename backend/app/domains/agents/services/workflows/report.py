@@ -38,6 +38,7 @@ def build_report(
             "sections": report,
             "documents": reading.get("documents") or [],
             "left_out": int(reading.get("left_out") or 0),
+            "removed": sum(int(section.get("removed") or 0) for section in sections),
         },
     }
 

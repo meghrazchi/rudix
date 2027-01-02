@@ -103,15 +103,23 @@ class Workflow:
 
 
 def build_workflow(
-    factory: Any, *, answer: LLMAnswerResult | Exception, verifier: Any = None, policy: Any = None
+    factory: Any,
+    *,
+    answer: LLMAnswerResult | Exception,
+    verifier: Any = None,
+    policy: Any = None,
+    llm_service: Any = None,
+    hits: dict[str, list[RetrievedCandidate]] | None = None,
 ) -> Workflow:
+    """``llm_service`` replaces the canned ``answer``; ``hits`` the two policies."""
     llm = _Llm(answer)
     search = FakeSearch(
-        {DOC_OLD: [candidate(DOC_OLD, CHUNK_OLD)], DOC_NEW: [candidate(DOC_NEW, CHUNK_NEW, 0.7)]}
+        hits
+        or {DOC_OLD: [candidate(DOC_OLD, CHUNK_OLD)], DOC_NEW: [candidate(DOC_NEW, CHUNK_NEW, 0.7)]}
     )
     answers = ToolLoopFinalAnswer(
         generator=GroundedAnswerGenerator(
-            llm_service=llm,  # type: ignore[arg-type]
+            llm_service=llm_service or llm,  # type: ignore[arg-type]
             grounded_verifier=verifier,
         ),
         policy_repository=_PolicyRepository(policy),  # type: ignore[arg-type]
@@ -158,8 +166,13 @@ def _sqlite_functions(connection: Any, _record: Any) -> None:
     )
 
 
-async def seed_env(env: AgentWorkerEnv, seeded: Seeded) -> None:
+def allow_text_search(env: AgentWorkerEnv) -> None:
+    """SQLite has no ``to_tsvector``; storing a chunk needs one."""
     event.listen(env.engine.sync_engine, "connect", _sqlite_functions)
+
+
+async def seed_env(env: AgentWorkerEnv, seeded: Seeded) -> None:
+    allow_text_search(env)
     async with env.factory() as session:
         await seed_policies(session, seeded.organization_id, seeded.user_id)
         await session.commit()
